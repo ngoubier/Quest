@@ -31,6 +31,7 @@ export const ITEMS = {
   hint: { icon: 'hint', name: 'indice', plural: 'indices', max: 99, sound: 'secret', bag: false },
   heart: { icon: 'heart', instant: (adv) => adv.state.heal(2), sound: 'heal' },
   heart_container: { icon: 'heart_container', name: 'cœur supplémentaire', description: 'Un cœur de vie en plus, pour toujours.', instant: (adv) => adv.state.setMaxHp(adv.state.maxHp + 2, true), sound: 'heal' },
+  // Plus en vente : outils et objets de quête sont hors du sac, 10 places suffisent (gardé pour les anciennes parties).
   big_bag: { icon: 'big_bag', name: 'grand sac', description: 'Ton sac passe à 20 places !', instant: (adv) => (adv.state.bagSize = Math.max(adv.state.bagSize, 20)) },
   apple: { icon: 'apple', name: 'pomme', plural: 'pommes', description: 'Rend 1 cœur.', max: 9, use: healUse(2, 'Miam ! +1 cœur.') },
   cake: { icon: 'cake', name: 'gâteau', plural: 'gâteaux', description: 'Rend toute ta vie.', max: 3, use: healUse(99, 'Délicieux ! Vie pleine.') },
@@ -266,7 +267,7 @@ const GUARD = {
         {
           ask: 'Des {ws:blob} envahissent les champs. Tu peux en éliminer 3 ?\nQuête : {level:hunt}',
           choices: [
-            { label: 'Oui', do: [{ startQuest: 'hunt' }, { say: 'Bien ! Utilise ton arme : bouton Action quand rien n’est devant toi.' }] },
+            { label: 'Oui', do: [{ startQuest: 'hunt' }, { say: 'Bien ! Utilise ton arme : appuie sur {b:action} quand rien n’est devant toi.' }] },
             { label: 'Non', do: [{ say: 'Dommage.' }] },
           ],
         },
@@ -489,7 +490,7 @@ const SELLER = {
   dialogue: [
     {
       do: [
-        { say: 'Bienvenue au magasin, {player} ! Choisis les articles et leur quantité avec Gauche / Droite, puis Payer.' },
+        { say: 'Bienvenue au magasin, {player} ! Choisis les articles et leur quantité avec ◀ et ▶, puis Payer.' },
         {
           shop: {
             id: 'village',
@@ -502,7 +503,6 @@ const SELLER = {
               { item: 'hint', price: 15 },
               { item: 'potion', price: 20 },
               { item: 'heart_container', price: 60, once: true },
-              { item: 'big_bag', price: 100, once: true },
             ],
           },
         },

@@ -1,7 +1,8 @@
 import { Scene, wrapText, drawPanel } from '../../engine/index.js';
+import { btn } from '../script/buttons.js';
 
 // HISTOIRE EN IMAGES — une suite de pages : une illustration (dessinée par le jeu) et un texte
-// qui s'écrit lettre par lettre. Action : accélérer puis page suivante. Start : passer l'histoire.
+// qui s'écrit lettre par lettre. Action : accélérer puis page suivante. Menu / Échap : passer l'histoire.
 //
 //   new StoryScene({ pages: [{ text: 'Il était une fois...', paint(r, box, t) {} }], onDone() {} })
 //   paint reçoit la zone de l'image `box` ({x, y, w, h}) et le temps écoulé sur la page `t`.
@@ -93,6 +94,6 @@ export class StoryScene extends Scene {
       r.text(part, 8, ty + 5 + k * 11, { color: s.text, size: 8, font: s.font });
     });
     if (shown >= this.partLength() && Math.floor(this.game.time * 2) % 2 === 0) r.text('▼', r.width - 12, r.height - 11, { color: s.accent, size: 7, font: s.font });
-    r.text(`${this.page + 1}/${this.pages.length} · Start : passer`, r.width - 4, 3, { color: 'rgba(255,255,255,.55)', size: 6, font: s.font, align: 'right' });
+    r.text(`${this.page + 1}/${this.pages.length} · ${btn('skip')} : passer`, r.width - 4, 3, { color: 'rgba(255,255,255,.55)', size: 6, font: s.font, align: 'right' });
   }
 }

@@ -47,6 +47,7 @@ export class Input {
     this.prev = new Map();
     this.justPressed = new Set();
     this.padDeadzone = 0.5;
+    this.finger = null; // dernier point touché en partant d'un bouton à l'écran ({x, y} de la page), même s'il a glissé ailleurs
     this.taps = []; // touchers/clics de ce pas, en pixels logiques
     this._taps = [];
     this._rebuildKeyMap();

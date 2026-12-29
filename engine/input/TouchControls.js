@@ -25,6 +25,7 @@ export class TouchControls {
     this.parent = parent;
     this.screen = screen;
     this.onLayout = onLayout;
+    this.buttons = new Map(); // action → bouton à l'écran
     // Taille des boutons : selon l'écran (plus grands sur les grands téléphones et tablettes).
     const ref = Math.min(innerWidth, innerHeight);
     this.btnSize = Math.round(Math.min(80, Math.max(58, ref * 0.155)));
@@ -102,6 +103,7 @@ export class TouchControls {
 
   _button(action, label) {
     const el = document.createElement('div');
+    this.buttons.set(action, { el, label });
     el.textContent = label;
     el.style.cssText = BTN_CSS;
     const on = (e) => {
@@ -109,6 +111,7 @@ export class TouchControls {
       el.setPointerCapture?.(e.pointerId);
       el.style.filter = 'brightness(1.35)';
       el.style.transform = 'translateY(3px)';
+      this.input.finger = { x: e.clientX, y: e.clientY };
       this.input.setVirtual(action, true);
     };
     const off = (e) => {
@@ -117,10 +120,26 @@ export class TouchControls {
       this.input.setVirtual(action, false);
     };
     el.addEventListener('pointerdown', on);
+    el.addEventListener('pointermove', (e) => {
+      if (this.input.virtual.has(action)) this.input.finger = { x: e.clientX, y: e.clientY };
+    });
     el.addEventListener('pointerup', off);
     el.addEventListener('pointercancel', off);
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     return el;
+  }
+
+  /** Montre une image (canvas) sur un bouton, sa lettre en petit dans le coin ; null : la lettre seule. */
+  setIcon(action, image) {
+    const { el, label } = this.buttons.get(action);
+    el.textContent = image ? '' : label;
+    if (!image) return;
+    image.style.cssText = 'width:62%;height:62%;pointer-events:none;';
+    const letter = document.createElement('span');
+    letter.textContent = label;
+    letter.style.cssText = 'position:absolute;right:-3px;bottom:-3px;width:22px;height:22px;line-height:22px;border-radius:50%;background:#1b1410;font-size:14px;text-align:center;pointer-events:none;';
+    el.style.position = 'relative';
+    el.append(image, letter);
   }
 
   _dpad() {

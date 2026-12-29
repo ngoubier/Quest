@@ -144,7 +144,7 @@ export class Chest extends WorldObject {
       );
     }
     if (!this.adv.canStore(this.props.item)) {
-      return runActions([{ say: 'Ton sac est plein ! Libère une place avant d’ouvrir ce coffre.' }], this.adv.actionContext());
+      return runActions([{ say: 'Ton sac est plein ! Mange ou jette quelque chose, puis reviens ouvrir ce coffre.' }], this.adv.actionContext());
     }
     this.state.setFlag(`opened:${this.uid}`);
     this.world.game.audio.play('chest');

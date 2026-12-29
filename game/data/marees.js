@@ -10,7 +10,7 @@ export const MAREES_ITEMS = {
   trident: {
     icon: 'trident',
     name: 'trident',
-    description: 'Lance le trident loin devant toi (touche E ou bouton X). Il coupe les algues et passe au-dessus du corail.',
+    description: 'Lance le trident loin devant toi ({b:item}). Il coupe les algues et passe au-dessus du corail.',
     quest: true,
     tool: (adv, hero) => hero.shoot('trident', { speed: 240, range: 135, cooldown: 0.45, sound: 'sword', cuts: true, damage: 2 }),
   },
@@ -40,7 +40,7 @@ export const MAREES_QUESTS = [
         goal: 'Toucher les 3 coquillages magiques pour ouvrir la porte du Kraken',
         done: SHELLS,
         hints: [
-          'Le premier est au milieu d’un massif de corail : lance le trident par-dessus (touche E).',
+          'Le premier est au milieu d’un massif de corail : lance le trident par-dessus ({b:item}).',
           'Le courant du milieu remonte : pour descendre, prends le courant de l’est.',
           'En bas : un coquillage derrière des algues, à l’ouest, et un autre au bout d’un courant trop fort, à l’est : vise de loin !',
         ],

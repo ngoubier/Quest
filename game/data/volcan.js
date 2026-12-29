@@ -9,7 +9,7 @@ export const VOLCAN_ITEMS = {
   iris_heart: {
     icon: 'iris_heart',
     name: 'Cœur d’Iris',
-    description: 'Les 6 pierres réunies. Lance un rayon arc-en-ciel (touche E ou bouton X) : lui seul perce le bouclier noir de Morgor.',
+    description: 'Les 6 pierres réunies. Lance un rayon arc-en-ciel ({b:item}) : lui seul perce le bouclier noir de Morgor.',
     quest: true,
     tool: (adv, hero) => hero.shoot('iris', { speed: 200, range: 170, cooldown: 0.5, sound: 'chime', damage: 2 }),
   },
@@ -51,7 +51,7 @@ export const VOLCAN_QUESTS = [
         goal: 'Vaincre Morgor',
         done: 'morgor_defeated',
         hints: [
-          'Son bouclier noir ne craint que le Cœur d’Iris (touche E). Ensuite : une bonne réponse, et frappe !',
+          'Son bouclier noir ne craint que le Cœur d’Iris ({b:item}). Ensuite : une bonne réponse, et frappe !',
           'Quand il fait pleuvoir le feu, regarde les ombres au sol et bouge !',
           'À la fin, il appelle des diablotins : bats-les d’abord.',
         ],
@@ -92,7 +92,7 @@ const BRASIER = {
         { give: 'iris_heart', announce: true },
         {
           say: [
-            'Le Cœur d’Iris lance un rayon arc-en-ciel (touche E). Lui seul perce le bouclier noir de Morgor.',
+            'Le Cœur d’Iris lance un rayon arc-en-ciel ({b:item}). Lui seul perce le bouclier noir de Morgor.',
             `Mais la chaleur du château te brûlerait. Il te faut l’Armure d’Iris : je te la forge pour ${ARMOR_PRICE} pièces.`,
             'Les monstres du volcan sont riches, des pépites brillent dans la cendre, et le sage Obsidien paie 3 pièces par bonne réponse !',
             'Et n’oublie pas : chacune de tes pierres te donne un pouvoir. Demande-moi si tu veux que je te les rappelle.',
@@ -402,7 +402,7 @@ export const VOLCAN_MAPS = {
             shots: 'fireball',
             moves: ['volley', 'dash'],
             shieldSprite: 'morgor_shield',
-            resistText: 'Son bouclier noir arrête tout ! Seul le Cœur d’Iris peut le percer (touche E).',
+            resistText: 'Son bouclier noir arrête tout ! Seul le Cœur d’Iris peut le percer ({b:item}).',
             shieldText: '« Le Cœur d’Iris ?! Mon bouclier se fissure... Il ne tombera que si tu réponds juste ! »',
           },
           {

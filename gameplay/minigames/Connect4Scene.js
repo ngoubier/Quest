@@ -1,3 +1,4 @@
+import { btn } from '../script/buttons.js';
 import { Scene } from '../../engine/index.js';
 import { COLS, ROWS, empty, drop, landingRow, winner, winningCells, aiCol } from './connect4.js';
 import { skillForAge } from './tictactoe.js';
@@ -133,6 +134,6 @@ export class Connect4Scene extends Scene {
       }
     }
     if (this.falling) this.token(r, o.x + this.falling.c * CELL, o.y + Math.min(this.falling.y, this.falling.r) * CELL, this.falling.who);
-    r.fitText('◀ ▶ : colonne · Action : jouer · B : abandonner', r.width / 2, o.y + ROWS * CELL + 8, box.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(`◀ ▶ : colonne · ${btn('action')} : jouer · ${btn('back')} : abandonner`, r.width / 2, o.y + ROWS * CELL + 8, box.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }

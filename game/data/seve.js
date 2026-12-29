@@ -15,7 +15,7 @@ export const SEVE_ITEMS = {
   bow: {
     icon: 'bow',
     name: 'arc',
-    description: 'Tire une flèche (touche E ou bouton X). Touche les cibles et les monstres de loin.',
+    description: 'Tire une flèche ({b:item}). Touche les cibles et les monstres de loin.',
     quest: true,
     tool: (adv, hero) => hero.shoot('arrow', { speed: 210, range: 190, cooldown: 0.4, sound: 'arrow' }),
   },
@@ -52,7 +52,7 @@ export const SEVE_QUESTS = [
       {
         goal: 'Toucher les 2 cibles devant le Grand Chêne',
         done: TARGETS,
-        hints: ['Les cibles sont sur des îlots, dans les étangs de chaque côté du Grand Chêne. Tire une flèche avec le bouton Objet (touche E).'],
+        hints: ['Les cibles sont sur des îlots, dans les étangs de chaque côté du Grand Chêne. Tire une flèche ({b:item}).'],
       },
       {
         goal: 'Vaincre Ronce-Noire, à la cime du Grand Chêne',
@@ -123,7 +123,7 @@ const DRUID = {
     { when: { item: 'stone_seve' }, do: [{ say: 'La Pierre de Sève ! Entends-tu ? Les arbres chantent à nouveau. Merci, {player} !' }] },
     { when: { quest: 'seve', step: 0 }, do: [{ say: 'Pousse les rondins dans la rivière, à l’ouest : ils feront un passage.' }] },
     { when: { quest: 'seve', step: 1 }, do: [{ say: 'Dans le bois qui tourne en rond, suis les champignons rouges. Sinon, tu reviendras au début !' }] },
-    { when: { quest: 'seve', step: 2 }, do: [{ say: 'Tu as l’arc ! Touche E (ou bouton X) pour tirer. Les cibles sont sur les îlots, près du Grand Chêne.' }] },
+    { when: { quest: 'seve', step: 2 }, do: [{ say: 'Tu as l’arc ! {B:item} pour tirer. Les cibles sont sur les îlots, près du Grand Chêne.' }] },
     { do: [{ say: 'Ronce-Noire cache ses yeux sous ses ronces. Vise ses yeux avec l’arc, puis frappe son cœur.' }] },
   ],
 };

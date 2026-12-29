@@ -1,5 +1,6 @@
 import { Scene } from '../../engine/index.js';
 import { drawPanel } from '../../engine/index.js';
+import { btn, buttonText } from '../script/buttons.js';
 
 // Magasin avec panier : choisir un article (Haut/Bas), sa quantité (Gauche/Droite, à partir de 0),
 // puis « Payer » pour tout acheter d'un coup. La bourse est affichée en grand en haut,
@@ -155,7 +156,7 @@ export class ShopScene extends Scene {
     const st = adv.state;
     const no = (text) => ((this.msg = { text, bad: true }), this.game.audio.play('menu_no'));
     const total = this.total();
-    if (!total) return no('Choisis d’abord des articles avec Gauche / Droite.');
+    if (!total) return no('Choisis d’abord des articles avec ◀ et ▶.');
     if (st.count(this.currency) < total) return no(`Il te manque ${total - st.count(this.currency)} €.`);
     if (this._freeSlots() < 0) return no('Ton sac est plein ! Libère une place.');
     st.take(this.currency, total);
@@ -274,7 +275,7 @@ export class ShopScene extends Scene {
     bx = btn('Payer ✓', bx, this.payIndex, total > 0 && !over);
     const o = this.offers[this.sel];
     let line = this.msg?.text;
-    if (!line) line = o ? adv.itemDef(o.item).description ?? '' : this.sel === this.payIndex ? (total ? 'Appuie sur Action pour payer.' : 'Ton panier est vide.') : 'Sortir du magasin.';
+    if (!line) line = o ? buttonText(adv.itemDef(o.item).description ?? '') : this.sel === this.payIndex ? (total ? `Appuie sur ${btn('action')} pour payer.` : 'Ton panier est vide.') : 'Sortir du magasin.';
     const lineColor = this.msg ? (this.msg.bad ? TOO_EXPENSIVE : s.accent) : s.dim;
     r.fitText(line, x + 10, footY + 8, bx - x - 12, { color: lineColor, size: 7, font: s.font });
   }

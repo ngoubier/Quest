@@ -1,3 +1,4 @@
+import { btn } from '../script/buttons.js';
 import { Scene } from '../../engine/index.js';
 import { aiTake, MAX_TAKE } from './nim.js';
 import { skillForAge } from './tictactoe.js';
@@ -128,6 +129,6 @@ export class NimScene extends Scene {
         r.text(String(k), q.x + q.w / 2, q.y + 5, { color: k > max ? s.dim : sel ? s.accent : s.text, size: 10, font: s.font, bold: true, align: 'center' });
       }
     }
-    r.fitText('◀ ▶ : combien · Action : prendre · B : abandonner', r.width / 2, b.y + b.h - 13, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(`◀ ▶ : combien · ${btn('action')} : prendre · ${btn('back')} : abandonner`, r.width / 2, b.y + b.h - 13, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }

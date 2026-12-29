@@ -256,20 +256,21 @@ ou de **payer** (3 à 5 pièces) pour réessayer tout de suite.
 | Profils | **Plusieurs enfants** | ✓ jusqu'à 4 profils (prénom + âge), une partie chacun |
 | Programme | Validé ; écrire les notions manquantes | ✓ heure, monnaie, mesures, géométrie, homophones, République… |
 | Monnaie | **Des pièces : les euros** | ✓ dans toutes les ambiances ; prix en € au magasin |
-| Magasin | **Plusieurs objets à acheter** | ✓ magasin dans une maison du village, 8 articles, panier avec quantités, total du panier calculé |
-| Sac | **Bouton à l'écran, 10 places, grand sac payant** | ✓ bouton dans le bandeau (ou touche I / bouton Y), 10 cases, grand sac à 20 places pour 100 € |
+| Magasin | **Plusieurs objets à acheter** | ✓ magasin dans une maison du village, 7 articles, panier avec quantités, total du panier calculé |
+| Sac | **Bouton à l'écran, 10 places, grand sac payant** | ✓ bouton dans le bandeau (ou touche I / bouton Y), 10 cases ; outils et objets de quête rangés à part (grand sac retiré de la vente : plus utile) |
 
 ### Le sac
 
 - **10 cases** au départ ; chaque case contient un type d'objet (empilé : 3 pommes = 1 case).
 - L'argent, les clés et les indices ne prennent **pas** de place (ils sont dans le bandeau).
+- Les **outils et objets de quête** non plus : ils sont rangés à part, sans limite, en bas du même écran. Un trésor de quête entre donc toujours.
 - Sac plein : on ne peut plus ramasser, ouvrir un coffre ni acheter ; **les objets donnés par les PNJ pour une quête sont toujours acceptés** (pas de blocage).
 - Dans le sac : **Utiliser** (pomme : +1 cœur, gâteau : vie pleine) ou **Jeter** (sauf les objets de quête).
-- **Grand sac** (100 €, au magasin) : 20 places.
+- Le **grand sac** (20 places) n'est plus en vente ; ceux qui l'ont le gardent.
 
 ### Le magasin
 
-Pomme 2 € · Gâteau 6 € · Ruban 5 € · Clous 10 € · Indice 15 € · Potion 20 € · Cœur supplémentaire 60 € · Grand sac 100 €.
+Pomme 2 € · Gâteau 6 € · Ruban 5 € · Clous 10 € · Indice 15 € · Potion 20 € · Cœur supplémentaire 60 €.
 Le magasin fonctionne avec un **panier** :
 - la **bourse** est affichée en grand en haut à droite ;
 - Haut/Bas : article · Gauche/Droite : quantité (de 0 à 9 ; 1 pour les articles uniques) ;

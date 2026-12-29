@@ -14,7 +14,7 @@ export const GIVRE_ITEMS = {
   fire_staff: {
     icon: 'fire_staff',
     name: 'bâton de feu',
-    description: 'Lance une flammèche (touche E ou bouton X). Fait fondre la glace, allume les braseros.',
+    description: 'Lance une flammèche ({b:item}). Fait fondre la glace, allume les braseros.',
     quest: true,
     tool: (adv, hero) => hero.shoot('fire'),
   },
@@ -42,7 +42,7 @@ export const GIVRE_QUESTS = [
       {
         goal: 'Allumer les 4 braseros devant le temple de glace',
         done: BRAZIERS,
-        hints: ['Le temple est tout au nord. Vise un brasero et lance une flammèche avec le bouton Objet (touche E).'],
+        hints: ['Le temple est tout au nord. Vise un brasero et lance une flammèche ({b:item}).'],
       },
       {
         goal: 'Vaincre le Yéti, au fond du temple',
@@ -98,7 +98,7 @@ const CHIEF = {
     },
     { when: { item: 'stone_givre' }, do: [{ say: 'La Pierre de Givre ! Regarde, la neige brille à nouveau. Merci, {player} !' }] },
     { when: { quest: 'givre', step: 0 }, do: [{ say: 'Le lac gelé est à l’est. Réfléchis avant de glisser : chaque rocher peut t’arrêter au bon endroit.' }] },
-    { when: { quest: 'givre', step: 1 }, do: [{ say: 'Tu as le bâton de feu ! Touche E (ou bouton X) pour lancer une flammèche. Allume les 4 braseros, au nord.' }] },
+    { when: { quest: 'givre', step: 1 }, do: [{ say: 'Tu as le bâton de feu ! {B:item} pour lancer une flammèche. Allume les 4 braseros, au nord.' }] },
     { do: [{ say: 'Le temple est ouvert. Le Yéti a une carapace de glace : seule une flammèche peut la faire fondre.' }] },
   ],
 };
