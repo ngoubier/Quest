@@ -70,9 +70,6 @@
 
 ### Aussi demandé
 
-- **Chiot utile** : on lui choisit un nom, il va chercher les pièces tombées pas loin (`gameplay/actors/Companion.js`).
-- **Tenues à acheter** : six tenues dans tous les magasins, à changer dans le menu pause. Aucun effet sur les combats
-  (`game/outfits.js`, `gameplay/ui/OutfitScene.js`).
 - **Album « Le savais-tu ? »** (menu pause) : chaque bonne réponse expliquée en sciences, histoire, géographie ou vie quotidienne donne
   une fiche ; un indice offert toutes les 10 fiches (`gameplay/quiz/album.js`, `gameplay/ui/AlbumScene.js`).
 - **Questions en images** : 66 questions (carte de France, carte du monde, frise du temps, chaînes alimentaires, figures, drapeaux,

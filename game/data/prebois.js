@@ -598,7 +598,7 @@ export const MAPS = {
       R: CARPENTER,
       X: { type: 'tileswitch', tile: 'bridge_broken', to: 'bridge', when: 'bridge_built' },
       Q: { type: 'warp', tile: 'shop_entrance', to: 'shop', at: [7, 9], facing: 'up' },
-      W: { type: 'pet', name: '{w:pet}', text: ['Il a l’air perdu... et il te suit déjà partout !', 'Il ira chercher les pièces tombées pas loin, et trouvera parfois des indices pour toi.'] },
+      W: { type: 'pet', name: '{w:pet}', text: ['Il a l’air perdu... et il te suit déjà partout !', 'Ton nouveau compagnon trouvera parfois des indices pour toi.'] },
       Z: { type: 'sign', text: 'MAGASIN — tout pour l’aventure !' },
       G: GUARD,
       S: { type: 'sign', text: ['Bienvenue à Prébois ! À l’ouest : la route du royaume.', 'Au-dessus des habitants : « ! » doré = une quête à prendre, « ? » = quête en cours, livre bleu = énigmes, « € » = magasin.', 'Le bouton Quêtes, en haut, liste tes quêtes et leur difficulté.'] },

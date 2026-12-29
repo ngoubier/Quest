@@ -129,7 +129,7 @@ export class PlanScene extends Scene {
       const hx = x0 + this.hero.tx * cell;
       const hy = y0 + this.hero.ty * cell;
       r.rect(hx - 6, hy + 2, 12, 2, '#3ac46a');
-      this.game.themes.current.sprites.chars.draw(r, this.adv.hero?.frameName?.('player_down_0') ?? 'player_down_0', Math.round(hx - 8), Math.round(hy - 13));
+      this.game.themes.current.sprites.chars.draw(r, 'player_down_0', Math.round(hx - 8), Math.round(hy - 13));
     }
     for (const m of this.marks) {
       const cx = x0 + (m.tx + 0.5) * cell;
