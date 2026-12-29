@@ -73,6 +73,20 @@ test('Décor réaliste : chaque lieu a son décor', async () => {
   for (const id of PLACES) assert.equal(typeof (await VILLAGES[id]()).buildVillage, 'function', id);
 });
 
+test('Décor réaliste : une maison se fabrique en plusieurs fois, un petit objet d’un coup, sans perdre un morceau', async () => {
+  const { OWN, craft, shop } = await import('../game/vue3d/realiste/atelier.js');
+  const steps = (work) => { let n = 0; for (;;) { const { done, value } = work.next(); if (done) return [n, value]; n++; } };
+  for (const [kind, least] of [['house_elder', 15], ['well', 6], ['fence', 0]]) {
+    const p = shop();
+    const [n] = steps(craft(OWN[kind], p));
+    assert.ok(n >= least, `${kind} : ${n} pauses`);
+    const [, { solid }] = steps(p.weave());
+    const whole = p.geos().solid;
+    assert.deepEqual(solid.index.array.length, whole.index.array.length, kind);
+    assert.deepEqual(solid.attributes.position.array, whole.attributes.position.array, kind);
+  }
+});
+
 test('Décor réaliste : matières présentes et légères (jeu hors ligne)', () => {
   let total = 0;
   for (const f of ['couleur', 'relief']) {

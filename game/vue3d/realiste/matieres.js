@@ -4,19 +4,51 @@ import * as THREE from '../three.js';
 export const L = { uni: 0, herbe: 1, terre: 2, roche: 3, ecorce: 4, bois: 5, enduit: 6, chaume: 7, galets: 8, feuillage: 9, tuile: 10, vagues: 11, neige: 12, glace: 13, verre: 14 };
 const N = 512;
 
-async function layers(url) {
+/** Points d'une planche : lus à part (decodeur.js), ou ici si l'appareil ne sait pas le faire. */
+async function pixels(url) {
+  try {
+    return await new Promise((ok, ko) => {
+      const w = new Worker(new URL('./decodeur.js', import.meta.url));
+      const end = (f, v) => { w.terminate(); f(v); };
+      w.onmessage = ({ data }) => (data.error ? end(ko, data.error) : end(ok, { data: new Uint8Array(data.data), height: data.height }));
+      w.onerror = (e) => end(ko, e);
+      w.postMessage(url);
+    });
+  } catch { /* pas de Worker ou d'OffscreenCanvas */ }
   const img = new Image(); img.src = url; await img.decode();
   const c = document.createElement('canvas'); c.width = N; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
-  const t = new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0, 0, N, img.height).data.buffer), N, N, img.height / N);
-  Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
+  return { data: new Uint8Array(x.getImageData(0, 0, N, img.height).data.buffer), height: img.height };
+}
+async function layers(url) {
+  const { data, height } = await pixels(url);
+  const t = new THREE.DataArrayTexture(data, N, N, height / N);
+  Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4 });
   return t;
+}
+const nextFrame = () => new Promise((ok) => requestAnimationFrame(ok));
+/** Envoie une planche à la carte graphique quelques couches par image : 14 Mo d'un coup figeraient le jeu. */
+async function send(gl, t) {
+  for (let i = 0; i < t.image.depth; i += 4) {
+    for (let k = i; k < Math.min(i + 4, t.image.depth); k++) t.addLayerUpdate(k);
+    t.needsUpdate = true;
+    gl.initTexture(t);
+    await nextFrame();
+  }
 }
 export const G = { // réglages communs, lus par toutes les matières
   tCol: { value: null }, tRel: { value: null }, tMask: { value: null }, gSize: { value: new THREE.Vector2() }, gTime: { value: 0 }, gWind: { value: 1 }, gSnow: { value: 1 }, gSpark: { value: 1 },
   gFocus: { value: new THREE.Vector3() }, gHaze: { value: new THREE.Color('#c4d6e2') }, gExpo: { value: 0.92 }, gSun: { value: new THREE.Vector3(-0.6, 0.6, 0.3) },
 };
 const url = (f) => new URL(`../../img/matieres/${f}.webp`, import.meta.url).href;
-export async function loadMatter() { if (!G.tCol.value) [G.tCol.value, G.tRel.value] = await Promise.all([layers(url('couleur')), layers(url('relief'))]); }
+let loading = null;
+/** Charge les matières, une seule fois : dès l'accueil (View3D), pour qu'elles soient prêtes à l'arrivée dans un lieu. */
+export function loadMatter(gl) {
+  return (loading ??= (async () => {
+    const made = await Promise.all([layers(url('couleur')), layers(url('relief'))]);
+    for (const t of made) await send(gl, t);
+    [G.tCol.value, G.tRel.value] = made;
+  })().catch((err) => { loading = null; throw err; }));
+}
 
 const HEAD = `
 precision highp sampler2DArray;
@@ -161,7 +193,7 @@ export const blades = ({ straw = false, forest = false } = {}) => make(new THREE
   } });
 
 // ------------------------------------------------------------------ feuilles : petits bouquets découpés
-function leafImage() {
+export function* leafImage() {
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let q = 0; q < 4; q++) { const ox = (q % 2) * 256 + 128, oy = (q >> 1) * 256 + 128;
     x.save(); x.beginPath(); x.rect(ox - 126, oy - 126, 252, 252); x.clip();
@@ -169,11 +201,11 @@ function leafImage() {
     for (let i = 0; i < 46; i++) { const a = r() * 6.28, d = Math.sqrt(1 - i / 46) * 92 * (0.6 + r() * 0.4), l = 25 + r() * 13, w = l * 0.36, k = 0.55 + 0.45 * (i / 46) + r() * 0.15; x.save(); x.translate(ox + Math.cos(a) * d, oy + Math.sin(a) * d); x.rotate(a + (r() - 0.5) * 1.6);
       const warm = r() * 26, g = x.createLinearGradient(0, -w, 0, w); const col = (m) => `rgb(${(92 + warm) * k * m | 0},${(138 + warm * 0.3) * k * m | 0},${44 * k * m | 0})`; g.addColorStop(0, col(1.18)); g.addColorStop(0.48, col(1.0)); g.addColorStop(0.52, col(0.74)); g.addColorStop(1, col(0.86)); x.fillStyle = g;
       x.beginPath(); x.moveTo(-l, 0); x.quadraticCurveTo(-l * 0.2, -w * 1.7, l, 0); x.quadraticCurveTo(-l * 0.2, w * 1.7, -l, 0); x.fill(); x.strokeStyle = col(1.35); x.lineWidth = 1.3; x.beginPath(); x.moveTo(-l, 0); x.lineTo(l * 0.8, 0); x.stroke(); x.restore(); }
-    x.restore(); }
-  const d = x.getImageData(0, 0, S, S); for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] < 30) { d.data[i] = 62; d.data[i + 1] = 92; d.data[i + 2] = 30; }
+    x.restore(); yield; }
+  const d = x.getImageData(0, 0, S, S); yield; for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] < 30) { d.data[i] = 62; d.data[i + 1] = 92; d.data[i + 2] = 30; }
   const t = new THREE.DataTexture(new Uint8Array(d.data.buffer), S, S); Object.assign(t, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 2, needsUpdate: true }); return t;
 }
-export const leaves = (map = leafImage()) => make(new THREE.MeshLambertMaterial({ map, alphaTest: 0.4, vertexColors: true, side: THREE.DoubleSide }), 'leaves', {
+export const leaves = (map) => make(new THREE.MeshLambertMaterial({ map, alphaTest: 0.4, vertexColors: true, side: THREE.DoubleSide }), 'leaves', {
   vert: 'uniform float gTime, gWind;', vmain: `{ vec3 iw = instanceMatrix[3].xyz + position; ${SWAY} transformed += vec3(wv, 0.0, wv * 0.4) * gWind * 0.018; }\n`,
   swaps: {
     normal_fragment_begin: `vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;`,
@@ -181,8 +213,8 @@ export const leaves = (map = leafImage()) => make(new THREE.MeshLambertMaterial(
     opaque_fragment: `{ vec3 sw = normalize(gSun); float back = pow(saturate(dot(inverseTransformDirection(normal, viewMatrix), sw) * 0.5 + 0.5), 2.0); outgoingLight += diffuseColor.rgb * vec3(0.75, 0.8, 0.4) * back * 0.3; outgoingLight *= 1.0 - shade(vW.xz, vW.y) * 0.35; }\n#include <opaque_fragment>`,
   } });
 
-/** Quatre branches de sapin vues de dessus, du tronc (bas) vers la pointe (haut), plus ou moins enneigées. */
-export function firImage() {
+/** (Un générateur, comme `leafImage` : une branche à la fois.) Quatre branches de sapin vues de dessus, du tronc (bas) vers la pointe (haut), plus ou moins enneigées. */
+export function* firImage() {
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; x.lineCap = 'round';
   for (let q = 0; q < 4; q++) { const ox = (q % 2) * 256 + 128, oy = (q >> 1) * 256; x.save(); x.beginPath(); x.rect(ox - 127, oy + 1, 254, 254); x.clip();
     const twigs = [[ox, oy + 254, ox + (r() - 0.5) * 16, oy + 12, 34]]; for (let i = 0; i < 9; i++) { const t = 0.1 + i * 0.088, l = 104 * Math.sin(Math.PI * Math.min(1, 0.3 + t * 0.75)) * (0.8 + r() * 0.3); for (const k of [-1, 1]) twigs.push([ox, oy + 252 - t * 236, ox + k * l, oy + 252 - t * 236 - l * (0.45 + r() * 0.25), 26]); }
@@ -190,8 +222,8 @@ export function firImage() {
       for (let t = 4; t < d; t += 2.6) for (const k of [-1, 1]) { const m = len * (0.7 + r() * 0.4) * (1 - 0.35 * t / d), b = a + k * (0.75 + r() * 0.35), v = 0.55 + r() * 0.6; x.strokeStyle = `rgb(${34 * v | 0},${72 * v | 0},${54 * v | 0})`; x.lineWidth = 2.6; const u = x0 + Math.cos(a) * t, w = y0 + Math.sin(a) * t; x.beginPath(); x.moveTo(u, w); x.lineTo(u + Math.cos(b) * m, w + Math.sin(b) * m); x.stroke(); } }
     // neige en paquets le long des rameaux
     const heavy = [0.9, 0.55, 0.75, 0.3][q]; for (const [x0, y0, x1, y1] of twigs) for (let t = 0.12; t < 0.97; t += 0.085) { if (r() > heavy) continue; const u = x0 + (x1 - x0) * t, w = y0 + (y1 - y0) * t, R = (9 + r() * 9) * (1.1 - t * 0.5); x.fillStyle = '#c3d0e4'; x.beginPath(); x.ellipse(u + 1.5, w + 3, R, R * 0.8, r(), 0, 7); x.fill(); x.fillStyle = '#eef3fb'; x.beginPath(); x.ellipse(u, w, R * 0.86, R * 0.66, r(), 0, 7); x.fill(); }
-    x.restore(); }
-  const d = x.getImageData(0, 0, S, S); for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] < 30) { d.data[i] = 60; d.data[i + 1] = 84; d.data[i + 2] = 74; }
+    x.restore(); yield; }
+  const d = x.getImageData(0, 0, S, S); yield; for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] < 30) { d.data[i] = 60; d.data[i + 1] = 84; d.data[i + 2] = 74; }
   const t = new THREE.DataTexture(new Uint8Array(d.data.buffer), S, S); Object.assign(t, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 2, needsUpdate: true }); return t;
 }
 

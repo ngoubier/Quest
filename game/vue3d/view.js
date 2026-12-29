@@ -27,8 +27,11 @@ const AIR = {
   sand: { color: '#ffe8b0', size: 0.06, n: 0.6, vx: 2.4, vy: -0.05 },
 };
 const HEAD = 20; // hauteur (pixels de jeu) où l'on accroche repères et prénoms
-const STEP = 5; // ms par image données à la construction du décor réaliste
+const STEP = 5; // ms par image (au moins) données à la construction du décor réaliste
+const SEND = 400_000; // octets envoyés à la carte graphique par image, avant de montrer ce décor
 const STRETCH = 0.86 / Math.cos(PITCH);
+
+const WAIT = 'wait'; // la suite à l'image d'après
 
 /** Renderer qui sait si on a vraiment dessiné quelque chose (sinon, pas de case de planche à envoyer). */
 class Sheet extends Renderer {
@@ -112,6 +115,17 @@ export class View3D {
     this.last = 0;
     this.slow = { t: 0, n: 0, at: 0 };
     this.cold = true; // modèles à préparer (warm)
+    this._early().catch(() => {}); // une erreur reviendra dans draw, qui sait la dire
+  }
+
+  /** Pendant l'accueil : modèles et matières prêts d'avance, pour ne pas les préparer dans les premières secondes d'un niveau. */
+  async _early() {
+    if (this.realism?.on) this._matter().catch(() => {}); // un échec sera dit par _found
+    while (this.cold) {
+      await new Promise((ok) => requestAnimationFrame(ok));
+      if (!this.decor) this.cold = warm(); // le jeu a commencé : draw s'en charge
+      else return;
+    }
   }
 
   show(on) {
@@ -188,7 +202,15 @@ export class View3D {
       if (v.error) throw v.error;
       if (v.work) {
         const t = performance.now();
-        do { const { done, value } = v.work.next(); if (done) { v.made = value; v.work = null; this._warm(v); } } while (v.work && performance.now() - t < STEP);
+        const budget = Math.max(STEP, Math.min(12 * STEP, (t - (v.at ?? t)) / 5)); // appareil lent : une part égale de chaque image, sinon le décor n'arriverait jamais
+        v.at = t;
+        while (v.work && performance.now() - t < budget) {
+          const { done, value } = v.work.next();
+          if (value === WAIT) break;
+          if (!done) continue;
+          if (v.made) (v.work = null), (v.ready = true);
+          else (v.made = value), (v.work = this._warm(v));
+        }
       }
     } catch (err) {
       console.warn('Décor réaliste indisponible :', err);
@@ -211,14 +233,60 @@ export class View3D {
   /** Charge les matières, puis prépare la construction. */
   _found(adv) {
     const v = { mapId: adv.mapId };
-    Promise.all([VILLAGES[adv.mapId](), import('./realiste/matieres.js').then((m) => m.loadMatter())])
+    Promise.all([VILLAGES[adv.mapId](), this._matter()])
       .then(([m]) => (v.work = m.buildVillage(this, adv, { mobile: this.mobile })), (err) => (v.error = err));
     return v;
   }
 
-  /** Prépare les programmes de la carte graphique sans bloquer le jeu. */
-  _warm(v) {
-    this.gl.compileAsync(v.made.root, this.cam, this.scene).then(() => (v.ready = true), (err) => (v.error = err));
+  /** Les matières du décor réaliste, chargées une fois pour tous les lieux. */
+  _matter() {
+    return import('./realiste/matieres.js').then((m) => m.loadMatter(this.gl));
+  }
+
+  /**
+   * Prépare la carte graphique avant de montrer le décor : un programme à la fois, puis les formes par petits paquets,
+   * dessinées dans un seul point de l'image (l'image normale l'efface aussitôt). Tout envoyer d'un coup figerait le jeu.
+   */
+  *_warm(v) {
+    const { gl, cam, scene } = this;
+    const meshes = [];
+    v.made.root.traverse((o) => o.isMesh && meshes.push(o));
+    const all = meshes.slice();
+    const kinds = new Map(meshes.map((m) => [`${m.material.uuid}${!!m.isInstancedMesh}`, m]));
+    for (const m of kinds.values()) {
+      let ok = false;
+      gl.compileAsync(m, cam, scene).then(() => (ok = true), (err) => (v.error = err));
+      do yield WAIT; while (!ok);
+    }
+    const sent = new Set();
+    const weigh = (a) => (!a || sent.has(a) ? 0 : (sent.add(a), a.array.byteLength));
+    while (meshes.length) {
+      const some = [];
+      for (let n = 0; meshes.length && n < SEND && some.length < 12;) {
+        const m = meshes.pop();
+        some.push(m);
+        for (const a of [m.geometry.index, ...Object.values(m.geometry.attributes), m.instanceMatrix, m.instanceColor]) n += weigh(a);
+      }
+      this._send(v.made, all, some);
+      yield WAIT;
+    }
+  }
+
+  /** Dessine ces formes seules, dans un point, ombres comprises : leurs données restent dans la carte graphique. */
+  _send({ root, frame }, all, some) {
+    const { gl, scene, cam } = this;
+    const others = scene.children.filter((o) => o.visible && !o.isLight);
+    for (const o of others) o.visible = false;
+    for (const m of all) m.visible = false;
+    for (const m of some) (m.visible = true), (m.frustumCulled = false);
+    scene.add(root);
+    frame(this.game.time, this.look, 19, this.style.from);
+    gl.setViewport(0, 0, 1, 1);
+    gl.render(scene, cam);
+    gl.setViewport(0, 0, this.size.w, this.size.h);
+    scene.remove(root);
+    for (const m of some) m.frustumCulled = true;
+    for (const o of [...others, ...all]) o.visible = true;
   }
 
   _raze() {
@@ -363,6 +431,7 @@ export class View3D {
     this.key = key;
     this.gl.setPixelRatio(ratio);
     this.gl.setSize(w, h);
+    this.size = { w, h };
     const free = 1 - (top + bottom) / g.height; // part de la hauteur vraiment visible
     this.wide = w / (h * free) > 1;
     this.cam.aspect = w / h;
