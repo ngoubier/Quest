@@ -119,7 +119,7 @@ En plus :
 - **Fenêtres** : dialogues, menus, sac, quêtes, magasin, quiz et mini-jeux ont le même style, crème et violet
   (`UI_COLORS` dans `game/art/ui.js`, formes dans `engine/ui/shapes.js`). Une croix rouge ferme celles qu'on peut quitter.
 - **Menu pause** : des cases illustrées (`gameplay/ui/PauseScene.js`) ; les réglages ont leur propre page.
-- **Portraits** : celui qui parle ou qui pose une question est montré. Les images sont des photos des modèles 3D
+- **Portraits** : celui qui parle ou qui pose une question est montré. Images de style dessin animé, calculées à l’avance avec Blender
   (`game/img/portraits/`, liste dans `game/art/pictures.js`) ; sans image, la fenêtre reste simple.
 - **Écran d'accueil** (`game/accueil.js`) : l'affiche du jeu en 3D (`game/img/accueil/`), un gros bouton « Jouer » qui
   reprend la partie du dernier joueur, puis le joueur et l'Espace parents.
