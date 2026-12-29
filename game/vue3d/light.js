@@ -10,6 +10,7 @@ import * as THREE from './three.js';
  * patches : taches de soleil au sol. rim : lumière sur le bord des personnages.
  * halo : force des halos autour des lampes, faible en plein jour.
  * glow : lumière que torches, lampes et champignons répandent autour d'eux (toutes les sources, sans calcul de plus).
+ * ripples : sous l'eau, filets de soleil sur le fond (leur force est `glow`). beams : force des rayons qui descendent.
  * lamp : lieu sombre, éclairé par la lanterne du héros (sa force) et les torches.
  */
 const DAY = { from: [-12, 12, 6], mist: 0.27, halo: 0.16, cool: '#e6ecff', warm: '#fff8e6', patches: 1, rim: 0.34, lamp: 0, glow: 0 };
@@ -32,7 +33,8 @@ export const LOOKS = {
   aurore_egouts: { ...DARK, sun: '#90d0c0', power: 1.3, sky: '#4c9088', ground: '#34483c', fill: 3.0, haze: '#143830', cool: '#d8f0ea' },
   temps_arene: { ...DAY, from: [-11, 13, 6], sun: '#ffe0b8', power: 3.5, sky: '#b0a0e0', ground: '#a88868', fill: 2.1, haze: '#d8c0b0', mist: 0.18, cool: '#ece2ff', warm: '#fff6e4' },
   soleil_temple: { ...DARK, sun: '#ffc888', power: 1.5, sky: '#907898', ground: '#6c4c2c', fill: 2.8, haze: '#3c2414' },
-  marees_fond: { ...DAY, from: [-7, 15, 5], sun: '#a8e8ff', power: 2.5, sky: '#5890e0', ground: '#2c5898', fill: 2.6, haze: '#3078c0', mist: 0.4, cool: '#d4e4ff', warm: '#ecfcff' },
+  // choix de Nicolas : le « grand fond éclairé », bleu profond mais où l'on voit tout
+  marees_fond: { ...DAY, from: [-7, 15, 5], sun: '#d8f0ec', power: 4.0, sky: '#7cb8ec', ground: '#407098', fill: 3.7, haze: '#3c8cc4', mist: 0.36, cool: '#dcf2ff', warm: '#fffcf0', ripples: true, glow: 1.0, beams: 0.14 },
   volcan_chateau: { ...DARK, sun: '#ff9880', power: 1.6, sky: '#806090', ground: '#702c20', fill: 3.1, haze: '#401418' },
 };
 /** La lumière de chaque lieu quand son décor réaliste est affiché (realiste/). */
@@ -156,7 +158,8 @@ export function reliefTexture(W, H, heightAt, isLand) {
 }
 
 /** La lumière répandue par toutes les sources de la carte, peinte une fois : une tache douce autour de chacune. */
-export function glowTexture(W, H, lights) {
+export function glowTexture(W, H, lights, ripples = false) {
+  if (ripples) return rippleTexture(W, H);
   const c = document.createElement('canvas');
   c.width = W * K; c.height = H * K;
   const x = c.getContext('2d');
@@ -175,6 +178,65 @@ export function glowTexture(W, H, lights) {
   t.generateMipmaps = false;
   t.minFilter = THREE.LinearFilter;
   return t;
+}
+
+const RIPPLES = new Map(); // gardés : le décor est refait en pleine partie quand une porte s'ouvre
+/** Sous l'eau : les filets de soleil que les vagues dessinent sur le fond. Immobiles, peints une fois. */
+function rippleTexture(W, H) {
+  const known = RIPPLES.get(`${W},${H}`);
+  if (known) return known;
+  const N = 10; // points par case
+  const size = 1.15; // largeur d'une maille, en cases
+  const c = document.createElement('canvas');
+  const [w, h] = [(c.width = W * N), (c.height = H * N)];
+  const x = c.getContext('2d');
+  const img = x.createImageData(w, h);
+  const rnd = (a, b, k) => { const v = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const [u, v] = [i / N, j / N];
+    const px = (u + 0.22 * Math.sin(v * 2.1) + 0.12 * Math.sin(v * 4.7 + u)) / size;
+    const py = (v + 0.22 * Math.sin(u * 1.9 + 1)) / size;
+    const [gx, gy] = [Math.floor(px), Math.floor(py)];
+    let [a, b] = [9, 9]; // les deux centres de maille les plus proches
+    for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) {
+      const d = Math.hypot(gx + p + rnd(gx + p, gy + q, 0) - px, gy + q + rnd(gx + p, gy + q, 1) - py);
+      if (d < a) (b = a, a = d); else if (d < b) b = d;
+    }
+    const line = Math.max(0, 1 - (b - a) / 0.3) ** 2;
+    const edge = i < 2 || j < 2 || i > w - 3 || j > h - 3; // rien au bord : il se répéterait hors de la carte
+    const k = edge ? 0 : line * (0.35 + 0.65 * sunPatch(u * 1.4, v * 1.4));
+    img.data.set([k * 215, k * 250, k * 235, 255], (j * w + i) * 4);
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter;
+  RIPPLES.set(`${W},${H}`, t);
+  return t;
+}
+
+/** Sous l'eau : de grands rayons de soleil qui descendent de la surface. Immobiles ; un seul envoi à la carte graphique. */
+export function sunBeams(W, H, pitch) {
+  const c = document.createElement('canvas');
+  [c.width, c.height] = [64, 128];
+  const x = c.getContext('2d');
+  const img = x.createImageData(64, 128);
+  for (let j = 0; j < 128; j++) for (let i = 0; i < 64; i++) {
+    const side = Math.sin((Math.PI * (i + 0.5)) / 64) ** 2 * (0.75 + 0.25 * Math.sin(i * 0.55));
+    const down = Math.min(1, j / 20) * (1 - j / 128) ** 1.2; // s'efface avant le fond
+    img.data.set([255, 255, 255, 255 * side * down], (j * 64 + i) * 4);
+  }
+  x.putImageData(img, 0, 0);
+  const spots = [];
+  for (let z = 3; z < H; z += 5) for (let k = 2 + (z % 3) * 2; k < W; k += 6) spots.push([k + 1.5 * Math.sin(z * 3 + k), z, 0.8 + 0.5 * Math.abs(Math.sin(k * 1.7 + z))]);
+  const m = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(1.7, 8).rotateZ(-0.34).translate(0, 4, 0).rotateX(-pitch),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: '#d4f6ff', transparent: true, depthWrite: false, blending: 2 /* AdditiveBlending */, fog: false }),
+    spots.length,
+  );
+  const M = new THREE.Matrix4();
+  spots.forEach(([a, b, s], i) => m.setMatrixAt(i, M.makeScale(s, 1, 1).setPosition(a, 0, b)));
+  return m;
 }
 
 // ------------------------------------------------------------------ halos
@@ -203,13 +265,14 @@ export function halos(lights, pitch) {
 
 // ------------------------------------------------------------------ réglage de la scène
 /** À l'arrivée dans un lieu. `simple` : sans les effets au sol (téléphone qui peine). */
-export function setLight(look, { hemi, sun }, { texture, shine, size, glows, simple = false }) {
+export function setLight(look, { hemi, sun }, { texture, shine, size, glows, beams, simple = false }) {
   hemi.color.set(look.sky);
   hemi.groundColor.set(look.ground);
   hemi.intensity = look.fill;
   sun.color.set(look.sun);
   sun.intensity = look.power;
   if (glows) (glows.visible = !simple, glows.material.opacity = look.halo);
+  if (beams) (beams.visible = !simple, beams.material.opacity = look.beams);
   U.lRelief.value = texture;
   U.lGlow.value = shine ?? null;
   U.lShine.value = shine ? look.glow : 0;

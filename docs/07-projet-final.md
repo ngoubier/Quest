@@ -532,7 +532,7 @@ humains : aussi en haute définition sur PC).
   crique aux rochers (gardée par des crabes). On plonge au bout du ponton : sortie avec `requires: { item }` (sans
   prendre l'objet) et `lockedText`.
 - **Sous l'eau** (`underwater: { air: 180 }` sur la carte) : teinte bleue, bulles, on nage un peu moins vite.
-  La **bouteille d'oxygène** se vide (jauge en bas de l'écran, alerte à 20 s) ; les **bulles d'air** (+45 s) la
+  La **bouteille d'oxygène** se vide (jauge sous le bandeau, orange sous 60 s, rouge et alerte à 20 s) ; les **bulles d'air** (+45 s) la
   remplissent ; la **corde** ramène à la surface (et la remplit). **Plus d'air : on recommence la plongée**
   (le niveau revient comme à l'entrée de la plongée).
 - **Algues** (tuile coupable) : l'épée ou le trident les coupe ; elles cachent la grotte du trident et des perles.

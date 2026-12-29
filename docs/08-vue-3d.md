@@ -38,6 +38,10 @@ pas choisie, le jeu le dit et passe en 2D (`switch.js`).
 `LOOKS` donne à chaque lieu son soleil, la lumière de son ciel, sa brume et ses teintes ; un lieu sans réglage prend celui de son
 niveau (`lookOf`). Pour changer une ambiance, il suffit de changer ces valeurs.
 
+Sous l'eau (`ripples`), le soleil dessine des filets clairs sur le fond, peints une fois à l'arrivée (`rippleTexture`, force : `glow`), et de grands
+rayons descendent de la surface (`sunBeams`, force : `beams`). Rien ne bouge. Un appareil qui peine perd les rayons. La teinte bleue posée sur
+l'image est `underwater.veil` (`game/data/marees.js`) ; la jauge d'air est dans le bandeau (`drawAirBar`, `gameplay/ui/Hud.js`).
+
 - Rien n'est calculé par-dessus l'image entière : `lit(matière)` ajoute la lumière à chaque matière. **Toute nouvelle matière
   passe par `lit`** (dans `decor.js` : `lam` et `flat` le font déjà), sinon l'objet garde des couleurs différentes du reste.
 - Coins sombres et rives arrondies viennent d'une petite image des hauteurs de la carte (`reliefTexture`), faite à l'arrivée.

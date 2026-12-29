@@ -6,7 +6,7 @@ import { Hero } from './actors/Hero.js';
 import { Companion } from './actors/Companion.js';
 import { Pickup } from './objects/objects.js';
 import { standardFactory } from './objects/ObjectFactory.js';
-import { drawHud, drawBossBar } from './ui/Hud.js';
+import { drawHud, drawBossBar, drawAirBar } from './ui/Hud.js';
 import { applyDecor, decorSprites, nearestFree } from './decor.js';
 import { isTreasure, treasureMoment, bossMoment, questMoment } from './ui/moments.js';
 import { QuestLogScene, DIFFICULTY } from './ui/QuestLogScene.js';
@@ -1393,27 +1393,17 @@ export class AdventureScene extends Scene {
     r.ctx.restore();
   }
 
-  /** Sous l'eau : teinte bleue, bulles qui montent, jauge d'oxygène. */
+  /** Sous l'eau : teinte bleue (`underwater.veil`), bulles qui montent. La jauge d'air est dans le bandeau (ui/Hud.js). */
   _drawUnderwater(r) {
     if (!this.mapDef.underwater) return;
     const vp = this.viewport;
     const t = this.game.time;
-    r.withAlpha(0.2, () => r.rect(vp.x, vp.y, vp.w, vp.h, '#1a5ab8'));
+    r.withAlpha(this.mapDef.underwater.veil ?? 0.2, () => r.rect(vp.x, vp.y, vp.w, vp.h, '#1a5ab8'));
     for (let k = 0; k < 12; k++) {
       const x = vp.x + ((k * 97) % vp.w) + Math.sin(t * 2 + k) * 3;
       const y = vp.y + vp.h - (((t * 18 + k * 41) % (vp.h + 10)));
       r.withAlpha(0.5, () => r.rect(Math.round(x), Math.round(y), 2, 2, '#d8f0ff'));
     }
-    if (this.air == null) return;
-    const s = this.game.style;
-    const w = 70;
-    const x = Math.round(vp.x + vp.w - w - 6);
-    const y = vp.y + vp.h - 12 - this.insets.bottom; // en bas : les messages s'affichent en haut
-    const k = this.air / this.airMax;
-    const low = this.air <= 20;
-    r.rect(x - 1, y - 1, w + 2, 9, '#000');
-    r.rect(x, y, Math.round(w * k), 7, low && Math.floor(t * 4) % 2 ? '#ff4a4a' : '#5ac8ff');
-    r.text(`Air ${Math.ceil(this.air)} s`, x + w / 2, y, { color: '#fff', size: 6, font: s.font, align: 'center' });
   }
 
   /** Salle sombre (darkRooms, ou darkArea : [x0, y0, x1, y1] en tuiles) : on ne voit qu'autour du héros (beaucoup plus loin avec le pouvoir light). */
@@ -1463,7 +1453,8 @@ export class AdventureScene extends Scene {
     if (this._shownTool !== this.equipped) this.cfg.onTool?.((this._shownTool = this.equipped), this);
     this._hudButtons = drawHud(r, this, this.cfg.hud);
     this._showAction(r);
-    const under = drawBossBar(r, this, this.cfg.hud);
+    const boss = drawBossBar(r, this, this.cfg.hud);
+    const under = boss + drawAirBar(r, this, this.cfg.hud, boss);
     const t = this.toasts[0];
     if (t) {
       const s = this.game.style;

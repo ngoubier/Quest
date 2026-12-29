@@ -142,6 +142,41 @@ export function drawBossBar(r, adv, { height = 16 } = {}) {
   return h + 4;
 }
 
+/**
+ * Sous l'eau : l'air qui reste, sous le bandeau (et sous la vie du boss). Bulle, barre claire et secondes sur fond sombre ;
+ * orange sous 60 s, rouge avec un cadre blanc sous 20 s. Renvoie la hauteur prise (0 : on est à l'air libre).
+ */
+export function drawAirBar(r, adv, { height = 16, tall = false } = {}, under = 0) {
+  if (adv.air == null) return 0;
+  const s = adv.game.style;
+  const h = under ? 13 : tall ? 17 : 14; // plus fine sous la vie d'un boss, pour ne pas le cacher
+  const w = Math.min(r.width - 8, tall ? 150 : 130);
+  const x = Math.round((r.width - w) / 2);
+  const y = height + 3 + under;
+  const low = adv.air <= 20;
+  roundRect(r, x - 1.2, y - 1.2, w + 2.4, h + 2.4, h / 2 + 1.2, low ? '#ffffff' : 'rgba(255,255,255,.55)');
+  roundRect(r, x, y, w, h, h / 2, low ? '#a3122e' : '#2b1757');
+  const c = r.ctx;
+  const b = h * 0.34; // la bulle
+  const [bx, by] = [x + h * 0.55, y + h / 2];
+  for (const [dx, dy, rad, color] of [[0, 0, b, '#8fe3ff'], [0, 0, b * 0.72, '#d8f6ff'], [-b * 0.3, -b * 0.35, b * 0.26, '#ffffff']]) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.arc(bx + dx, by + dy, rad, 0, Math.PI * 2);
+    c.fill();
+  }
+  const text = (t, tx, align) => r.text(t, tx, by + 0.5, { color: '#ffffff', size: h * 0.56, font: s.font, bold: true, baseline: 'middle', align });
+  text('Air', x + h * 1.05, 'left');
+  text(`${Math.ceil(adv.air)} s`, x + w - h * 0.45, 'right');
+  const left = x + h * 1.05 + r.measure('Air', h * 0.56, s.font, true) + 4;
+  const room = x + w - h * 0.45 - r.measure('180 s', h * 0.56, s.font, true) - 4 - left;
+  const bh = h * 0.42;
+  roundRect(r, left, by - bh / 2, room, bh, bh / 2, 'rgba(0,0,0,.45)');
+  const k = Math.max(0, Math.min(1, adv.air / adv.airMax));
+  if (k > 0) roundRect(r, left, by - bh / 2, Math.max(bh, room * k), bh, bh / 2, low ? '#ffd24a' : adv.air <= 60 ? '#ffa53a' : '#7fe6ff');
+  return h + 6;
+}
+
 /** Objectif de la quête active la plus importante (principale d'abord). */
 export function currentGoal(adv) {
   const q = adv.quests.journal().find((j) => j.status === 'active' && j.goal);
