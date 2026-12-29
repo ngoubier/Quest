@@ -28,6 +28,7 @@ const ROOF = { roof_eave: 1, awning: 1, roof_brown: 1, roof_green: 1, roof_red: 
 const DOME = { igloo_roof: 1, igloo: 1, igloo_door: 1 }; // un groupe = un igloo rond
 const FACADE = { shopfront: 1, shop_entrance: 1, cabin_wall: 1, door: 1, house_wall: 1, house_door: 1, door_blue: 1, door_red: 1, hut_wall: 1 };
 const ROUND = new Set(['cave_rock', 'pine', 'peak', 'ice_pillar', 'lamp', 'pot', 'cactus', 'palm', 'dune', 'desert_rock', 'sea_rock', 'coral', 'algae', 'volcanic_rock', 'dead_tree', 'tent']); // en volume rond, pas en cube
+const FURNITURE = new Set(['shelf', 'counter', 'bookshelf', 'fireplace', 'table', 'bed', 'stall', 'crate', 'fountain', 'boat', 'forge', 'anvil', 'tower_wall', 'tower_clock']); // garde sa hauteur même devant un passage
 const LIQUID = new Set(['water', 'ice_water', 'river', 'canal', 'sea', 'sewer_water', 'lava', 'magma']);
 const HOT = new Set(['lava', 'magma']); // brille tout seul
 const hash = (x, y) => { let v = Math.imul(x + 917, 0x85ebca6b) ^ Math.imul(y + 313, 0xc2b2ae35); v = Math.imul(v ^ (v >>> 13), 0x27d4eb2d); return ((v ^ (v >>> 15)) >>> 0) / 4294967296; };
@@ -169,13 +170,16 @@ export function buildDecor(world, { mobile = false } = {}) {
     domes.push({ x, w: x1 - x + 1, z: y, d: y1 - y + 1, door });
   }
 
+  // On voit le monde depuis le sud : ce qui borde un passage au sud reste bas, pour ne cacher ni le héros ni une porte.
+  const open = (x, y) => { const d = y < 0 || y >= H ? null : defAt(x, y); return !!d && (!d.solid || !!d.props.cuttable); };
+  const hides = (x, y) => open(x, y - 1);
   const roomH = world.camera.mode === 'rooms' ? world.camera.roomHeight / TS : 0;
   const heightOf = (x, y) => {
     const d = x < 0 || y < 0 || x >= W || y >= H ? null : defAt(x, y);
     if (!d || !d.solid || housed[y * W + x] || set.hasCrown(d.id) || LIQUID.has(d.name) || d.name === 'bush' || ROUND.has(d.name) || ROOF[d.name]) return 0;
     if (FACADE[d.name]) return 1.15;
     const h = HEIGHT[d.name] ?? (d.props.shadow ? [1.1] : [0.06]);
-    if (y === H - 1 || (roomH && y % roomH === roomH - 1)) return Math.min(h[0], 0.45); // mur du bas (de la carte ou d'une salle) : bas, pour ne cacher personne
+    if (y === H - 1 || (roomH && y % roomH === roomH - 1) || (!FURNITURE.has(d.name) && hides(x, y))) return Math.min(h[0], 0.45); // mur du bas (de la carte, d'une salle, d'un passage)
     return h[0] + (h[1] ? h[1] * (hash(x, y) - 0.3) : 0);
   };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -213,6 +217,12 @@ export function buildDecor(world, { mobile = false } = {}) {
     side(heightOf(x - 1, y), [x, y], [x, y + 1], [-1, 0, 0]);
     side(heightOf(x, y - 1), [x + 1, y], [x, y], [0, 0, -1]);
   }
+  // cases où l'on peut encore être caché (derrière une maison, un arbre) : on y montre une silhouette (actors.js)
+  const top = new Float32Array(W * H);
+  for (const [x, y] of trees) top[y * W + x] = hides(x, y) ? 1.2 : 1.9;
+  for (const l of Object.values(spots)) for (const [x, y] of l) top[y * W + x] = 1.2;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) top[y * W + x] = Math.max(top[y * W + x], housed[y * W + x] ? 2.6 : heightOf(x, y));
+  const covered = (x, y) => { for (let k = 0; k < 3; k++) for (const a of [x - 0.3, x + 0.3]) { const i = Math.floor(a); if (i >= 0 && i < W && y + k >= 0 && y + k < H && top[(Math.floor(y) + k) * W + i] > 0.35 + k * 1.1 - 0.2) return true; } return false; };
   const waterMat = new THREE.MeshPhongMaterial({ map: gt, shininess: 90, specular: '#8fb8d8', side: THREE.DoubleSide });
   root.add(ground.mesh(lam({ map: gt })), water.mesh(waterMat), hot.mesh(new THREE.MeshBasicMaterial({ map: gt })), banks.mesh(lam({ color: '#6e543a', side: THREE.DoubleSide })));
   root.add(tops.mesh(lam({ map: at, side: THREE.DoubleSide, alphaTest: 0.5 }), { cast: true }));
@@ -267,8 +277,9 @@ export function buildDecor(world, { mobile = false } = {}) {
     const cz = y + 0.55;
     const tint = 0.85 + r * 0.15;
     const k = 0.92 + r * 0.25;
-    trunk.push([cx, 0.45, cz, 1, 1, 0]);
-    leaf.push([cx, 1.15 * k, cz, 0.56 * k, 0.55 * k, r * 6, tint], [cx + 0.18, 1.55 * k, cz - 0.08, 0.4 * k, 0.4 * k, r * 9, tint], [cx - 0.22, 1.42 * k, cz + 0.12, 0.36 * k, 0.34 * k, r * 3, tint]);
+    const v = hides(x, y) ? 0.62 : 1; // un petit arbre au bord d'un chemin
+    trunk.push([cx, 0.45 * v, cz, 1, v, 0]);
+    leaf.push([cx, 1.15 * k * v, cz, 0.56 * k, 0.55 * k * v, r * 6, tint], [cx + 0.18, 1.55 * k * v, cz - 0.08, 0.4 * k, 0.4 * k * v, r * 9, tint], [cx - 0.22, 1.42 * k * v, cz + 0.12, 0.36 * k, 0.34 * k * v, r * 3, tint]);
   }
   for (const [x, y] of bushes) {
     const r = hash(x, y);
@@ -287,9 +298,9 @@ export function buildDecor(world, { mobile = false } = {}) {
   inst(cone(7), flat('#3f8f78'), pick(spots.pine, (x, y, r) => [0, 1, 2].map((k) => [x + 0.5, 0.65 + k * 0.48, y + 0.55, 0.62 - k * 0.15, 0.75, r * 6 + k, 0.85 + r * 0.15])));
   inst(cone(7), flat('#f6faff'), pick(spots.pine, (x, y, r) => [[x + 0.5, 1.86, y + 0.55, 0.17, 0.4, r * 6 + 2]]));
   // la dernière rangée de pics reste basse : elle ne cache personne
-  const tall = (y, r) => (y === H - 1 ? 0.6 : 1.3 + r * 1.1);
-  inst(cone(6), flat('#7f8cab'), pick(spots.peak, (x, y, r) => [[x + 0.5, tall(y, r) / 2, y + 0.5, 0.86, tall(y, r), r * 6, 0.85 + r * 0.15]]));
-  inst(cone(6), flat('#f6faff'), pick(spots.peak, (x, y, r) => [[x + 0.5, tall(y, r) * 0.79 + 0.02, y + 0.5, 0.385, tall(y, r) * 0.44, r * 6]]));
+  const tall = (x, y, r) => (y === H - 1 || hides(x, y) ? 0.6 : 1.3 + r * 1.1);
+  inst(cone(6), flat('#7f8cab'), pick(spots.peak, (x, y, r) => [[x + 0.5, tall(x, y, r) / 2, y + 0.5, 0.86, tall(x, y, r), r * 6, 0.85 + r * 0.15]]));
+  inst(cone(6), flat('#f6faff'), pick(spots.peak, (x, y, r) => [[x + 0.5, tall(x, y, r) * 0.79 + 0.02, y + 0.5, 0.385, tall(x, y, r) * 0.44, r * 6]]));
   inst(new THREE.CylinderGeometry(0.3, 0.42, 1, 6), flat('#8fd0f4'), pick(spots.ice_pillar, (x, y) => [[x + 0.5, 0.55, y + 0.5, 1, 1.1, 0]]));
   inst(cone(6), flat('#e2f6ff'), pick(spots.ice_pillar, (x, y) => [[x + 0.5, 1.2, y + 0.5, 0.3, 0.25, 0]]));
   // Bourg-Lanterne : réverbères (avec leur halo au sol), pots
@@ -313,7 +324,7 @@ export function buildDecor(world, { mobile = false } = {}) {
   inst(new THREE.LatheGeometry([[0.001, 0], [0.2, 0.02], [0.32, 0.25], [0.24, 0.46], [0.27, 0.54], [0.2, 0.54], [0.001, 0.4]].map(([a, b]) => new THREE.Vector2(a, b)), 12), lam({ color: '#b8683a', side: THREE.DoubleSide }), pick(spots.pot, (x, y, r) => [[x + 0.5, 0, y + 0.55, 1, 1, r * 6, 0.9 + r * 0.1]]));
 
   // désert : dunes, cactus, palmiers, rochers
-  inst(ball, flat('#e6c078'), pick(spots.dune, (x, y, r) => [[x + 0.5, 0.04, y + 0.5, 0.86, y === H - 1 ? 0.35 : 0.6 + r * 0.4, r * 6, 0.92 + r * 0.08]]));
+  inst(ball, flat('#e6c078'), pick(spots.dune, (x, y, r) => [[x + 0.5, 0.04, y + 0.5, 0.86, y === H - 1 || hides(x, y) ? 0.35 : 0.6 + r * 0.4, r * 6, 0.92 + r * 0.08]]));
   const rock = (list, color) => inst(ball, flat(color), pick(list, (x, y, r) => [[x + 0.5, 0.25, y + 0.52, 0.52, 0.5 + r * 0.25, r * 6, 0.88 + r * 0.12], [x + 0.25, 0.12, y + 0.75, 0.26, 0.26, r * 9, 0.95]]));
   rock(spots.desert_rock, '#c08a58');
   rock(spots.sea_rock, '#8a94a4');
@@ -333,7 +344,7 @@ export function buildDecor(world, { mobile = false } = {}) {
   inst(cone(5), flat('#3fa05a'), pick(spots.algae, (x, y, r) => [0, 1, 2, 3].map((k) => [x + 0.25 + k * 0.17, 0.5 + (k % 2) * 0.12, y + 0.45 + (k % 2) * 0.2, 0.1, 1 + (k % 2) * 0.25, r * 6 + k, 0.85 + (k % 2) * 0.15])));
 
   // Volcan Noir : pointes de roche, arbres morts, tentes
-  inst(cone(6), flat('#5a464c'), pick(spots.volcanic_rock, (x, y, r) => { const h = y === H - 1 ? 0.6 : 1.1 + r * 0.8; return [[x + 0.5, h / 2, y + 0.5, 0.82, h, r * 6, 0.8 + r * 0.2]]; }));
+  inst(cone(6), flat('#5a464c'), pick(spots.volcanic_rock, (x, y, r) => { const h = y === H - 1 || hides(x, y) ? 0.6 : 1.1 + r * 0.8; return [[x + 0.5, h / 2, y + 0.5, 0.82, h, r * 6, 0.8 + r * 0.2]]; }));
   inst(new THREE.CylinderGeometry(0.03, 0.12, 1, 5), flat('#4a3632'), pick(spots.dead_tree, (x, y, r) => [[x + 0.5, 0.75, y + 0.55, 1, 1.5, r * 6]]));
   inst(new THREE.CylinderGeometry(0.02, 0.05, 0.8, 5).rotateZ(0.9), flat('#4a3632'), pick(spots.dead_tree, (x, y, r) => [0, 1, 2].map((k) => { const a = r * 6 + k * 2.1; return [x + 0.5 - Math.cos(a) * 0.28, 0.85 + k * 0.2, y + 0.55 + Math.sin(a) * 0.28, 0.9, 0.9, a]; })));
   inst(new THREE.ConeGeometry(0.62, 0.95, 4).rotateY(Math.PI / 4), flat('#c8583a'), pick(spots.tent, (x, y) => [[x + 0.5, 0.47, y + 0.5, 1, 1, 0]]));
@@ -376,7 +387,8 @@ export function buildDecor(world, { mobile = false } = {}) {
     return true;
   };
   const dispose = () => root.traverse((o) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
-  return { root, cut, waterMat, lights, dispose };
+  root.renderOrder = -2; // le décor d'abord, puis les silhouettes, puis les personnages
+  return { root, cut, covered, waterMat, lights, dispose };
 }
 
 const INSIDE = /_(shop|mairie|biblio|fernand|bleue|auberge|boulangerie|pelagie|bazar|chene|egouts|temple|arene|chateau)$/; // lieux fermés : rien autour

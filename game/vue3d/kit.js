@@ -69,12 +69,22 @@ const rim = { value: 0.34 };
 /** Force de cette lumière : faible dans une grotte. */
 export const setRim = (v) => (rim.value = v);
 const withRim = (m) => { m.onBeforeCompile = (s) => { s.uniforms.rim = rim; s.fragmentShader = 'uniform float rim;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += rim * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 2.5) * (diffuseColor.rgb + 0.12);\n#include <opaque_fragment>'); }; return m; };
+/** Matière de silhouette : ne se dessine que derrière le décor, et jamais sous le sol. */
+export function behind(o) {
+  const m = new THREE.MeshBasicMaterial({ ...o, depthFunc: 6 /* GreaterDepth */, depthWrite: false });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = `varying float vUp;\n${s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvUp = (modelMatrix * vec4(transformed, 1.0)).y;')}`;
+    s.fragmentShader = `varying float vUp;\n${s.fragmentShader.replace('void main() {', 'void main() {\nif (vUp < 0.08) discard;')}`;
+  };
+  return m;
+}
 export const MAT = {
   solid: withRim(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })),
   glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
   glass: new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 0.38, shininess: 90, specular: '#ffffff', depthWrite: false }),
   ghost: withRim(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.72 })),
   flash: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+  behind: Object.fromEntries(Object.entries({ hero: '#b8f0a0', foe: '#ff9a8a', other: '#ffe9b0' }).map(([k, color]) => [k, behind({ color })])),
 };
 
 /** Fabrique un exemplaire posable dans la scène ; les géométries sont partagées. */

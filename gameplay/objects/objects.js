@@ -100,6 +100,11 @@ export class Chest extends WorldObject {
     this.wasVisible = null;
   }
 
+  /** Dans le bon état dès l'arrivée sur la carte (pas un coffre visible un instant pendant le fondu). */
+  added() {
+    this.update();
+  }
+
   get opened() {
     return this.state.flag(`opened:${this.uid}`);
   }
@@ -444,6 +449,10 @@ export class Gate extends WorldObject {
   constructor({ x, y, uid, props }) {
     super({ x, y, w: 16, h: 16, uid, props, solid: true, tags: ['gate'] });
     this.open = null;
+  }
+
+  added() {
+    this.update();
   }
 
   /** Porte à horloge : secondes avant le prochain changement. */
