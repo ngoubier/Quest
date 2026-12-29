@@ -254,7 +254,7 @@ export const sea = () => make(new THREE.MeshStandardMaterial({ transparent: true
       wS = (r0.xy - 0.5) * 1.5 + (r1.xy - 0.5) * 1.3 + (r2.xy - 0.5) * 0.55 * far + vec2(0.05, 0.30) * cos(w0) + vec2(-0.10, 0.20) * cos(w1);
       // du sable clair au bleu profond ; un réseau de lumière danse sur les hauts-fonds
       float dep = smoothstep(0.42, 0.98, k.x); vec3 wc = mix(vec3(0.060, 0.315, 0.335), vec3(0.014, 0.140, 0.240), smoothstep(0.0, 0.5, dep)); wc = mix(wc, vec3(0.006, 0.052, 0.125), smoothstep(0.35, 1.0, dep)); wc *= 1.0 + sin(w0) * 0.10 + soft(p * 0.45) * 0.14;
-      vec2 c = p * 1.7 + wS * 0.7; float web = pow(1.0 - abs(soft(c * 2.2 + gTime * 0.3) + soft(c.yx * 3.1 - gTime * 0.25) * 0.6), 7.0); wc += vec3(0.10, 0.19, 0.16) * web * (1.0 - smoothstep(0.05, 0.55, dep));
+      vec2 c = p * 1.7 + wS * 0.7; float web = pow(max(0.0, 1.0 - abs(soft(c * 2.2 + gTime * 0.3) + soft(c.yx * 3.1 - gTime * 0.25) * 0.6)), 7.0); wc += vec3(0.10, 0.19, 0.16) * web * (1.0 - smoothstep(0.05, 0.55, dep));
       // rouleaux : ils avancent vers la plage et se cassent en écume
       float roll = sin(k.x * 30.0 + gTime * 0.75 + soft(p * vec2(1.3, 0.5)) * 1.9), broke = smoothstep(0.78, 1.0, roll) * smoothstep(0.86, 0.66, k.x) * smoothstep(-0.5, 0.35, soft(p * vec2(1.1, 0.8) + 4.0) + (r1.z - 0.5));
       float lace = 0.45 + 0.55 * smoothstep(-0.2, 0.5, soft(p * 9.0 + wS * 5.0) + soft(p.yx * 15.0) * 0.6);
