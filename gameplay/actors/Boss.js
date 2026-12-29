@@ -341,9 +341,20 @@ export class Boss extends Enemy {
     return true;
   }
 
+  /** Le bouclier tombe pour quelques secondes. */
+  _openShield() {
+    this.shield = false;
+    stopMoves(this);
+    this.openTime = this.openMax;
+    this.hitsThisWindow = 0;
+    this.game.audio.play('boss_open');
+    this.adv.toast('Le bouclier tombe : frappe vite !');
+  }
+
   /** Bouclier touché : une question. Juste → le bouclier tombe ; faux → le héros est blessé. */
   _challenge(hero) {
     if (this.asking) return;
+    if (this.adv.noQuestions) return this._openShield(); // l'Arène
     this.asking = true;
     this.game.audio.play('boss_shield');
     hero.knock = { vx: Math.sign(hero.cx - this.cx) * 120, vy: Math.sign(hero.cy - this.cy) * 120, t: 0.12 };
@@ -356,14 +367,8 @@ export class Boss extends Enemy {
           { count: 1, cooldown: 0 },
           (res) => {
             this.asking = false;
-            if (res.correct > 0) {
-              this.shield = false;
-              stopMoves(this);
-              this.openTime = this.openMax;
-              this.hitsThisWindow = 0;
-              this.game.audio.play('boss_open');
-              this.adv.toast('Le bouclier tombe : frappe vite !');
-            } else {
+            if (res.correct > 0) this._openShield();
+            else {
               hero.invuln = 0;
               hero.hurt(1, this);
               this.adv.toast('Raté ! Le bouclier tient bon.');

@@ -17,6 +17,7 @@ import { ViewSwitch } from './vue3d/switch.js';
 import { Realism } from './vue3d/realiste/choix.js';
 import { LoadingScreen } from './chargement.js';
 import { TitleScene } from './accueil.js';
+import { ArenaScene, arenaConfig } from './arene.js';
 
 const TS = 16;
 // Profil d'affichage : 'mobile' (lisible) ou 'pc' (haute définition, vue large).
@@ -180,66 +181,68 @@ loading = new LoadingScreen({
 });
 game.pictures.preload('heros/');
 
-const makeAdventure = () =>
-  new AdventureScene({
-    maps: MAPS,
-    legend: LEGEND,
-    items: ITEMS,
-    decor: DECOR_KINDS, // mobilier des cartes (gameplay/decor.js)
-    quests: QUESTS,
-    questionBank: frenchSchoolBank(),
-    startMap: 'overworld',
-    hud, // objet partagé : sa hauteur suit l'orientation de l'écran
-    startItems: { hint: 1 },
-    bagSize: 10, // places dans le sac (outils et objets de quête sont rangés à part)
-    onTool: showTool, // l'outil tenu s'affiche sur son bouton
-    onAction: (id, word) => showAction(id, word, true), // le grand bouton dit ce qu'il va faire
-    onQuit: () => (views.hide(), game.scenes.replace(title())),
-    quizCooldown: 600, // attente après un échec : 10 min (réglable dans l'Espace parents)
-    daily: { count: 3, perCorrect: 2, hints: 1 }, // défi du jour
-    endWhen: 'alia_free', // la fin du jeu : Alia délivrée (niveau 8)
-    end: { title: 'Alia est libre !', message: 'Tu as sauvé le royaume d’Iris.', pic: 'moments/alia', story: END_STORY },
-    moments: { treasures: TREASURES, stones: STONES }, // écrans de victoire (gameplay/ui/moments.js)
-    // Pouvoirs des pierres (dès qu'on les a) et de l'Armure d'Iris.
-    powers: {
-      freeze: { item: 'stone_givre' }, // marcher contre la lave la fige
-      regen: { item: 'stone_seve' }, // 1 cœur par minute
-      light: { item: 'stone_aurore' }, // éclaire les salles sombres
-      reveal: { item: 'stone_aurore' }, // révèle les passages secrets
-      slow: { item: 'stone_temps' }, // ralentit les monstres rapides
-      fireSword: { item: 'stone_soleil' }, // coups d'épée doubles
-      bubble: { item: 'stone_marees' }, // une bulle bloque un coup
-      armor: { item: 'iris_armor' }, // dégâts de Morgor divisés par 2
+const config = () => ({
+  maps: MAPS,
+  legend: LEGEND,
+  items: ITEMS,
+  decor: DECOR_KINDS, // mobilier des cartes (gameplay/decor.js)
+  quests: QUESTS,
+  questionBank: frenchSchoolBank(),
+  startMap: 'overworld',
+  hud, // objet partagé : sa hauteur suit l'orientation de l'écran
+  startItems: { hint: 1 },
+  bagSize: 10, // places dans le sac (outils et objets de quête sont rangés à part)
+  onTool: showTool, // l'outil tenu s'affiche sur son bouton
+  onAction: (id, word) => showAction(id, word, true), // le grand bouton dit ce qu'il va faire
+  onQuit: () => (views.hide(), game.scenes.replace(title())),
+  quizCooldown: 600, // attente après un échec : 10 min (réglable dans l'Espace parents)
+  daily: { count: 3, perCorrect: 2, hints: 1 }, // défi du jour
+  endWhen: 'alia_free', // la fin du jeu : Alia délivrée (niveau 8)
+  end: { title: 'Alia est libre !', message: 'Tu as sauvé le royaume d’Iris.', pic: 'moments/alia', story: END_STORY },
+  moments: { treasures: TREASURES, stones: STONES }, // écrans de victoire (gameplay/ui/moments.js)
+  // Pouvoirs des pierres (dès qu'on les a) et de l'Armure d'Iris.
+  powers: {
+    freeze: { item: 'stone_givre' }, // marcher contre la lave la fige
+    regen: { item: 'stone_seve' }, // 1 cœur par minute
+    light: { item: 'stone_aurore' }, // éclaire les salles sombres
+    reveal: { item: 'stone_aurore' }, // révèle les passages secrets
+    slow: { item: 'stone_temps' }, // ralentit les monstres rapides
+    fireSword: { item: 'stone_soleil' }, // coups d'épée doubles
+    bubble: { item: 'stone_marees' }, // une bulle bloque un coup
+    armor: { item: 'iris_armor' }, // dégâts de Morgor divisés par 2
+  },
+  reportWhen: 'always', // bilan parents disponible à tout moment
+  saveNamespace: 'quete-alia',
+  worldMap: WORLD_MAP,
+  // Option : le royaume perd ses couleurs tant qu'Alia est prisonnière. Désactivée par défaut.
+  // Lumière et atmosphère de chaque lieu (game/ambience.js) ; ?fx=0 pour comparer sans.
+  ambience: ambienceFor,
+  music: (adv, boss) => musicFor(adv.mapDef, boss),
+  scape: (adv) => scapeFor(adv.mapId, adv.cfg.maps[adv.mapId]), // vent, oiseaux, mer…
+  steps: stepOf, // bruit de pas selon le sol
+  cries: cryOf, // voix d'un monstre battu, d'un boss qui apparaît
+  tileLights: TILE_LIGHTS,
+  colorLoss: (adv) => (adv.state.flag('opt_dim_colors') ? colorLoss(adv) : 0),
+  worldView: (r, adv, saturation) => views.draw(r, adv, saturation),
+  loading,
+  menuItems: (adv) => [
+    { label: () => `Musique : ${MUSIC_LEVELS[musicLevel].label}`, onSelect: () => setMusic((musicLevel + 1) % MUSIC_LEVELS.length) },
+    ...(canBuzz ? [{ label: () => `Vibration : ${buzzOn ? 'oui' : 'non'}`, onSelect: () => setBuzz(!buzzOn) }] : []),
+    { label: () => views.label, onSelect: () => views.toggle() },
+    { label: () => realism.label, onSelect: () => realism.toggle() },
+    {
+      adventure: true, // sans objet dans l'Arène
+      label: () => `Royaume terni : ${adv.state.flag('opt_dim_colors') ? 'oui' : 'non'}`,
+      onSelect: () => adv.state.setFlag('opt_dim_colors', !adv.state.flag('opt_dim_colors')),
     },
-    reportWhen: 'always', // bilan parents disponible à tout moment
-    saveNamespace: 'quete-alia',
-    worldMap: WORLD_MAP,
-    // Option : le royaume perd ses couleurs tant qu'Alia est prisonnière. Désactivée par défaut.
-    // Lumière et atmosphère de chaque lieu (game/ambience.js) ; ?fx=0 pour comparer sans.
-    ambience: ambienceFor,
-    music: (adv, boss) => musicFor(adv.mapDef, boss),
-    scape: (adv) => scapeFor(adv.mapId, adv.cfg.maps[adv.mapId]), // vent, oiseaux, mer…
-    steps: stepOf, // bruit de pas selon le sol
-    cries: cryOf, // voix d'un monstre battu, d'un boss qui apparaît
-    tileLights: TILE_LIGHTS,
-    colorLoss: (adv) => (adv.state.flag('opt_dim_colors') ? colorLoss(adv) : 0),
-    worldView: (r, adv, saturation) => views.draw(r, adv, saturation),
-    loading,
-    menuItems: (adv) => [
-      { label: () => `Musique : ${MUSIC_LEVELS[musicLevel].label}`, onSelect: () => setMusic((musicLevel + 1) % MUSIC_LEVELS.length) },
-      ...(canBuzz ? [{ label: () => `Vibration : ${buzzOn ? 'oui' : 'non'}`, onSelect: () => setBuzz(!buzzOn) }] : []),
-      { label: () => views.label, onSelect: () => views.toggle() },
-      { label: () => realism.label, onSelect: () => realism.toggle() },
-      {
-        label: () => `Royaume terni : ${adv.state.flag('opt_dim_colors') ? 'oui' : 'non'}`,
-        onSelect: () => adv.state.setFlag('opt_dim_colors', !adv.state.flag('opt_dim_colors')),
-      },
-    ],
-  });
+  ],
+});
+const makeAdventure = () => new AdventureScene(config());
+const makeArena = () => new ArenaScene(arenaConfig(config()));
 
 // ------------------------------------------------------------------ écran d'accueil (game/accueil.js)
 // La vue 3D se prépare pendant l'accueil et l'histoire en images.
-const title = () => new TitleScene({ makeAdventure, onEnter: () => (showTool(null), views.prepare()) });
+const title = () => new TitleScene({ makeAdventure, makeArena, onEnter: () => (showTool(null), views.prepare()) });
 
 game.scenes.push(title());
 game.start();
