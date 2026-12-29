@@ -41,16 +41,17 @@ export const prism = (w, h, d) => { const g = new THREE.BufferGeometry(); const 
 export function* craft(make, p) { const work = make(p); if (work?.next) yield* work; }
 
 /** Maison à colombages : soubassement de pierre, enduit, poutres, vitres, vrai toit de tuiles ou de chaume. Mêmes dimensions que dans le jeu. */
-export function* house(p, w, d, { wall = '#e9dcc0', roof = '#a4452f', door = 0.2, h = 1.65, thatch = false, windows, sign = false, seed = 1 } = {}) {
+export function* house(p, w, d, { wall = '#e9dcc0', roof = '#a4452f', door = 0.2, h = 1.65, thatch = false, windows, sign = false, logs = false, seed = 1 } = {}) {
   const r = (i) => hash(i, seed, 5) - 0.5, z = -d / 2, front = z + d / 2 - 0.12, W = w - 0.3, D = d - 0.25, beam = '#4b3420';
   p.as(L.galets, () => p.box('#a39a8c', 0, 0.13, z, W + 0.12, 0.3, D + 0.12, undefined, 0.2));
+  if (logs) p.as(L.ecorce, () => { const n = 7, u = (h - 0.05) / n; for (const q of range(n)) { const y = 0.1 + (q + 0.5) * u, c = new THREE.Color('#7a5636').multiplyScalar(0.8 + hash(q, seed, 3) * 0.4); p.cyl(c, 0, y, front - 0.08, u * 0.54, u * 0.54, W + 0.24 + r(q) * 0.1, [0, 0, PI / 2]); } }, 0).as(L.ecorce, () => { const n = 7, u = (h - 0.05) / n; for (const q of range(n)) for (const s of [-1, 1]) p.cyl(new THREE.Color('#6e4e32').multiplyScalar(0.8 + hash(q, seed + s, 4) * 0.4), s * (W / 2 - 0.06), 0.1 + q * u + u, z, u * 0.54, u * 0.54, D + 0.2, [PI / 2, 0, 0]); }, 2);
   p.as(L.enduit, () => { p.box(wall, 0, h / 2 + 0.05, z, W, h - 0.1, D, undefined, 0.02); });
   const rise = 0.4 + d * 0.17, over = 0.2, half = d / 2 + 0.16, ang = Math.atan2(rise, half), len = hypot(rise, half);
   p.as(L.enduit, () => p.put(prism(W, rise - 0.02, D), wall, [0, h - 0.02, z]));
   const log = (x, y, zz, a, b, c, rot) => p.box(new THREE.Color(beam).multiplyScalar(0.85 + hash(x, y, seed) * 0.4), x + r(x * 9) * 0.015, y, zz, a, b, c, rot, 0.18);
-  yield; p.as(L.bois, () => {
+  yield; if (!logs) p.as(L.bois, () => {
     for (const s of [-1, 1]) { log(s * (W / 2 - 0.04), h / 2 + 0.1, front, 0.13, h - 0.25, 0.1); log(s * (W / 2 - 0.2), h * 0.62, front - 0.005, 0.08, 0.62, 0.07, [0, 0, s * 0.55]); for (const q of [-0.42, 0, 0.42]) log(s * (W / 2 - 0.01), h / 2 + 0.1, z + q * D, 0.09, h - 0.25, 0.12); log(s * (W / 2), h - 0.08, z, 0.1, 0.13, D); log(s * (W / 2), h * 0.55, z, 0.08, 0.1, D); log(s * (W / 2 + 0.005), h + rise * 0.45, z, 0.08, rise * 0.8, 0.11); }
-  }); yield; p.as(L.bois, () => {
+  }); yield; if (!logs) p.as(L.bois, () => {
     log(0, h - 0.08, front + 0.01, W + 0.1, 0.13, 0.11); log(0, 0.32, front + 0.005, W, 0.1, 0.09);
     for (const x of range(Math.round(w / 0.95) - 1).map((i) => -W / 2 + ((i + 1) * W) / Math.round(w / 0.95))) if (abs(x - w * door) > 0.42) log(x, h / 2 + 0.1, front - 0.01, 0.09, h - 0.3, 0.08);
   });
@@ -139,4 +140,28 @@ export function flower(color, kind) {
     const n = kind === 3 ? 5 : kind === 0 ? 4 : 8; for (const i of range(n)) { const a = (i / n) * 2 * PI, wide = kind === 0 ? 0.24 : kind === 3 ? 0.15 : 0.1, len = kind === 0 ? 0.22 : 0.2; const g = new THREE.PlaneGeometry(1, 1, 1, 2); const P = g.attributes.position; for (let j = 0; j < P.count; j++) { const v = P.getY(j) + 0.5, u = P.getX(j); P.setXYZ(j, u * wide * (v === 0 ? 0.5 : v === 1 ? 0.65 : 1.15), (kind === 0 ? 0.09 : 0.03) * v * v, v * len); } g.computeVertexNormals(); p.put(g, new THREE.Color(color).multiplyScalar(0.88 + (i % 3) * 0.1), [0, 0.9, 0], [1, 1, 1], [0, a, 0]); }
     p.ball(kind === 0 ? '#1c1418' : '#d8a020', 0, 0.915, 0, 0.065, 0.045, 0.065);
   }); return p.geos().solid;
+}
+
+// ------------------------------------------------------------------ chantier : ce que chaque lieu fait de la même façon
+const V = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), M = new THREE.Matrix4(), WHITE = new THREE.Color('#fff');
+/** `add` pose un objet, `many` des copies par blocs de terrain (seuls les blocs visibles sont dessinés). `tagged` : case → ses copies. */
+export function yard(root) {
+  const tagged = {};
+  const add = (geo, mat, { cast = true, recv = true } = {}) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = recv; root.add(m); return m; };
+  const many = function* (geo, mat, list, { cast = true, cell = 9 } = {}) {
+    const by = {}, made = []; let c = 0; for (const o of list) { (by[`${floor(o[0] / cell)},${floor(o[2] / cell)}`] ??= []).push(o); if (++c % 4000 === 0) yield; }
+    for (const l of Object.values(by)) { const m = new THREE.InstancedMesh(geo, mat, l.length); l.forEach(([x, y, z, sx, sy, sz, ry = 0, rx = 0, rz = 0, tint, tag], i) => { m.setMatrixAt(i, M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(sx, sy, sz))); m.setColorAt(i, tint ?? WHITE); if (tag) (tagged[tag] ??= []).push([m, i, M.clone()]); }); m.castShadow = cast; m.receiveShadow = true; m.computeBoundingSphere(); root.add(m); made.push(m); yield; }
+    return made;
+  };
+  return { add, many, tagged };
+}
+/** Carte des zones (8 points par case) : `cell(a, b)` donne les 4 valeurs d'une case, `soft` le flou de chacune. */
+export function* zones(W, H, cell, soft) {
+  const K = 8, w = W * K, h = H * K, ch = soft.map(() => new Float32Array(w * h));
+  for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) { const v = cell(a, b); for (let y = b * K; y < (b + 1) * K; y++) for (let x = a * K; x < (a + 1) * K; x++) for (const k of [0, 1, 2, 3]) ch[k][y * w + x] = v[k]; } yield;
+  for (const [k, s] of ch.entries()) { const r = soft[k]; for (let q = 0; q < 2; q++) for (const [dx, dy] of [[1, 0], [0, 1]]) { const o = s.slice(); for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) { let t = 0; for (let i = -r; i <= r; i++) t += o[min(h - 1, max(0, y + i * dy)) * w + min(w - 1, max(0, x + i * dx))]; s[y * w + x] = t / (2 * r + 1); } if (y % 32 === 31) yield; } } }
+  const px = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i++) for (let k = 0; k < 4; k++) px[i * 4 + k] = min(255, ch[k][i] * (k === 3 ? 85 : 255));
+  const mask = new THREE.DataTexture(px, w, h); mask.magFilter = mask.minFilter = THREE.LinearFilter; mask.needsUpdate = true;
+  const at = (k, x, z) => { const u = max(0, min(w - 1.001, x * K - 0.5)), v = max(0, min(h - 1.001, z * K - 0.5)), X = floor(u), Y = floor(v), a = u - X, b = v - Y, s = ch[k], i = Y * w + X; return (s[i] * (1 - a) + s[i + 1] * a) * (1 - b) + (s[i + w] * (1 - a) + s[i + w + 1] * a) * b; };
+  return { mask, at };
 }

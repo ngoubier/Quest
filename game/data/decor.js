@@ -31,7 +31,7 @@ export const DECOR = {
       ['log', 25, 8], ['log', 33, 9], ['log', 35, 12], ['crates', 14, 18], ['stump', 14, 20], ['stump', 26, 15], ['bench', 29, 20], ['campfire', 27, 19], ['lantern', 22, 18], ['lantern', 24, 11], ['lantern', 22, 7], ['lantern', 35, 18], ['lantern', 18, 21], ['laundry', 13, 16], ['giant_shroom', 36, 3], ['giant_shroom', 27, 11], ['giant_shroom', 38, 21], ['giant_shroom', 7, 9], ['moss_rock', 18, 9], ['moss_rock', 37, 16], ['giant_shroom', 3, 5], ['giant_shroom', 8, 11], ['giant_shroom', 20, 9], ['giant_shroom', 30, 16], ['giant_shroom', 11, 21], ['moss_rock', 6, 3], ['moss_rock', 29, 11], ['log', 2, 9], ['log', 15, 12], ['log', 32, 16], ['moss_rock', 2, 21], ['stump', 35, 8],
     ],
     clear: [[0, 14, 12, 18], [11, 1, 15, 8], [24, 1, 30, 7]],
-    scatter: [['fern', 0.24], ['shrooms_glow', 0.09], ['flowers', 0.06], ['tuft', 0.12], ['giant_shroom', 0.05], ['moss_rock', 0.05], ['stump', 0.03]],
+    scatter: [['fern', 0.24], ['shrooms_glow', 0.045], ['flowers', 0.008], ['tuft', 0.075], ['giant_shroom', 0.05], ['moss_rock', 0.05], ['stump', 0.03]],
   },
   // Les champignons rouges y montrent la bonne sortie : ici, seulement des bleus et des fougères.
   ...Object.fromEntries(['seve_bois1', 'seve_bois2', 'seve_bois3', 'seve_clairiere'].map((id) => [id, { scatter: [['fern', 0.26], ['shrooms_glow', 0.12], ['tuft', 0.12], ['giant_shroom', 0.06], ['moss_rock', 0.05]] }])),

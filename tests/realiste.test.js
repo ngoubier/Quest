@@ -1,4 +1,4 @@
-// Décor réaliste (Prébois et Mont Givré, à l'essai) : réglage, coupure automatique, matières. Sans carte graphique.
+// Décor réaliste (Prébois, Mont Givré et Forêt des Murmures, à l'essai) : réglage, coupure automatique, matières. Sans carte graphique.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
@@ -13,9 +13,9 @@ const memory = (o = {}) => ({ getItem: (k) => o[k] ?? null, setItem: (k, v) => (
 const play = (r, clock, ms, s) => { const out = []; for (let t = 0; t < s * 1000; t += ms) { clock.t += ms; const v = r.watch(); if (v) out.push([v, t]); if (v === 'off') break; } return out; };
 const make = (storage = memory(), search = '') => { const clock = { t: 1 }; return [new Realism({ storage, search, now: () => clock.t }), clock, storage]; };
 
-test('Décor réaliste : allumé au départ, à Prébois et au Mont Givré ; le choix est gardé', () => {
+test('Décor réaliste : allumé au départ, à Prébois, au Mont Givré et dans la forêt ; le choix est gardé', () => {
   const [r, , storage] = make();
-  assert.ok(r.wants('overworld') && r.wants('givre') && !r.wants('cave') && !r.wants('givre_shop') && !r.wants('marees'));
+  assert.ok(r.wants('overworld') && r.wants('givre') && r.wants('seve') && !r.wants('cave') && !r.wants('seve_chene') && !r.wants('givre_shop') && !r.wants('marees'));
   for (const id of PLACES) assert.ok(MAPS[id] && VILLAGES[id] && REAL[id], id);
   assert.equal(r.label, 'Décor réaliste : oui');
   r.toggle();

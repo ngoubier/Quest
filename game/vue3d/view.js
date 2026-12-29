@@ -52,7 +52,7 @@ function quads(material, normal) {
 }
 
 /** Ce qui fabrique le décor réaliste de chaque lieu de `PLACES` (realiste/choix.js). */
-export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js') };
+export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js'), seve: () => import('./realiste/seve.js') };
 
 export class View3D {
   constructor(game, { mobile = false, realism = null } = {}) {
@@ -182,7 +182,7 @@ export class View3D {
     }
   }
 
-  // ---------------------------------------------------------------- décor réaliste (à l'essai : Prébois, Mont Givré)
+  // ---------------------------------------------------------------- décor réaliste (à l'essai : Prébois, Mont Givré, Forêt des Murmures)
   /**
    * Fabrique le décor réaliste par petits morceaux pendant qu'on joue, puis le montre à la place du décor simple.
    * Il est gardé quand on entre dans une maison ou une grotte, refait quand on change de monde. S'il échoue ou ralentit le jeu, le décor simple revient.
@@ -249,7 +249,9 @@ export class View3D {
    */
   *_warm(v) {
     const { gl, cam, scene } = this;
-    const meshes = [...v.made.root.children];
+    const meshes = [];
+    v.made.root.traverse((o) => o.isMesh && meshes.push(o));
+    const all = meshes.slice();
     const kinds = new Map(meshes.map((m) => [`${m.material.uuid}${!!m.isInstancedMesh}`, m]));
     for (const m of kinds.values()) {
       let ok = false;
@@ -265,17 +267,17 @@ export class View3D {
         some.push(m);
         for (const a of [m.geometry.index, ...Object.values(m.geometry.attributes), m.instanceMatrix, m.instanceColor]) n += weigh(a);
       }
-      this._send(v.made, some);
+      this._send(v.made, all, some);
       yield WAIT;
     }
   }
 
   /** Dessine ces formes seules, dans un point, ombres comprises : leurs données restent dans la carte graphique. */
-  _send({ root, frame }, some) {
+  _send({ root, frame }, all, some) {
     const { gl, scene, cam } = this;
     const others = scene.children.filter((o) => o.visible && !o.isLight);
     for (const o of others) o.visible = false;
-    for (const m of root.children) m.visible = false;
+    for (const m of all) m.visible = false;
     for (const m of some) (m.visible = true), (m.frustumCulled = false);
     scene.add(root);
     frame(this.game.time, this.look, 19, this.style.from);
@@ -284,7 +286,7 @@ export class View3D {
     gl.setViewport(0, 0, this.size.w, this.size.h);
     scene.remove(root);
     for (const m of some) m.frustumCulled = true;
-    for (const o of [...others, ...root.children]) o.visible = true;
+    for (const o of [...others, ...all]) o.visible = true;
   }
 
   _raze() {

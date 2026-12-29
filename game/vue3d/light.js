@@ -39,6 +39,7 @@ export const LOOKS = {
 export const REAL = {
   overworld: { ...LOOKS.prebois, from: [-12, 11, 4.5], sun: '#ffe9c8', power: 4.4, sky: '#b8cdf0', ground: '#8a8a62', fill: 1.9 },
   givre: { ...LOOKS.givre, from: [-12, 7.5, 5], sun: '#ffe9cc', power: 4.3, sky: '#a4c2f4', ground: '#aebfda', fill: 1.5 },
+  seve: { ...LOOKS.seve, from: [-10, 12, 5], sun: '#ffe2ae', power: 4.6, sky: '#a4cdbc', ground: '#66703e', fill: 1.75 },
 };
 LOOKS.soleil_dune = { ...LOOKS.soleil, fill: 2.7, power: 4.8 };
 /** Les réglages d'un lieu : le sien, celui des intérieurs, sinon celui de son niveau. */

@@ -98,9 +98,9 @@ vec3 surf(vec3 P, vec3 n) {
 }
 vec3 sN; float sMoss;
 `;
-/** `snow` : la neige se pose sur tout ce qui regarde le ciel (sinon, de la mousse sur la pierre). */
-export const matter = ({ snow = false } = {}) => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), snow ? 'matter-snow' : 'matter', {
-  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: (snow ? '#define NEIGE\n' : '') + SURF, swaps: {
+/** `snow` : la neige se pose sur tout ce qui regarde le ciel (sinon, de la mousse sur la pierre). `forest` : la mousse gagne aussi l'écorce, le bois et le chaume. */
+export const matter = ({ snow = false, forest = false } = {}) => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), snow ? 'matter-snow' : forest ? 'matter-forest' : 'matter', {
+  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: (snow ? '#define NEIGE\n' : forest ? '#define FORET\n' : '') + SURF, swaps: {
     color_fragment: `#include <color_fragment>
       sN = normalize(cross(dFdx(vW), dFdy(vW))); { vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); sN = dot(nn, cameraPosition - vW) < 0.0 ? -nn : nn; }
       vec3 sc = surf(vW, sN); sc *= sc; // clair-obscur plus franc, comme une photo
@@ -112,6 +112,9 @@ export const matter = ({ snow = false } = {}) => make(new THREE.MeshStandardMate
         vec3 ns = texture(tCol, vec3(vW.xz * 0.7, 12.0)).rgb * 2.0; diffuseColor.rgb = mix(diffuseColor.rgb, SNOW * ns, sMoss);
       #else
       if (vMat.x == 3.0 || vMat.x == 8.0) { float t = soft(vW.xz * 3.1) * 0.5 + soft(vW.zx * 9.0 + vW.y * 4.0) * 0.3 + sc.g * 0.25; sMoss = smoothstep(0.62, 0.95, sN.y + t * 0.42 - (vMat.x == 8.0 ? 0.25 : 0.12)); vec3 ms = texture(tCol, vec3(vW.xz * 1.1, 1.0)).rgb * 2.0; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.105, 0.17, 0.035) * ms, sMoss * 0.85); }
+      #ifdef FORET
+      if (vMat.x == 4.0 || vMat.x == 5.0 || vMat.x == 7.0) { float t = soft(vW.xz * 1.9 + vW.y) * 0.5 + soft(vW.zx * 7.0 + vW.y * 4.0) * 0.3 + sc.g * 0.2; sMoss = smoothstep(0.55, 0.95, sN.y * 0.75 + t * 0.6 + (vMat.x == 4.0 ? smoothstep(1.4, 0.0, vW.y) * 0.45 - 0.05 : -0.12)); vec3 ms = texture(tCol, vec3(vW.xz * 1.1, 1.0)).rgb * 2.0; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.15, 0.03) * ms, sMoss * 0.85); }
+      #endif
       #endif
       diffuseColor.rgb *= 1.0 - shade(vW.xz, vW.y) * 0.45;`,
     roughnessmap_fragment: `float roughnessFactor = RO[int(vMat.x)]; if (vMat.x < 13.5) roughnessFactor = clamp(roughnessFactor + (0.5 - sc.g * 0.5) * 0.25, vMat.x == 13.0 ? 0.1 : 0.3, 1.0);
@@ -122,9 +125,13 @@ export const matter = ({ snow = false } = {}) => make(new THREE.MeshStandardMate
   } });
 
 // ------------------------------------------------------------------ sol : herbe, terre, berge
-export const GREEN = `vec3 green(vec2 p) { float a = soft(p) * 0.5 + 0.5, b = soft(p.yx * 2.7 + 4.0) * 0.5 + 0.5; vec3 g = mix(vec3(0.066, 0.140, 0.026), vec3(0.128, 0.205, 0.042), a); return mix(g, vec3(0.20, 0.215, 0.065), b * b * 0.45); }\n`;
-export const soil = () => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.4 }), 'soil', {
-  frag: GREEN + 'vec3 gSl; float gWet;\n', swaps: {
+export const GREEN = `vec3 green(vec2 p) { float a = soft(p) * 0.5 + 0.5, b = soft(p.yx * 2.7 + 4.0) * 0.5 + 0.5; vec3 g = mix(vec3(0.066, 0.140, 0.026), vec3(0.128, 0.205, 0.042), a); g = mix(g, vec3(0.20, 0.215, 0.065), b * b * 0.45);
+#ifdef FORET
+  g *= vec3(0.62, 0.80, 0.72);
+#endif
+  return g; }\n`;
+export const soil = ({ forest = false } = {}) => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.4 }), forest ? 'soil-forest' : 'soil', {
+  frag: (forest ? '#define FORET\n' : '') + GREEN + 'vec3 gSl; float gWet;\n', swaps: {
     color_fragment: `vec2 p = vW.xz; vec4 k = maskAt(p);
       vec3 a = texture(tCol, vec3(p * 0.8, 1.0)).rgb * 2.0, b = texture(tCol, vec3(p.yx * 0.31 + 0.37, 1.0)).rgb * 2.0; vec3 ra = texture(tRel, vec3(p * 0.8, 1.0)).xyz;
       vec3 d = texture(tCol, vec3(p * 0.55, 2.0)).rgb * 2.0; vec3 rd = texture(tRel, vec3(p * 0.55, 2.0)).xyz;
@@ -132,6 +139,9 @@ export const soil = () => make(new THREE.MeshStandardMaterial({ roughness: 1, en
       float wet = smoothstep(0.18, 0.42, k.g + n * 0.6); float under = shade(p, 0.0);
       vec3 grass = green(p) * mix(a, a * b * 1.05, 0.6); vec3 dirt = mix(vec3(0.25, 0.15, 0.073), vec3(0.34, 0.22, 0.115), soft(p * 1.3) * 0.5 + 0.5) * d * mix(1.0, d.g, 0.5);
       vec3 mud = vec3(0.17, 0.125, 0.075) * d; vec3 litter = vec3(0.075, 0.062, 0.03) * d;
+      #ifdef FORET
+        litter = mix(vec3(0.115, 0.066, 0.028), vec3(0.19, 0.105, 0.035), soft(p * 9.0 + 3.0) * 0.5 + 0.5) * d * a; dirt *= vec3(0.72, 0.70, 0.68); grass = mix(grass, litter, smoothstep(0.05, 0.75, soft(p * 0.83 + 1.7) + n * 2.0) * 0.75);
+      #endif
       vec3 g0 = mix(grass, litter, smoothstep(0.35, 0.6, under) * 0.7); g0 = mix(g0, dirt, max(path, k.b)); if (k.b > 0.02) g0 = mix(g0, vec3(0.1, 0.066, 0.04) * d, smoothstep(0.3, 0.6, k.b)); g0 = mix(g0, mud, wet);
       float dirty = max(max(path, wet), k.b); gWet = wet;
       vec3 r = mix(ra, rd, dirty); gSl = vec3((r.x * 2.0 - 1.0), 0.0, (r.y * 2.0 - 1.0)); g0 *= r.z * 1.18;
@@ -171,9 +181,9 @@ export const icefield = () => make(new THREE.MeshStandardMaterial({ roughness: 0
 
 // ------------------------------------------------------------------ brins d'herbe
 const SWAY = `float wv = sin(gTime * 1.5 + iw.x * 0.9 + iw.z * 0.6) * 0.6 + sin(gTime * 2.7 + iw.x * 2.3 - iw.z * 1.4) * 0.3;`;
-export const blades = ({ straw = false } = {}) => make(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), straw ? 'blades-straw' : 'blades', {
+export const blades = ({ straw = false, forest = false } = {}) => make(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), straw ? 'blades-straw' : forest ? 'blades-forest' : 'blades', {
   vert: 'uniform float gTime, gWind; varying float vUp; varying vec3 vTint;', vmain: `vUp = position.y; vTint = instanceColor.rgb; { vec3 iw = instanceMatrix[3].xyz; ${SWAY} transformed.xz += (mat2(instanceMatrix[0].x, instanceMatrix[0].z, instanceMatrix[2].x, instanceMatrix[2].z) * vec2(1.0, 0.35)) * wv * gWind * 0.05 * position.y * position.y; }\n`,
-  frag: (straw ? '#define PAILLE\n' : '') + GREEN + 'varying float vUp; varying vec3 vTint;\n', swaps: {
+  frag: (straw ? '#define PAILLE\n' : forest ? '#define FORET\n' : '') + GREEN + 'varying float vUp; varying vec3 vTint;\n', swaps: {
     color_fragment: `float un = shade(vW.xz, 0.0); vec3 gg = green(vW.xz); 
       #ifdef PAILLE
         gg = vec3(0.21, 0.175, 0.105);
@@ -214,6 +224,16 @@ export function* firImage() {
     const heavy = [0.9, 0.55, 0.75, 0.3][q]; for (const [x0, y0, x1, y1] of twigs) for (let t = 0.12; t < 0.97; t += 0.085) { if (r() > heavy) continue; const u = x0 + (x1 - x0) * t, w = y0 + (y1 - y0) * t, R = (9 + r() * 9) * (1.1 - t * 0.5); x.fillStyle = '#c3d0e4'; x.beginPath(); x.ellipse(u + 1.5, w + 3, R, R * 0.8, r(), 0, 7); x.fill(); x.fillStyle = '#eef3fb'; x.beginPath(); x.ellipse(u, w, R * 0.86, R * 0.66, r(), 0, 7); x.fill(); }
     x.restore(); yield; }
   const d = x.getImageData(0, 0, S, S); yield; for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] < 30) { d.data[i] = 60; d.data[i + 1] = 84; d.data[i + 2] = 74; }
+  const t = new THREE.DataTexture(new Uint8Array(d.data.buffer), S, S); Object.assign(t, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 2, needsUpdate: true }); return t;
+}
+
+/** Une fronde de fougère, du pied (bas) à la pointe (haut) ; deux variantes côte à côte. */
+export function fernImage() {
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; x.lineCap = 'round';
+  for (let q = 0; q < 2; q++) { const ox = q * 128 + 64; x.strokeStyle = '#5c6a2c'; x.lineWidth = 3; x.beginPath(); x.moveTo(ox, 255); x.lineTo(ox, 6); x.stroke();
+    for (let t = 0.1; t < 0.99; t += 0.043) for (const k of [-1, 1]) { const y = 252 - t * 246, l = 58 * Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.8)) ** 0.8 * (0.92 + r() * 0.12) + 3, v = 0.8 + r() * 0.45, ex = ox + k * l, ey = y - l * 0.34;
+      x.fillStyle = `rgb(${(q ? 88 : 72) * v | 0},${(q ? 132 : 126) * v | 0},${44 * v | 0})`; x.beginPath(); x.moveTo(ox, y - 5); x.quadraticCurveTo((ox + ex) / 2, y - l * 0.17 - 8, ex, ey); x.quadraticCurveTo((ox + ex) / 2, y - l * 0.17 + 7, ox, y + 5); x.fill(); } }
+  const d = x.getImageData(0, 0, S, S); for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] < 30) { d.data[i] = 66; d.data[i + 1] = 104; d.data[i + 2] = 38; }
   const t = new THREE.DataTexture(new Uint8Array(d.data.buffer), S, S); Object.assign(t, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 2, needsUpdate: true }); return t;
 }
 
