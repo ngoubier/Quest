@@ -59,6 +59,7 @@ test('Vue 3D : dans tous les lieux du jeu', async () => {
 
 test('Vue 3D : tous les habitants et monstres ont un modèle, qui se construit et s’anime', async () => {
   await import('../game/vue3d/models2.js');
+  await import('../game/vue3d/objects.js');
   const { MODELS, buildModel } = await import('../game/vue3d/models.js');
   const { instance } = await import('../game/vue3d/kit.js');
   const { LEGEND } = await import('../game/data/index.js');
@@ -72,10 +73,38 @@ test('Vue 3D : tous les habitants et monstres ont un modèle, qui se construit e
   visit(MAPS);
   visit(LEGEND);
   assert.ok(wanted.size > 40, `${wanted.size} trouvés`);
-  for (const name of wanted) if (name !== 'well') assert.ok(MODELS[name], `modèle manquant : ${name}`);
+  for (const name of wanted) assert.ok(MODELS[name], `modèle manquant : ${name}`);
   for (const [name, [, anim, opt]] of Object.entries(MODELS)) {
     const { j } = instance(buildModel(name), opt);
     assert.doesNotThrow(() => anim(j, { t: 1, walk: 1, move: 1, attack: 0.5, arms: 0 }), name);
+  }
+});
+
+test('Vue 3D : chaque objet du jeu et chaque meuble a son vrai modèle (plus d’image épaissie)', async () => {
+  const { objectOf, OBJECT_NAMES } = await import('../game/vue3d/objects.js');
+  const { MODELS, buildModel } = await import('../game/vue3d/models.js');
+  await import('../game/vue3d/models2.js');
+  const { FURNITURE, WIDE } = await import('../game/vue3d/furniture.js');
+  const { propShape } = await import('../game/vue3d/props.js');
+  const { THEME } = await import('../game/themes.js');
+  // restent des images : éclats, dessins au sol, et ce qui se dessine avec le héros (épée, armure essayée)
+  const image = /^(poof|glint|sword_|wear_|crumble|spikes_down)/;
+  const { chars, objects, boss } = THEME.sprites;
+  for (const f of [...chars.frames, ...objects.frames, ...boss.frames]) {
+    if (image.test(f)) continue;
+    assert.ok(objectOf(f) || MODELS[f.replace(/_(?:(?:down|up|side)_)?\d$/, '')], `modèle manquant : ${f}`);
+  }
+  for (const n of OBJECT_NAMES) {
+    const parts = buildModel(n);
+    let tris = 0;
+    for (const g of parts.flatMap((p) => [p.solid, p.glow])) if (g) { g.computeBoundingBox(); tris += g.index.count / 3; assert.ok(g.boundingBox.min.y > -0.12 && g.boundingBox.max.y < (n === 'lightdoor' ? 2 : 1.35), `${n} : sort de sa case`); }
+    assert.ok(tris > 0 && tris < 5000, `${n} : ${tris} triangles`);
+  }
+  for (const n of Object.keys(FURNITURE)) {
+    const { solid } = propShape(n);
+    solid.computeBoundingBox();
+    const { min, max } = solid.boundingBox;
+    assert.ok(max.x - min.x <= (WIDE[n] ?? 1) + 0.15 && min.y > -0.3, `${n} : déborde`);
   }
 });
 

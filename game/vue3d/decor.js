@@ -5,6 +5,7 @@ import { Renderer } from '../../engine/index.js';
 import { TILE_LIGHTS } from '../ambience.js';
 import { MAT } from './kit.js';
 import { propShape } from './props.js';
+import { FURNITURE as SHAPED, WIDE } from './furniture.js';
 import { halos, lit, reliefTexture } from './light.js';
 
 const TS = 16;
@@ -33,7 +34,7 @@ const DOME = { igloo_roof: 1, igloo: 1, igloo_door: 1 }; // un groupe = un igloo
 const FACADE = { shopfront: 1, shop_entrance: 1, cabin_wall: 1, door: 1, house_wall: 1, house_door: 1, door_blue: 1, door_red: 1, hut_wall: 1 };
 const ROUND = new Set(['cave_rock', 'pine', 'peak', 'ice_pillar', 'lamp', 'pot', 'cactus', 'palm', 'dune', 'desert_rock', 'sea_rock', 'coral', 'algae', 'volcanic_rock', 'dead_tree', 'tent']); // en volume rond, pas en cube
 const FURNITURE = new Set(['shelf', 'counter', 'bookshelf', 'fireplace', 'table', 'bed', 'stall', 'crate', 'fountain', 'boat', 'forge', 'anvil', 'tower_wall', 'tower_clock']); // garde sa hauteur même devant un passage
-const LIQUID = new Set(['water', 'ice_water', 'river', 'canal', 'sea', 'sewer_water', 'lava', 'magma']);
+const LIQUID = new Set(['water', 'ice_water', 'river', 'canal', 'sea', 'sewer_water', 'lava', 'magma', 'boat' /* posé sur l'eau */]);
 const HOT = new Set(['lava', 'magma']); // brille tout seul
 const TALL = { house_elder: 2.8, house_red: 2.6, house_blue: 2.6, house_straw: 2.6, windmill: 2.8, well: 1.7, apple_tree: 1.7, column: 1.2, topiary: 1.2, statue: 1.1 }; // ce qui peut cacher le héros
 const PROP_LIGHTS = { lantern: { y: 1.3, r: 4, color: '#ffd080' }, campfire: { y: 0.6, r: 4, color: '#ff9040' }, shrooms_glow: { y: 0.4, r: 2.5, color: '#8af0e0' } };
@@ -81,9 +82,11 @@ export function buildDecor(world, { mobile = false } = {}) {
   const common = Number(Object.entries(count).sort((a, b) => b[1] - a[1])[0]?.[0] ?? data[0]);
   const saved = data.slice();
   const isTree = (x, y) => set.hasCrown(saved[y * W + x]);
+  // sous un meuble : le même sol qu'à côté
+  const under = (i) => { for (const j of [i + W, i - 1, i + 1, i - W, i - 2, i + 2]) { const o = saved[j] === undefined ? null : set.def(saved[j]); if (o && !o.solid && !LIQUID.has(o.name)) return saved[j]; } return common; };
   for (let i = 0; i < data.length; i++) {
     const d = set.def(saved[i]);
-    if (set.hasCrown(saved[i]) || d.name === 'bush' || ROUND.has(d.name) || DOME[d.name]) data[i] = d.props.blendAs ? set.ids.get(d.props.blendAs) ?? common : common;
+    if (set.hasCrown(saved[i]) || d.name === 'bush' || ROUND.has(d.name) || SHAPED[d.name] || DOME[d.name]) data[i] = d.name === 'boat' ? set.ids.get('sea') : SHAPED[d.name] ? under(i) : d.props.blendAs ? set.ids.get(d.props.blendAs) ?? common : common;
   }
   const K = mobile || W * H > 1100 ? 2 : 3;
   const gc = document.createElement('canvas');
@@ -107,6 +110,7 @@ export function buildDecor(world, { mobile = false } = {}) {
   const tops = new Quads();
   const trees = [];
   const bushes = [];
+  const furniture = [];
   const spots = {}; // tuiles rondes : nom → cases
   const domes = [];
   const housed = new Uint8Array(W * H);
@@ -191,6 +195,12 @@ export function buildDecor(world, { mobile = false } = {}) {
   };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const d = defAt(x, y);
+    if (SHAPED[d.name]) { // un meuble : sa forme, posée une fois par case ou par rangée
+      const wide = WIDE[d.name];
+      const same = (a, b) => nameAt(a, b) === d.name;
+      if (!wide) furniture.push({ kind: d.name, x, y, w: 1, h: 1, dx: 0, dy: 0 });
+      else if (!same(x - 1, y) && !same(x, y - 1)) { let w = 1; let h = 1; while (same(x + w, y)) w++; while (same(x, y + h)) h++; furniture.push({ kind: d.name, x, y, w, h, dx: 0, dy: 0, sx: w / wide }); }
+    }
     if (LIQUID.has(d.name) || d.props.pit) {
       const dy = d.props.pit ? -1.2 : -0.22;
       (HOT.has(d.name) ? hot : water).add([x, dy, y + 1], [x + 1, dy, y + 1], [x + 1, dy, y], [x, dy, y], [0, 1, 0], uvG(x, y));
@@ -203,6 +213,7 @@ export function buildDecor(world, { mobile = false } = {}) {
     }
     ground.add([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], uvG(x, y));
     if (housed[y * W + x]) continue;
+    if (SHAPED[d.name]) continue;
     if (ROUND.has(d.name)) { (spots[d.name] ??= []).push([x, y]); continue; }
     if (isTree(x, y)) { trees.push([x, y]); continue; }
     if (d.name === 'bush') { bushes.push([x, y]); continue; }
@@ -267,7 +278,7 @@ export function buildDecor(world, { mobile = false } = {}) {
 
   // mobilier : un seul envoi à la carte graphique par sorte d'objet
   const props = {};
-  for (const o of world.decor ?? []) (props[o.kind] ??= []).push(o);
+  for (const o of [...(world.decor ?? []), ...furniture]) (props[o.kind] ??= []).push(o);
   // ce qui est semé partout part en trois bandes : seule la bande visible est dessinée
   const groups = Object.entries(props).flatMap(([kind, list]) => (list.length < 24 ? [[kind, list]] : [0, 1, 2].map((i) => [kind, list.filter((o) => Math.floor((o.x * 3) / W) === i)]).filter(([, l]) => l.length)));
   for (const [kind, list] of groups) {
@@ -276,7 +287,7 @@ export function buildDecor(world, { mobile = false } = {}) {
       if (!geo) continue;
       const m = new THREE.InstancedMesh(geo, mat, list.length);
       m.userData.shared = true; // géométrie et matière gardées pour la carte suivante
-      list.forEach((o, i) => m.setMatrixAt(i, new THREE.Matrix4().makeTranslation(o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy)));
+      list.forEach((o, i) => m.setMatrixAt(i, new THREE.Matrix4().makeScale(o.sx ?? 1, 1, 1).setPosition(o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy)));
       m.castShadow = shades(kind) && mat !== MAT.glow;
       m.receiveShadow = mat !== MAT.glow;
       m.computeBoundingSphere?.();
