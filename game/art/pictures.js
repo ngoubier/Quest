@@ -1,4 +1,4 @@
-// Images de l'interface : game/img/icons/ et game/img/portraits/ (photos des personnages 3D du jeu).
+// Images de l’interface : game/img/icons/ et game/img/portraits/ (personnages de style dessin animé, calculés à l’avance).
 import { Pictures } from '../../engine/index.js';
 import { DECOR_KINDS } from './decor.js';
 
