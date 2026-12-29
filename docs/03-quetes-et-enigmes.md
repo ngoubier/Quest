@@ -94,6 +94,12 @@ Chaque monde a un habitant qui pose des questions. Trois d'entre eux ont leur pr
 
 `{ quiz: { subject: 'sciences', theme: 'mer' } }` : d'abord les questions du thème jamais vues, puis toute la matière.
 
+### Savoir où aller
+
+`region` d'une quête (ajouté par `game/data/index.js`) = le lieu de la carte du royaume : le journal l'écrit, la carte porte un « ? ».
+Le plan (`gameplay/ui/PlanScene.js`) se construit tout seul depuis la carte extérieure (`worldExit: true`) de la région.
+`planHide: [{ area: [x0, y0, x1, y1], until: condition }]` sur une carte y cache une zone.
+
 ### Défi du jour
 
 Trois questions, une fois par jour : d'abord les erreurs à revoir, puis au plus une question des parents, puis les

@@ -76,6 +76,10 @@
   (un monstre, un levier ou un buisson devant soi garde la priorité).
 - **Questions partout et défi du jour** : un habitant à questions au Labyrinthe, au Désert et aux Abysses ; trois questions
   par jour qui commencent par les erreurs à revoir (voir `03-quetes-et-enigmes.md`).
+- **Savoir où aller** : le journal dit dans quel monde est chaque quête, et la prochaine aventure quand aucune quête principale
+  n'est en cours ; la carte du royaume porte des repères ; « Plan » (menu pause) montre le monde où l'on est, avec les quêtes,
+  les questions, les magasins et les portes. Le labyrinthe reste caché sans le plan de Lulu, la tempête de sable jusqu'à la
+  défaite du Ver.
 - **Graphismes améliorés** : contour sombre autour des personnages et objets, 3 variantes de sol (herbe, plaques, trottoir) pour casser la répétition,
   ombre portée sous les murs, obstacles et buissons, écume au bord de l’eau, herbe, buissons et eau redessinés.
 - **Affichage plus grand sur mobile** :

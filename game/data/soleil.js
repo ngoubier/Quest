@@ -315,6 +315,7 @@ export const SOLEIL_MAPS = {
     },
     // La tempête de sable : on n'y voit presque rien, sauf les poteaux à lanterne. Elle se calme quand le Ver est vaincu.
     storm: { area: [27, 1, 38, 20], when: { flag: 'worm_defeated', is: false } },
+    planHide: [{ area: [27, 1, 38, 20], until: 'worm_defeated' }],
     rows: [
       'DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD',
       'D..............tttttttttt.DDDDDDDDDDZDDD',
