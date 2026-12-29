@@ -87,7 +87,7 @@ const longAgo = (time) => time > 0 && Date.now() - time >= RECAP_AFTER;
 //                                              // (voir engine/graphics/Ambience.js ; ?fx=0 pour comparer)
 // })
 //
-// Cartes : `darkRooms: [[x, y]]` (salles sombres, on n'y voit qu'autour du héros) ;
+// Cartes : `darkRooms: [[x, y]]` (salles sombres, on n'y voit qu'autour du héros ; carte sans salles : `darkArea`) ;
 // tuile avec `secret: 'tuile'` (faux mur, ouvert avec le pouvoir reveal) ;
 // tuile avec `freezable: 'tuile'` (lave ou eau que le pouvoir freeze fige pour toujours).
 //
@@ -416,11 +416,11 @@ export class AdventureScene extends Scene {
     return c != null && check(c, this.state);
   }
 
-  /** Pouvoir « regen » : 1 cœur rendu chaque minute. */
+  /** Pouvoir « regen » : 1 cœur rendu chaque minute (cfg.regenEvery : autre durée, en secondes). */
   _updateRegen(dt) {
     if (!this.power('regen')) return;
     this._regen = (this._regen ?? 0) + dt;
-    if (this._regen < 60) return;
+    if (this._regen < (this.cfg.regenEvery ?? 60)) return;
     this._regen = 0;
     if (this.state.hp < this.state.maxHp && this.state.hp > 0) (this.state.heal(2), this.game.audio.play('heal'));
   }
@@ -1213,18 +1213,25 @@ export class AdventureScene extends Scene {
       ...(this.cfg.menuItems?.(this) ?? []), // options propres au jeu
       { label: () => `Son : ${g.audio.muted ? 'coupé' : 'activé'}`, onSelect: () => g.audio.setMuted(!g.audio.muted) },
       ...(this.cfg.allowThemeSwitch ? [{ label: () => `Ambiance : ${g.themes.current.def.name}`, onSelect: () => (g.themes.next(), g.audio.play('switch')) }] : []),
-      {
-        label: 'Sauvegarder',
-        onSelect: (m) => {
-          m.close();
-          if (this.saveGame()) (g.audio.play('save'), this.toast('Partie sauvegardée'));
-        },
-      },
-      { label: 'Revenir à ma sauvegarde', enabled: () => this.hasSave(), onSelect: (m) => (m.close(), this._confirmLoad()) },
+      ...this.saveItems(),
       ...(this.cfg.onQuit ? [{ label: 'Quitter vers l’accueil', onSelect: (m) => (m.close(), this.quit()) }] : []),
       { label: 'Fermer', onSelect: (m) => m.close() },
     ];
     g.scenes.push(new MenuScene({ title: 'Réglages', width: 190, items }));
+  }
+
+  /** Lignes « sauvegarde » des réglages. */
+  saveItems() {
+    return [
+      {
+        label: 'Sauvegarder',
+        onSelect: (m) => {
+          m.close();
+          if (this.saveGame()) (this.game.audio.play('save'), this.toast('Partie sauvegardée'));
+        },
+      },
+      { label: 'Revenir à ma sauvegarde', enabled: () => this.hasSave(), onSelect: (m) => (m.close(), this._confirmLoad()) },
+    ];
   }
 
   /** Revenir en arrière efface ce qui a été fait depuis : on demande d'abord. */
@@ -1385,14 +1392,15 @@ export class AdventureScene extends Scene {
     r.text(`Air ${Math.ceil(this.air)} s`, x + w / 2, y, { color: '#fff', size: 6, font: s.font, align: 'center' });
   }
 
-  /** Salle sombre (darkRooms) : on ne voit qu'autour du héros (beaucoup plus loin avec le pouvoir light). */
+  /** Salle sombre (darkRooms, ou darkArea : [x0, y0, x1, y1] en tuiles) : on ne voit qu'autour du héros (beaucoup plus loin avec le pouvoir light). */
   _drawDark(r, at) {
-    const rooms = this.mapDef.darkRooms;
+    const { darkRooms: rooms, darkArea: area } = this.mapDef;
     const cam = this.world.camera;
-    if (!rooms || cam.mode !== 'rooms') return;
-    if (!rooms.some(([x, y]) => cam.room.x === x && cam.room.y === y)) return;
-    const vp = this.viewport;
     const h = this.hero;
+    const [tx, ty] = [h.cx, h.cy].map((v) => Math.floor(v / this.cfg.tileSize));
+    const inArea = !!area && tx >= area[0] && ty >= area[1] && tx <= area[2] && ty <= area[3];
+    if (!inArea && !(cam.mode === 'rooms' && rooms?.some(([x, y]) => cam.room.x === x && cam.room.y === y))) return;
+    const vp = this.viewport;
     const p = at ? at(h.cx, h.cy - 4) : { x: h.cx - cam.x, y: h.cy - 4 - cam.y, k: 1 };
     const rad = (this.power('light') ? 120 : 30) * p.k;
     const c = r.ctx;

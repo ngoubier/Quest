@@ -1,6 +1,7 @@
 import { MenuScene, isTall, roundRect, drawButton, drawNight, drawPic } from '../../engine/index.js';
 
 // MENU PAUSE — un grand bouton « Reprendre », puis des cases illustrées. Les réglages sont dans leur propre page.
+// adv.pauseItems(leave) : autres cases (l'Arène) ; la première et la dernière sont larges (`wide`).
 // Croix : passer d'une case à l'autre · Action : ouvrir · Annuler : reprendre. Au doigt : toucher la case.
 
 export class PauseScene extends MenuScene {
@@ -9,7 +10,7 @@ export class PauseScene extends MenuScene {
     const cards = adv.state.album.length;
     super({
       title: 'Pause',
-      items: [
+      items: adv.pauseItems?.(leave) ?? [
         { label: 'Reprendre', wide: 'go', onSelect: (m) => m.close() },
         { label: 'Quêtes', icon: 'scroll', onSelect: leave(() => adv.openQuests()) },
         { label: 'Sac', icon: 'bag', note: `${adv.bagItems().length} sur ${adv.bagCapacity()}`, onSelect: leave(() => adv.openBag()) },
