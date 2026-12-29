@@ -115,9 +115,9 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
 
   // trous creusés à la pelle : prêts, montrés quand la carte change
   const pit = (() => { const p = shop(), P = [], I = [], C = [], R = [[0, -0.0], [0.16, 0.012], [0.27, 0.03], [0.36, 0.1], [0.42, 0.095], [0.5, 0.0]], K = [0.28, 0.34, 0.5, 0.95, 1.05, 0.95], n = 22; for (const [i, [r, y]] of R.entries()) for (let j = 0; j <= n; j++) { const a = (j / n) * 2 * PI, k = 1 + vnoise(cos(a) * 2, sin(a) * 2, 4) * 0.18; P.push(cos(a) * r * k, y + 0.015, sin(a) * r * k * 0.86); C.push(K[i]); if (i < R.length - 1 && j < n) { const q = i * (n + 1) + j; I.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1); } } p.as(L.terre, () => p.put(geometry(P, I), '#c79a62', [0, 0, 0])); const g = p.solid[0], c = g.attributes.color; C.forEach((k, i) => c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k)); return g; })();
-  const holes = new THREE.InstancedMesh(pit, mats.solid, W * H); holes.count = 0; holes.frustumCulled = false; holes.receiveShadow = true; root.add(holes);
+  const holes = new THREE.InstancedMesh(pit, mats.solid, W * H); holes.count = 0; holes.receiveShadow = true; root.add(holes);
   const M = new THREE.Matrix4(), dark = new THREE.DataTexture(new Uint8Array(4), 1, 1); dark.needsUpdate = true; // pas de réverbères ici
-  const dig = () => { let n = 0; for (let i = 0; i < data.length; i++) if (set.def(data[i]).name === 'sand_dug') { const x = (i % W) + 0.5, y = floor(i / W) + 0.5; holes.setMatrixAt(n++, M.makeTranslation(x, level(x, y), y)); } holes.count = n; holes.visible = n > 0; holes.instanceMatrix.needsUpdate = true; }; dig();
+  const dig = () => { let n = 0; for (let i = 0; i < data.length; i++) if (set.def(data[i]).name === 'sand_dug') { const x = (i % W) + 0.5, y = floor(i / W) + 0.5; holes.setMatrixAt(n++, M.makeTranslation(x, level(x, y), y)); } holes.count = n; holes.instanceMatrix.needsUpdate = true; holes.computeBoundingSphere(); }; dig();
 
   const stamp = data.slice(), soft = /^(sand|sand_dug)$/;
   /** Suit la carte : trou creusé ou rebouché. Renvoie false si le désert est à refaire. */

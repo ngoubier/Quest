@@ -164,7 +164,7 @@ game.pictures.preload('icons/');
 game.renderer.defaultFont = FONT;
 
 // Vue 3D : game/vue3d/. C'est la vue de départ ; la 2D la remplace si l'appareil ne suit pas, ou au choix.
-const realism = new Realism({ search: location.search }); // décor réaliste, à l'essai (Prébois, Mont Givré, Forêt des Murmures, Bourg-Lanterne, Labyrinthe)
+const realism = new Realism({ search: location.search }); // décor réaliste, à l'essai (Prébois, Mont Givré, Forêt des Murmures, Bourg-Lanterne, Labyrinthe, Désert)
 const views = new ViewSwitch({
   search: location.search,
   load: async () => new (await import('./vue3d/view.js')).View3D(game, { mobile: display.id === 'mobile', realism }),
