@@ -2,23 +2,21 @@
 import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
 import { G, L, blades, leafImage, leaves, matter, skyEnv, street } from './matieres.js';
-import { OWN, PICK, boulder, clipped, craft, fbm, flower, foliage, hash, paint, range, shop, statue, tuft, vnoise, weld, yard, zones } from './atelier.js';
+import { MARBLE, OWN, PICK, boulder, brokenColumn, clipped, column, craft, fbm, flower, foliage, hash, paint, range, shop, statue, tone, tuft, vnoise, weld, yard, zones } from './atelier.js';
 
 const { sin, cos, PI, floor, min, max, abs, hypot } = Math;
 const geometry = (P, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
-const tone = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
-const MARBLE = '#a59c90', BRONZE = '#94672c', PATINA = '#5b7a68', IRON = '#4d4a55', TALL = 0.45; // murs bas, comme dans le jeu : on voit toujours où l'on est
+const BRONZE = '#94672c', PATINA = '#5b7a68', IRON = '#4d4a55', TALL = 0.45; // murs bas, comme dans le jeu : on voit toujours où l'on est
 
 /** Dalle de 1 × 1 × 1 aux bords usés, sans dessous : cinq fois moins de facettes qu'un bloc arrondi, il y en a des milliers. */
 const flagstone = (layer) => { const P = [], c = 0.05, e = 0.42, ring = (r, y) => [[-r, y, -r], [-r, y, r], [r, y, r], [r, y, -r]], A = ring(0.5, -0.5), B = ring(0.5, e - 0.12), C = ring(0.5 - c, 0.5), quad = (a, b, d, f) => P.push(...a, ...b, ...d, ...a, ...d, ...f); quad(...C); for (const i of range(4)) { const j = (i + 1) % 4; quad(B[i], B[j], C[j], C[i]); quad(A[i], A[j], B[j], B[i]); } const g = geometry(P, range(P.length / 3)); g.computeVertexNormals(); return paint(g, '#ffffff', layer); };
 
 /** Roue dentée à plat, de rayon `r`, centrée en (x, z). */
 const gear = (p, c, x, y, z, r, h, n, turn = 0) => { p.ring(c, x, y, z, r * 0.82, r * 0.13, [PI / 2, 0, 0]).cyl(c, x, y, z, r * 0.24, r * 0.26, h * 1.5).cyl(tone(c, 0.35), x, y + h * 0.76, z, r * 0.1, r * 0.1, 0.01); for (const i of range(5)) { const a = turn + i * PI * 0.4; p.box(c, x + sin(a) * r * 0.5, y, z + cos(a) * r * 0.5, r * 0.13, h * 0.8, r * 0.66, [0, a, 0], 0.2); } for (const i of range(n)) { const a = turn + (i / n) * 2 * PI; p.box(c, x + sin(a) * r * 0.99, y, z + cos(a) * r * 0.99, r * 2.6 / n, h, r * 0.2, [0, a, 0], 0.15); } };
-const shaft = (p, x, z, y0, y1, r0, r1, c = MARBLE) => { const N = 48, g = new THREE.CylinderGeometry(r1, r0, y1 - y0, N, 1), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const a = Math.atan2(P.getZ(i), P.getX(i)), k = 1 - 0.1 * abs(sin(a * 6)); P.setX(i, P.getX(i) * k); P.setZ(i, P.getZ(i) * k); } g.computeVertexNormals(); p.put(g, c, [x, (y0 + y1) / 2, z]); };
 
 const MINE = {
-  column: (p) => { p.as(L.enduit, () => { p.box(tone(MARBLE, 0.9), 0, 0.07, -0.5, 0.64, 0.15, 0.64, undefined, 0.12).ring(MARBLE, 0, 0.18, -0.5, 0.235, 0.05, [PI / 2, 0, 0]); shaft(p, 0, -0.5, 0.18, 1.3, 0.225, 0.19); p.ring(MARBLE, 0, 1.28, -0.5, 0.19, 0.025, [PI / 2, 0, 0]).box(MARBLE, 0, 1.44, -0.5, 0.56, 0.08, 0.56, undefined, 0.2); for (const s of [-1, 1]) p.cyl(MARBLE, s * 0.23, 1.35, -0.5, 0.085, 0.085, 0.44, [PI / 2, 0, 0]); }).as(L.uni, () => p.ball('#a87a30', 0, 1.6, -0.5, 0.13).ring('#7c5a26', 0, 1.6, -0.5, 0.135, 0.012, [PI / 2, 0, 0])); },
-  column_broken: (p) => p.as(L.enduit, () => { p.box(tone(MARBLE, 0.85), -0.12, 0.07, -0.55, 0.6, 0.15, 0.58, undefined, 0.12); shaft(p, -0.12, -0.55, 0.14, 0.62, 0.22, 0.21); p.put(boulder(5, false).deleteAttribute('mat'), MARBLE, [-0.13, 0.6, -0.56], [0.2, 0.13, 0.2]); const g = shop(); shaft(g, 0, 0, -0.18, 0.18, 0.18, 0.18); p.put(g.solid[0], tone(MARBLE, 0.92), [0.28, 0.15, -0.26], [1, 1, 1], [0.3, 0.4, PI / 2]); for (const [x, z, r] of [[0.1, -0.12, 0.07], [0.42, -0.5, 0.05]]) p.ball(MARBLE, x, 0.03, z, r, r * 0.7, r); }),
+  column,
+  column_broken: brokenColumn,
   sundial: (p) => { p.as(L.roche, () => p.lathe('#b5aca4', [[0, 0], [0.44, 0], [0.44, 0.08], [0.34, 0.12], [0.2, 0.17], [0.13, 0.3], [0.13, 0.42], [0.2, 0.5], [0.35, 0.54], [0.36, 0.61], [0, 0.61]], -0.5)).as(L.uni, () => { p.cyl('#a98036', 0, 0.615, -0.5, 0.29, 0.29, 0.025).ring('#6f4e20', 0, 0.63, -0.5, 0.27, 0.012, [PI / 2, 0, 0]); for (const i of range(12)) { const a = i * PI / 6; p.box('#35240f', sin(a) * 0.215, 0.632, -0.5 + cos(a) * 0.215, i % 3 ? 0.014 : 0.026, 0.01, i % 3 ? 0.045 : 0.07, [0, a, 0]); } const g = geometry([-0.008, 0, 0.17, 0.008, 0, 0.17, -0.008, 0, -0.17, 0.008, 0, -0.17, 0, 0.27, -0.17], [0, 1, 4, 0, 4, 2, 1, 3, 4, 2, 4, 3]).toNonIndexed(); g.computeVertexNormals(); p.put(g, '#7c5422', [0, 0.63, -0.5], [1.6, 1, 1], [0, 0.5, 0]); }); },
   bench: (p) => p.as(L.enduit, () => { p.box(MARBLE, 0, 0.33, -0.48, 1.34, 0.09, 0.42, undefined, 0.2); for (const x of [-0.46, 0.46]) p.box(tone(MARBLE, 0.88), x, 0.15, -0.48, 0.16, 0.3, 0.32, undefined, 0.15).box(tone(MARBLE, 0.94), x, 0.04, -0.48, 0.24, 0.08, 0.38, undefined, 0.15); }),
   gears: (p) => p.as(L.uni, () => { gear(p, BRONZE, -0.14, 0.045, -0.5, 0.27, 0.06, 12); gear(p, IRON, 0.24, 0.04, -0.34, 0.16, 0.05, 9, 0.2); }),

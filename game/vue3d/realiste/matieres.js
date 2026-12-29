@@ -101,14 +101,19 @@ vec3 surf(vec3 P, vec3 n) {
   return c * 2.0;
 }
 vec3 sN; float sMoss;
+#ifdef SABLE
+  const vec3 MOSS = vec3(0.50, 0.33, 0.165);
+#else
+  const vec3 MOSS = vec3(0.105, 0.17, 0.035);
+#endif
 `;
-/** `snow` : la neige se pose sur tout ce qui regarde le ciel (sinon, de la mousse sur la pierre). `forest` : la mousse gagne aussi l'écorce, le bois et le chaume. `town` : éclairé par les réverbères. */
-export const matter = ({ snow = false, forest = false, town = false } = {}) => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), snow ? 'matter-snow' : forest ? 'matter-forest' : town ? 'matter-town' : 'matter', {
-  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: (snow ? '#define NEIGE\n' : forest ? '#define FORET\n' : town ? '#define VILLE\n' : '') + SURF, swaps: { ...(town ? LIT : null),
+/** `snow` : la neige se pose sur tout ce qui regarde le ciel (sinon, de la mousse sur la pierre). `forest` : la mousse gagne aussi l'écorce, le bois et le chaume. `town` : éclairé par les réverbères. `dry` : du sable au lieu de mousse. */
+export const matter = ({ snow = false, forest = false, town = false, dry = false } = {}) => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), snow ? 'matter-snow' : forest ? 'matter-forest' : town ? 'matter-town' : dry ? 'matter-dry' : 'matter', {
+  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: (snow ? '#define NEIGE\n' : forest ? '#define FORET\n' : town ? '#define VILLE\n' : dry ? '#define SABLE\n' : '') + SURF, swaps: { ...(town ? LIT : null),
     color_fragment: `#include <color_fragment>
       sN = normalize(cross(dFdx(vW), dFdy(vW))); { vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); sN = dot(nn, cameraPosition - vW) < 0.0 ? -nn : nn; }
       vec3 sc = surf(vW, sN); sc *= sc; // clair-obscur plus franc, comme une photo
-      #ifdef VILLE
+      #if defined(VILLE) || defined(SABLE)
         if (vMat.x == 3.0 || vMat.x == 8.0) { sc = mix(vec3(0.85), min(sc, vec3(1.5)), 0.45); sAo = mix(1.0, sAo, 0.6); }
       #endif
       diffuseColor.rgb *= sc; if (vMat.x < 13.5) diffuseColor.rgb *= sAo * 1.18;
@@ -122,7 +127,7 @@ export const matter = ({ snow = false, forest = false, town = false } = {}) => m
         #ifdef VILLE
           sMoss *= 0.3 * smoothstep(0.2, 0.9, t);
         #endif
-        vec3 ms = texture(tCol, vec3(vW.xz * 1.1, 1.0)).rgb * 2.0; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.105, 0.17, 0.035) * ms, sMoss * 0.85); }
+        vec3 ms = texture(tCol, vec3(vW.xz * 1.1, 1.0)).rgb * 2.0; diffuseColor.rgb = mix(diffuseColor.rgb, MOSS * ms, sMoss * 0.85); }
       #ifdef FORET
       if (vMat.x == 4.0 || vMat.x == 5.0 || vMat.x == 7.0) { float t = soft(vW.xz * 1.9 + vW.y) * 0.5 + soft(vW.zx * 7.0 + vW.y * 4.0) * 0.3 + sc.g * 0.2; sMoss = smoothstep(0.55, 0.95, sN.y * 0.75 + t * 0.6 + (vMat.x == 4.0 ? smoothstep(1.4, 0.0, vW.y) * 0.45 - 0.05 : -0.12)); vec3 ms = texture(tCol, vec3(vW.xz * 1.1, 1.0)).rgb * 2.0; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.15, 0.03) * ms, sMoss * 0.85); }
       #endif
@@ -196,6 +201,28 @@ export function* lampMap(W, H, lamps) {
   for (let y = 0; y < h; y++, y % 8 || (yield)) for (let x = 0; x < w; x++) { let v = 0; const a = (x + 0.5) / K, b = (y + 0.5) / K; for (const [u, z, r, f] of lamps) { const d = Math.hypot(a - u, b - z) / r; if (d < 1) v += f * (1 - d) * (1 - d) / (1 + 5 * d * d); } px[(y * w + x) * 4] = Math.min(255, v * 255); }
   const t = new THREE.DataTexture(px, w, h); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
+
+// ------------------------------------------------------------------ désert : sable ridé par le vent, sables mouvants, berge
+/** Zones : r sables mouvants, v eau, b herbe de l'oasis, a hauteur de ce qui est à côté. */
+export const desert = () => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.35 }), 'desert', {
+  frag: GREEN + 'vec3 gSl; float gRo;\n', swaps: {
+    color_fragment: `vec2 p = vW.xz; vec4 k = maskAt(p); float n = soft(p * 7.0) * 0.08 + soft(p.yx * 17.0) * 0.05, under = shade(p, 0.0);
+      vec3 d = texture(tCol, vec3(p * 0.55, 2.0)).rgb * 2.0, rd = texture(tRel, vec3(p * 0.55, 2.0)).xyz, fine = texture(tCol, vec3(p * 1.7, 2.0)).rgb * 2.0;
+      float quick = smoothstep(0.42, 0.58, k.r + n * 0.8), wet = smoothstep(0.10, 0.42, k.g + n * 0.5), lush = smoothstep(0.30, 0.75, k.b + n * 1.6) * (1.0 - quick);
+      // rides du vent : elles serpentent, s'effacent par endroits, et au loin avant de scintiller
+      float bend = soft(p * 0.9) * 1.5 + soft(p.yx * 2.3 + 3.0) * 0.45, ph = dot(p, vec2(9.0, 24.0)) + bend * 2.6, amp = (0.35 + 0.65 * smoothstep(-0.4, 0.5, soft(p * 0.55 + 5.0))) * (1.0 - wet) * (1.0 - quick) * (1.0 - lush * 0.8) * (1.0 - smoothstep(1.2, 2.8, fwidth(ph)));
+      float w = sin(ph + 0.45 * sin(ph)); vec2 rip = normalize(vec2(9.0, 24.0)) * cos(ph + 0.45 * sin(ph)) * amp;
+      vec3 sand = mix(vec3(0.43, 0.235, 0.085), vec3(0.56, 0.33, 0.130), soft(p * 0.6) * 0.5 + 0.5) * mix(vec3(1.0), d, 0.28) * mix(vec3(1.0), fine, 0.3) * (1.0 + w * 0.13 * amp);
+      sand *= mix(vec3(1.0), vec3(1.16, 0.97, 0.78), smoothstep(0.12, 0.7, vW.y)) * (1.0 - 0.34 * smoothstep(0.03, 0.10, vW.y) * smoothstep(0.42, 0.14, vW.y)); // les dunes se détachent : on n'y passe pas
+      vec3 g0 = mix(sand, sand * vec3(0.44, 0.42, 0.42), wet); g0 = mix(g0, green(p) * d, lush * 0.75);
+      // sables mouvants : plus sombres, humides, un entonnoir qui tourne lentement dans chaque case
+      vec2 c = fract(p) - 0.5 + vec2(soft(floor(p) * 3.1), soft(floor(p) * 2.3 + 1.0)) * 0.08; float r0 = length(c), turn = r0 * 34.0 + atan(c.y, c.x) * 2.0 - gTime * 0.7, ring = sin(turn) * smoothstep(0.5, 0.36, r0) * smoothstep(0.03, 0.12, r0);
+      vec3 q0 = mix(vec3(0.125, 0.070, 0.030), vec3(0.32, 0.195, 0.092), smoothstep(0.02, 0.48, r0)) * mix(vec3(1.0), fine, 0.35) * (1.0 + ring * 0.12); g0 = mix(g0, q0, quick);
+      vec2 dirc = c / max(r0, 0.02); gSl = vec3((rd.x - 0.5), 0.0, (rd.y - 0.5)) * 0.5 - vec3(rip.x, 0.0, rip.y) * 0.55 + quick * vec3(dirc.x, 0.0, dirc.y) * (cos(turn) * 0.16 * smoothstep(0.5, 0.36, r0) + 0.30 * smoothstep(0.5, 0.2, r0));
+      gRo = mix(mix(1.0, 0.5, wet), 0.62, quick); diffuseColor.rgb = g0 * mix(vec3(1.0), vec3(0.50, 0.44, 0.50), under * 1.1);`,
+    roughnessmap_fragment: `float roughnessFactor = gRo;`,
+    normal_fragment_maps: `{ vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); normal = normalize((viewMatrix * vec4(normalize(nn - gSl), 0.0)).xyz); }`,
+  } });
 
 // ------------------------------------------------------------------ neige au sol, lac gelé
 /** Zones : r chemin tassé, v eau, b glace, a hauteur de ce qui est à côté. */

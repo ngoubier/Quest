@@ -55,7 +55,7 @@ s'ajoute à `WATER`, un pont ou un ponton à `DECK` : l'eau continue dessous. La
 - Vagues lentes (`CALM`), choix de Nicolas. Les règles ne changent pas : on marche aux mêmes endroits.
 - Appareil qui peine : sans reflets du décor ni filets de lumière au fond (`SIMPLE`).
 
-## Décor réaliste (`realiste/`), à l'essai à Prébois, au Mont Givré, dans la Forêt des Murmures, à Bourg-Lanterne et au Labyrinthe
+## Décor réaliste (`realiste/`), à l'essai à Prébois, au Mont Givré, dans la Forêt des Murmures, à Bourg-Lanterne, au Labyrinthe et au Désert
 
 Réglages → **Décor réaliste : oui / non** (`?realiste` ou `?simple` dans l'adresse pour forcer). Seul le décor change : personnages,
 objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `choix.js` (réglage),
@@ -72,6 +72,8 @@ objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `
   toit rouge de la ville : c'est un indice de quête.
 - `temps.js` : le Labyrinthe des Mille Portes, même contrat. Le sol (ou le trou) est déjà prêt sous les murs fissurés et les dalles qui
   tombent : `sync` cache ou remontre seulement leurs pierres. Les murs restent bas et les fissures bien noires : ce sont des indices.
+- `soleil.js` : le Désert des Mirages, même contrat. Les dunes sont le sol lui-même, relevé (`level`) ; `desert` dessine les rides du sable et les
+  sables mouvants. Un trou creusé à la pelle s'ajoute tout seul (`dig`). Le soleil d'or du temple est l'indice des statues.
 - `prebois.js` : le village. `buildVillage` est un générateur : la vue le fait avancer par petits morceaux. `sync` suit la carte
   (buisson coupé) ; s'il ne sait pas suivre (pont réparé), un nouveau décor se prépare et remplace l'ancien, qui reste affiché en attendant.
 - **Écran de chargement** (`game/chargement.js`) : à l'arrivée, il cache toute la préparation et l'aventure attend (`cfg.loading`). `progress`
