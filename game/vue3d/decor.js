@@ -3,6 +3,8 @@
 import * as THREE from './three.js';
 import { Renderer } from '../../engine/index.js';
 import { TILE_LIGHTS } from '../ambience.js';
+import { MAT } from './kit.js';
+import { propShape } from './props.js';
 
 const TS = 16;
 // ------------------------------------------------------------------ matières
@@ -31,6 +33,9 @@ const ROUND = new Set(['cave_rock', 'pine', 'peak', 'ice_pillar', 'lamp', 'pot',
 const FURNITURE = new Set(['shelf', 'counter', 'bookshelf', 'fireplace', 'table', 'bed', 'stall', 'crate', 'fountain', 'boat', 'forge', 'anvil', 'tower_wall', 'tower_clock']); // garde sa hauteur même devant un passage
 const LIQUID = new Set(['water', 'ice_water', 'river', 'canal', 'sea', 'sewer_water', 'lava', 'magma']);
 const HOT = new Set(['lava', 'magma']); // brille tout seul
+const TALL = { house_elder: 2.8, house_red: 2.6, house_blue: 2.6, house_straw: 2.6, windmill: 2.8, well: 1.7, apple_tree: 1.7, column: 1.2, topiary: 1.2, statue: 1.1 }; // ce qui peut cacher le héros
+const PROP_LIGHTS = { lantern: { y: 1.3, r: 4, color: '#ffd080' }, campfire: { y: 0.6, r: 4, color: '#ff9040' }, shrooms_glow: { y: 0.4, r: 2.5, color: '#8af0e0' } };
+const shades = (kind) => !/^(flowers|tuft|pebbles|snow_tuft|gears|carpets|shells|starfish|ember|bones|dry_grass|fern|seagrass)/.test(kind);
 const hash = (x, y) => { let v = Math.imul(x + 917, 0x85ebca6b) ^ Math.imul(y + 313, 0xc2b2ae35); v = Math.imul(v ^ (v >>> 13), 0x27d4eb2d); return ((v ^ (v >>> 15)) >>> 0) / 4294967296; };
 
 /** Regroupe des quads (4 coins, uv, normale) dans une seule géométrie. */
@@ -222,6 +227,7 @@ export function buildDecor(world, { mobile = false } = {}) {
   for (const [x, y] of trees) top[y * W + x] = hides(x, y) ? 1.2 : 1.9;
   for (const l of Object.values(spots)) for (const [x, y] of l) top[y * W + x] = 1.2;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) top[y * W + x] = Math.max(top[y * W + x], housed[y * W + x] ? 2.6 : heightOf(x, y));
+  for (const o of world.decor ?? []) if (TALL[o.kind]) for (let a = o.x; a < o.x + o.w; a++) top[(o.y + o.h - 1) * W + a] = TALL[o.kind];
   const covered = (x, y) => { for (let k = 0; k < 3; k++) for (const a of [x - 0.3, x + 0.3]) { const i = Math.floor(a); if (i >= 0 && i < W && y + k >= 0 && y + k < H && top[(Math.floor(y) + k) * W + i] > 0.35 + k * 1.1 - 0.2) return true; } return false; };
   const waterMat = new THREE.MeshPhongMaterial({ map: gt, shininess: 90, specular: '#8fb8d8', side: THREE.DoubleSide });
   root.add(ground.mesh(lam({ map: gt })), water.mesh(waterMat), hot.mesh(new THREE.MeshBasicMaterial({ map: gt })), banks.mesh(lam({ color: '#6e543a', side: THREE.DoubleSide })));
@@ -251,6 +257,27 @@ export function buildDecor(world, { mobile = false } = {}) {
     const torch = name === 'cave_torch';
     lights.push({ x: x + 0.5, y: name === 'lamp' ? 1.5 : 0.95, z: y + (torch || name === 'fireplace' ? 1.35 : 0.5), r: Math.max(l.r / TS, 3), color: l.color });
     if (torch) flames.push([x + 0.5, y + 1.12]);
+  }
+
+  // mobilier : un seul envoi à la carte graphique par sorte d'objet
+  const props = {};
+  for (const o of world.decor ?? []) (props[o.kind] ??= []).push(o);
+  // ce qui est semé partout part en trois bandes : seule la bande visible est dessinée
+  const groups = Object.entries(props).flatMap(([kind, list]) => (list.length < 24 ? [[kind, list]] : [0, 1, 2].map((i) => [kind, list.filter((o) => Math.floor((o.x * 3) / W) === i)]).filter(([, l]) => l.length)));
+  for (const [kind, list] of groups) {
+    const { solid, glow } = propShape(kind);
+    for (const [geo, mat] of [[solid, MAT.solid], [glow, MAT.glow]]) {
+      if (!geo) continue;
+      const m = new THREE.InstancedMesh(geo, mat, list.length);
+      m.userData.shared = true; // géométrie et matière gardées pour la carte suivante
+      list.forEach((o, i) => m.setMatrixAt(i, new THREE.Matrix4().makeTranslation(o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy)));
+      m.castShadow = shades(kind) && mat !== MAT.glow;
+      m.receiveShadow = mat !== MAT.glow;
+      m.computeBoundingSphere?.();
+      root.add(m);
+    }
+    const l = PROP_LIGHTS[kind];
+    if (l) for (const o of list) lights.push({ x: o.x + o.w / 2, y: l.y, z: o.y + o.h - 0.5, r: l.r, color: l.color });
   }
 
   // végétation en volume
@@ -386,7 +413,7 @@ export function buildDecor(world, { mobile = false } = {}) {
     bushMesh.instanceMatrix.needsUpdate = true;
     return true;
   };
-  const dispose = () => root.traverse((o) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
+  const dispose = () => root.traverse((o) => { if (o.userData.shared) return void o.dispose?.(); o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
   root.renderOrder = -2; // le décor d'abord, puis les silhouettes, puis les personnages
   return { root, cut, covered, waterMat, lights, dispose };
 }

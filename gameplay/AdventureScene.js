@@ -7,6 +7,7 @@ import { Companion } from './actors/Companion.js';
 import { Pickup } from './objects/objects.js';
 import { standardFactory } from './objects/ObjectFactory.js';
 import { drawHud, drawBossBar } from './ui/Hud.js';
+import { applyDecor, decorSprites, nearestFree } from './decor.js';
 import { isTreasure, treasureMoment, bossMoment, questMoment } from './ui/moments.js';
 import { QuestLogScene, DIFFICULTY } from './ui/QuestLogScene.js';
 import { GameOverScene } from './ui/GameOverScene.js';
@@ -199,6 +200,8 @@ export class AdventureScene extends Scene {
     for (const [ch, o] of Object.entries(def.objects ?? {})) legend[ch] = { tile: o.tile ?? 'floor', marker: o.type, props: o };
 
     const { tilemap, markers } = Tilemap.fromAscii({ rows: def.rows, legend, tileset: this.game.themes.current.tileset });
+    // Le décor se pose sur la carte d'origine : il ne bouge pas quand on ouvre un mur ou qu'on comble une case.
+    const decor = applyDecor(def, this.cfg.decor, tilemap, def.lightDoor ? [...markers, { tx: def.lightDoor.tile[0], ty: def.lightDoor.tile[1] }] : markers);
 
     // Cases changées pour toujours : eau comblée (« fill:carte:x,y », rondin coulé) et mur fissuré
     // ouvert par une bombe (« blast:carte:x,y »).
@@ -220,11 +223,11 @@ export class AdventureScene extends Scene {
       }
     }
 
-    return { tilemap, markers };
+    return { tilemap, markers, decor };
   }
 
   loadMap(mapId, { tx, ty, x, y, facing = 'down' } = {}) {
-    const { tilemap, markers } = this.buildTilemap(mapId);
+    const { tilemap, markers, decor } = this.buildTilemap(mapId);
     const def = this.cfg.maps[mapId];
     const vp = this.viewport;
     // Une salle = 16 x 11 tuiles, même si l'écran est plus étroit (téléphone en portrait).
@@ -240,6 +243,8 @@ export class AdventureScene extends Scene {
     camera.insets = this.insets;
     const world = new World({ game: this.game, tilemap, camera, viewport: vp });
     world.adv = this;
+    world.decor = decor;
+    world.scenery = decorSprites(decor, this.game.pictures, ts0);
     this.world = world;
     world.softShadows = world.blend = world.life = !!this.fx;
     this.ambience.set(this.cfg.ambience?.(mapId, def, this) ?? null);
@@ -1145,6 +1150,12 @@ export class AdventureScene extends Scene {
     // village, avec tout ce qu'il a gagné.
     const known = Object.hasOwn(this.cfg.maps, d.mapId) && [d.x, d.y].every(Number.isFinite);
     if (known) this.loadMap(d.mapId, { x: d.x, y: d.y, facing: d.facing });
+    // Un nouveau meuble là où se trouvait le héros : il se retrouve juste à côté.
+    const tm = this.world?.tilemap;
+    if (known && tm.rectHitsSolid(this.hero.x, this.hero.y, this.hero.w, this.hero.h) && tm.blocked?.size) {
+      const spot = nearestFree(tm, this.hero.cx, this.hero.cy);
+      if (spot) this.loadMap(d.mapId, { ...spot, facing: d.facing });
+    }
     const h = this.hero;
     if (!known || this.world.tilemap.rectHitsSolid(h.x, h.y, h.w, h.h)) {
       this.level = null;

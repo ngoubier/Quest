@@ -10,6 +10,7 @@ import { END_STORY } from './data/story.js';
 import { frenchSchoolBank } from '../content/quiz/index.js';
 import { FONT, TITLE_FONT, loadFonts, UI_COLORS, creamPanel } from './art/ui.js';
 import { makePictures, TREASURES } from './art/pictures.js';
+import { DECOR_KINDS } from './art/decor.js';
 import { SONGS, musicFor } from './music.js';
 import { ViewSwitch } from './vue3d/switch.js';
 import { TitleScene } from './accueil.js';
@@ -239,6 +240,7 @@ const makeAdventure = () =>
     maps: MAPS,
     legend: LEGEND,
     items: ITEMS,
+    decor: DECOR_KINDS, // mobilier des cartes (gameplay/decor.js)
     quests: QUESTS,
     questionBank: frenchSchoolBank(),
     startMap: 'overworld',

@@ -182,6 +182,26 @@ export class Boss extends Enemy {
   }
 
   update(dt) {
+    this.home ??= this._homeRoom();
+    this._fight(dt);
+    this._stayHome();
+  }
+
+  _homeRoom() {
+    const cam = this.world.camera;
+    return cam.mode === 'rooms' ? cam.roomRect(cam.roomOf(this.cx, this.cy)) : null;
+  }
+
+  /** Un boss ne quitte jamais sa salle, même par une grille ouverte : on le retrouve toujours là où est son trésor. */
+  _stayHome() {
+    if (!this.home || !this.world) return;
+    const { x, y, w, h } = this.home;
+    const ts = this.world.tilemap.tileSize;
+    this.x = Math.min(Math.max(this.x, x + ts), x + w - ts - this.w);
+    this.y = Math.min(Math.max(this.y, y + ts), y + h - ts - this.h);
+  }
+
+  _fight(dt) {
     if (!this.active) return;
     if (!this.tuned) this._tune();
     const hidden = this.hidden;

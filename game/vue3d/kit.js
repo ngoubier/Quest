@@ -24,20 +24,22 @@ class Part {
     return this;
   }
   /** Boule (ou œuf) : centre, rayons. */
-  ball(color, x, y, z, rx, ry = rx, rz = rx, rot, glow) { const r = Math.max(rx, ry, rz); const n = r > 0.45 ? 24 : r > 0.18 ? 18 : r > 0.07 ? 12 : 8; return this.put(new THREE.SphereGeometry(1, n, Math.ceil(n * 0.7)), color, [x, y, z], [rx, ry, rz], rot, glow); }
+  ball(color, x, y, z, rx, ry = rx, rz = rx, rot, glow) { const r = Math.max(rx, ry, rz); const n = this.lite ? (r > 0.45 ? 14 : r > 0.25 ? 11 : r > 0.12 ? 8 : r > 0.06 ? 6 : 4) : r > 0.45 ? 24 : r > 0.18 ? 18 : r > 0.07 ? 12 : 8; return this.put(new THREE.SphereGeometry(1, n, this.lite && n < 6 ? 2 : Math.ceil(n * 0.6 + (this.lite ? 0 : n * 0.1))), color, [x, y, z], [rx, ry, rz], rot, glow); }
+  _sides(r) { return this.lite ? (r > 0.3 ? 14 : r > 0.12 ? 10 : r > 0.03 ? 6 : 3) : r > 0.15 ? 18 : 10; }
   /** Cylindre ou cône (rayon haut, rayon bas, hauteur), centré. */
-  cyl(color, x, y, z, r1, r0, h, rot, glow) { return this.put(new THREE.CylinderGeometry(r1, r0, h, Math.max(r0, r1) > 0.15 ? 18 : 10), color, [x, y, z], [1, 1, 1], rot, glow); }
-  box(color, x, y, z, w, h, d, rot, r = 0.25, glow) { return this.put(new THREE.RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * r), color, [x, y, z], [1, 1, 1], rot, glow); }
-  ring(color, x, y, z, r, t, rot, glow) { return this.put(new THREE.TorusGeometry(r, t, 6, 20), color, [x, y, z], [1, 1, 1], rot, glow); }
+  cyl(color, x, y, z, r1, r0, h, rot, glow) { return this.put(new THREE.CylinderGeometry(r1, r0, h, this._sides(Math.max(r0, r1)), 1, this.lite && Math.max(r0, r1) < 0.03), color, [x, y, z], [1, 1, 1], rot, glow); }
+  box(color, x, y, z, w, h, d, rot, r = 0.25, glow) { const c = Math.min(w, h, d) * r; return this.put(this.lite && c < 0.035 ? new THREE.BoxGeometry(w, h, d) : new THREE.RoundedBoxGeometry(w, h, d, this.lite ? 1 : 2, c), color, [x, y, z], [1, 1, 1], rot, glow); }
+  ring(color, x, y, z, r, t, rot, glow) { return this.put(new THREE.TorusGeometry(r, t, this.lite ? 4 : 6, this.lite ? 12 : 20), color, [x, y, z], [1, 1, 1], rot, glow); }
   /** Forme de révolution : profil [[rayon, hauteur], ...] de bas en haut. */
   lathe(color, pts, z = 0, sx = 1, sz = 1) { return this.put(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 20), color, [0, 0, z], [sx, 1, sz]); }
   /** Tuyau courbe qui s'affine. */
   tube(color, pts, r0, r1 = r0, glow) {
     const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
-    const n = pts.length * 4;
-    const g = new THREE.TubeGeometry(curve, n, 1, 8);
+    const n = pts.length * (this.lite ? 2 : 4);
+    const m = this.lite ? (r0 < 0.06 ? 3 : 5) : 8;
+    const g = new THREE.TubeGeometry(curve, n, 1, m);
     const p = g.attributes.position;
-    for (let i = 0; i <= n; i++) { const c = curve.getPointAt(i / n); const r = r0 + (r1 - r0) * (i / n); for (let j = 0; j <= 8; j++) { const k = i * 9 + j; V.fromBufferAttribute(p, k).sub(c).multiplyScalar(r).add(c); p.setXYZ(k, V.x, V.y, V.z); } }
+    for (let i = 0; i <= n; i++) { const c = curve.getPointAt(i / n); const r = r0 + (r1 - r0) * (i / n); for (let j = 0; j <= m; j++) { const k = i * (m + 1) + j; V.fromBufferAttribute(p, k).sub(c).multiplyScalar(r).add(c); p.setXYZ(k, V.x, V.y, V.z); } }
     this.put(g, color, [0, 0, 0], [1, 1, 1], [0, 0, 0], glow);
     this.ball(color, ...pts[0], r0, r0, r0, undefined, glow);
     return this.ball(color, ...pts[pts.length - 1], r1, r1, r1, undefined, glow);
@@ -56,8 +58,9 @@ class Part {
 }
 
 export class Kit {
-  constructor() { this.parts = []; }
-  part(name, x = 0, y = 0, z = 0, parent = null) { const p = new Part(name, [x, y, z], parent); this.parts.push(p); return p; }
+  /** `lite` : formes à peu de facettes, pour ce qu'on pose par dizaines (props.js). */
+  constructor({ lite = false } = {}) { this.parts = []; this.lite = lite; }
+  part(name, x = 0, y = 0, z = 0, parent = null) { const p = new Part(name, [x, y, z], parent); p.lite = this.lite; this.parts.push(p); return p; }
   done() {
     return this.parts.map((p) => ({ name: p.name, pivot: p.pivot, parent: p.parent, solid: p.solid.length ? THREE.mergeGeometries(p.solid) : null, glow: p.glow.length ? THREE.mergeGeometries(p.glow) : null }));
   }

@@ -1,3 +1,4 @@
+import { decorSprites } from '../decor.js';
 import { Scene, Renderer, createCanvas, drawPanel, wrapText, isTall, drawNight } from '../../engine/index.js';
 import { check } from '../script/conditions.js';
 import { drawMarker, npcMarker } from '../objects/objects.js';
@@ -65,7 +66,9 @@ export class PlanScene extends Scene {
     const { adv, mapId } = this;
     const maps = adv.cfg.maps;
     this.outside = adv.mapId === mapId;
-    this.tilemap = this.outside ? adv.world.tilemap : adv.buildTilemap(mapId).tilemap;
+    const built = this.outside ? adv.world : adv.buildTilemap(mapId);
+    this.tilemap = built.tilemap;
+    this.decor = decorSprites((built.decor ?? []).filter((o) => o.solid), this.game.pictures, built.tilemap.tileSize);
     this.marks = planMarks(maps, mapId, adv.state);
     this.hidden = hiddenAreas(maps[mapId], adv.state);
     const ts = this.tilemap.tileSize;
@@ -99,6 +102,7 @@ export class PlanScene extends Scene {
     const view = { x: 0, y: 0, w: tm.pixelWidth - 1, h: tm.pixelHeight - 1 };
     const fine = !!this.adv.fx;
     tm.draw(r, view, 0, { blend: fine });
+    for (const o of this.decor) o.draw(r);
     tm.draw(r, view, 0, { above: true });
     this._pic = { px, canvas };
     return canvas;

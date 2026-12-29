@@ -558,15 +558,15 @@ export const MAPS = {
     level: 'prebois',
     region: 'prebois',
     worldExit: true, // depuis le menu, la carte du monde permet de voyager
-    // Façade du magasin (toit, bas de toit, vitrines) et roche de la grotte : apparence selon l'ambiance.
-    legend: { a: 'awning', e: 'roof_eave', w: 'shopfront', k: 'cliff' },
+    // Des arbres tout autour. Façade du magasin (toit, bas de toit, vitrines) et roche de la grotte : apparence selon l'ambiance.
+    legend: { '#': 'obstacle', a: 'awning', e: 'roof_eave', w: 'shopfront', k: 'cliff' },
     camera: 'follow', // défilement libre à l'extérieur
     rows: [
       '########################################',
       '#..........,...........,....~~~~~~~~~~.#',
-      '#.####.....aaaa.............~~~~~~~~~~.#',
-      '#.####..N..eeee..bbb.........~~~~~~~~..#',
-      '#.####.....wwQw..bnb.......Y...~~~~....#',
+      '#..........aaaa.............~~~~~~~~~~.#',
+      '#.......N..eeee..bbb.........~~~~~~~~..#',
+      '#..........wwQw..bnb.......Y...~~~~....#',
       '#....A.....M..Z..b.b...................#',
       'V==P===========================......c.#',
       '#......=..............,..........m.....#',

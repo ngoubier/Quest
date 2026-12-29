@@ -103,3 +103,13 @@ test('Bouclier baissé : le boss n’attaque plus, c’est au joueur de frapper'
   w.step(4.5);
   assert.ok(b.shield);
 });
+
+test('Un boss ne quitte jamais sa salle, même par une grille ouverte', () => {
+  const w = room();
+  Object.assign(w.camera, { mode: 'rooms', roomOf: (x, y) => ({ x: Math.floor(x / 256), y: Math.floor(y / 176) }), roomRect: (r) => ({ x: r.x * 256, y: r.y * 176, w: 256, h: 176 }) });
+  const b = w.add(new Boss({ x: 100, y: 60 }));
+  w.step(0.1);
+  Object.assign(b, { x: 120, y: -40 }); // passé par la porte du haut
+  w.step(0.1);
+  assert.ok(b.y >= 16 && b.y + b.h <= 160 && b.x >= 16 && b.x + b.w <= 240, `${b.x}, ${b.y}`);
+});
