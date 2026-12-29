@@ -30,3 +30,10 @@ La 3D part d'une finesse moyenne et la baisse toute seule si l'appareil passe so
 Si l'ambiance de la carte est sombre (`ambient` dans `game/ambience.js`), la vue ajoute la lanterne du héros et
 les deux torches de sa salle (`TILE_LIGHTS`). Carte à salles : la caméra reste dans la salle, et le mur du bas de
 chaque salle est abaissé pour ne cacher personne.
+
+## Gestes
+
+`gameplay/actors/pose.js` donne la pose du moment (`poseOf`) : coup d'épée, héros touché, monstre qui se tasse
+avant de foncer, de sauter ou de lancer, monstre touché, monstre vaincu (`Fallen`), trésor levé (`Hero.showItem`).
+La 2D l'applique au dessin (`withPose`), la 3D au modèle. Rien ne bouge au repos, et les zones de collision ne
+changent pas. Seule règle de jeu modifiée : un monstre qui fonce se tasse 0,3 s avant de partir.

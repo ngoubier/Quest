@@ -2,6 +2,7 @@ import { Animator, rectsOverlap } from '../../engine/index.js';
 import { Enemy } from './Enemy.js';
 import { Effect } from './Effect.js';
 import { flashOver } from './juice.js';
+import { withPose } from './pose.js';
 import { Projectile } from './Projectile.js';
 import { runMoves, stopMoves, drawMoves, rain, FallingBlock } from './bossMoves.js';
 import { check } from '../script/conditions.js';
@@ -376,8 +377,10 @@ export class Boss extends Enemy {
   drawBody(r, x, y) {
     const sheet = this.game.themes.current.sprites.boss;
     const body = () => sheet.draw(r, this.anim.frame, x - 4, y - 14);
-    body();
-    flashOver(r, this, body);
+    withPose(r, this, () => {
+      body();
+      flashOver(r, this, body);
+    });
     // Bouclier : image propre au boss ({sprite}_shield) si elle existe.
     const shield = this.shieldSprite && sheet.has(this.shieldSprite) ? this.shieldSprite : sheet.has(`${this.sprite}_shield`) ? `${this.sprite}_shield` : 'boss_shield';
     if (this.shield && Math.floor(this.game.time * 6) % 3 !== 0) sheet.draw(r, shield, x - 4, y - 14);

@@ -1,5 +1,6 @@
 import { Entity } from '../../engine/index.js';
 import { hitFx } from './juice.js';
+import { tickPose } from './pose.js';
 
 // Acteur = entité qui a des points de vie, peut être blessée, repoussée, et clignote
 // pendant son invulnérabilité. Base commune du héros et des monstres.
@@ -43,6 +44,7 @@ export class Actor extends Entity {
     const kx = Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx) || 1 : 0;
     const ky = kx ? 0 : Math.sign(dy) || 1;
     this.knock = { vx: kx * knockback, vy: ky * knockback, t: duration };
+    if (from) this.react = { t: 0, x: kx, y: ky }; // il accuse le coup (pose.js)
     this.onHurt(amount, from);
     // étincelles, éclair blanc, arrêt sur image (pas pour le héros : il clignote déjà)
     if (!this.has('hero')) hitFx(this, from, { big: !!this.bigHit });
@@ -54,6 +56,7 @@ export class Actor extends Entity {
   updateStatus(dt) {
     if (this.invuln > 0) this.invuln -= dt;
     if (this.hitFlash > 0) this.hitFlash -= dt;
+    tickPose(this, dt);
     if (this.knock) {
       this.move(this.knock.vx * dt, this.knock.vy * dt);
       this.knock.t -= dt;
