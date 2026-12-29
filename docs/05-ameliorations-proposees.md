@@ -72,7 +72,8 @@
 
 - **Confort de jeu** : après une défaite, on garde tout ce qu'on a gagné ; chaque calcul et environ la moitié des questions écrites
   expliquent la bonne réponse (`content/quiz/explications.js`) ; le menu de l'enfant n'a plus « Débogage » ni « Classe » ;
-  en combat facile, l'épée touche même un peu à côté.
+  en combat facile, l’épée touche même un peu à côté ; A parle au personnage tout proche même sans être pile en face
+  (un monstre, un levier ou un buisson devant soi garde la priorité).
 - **Questions partout et défi du jour** : un habitant à questions au Labyrinthe, au Désert et aux Abysses ; trois questions
   par jour qui commencent par les erreurs à revoir (voir `03-quetes-et-enigmes.md`).
 - **Graphismes améliorés** : contour sombre autour des personnages et objets, 3 variantes de sol (herbe, plaques, trottoir) pour casser la répétition,
