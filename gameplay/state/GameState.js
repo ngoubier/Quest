@@ -1,4 +1,5 @@
 import { EventBus } from '../../engine/index.js';
+import { moveGauge, QUESTION_GAUGE, COMBAT_GAUGE } from '../difficulty.js';
 
 // L'ÉTAT DU JEU : tout ce qui doit être sauvegardé et que les quêtes / énigmes consultent.
 //  - flags     : vrai/faux    ex. 'coffre_donjon1_ouvert', 'porte_nord_deverrouillee'
@@ -8,6 +9,7 @@ import { EventBus } from '../../engine/index.js';
 //  - quests    : progression  ex. { amulette: { status: 'active', step: 1 } }
 //  - profile   : le joueur    ex. { age: 8 } (adapte la difficulté des questions)
 //  - quiz      : questions déjà vues, statistiques par matière, erreurs à retravailler
+//  - difficulty : niveau des combats (-2 à +2) et sa jauge ; celui des questions est dans quiz (voir difficulty.js)
 //  - playTime  : temps de jeu (s) ; cooldowns : délais d'attente (en temps de jeu)
 // Chaque modification émet 'change' : les quêtes et les énigmes se réévaluent.
 
@@ -25,7 +27,8 @@ export class GameState {
     this.hp = maxHp;
     this.quests = {};
     this.profile = this.profile ?? { age: 8 };
-    this.quiz = { seen: [], stats: {}, missed: {}, recent: {}, level: {}, review: {} };
+    this.quiz = { seen: [], stats: {}, missed: {}, level: {}, gauge: {}, review: {} };
+    this.difficulty = { combat: 0, gauge: 0 };
     this.playTime = 0;
     this.cooldowns = {};
     this.bagSize = 10;
@@ -33,11 +36,35 @@ export class GameState {
     this.equipped = null; // objet utilisé avec le bouton Objet
   }
 
-  // --- difficulté automatique : décalage d'âge par matière (-2 à +2)
+  // --- difficulté automatique (règles : voir difficulty.js)
   /** Âge utilisé pour choisir les questions d'une matière. */
   effectiveAge(subject) {
     const age = this.profile?.age ?? 8;
     return Math.max(6, Math.min(10, age + (this.quiz.level?.[subject] ?? 0)));
+  }
+
+  /** Réponse à une question : le niveau de la matière monte ou descend (décalage d'âge, -2 à +2). */
+  _adaptQuestions(subject, points) {
+    const q = this.quiz;
+    const { gauge, step } = moveGauge(q.gauge[subject] ?? 0, points, QUESTION_GAUGE.limit);
+    q.gauge[subject] = gauge;
+    if (!step) return;
+    const age = this.profile?.age ?? 8;
+    const next = Math.max(6, age - 2, Math.min(10, age + 2, this.effectiveAge(subject) + step));
+    q.level[subject] = next - age;
+  }
+
+  /** Réussite (points > 0) ou coup reçu (points < 0) en combat. */
+  recordCombat(points) {
+    const d = this.difficulty;
+    const { gauge, step } = moveGauge(d.gauge, points, COMBAT_GAUGE.limit);
+    d.gauge = gauge;
+    d.combat = Math.max(-2, Math.min(2, d.combat + step));
+  }
+
+  /** Le héros est à terre : un niveau de moins, tout de suite. */
+  recordDefeat() {
+    this.recordCombat(-2 * COMBAT_GAUGE.limit);
   }
 
   // --- révision des erreurs (répétition espacée)
@@ -62,28 +89,19 @@ export class GameState {
   /**
    * Enregistre une série de réponses.
    * - statistiques par matière, erreurs à retravailler (bilan) ;
-   * - difficulté automatique : ≥ 85 % de réussite sur 6 réponses → un niveau au-dessus,
-   *   ≤ 40 % → un niveau en dessous ;
+   * - difficulté automatique : 3 bonnes réponses de suite → un niveau au-dessus,
+   *   2 erreurs de suite → un niveau en dessous ;
    * - révision : une question ratée revient après `reviewDays[0]` jours, puis de plus en plus tard.
    */
   recordQuiz(results, { now = Date.now(), reviewDays = [1, 3, 7] } = {}) {
     const DAY = 86400000;
     const q = this.quiz;
-    q.recent ??= {};
     q.level ??= {};
+    q.gauge ??= {};
     q.review ??= {};
     for (const r of results) {
       // Difficulté automatique
-      const rec = (q.recent[r.subject] ??= []);
-      rec.push(!!r.ok);
-      if (rec.length > 8) rec.shift();
-      if (rec.length >= 6) {
-        const rate = rec.filter(Boolean).length / rec.length;
-        const lvl = q.level[r.subject] ?? 0;
-        const age = this.profile?.age ?? 8;
-        if (rate >= 0.85 && lvl < 2 && age + lvl < 10) (q.level[r.subject] = lvl + 1), (q.recent[r.subject] = []);
-        else if (rate <= 0.4 && lvl > -2 && age + lvl > 6) (q.level[r.subject] = lvl - 1), (q.recent[r.subject] = []);
-      }
+      this._adaptQuestions(r.subject, !r.ok ? QUESTION_GAUGE.wrong : r.hints ? 0 : QUESTION_GAUGE.ok);
       // Révision espacée
       const key = r.id ?? r.prompt;
       if (r.question) {
@@ -195,13 +213,13 @@ export class GameState {
 
   // --- sauvegarde
   toJSON() {
-    return structuredClone({ flags: this.flags, counters: this.counters, items: this.items, hp: this.hp, maxHp: this.maxHp, quests: this.quests, profile: this.profile, quiz: this.quiz, playTime: this.playTime, cooldowns: this.cooldowns, bagSize: this.bagSize, petTime: this.petTime, equipped: this.equipped });
+    return structuredClone({ flags: this.flags, counters: this.counters, items: this.items, hp: this.hp, maxHp: this.maxHp, quests: this.quests, profile: this.profile, quiz: this.quiz, playTime: this.playTime, cooldowns: this.cooldowns, bagSize: this.bagSize, petTime: this.petTime, equipped: this.equipped, difficulty: this.difficulty });
   }
 
   load(data) {
     this.reset(data.maxHp);
     const d = structuredClone(data);
-    d.quiz = { seen: [], stats: {}, missed: {}, recent: {}, level: {}, review: {}, ...d.quiz };
+    d.quiz = { seen: [], stats: {}, missed: {}, level: {}, gauge: {}, review: {}, ...d.quiz };
     Object.assign(this, d);
     this._changed('load');
   }

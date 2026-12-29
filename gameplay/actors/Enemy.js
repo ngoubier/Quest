@@ -3,6 +3,7 @@ import { Actor } from './Actor.js';
 import { Effect } from './Effect.js';
 import { defeatFx, flashOver } from './juice.js';
 import { Projectile } from './Projectile.js';
+import { combatSettings, COMBAT_GAUGE } from '../difficulty.js';
 
 // MONSTRES. Un monstre = des statistiques + un comportement (fonction réutilisable).
 // Les monstres hors de l'écran sont figés (économie, et lisibilité comme dans Zelda).
@@ -47,7 +48,7 @@ export const BEHAVIORS = {
   /** Erre, et lance un projectile (boule de neige...) vers le héros quand il est en vue. */
   shooter(e, dt) {
     BEHAVIORS.wander(e, dt);
-    e.cool = (e.cool ?? 1 + e.rng()) - dt;
+    e.cool = (e.cool ?? 1 + e.rng()) - dt * e.pace;
     if (e.cool > 0) return;
     const h = e.adv.hero;
     const dx = h.cx - e.cx;
@@ -158,6 +159,8 @@ export class Enemy extends Actor {
     this.steals = steals; // voleur : pièces prises au héros au lieu de le blesser
     this.loot = 0;
     this.stunned = 0;
+    this.pace = 1; // cadence, selon la difficulté des combats (voir _tune)
+    this.tuned = false;
     this.drops = drops;
     this.rng = createRng(seed);
     this.timer = 0;
@@ -168,6 +171,22 @@ export class Enemy extends Actor {
   /** Un monstre vaincu ne revient pas, sauf si on recommence le niveau. */
   added() {
     if (this.uid && this.adv.state.flag(`killed:${this.uid}`)) this.dead = true;
+  }
+
+  /** Première apparition à l'écran : le monstre prend le niveau de difficulté du moment. */
+  _tune() {
+    this.tuned = true;
+    const c = combatSettings(this.adv.state.difficulty.combat);
+    this.pace = c.pace;
+    this.speed *= c.pace;
+    if (this.damage > 0) this.damage = Math.max(1, this.damage + c.damage);
+    this._tuneHp(c);
+  }
+
+  _tuneHp(c) {
+    const max = Math.max(1, Math.round(this.maxHp * c.hp));
+    this.hp = Math.max(1, this.hp + max - this.maxHp); // déjà touché de loin : ses blessures restent
+    this.maxHp = max;
   }
 
   /** Actif seulement s'il est visible à l'écran. */
@@ -183,6 +202,7 @@ export class Enemy extends Actor {
 
   update(dt) {
     if (!this.active) return;
+    if (!this.tuned) this._tune();
     if (this.updateStatus(dt)) return;
     if (this.stunned > 0) return void (this.stunned -= dt);
     this.anim.update(dt);
@@ -212,6 +232,7 @@ export class Enemy extends Actor {
     this.world.add(new Effect(this.cx, this.cy - 2));
     defeatFx(this);
     if (this.uid) this.adv.state.setFlag(`killed:${this.uid}`);
+    this.adv.state.recordCombat(COMBAT_GAUGE.kill);
     this.adv.state.addCounter(`kills_${this.kind}`);
     this.game.events.emit('enemy:killed', { kind: this.kind, enemy: this });
     if (this.loot) this.adv.spawnPickup('coin', this.cx - 8, this.cy - 8, 15, this.loot);

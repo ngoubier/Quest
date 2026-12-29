@@ -19,6 +19,22 @@ export function clearGame(saves, slot) {
   saves.remove(autoSlot(slot));
 }
 
+/**
+ * Recopie la difficulté atteinte dans les sauvegardes d'une partie, sans changer leur date : après
+ * une défaite, recharger (ou fermer le jeu) ne fait pas oublier que le niveau a baissé.
+ */
+export function rememberDifficulty(saves, slot, state) {
+  for (const s of [slot, autoSlot(slot)]) {
+    const saved = saves.load(s);
+    const st = saved?.data?.state;
+    if (!st) continue;
+    st.difficulty = state.difficulty;
+    // Les niveaux des questions dépendent de la classe : pas si elle a changé depuis.
+    if (st.quiz && st.profile?.age === state.profile?.age) Object.assign(st.quiz, { level: state.quiz.level, gauge: state.quiz.gauge });
+    saves.save(s, saved.data, saved.version, saved.savedAt);
+  }
+}
+
 export class ProfileStore {
   constructor(saves, { max = 8 } = {}) {
     this.saves = saves;

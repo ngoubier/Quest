@@ -1,7 +1,8 @@
 import { Scene, MenuScene, TextField, wrapText } from '../../engine/index.js';
-import { buildReport, formatPlayTime } from '../quiz/report.js';
+import { buildReport, buildDifficulty, formatPlayTime } from '../quiz/report.js';
 import { GameState } from '../state/GameState.js';
 import { parentSettings, setParentSettings } from '../profiles.js';
+import { COMBAT_LEVELS } from '../difficulty.js';
 import { SUBJECTS } from '../quiz/QuestionBank.js';
 import { PromptScene } from './PromptScene.js';
 import { openExport, openImport } from './transfer.js';
@@ -9,7 +10,7 @@ import { drawPanel } from '../../engine/index.js';
 
 // ESPACE PARENTS : protégé par un code à 4 chiffres choisi par le parent.
 // Pour chaque enfant (profil) : bilan (à la fin du jeu, ou toujours selon la config),
-// âge, suppression. Réglages communs : délai d'attente après un échec, code.
+// niveau de difficulté atteint, âge, suppression. Réglages communs : délai d'attente après un échec, code.
 
 const CLASSES = { 6: 'CP', 7: 'CE1', 8: 'CE2', 9: 'CM1', 10: 'CM2' };
 export { CLASSES };
@@ -57,6 +58,13 @@ export function openParentSpace({ game, saves, profiles, questDefs = [], reportW
               if (!st) return game.scenes.push(new MessageScene('Aucune partie pour ce profil.'));
               if (reportWhen === 'end' && !st.flag('game_finished')) return game.scenes.push(new MessageScene('Le bilan sera disponible à la fin du jeu.'));
               game.scenes.push(new ReportScene(buildReport(st, { questDefs }), p.name));
+            },
+          },
+          {
+            label: 'Niveau de difficulté',
+            onSelect: () => {
+              const st = stateOf(p);
+              game.scenes.push(st ? new DifficultyScene(buildDifficulty(st), p.name) : new MessageScene('Aucune partie pour ce profil.'));
             },
           },
           {
@@ -323,6 +331,55 @@ export class MessageScene extends Scene {
     const y = (r.height - h) / 2;
     drawPanel(r, 30, y, r.width - 60, h, s);
     lines.forEach((l, i) => r.text(l, r.width / 2, y + 10 + i * 12, { color: s.text, size: 8, font: s.font, align: 'center' }));
+  }
+}
+
+/** Niveau de difficulté atteint : combats, et questions matière par matière. */
+export class DifficultyScene extends Scene {
+  constructor(difficulty, name = '') {
+    super();
+    this.difficulty = difficulty;
+    this.name = name;
+  }
+
+  update() {
+    const i = this.input;
+    if (i.validated() || i.cancelled()) {
+      i.consume('action');
+      i.consume('start');
+      this.close();
+    }
+  }
+
+  draw(r) {
+    const s = this.game.style;
+    const d = this.difficulty;
+    const W = r.width;
+    const small = W < 240 ? 7 : 8;
+    const bx = Math.round(W * 0.42); // les 5 cases
+    const tx = bx + 5 * 9 + 6; // le niveau, en toutes lettres
+    const row = (label, index, text, y, { color = '#5adc5a', mark = -1, dim = false } = {}) => {
+      r.fitText(label, 12, y, bx - 18, { color: dim ? s.dim : s.text, size: small, font: s.font });
+      for (let k = 0; k < 5; k++) {
+        r.rect(bx + k * 9, y + 1, 7, 6, k <= index ? (dim ? s.dim : color) : s.dim);
+        if (k > index) r.rect(bx + k * 9 + 1, y + 2, 5, 4, s.box);
+        if (k === mark) r.rect(bx + k * 9, y + 8, 7, 1, s.accent);
+      }
+      r.fitText(text, tx, y, W - tx - 10, { color: dim ? s.dim : s.text, size: small, font: s.font });
+    };
+    r.rect(0, 0, W, r.height, s.box);
+    r.strokeRect(2, 2, W - 4, r.height - 4, s.border);
+    r.fitText(`DIFFICULTÉ${this.name ? ` · ${this.name}` : ''}`, 10, 9, W - 20, { color: s.accent, size: 9, font: s.font, bold: true });
+    r.rect(8, 22, W - 16, 1, s.border);
+    row('Combats', d.combat.level + 2, d.combat.label, 28, { color: '#ffb05a', mark: COMBAT_LEVELS.findIndex((l) => l.level === 0) });
+    r.rect(8, 41, W - 16, 1, s.border);
+    r.fitText(`Questions (classe : ${CLASSES[d.age]}, soulignée)`, 12, 45, W - 24, { color: s.dim, size: 7, font: s.font });
+    const step = Math.min(16, Math.floor((r.height - 16 - 57) / d.subjects.length));
+    d.subjects.forEach((sub, i) => {
+      const arrow = sub.age > d.age ? ' ↑' : sub.age < d.age ? ' ↓' : '';
+      row(sub.name, sub.age - 6, sub.asked ? `${CLASSES[sub.age]}${arrow}` : 'pas encore', 57 + i * step, { mark: d.age - 6, dim: !sub.asked });
+    });
+    r.fitText('A ou B : fermer', W / 2, r.height - 12, W - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }
 

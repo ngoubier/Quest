@@ -57,5 +57,5 @@ Les autres personnages choisissent pour lui (variété + points faibles).
 
 1. ✓ **Lire l'heure** (horloges dessinées par le jeu, pièges d'aiguilles inversées) et **monnaie en euros** (pièces et billets dessinés, rendu de monnaie).
 2. **Questions illustrées** supplémentaires : cartes de France, frises chronologiques, figures géométriques (dessinées par le jeu).
-3. **Difficulté progressive dans une même partie** : si l'enfant réussit tout, proposer des questions de l'âge suivant (et inversement).
+3. ✓ **Difficulté progressive dans une même partie** : si l'enfant réussit tout, proposer des questions de l'âge suivant (et inversement).
 4. **Relecture par un enseignant** de la banque de questions (vous ou quelqu'un de votre entourage ?).

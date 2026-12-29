@@ -5,6 +5,7 @@ import { dustFx } from './juice.js';
 import { Projectile } from './Projectile.js';
 import { Boomerang } from './Boomerang.js';
 import { Bomb } from './Bomb.js';
+import { isFoe, COMBAT_GAUGE } from '../difficulty.js';
 
 // LE HÉROS, réutilisable d'un jeu à l'autre.
 //  - déplacement 8 directions, aide aux coins
@@ -49,7 +50,11 @@ export class Hero extends Actor {
   applyDamage(amount) {
     // Armure : les gros coups (Morgor, pluie de feu) font moitié moins mal.
     const a = amount >= 2 && this.adv.power('armor') ? Math.ceil(amount / 2) : amount;
-    return this.adv.state.damage(a);
+    const st = this.adv.state;
+    const before = st.hp;
+    st.damage(a);
+    this.lost = before - st.hp;
+    return st.hp;
   }
 
   /** Dégâts d'un coup d'épée (épée de feu : double). */
@@ -69,14 +74,18 @@ export class Hero extends Actor {
     return super.hurt(amount, from, opts);
   }
 
-  onHurt() {
+  onHurt(amount, from) {
+    // Difficulté des combats : chaque coup reçu compte (à terre : voir die).
+    const st = this.adv.state;
+    if (isFoe(from) && st.hp > 0) st.recordCombat((COMBAT_GAUGE.life * this.lost) / st.maxHp);
     this.game.audio.play('hurt');
     this.world.camera.shake(2, 0.2);
     this.attack = null;
     this.slide = null;
   }
 
-  die() {
+  die(from) {
+    if (isFoe(from)) this.adv.state.recordDefeat();
     // Une potion dans le sac sauve automatiquement le héros.
     const st = this.adv.state;
     if (st.take('potion', 1)) {

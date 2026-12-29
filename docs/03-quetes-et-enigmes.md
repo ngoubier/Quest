@@ -32,6 +32,19 @@ Si le héros a une **potion** dans son sac, elle le sauve automatiquement au lie
 Il est sauvegardé et modifiable en cours de partie : menu pause → « Classe » (CP à CM2). La difficulté
 automatique repart alors du niveau de la classe choisie. Il reste aussi réglable dans l'Espace parents.
 
+### Difficulté croissante (`gameplay/difficulty.js`)
+
+Le jeu suit les réussites et les échecs, et retient le niveau atteint dans la sauvegarde du joueur.
+
+| | Plus difficile | Plus facile | Ce qui change |
+|---|---|---|---|
+| **Questions** (un niveau par matière) | 3 bonnes réponses de suite, sans indice | 2 erreurs de suite | la classe visée : CP à CM2, à 2 classes au plus de celle du joueur |
+| **Combats** (5 niveaux, de « Très facile » à « Très difficile ») | 8 monstres vaincus sans être touché, ou un boss | héros à terre, ou une vie entière perdue en coups | vie des monstres, vitesse, cadence, dégâts ; pour les boss, temps sans bouclier |
+
+Les coups reçus et les erreurs font reculer la jauge. Un monstre prend le niveau du moment quand il
+apparaît à l'écran : rien ne change en plein combat. Recommencer un niveau ou recharger garde la difficulté atteinte.
+Les parents la voient dans **Espace parents → joueur → Niveau de difficulté**.
+
 ### Trois formes de questions
 
 | Forme | Exemple | Saisie |
