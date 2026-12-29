@@ -581,7 +581,7 @@ export class StrayPet extends WorldObject {
 
   talk() {
     runActions(
-      [{ say: this.props.text ?? 'Il a l’air perdu... Il veut te suivre !' }, { setFlag: 'pet_joined' }, { call: () => this.adv.spawnCompanion() }],
+      [{ say: this.props.text ?? 'Il a l’air perdu... Il veut te suivre !' }, { setFlag: 'pet_joined' }, { call: () => (this.adv.spawnCompanion(), this.adv.namePet()) }],
       this.adv.actionContext({ speaker: this.props.name }),
     );
     this.kill();

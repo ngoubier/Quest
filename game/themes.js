@@ -11,6 +11,7 @@ import { SOLEIL_TILES, SOLEIL_OBJECT_FRAMES, paintSoleilObject, SOLEIL_CHARS, pa
 import { TEMPS_TILES, TEMPS_OBJECT_FRAMES, paintTempsObject, TEMPS_CHARS, paintTempsPerson, paintTempsPersonHD, paintMinotaure } from './theme-temps.js';
 import { VOLCAN_TILES, VOLCAN_OBJECT_FRAMES, paintVolcanObject, VOLCAN_CHARS, paintVolcanPerson, paintVolcanPersonHD, paintMorgor } from './theme-volcan.js';
 import { paintBossHD } from './art/bosses.js';
+import { OUTFIT_ART } from './outfits.js';
 import { tallTree, villageTree, forestTree, snowPine, palmTree, deadTree } from './art/trees.js';
 import { paintMonsterHD } from './art/monsters.js';
 import { paintFolkHD } from './art/folk.js';
@@ -26,6 +27,7 @@ const LEVELS = [
   { tiles: SOLEIL_TILES, objects: SOLEIL_OBJECT_FRAMES, paintObject: paintSoleilObject, chars: SOLEIL_CHARS, paintChar: paintSoleilPerson, paintCharHD: paintSoleilPersonHD, boss: ['worm_0', 'worm_1', 'worm_shield', 'worm_under'], paintBoss: paintWorm },
   { tiles: MAREES_TILES, objects: MAREES_OBJECT_FRAMES, paintObject: paintMareesObject, chars: MAREES_CHARS, paintChar: paintMareesPerson, paintCharHD: paintMareesPersonHD, boss: ['kraken_0', 'kraken_1', 'kraken_shield'], paintBoss: paintKraken },
   { tiles: VOLCAN_TILES, objects: VOLCAN_OBJECT_FRAMES, paintObject: paintVolcanObject, chars: VOLCAN_CHARS, paintChar: paintVolcanPerson, paintCharHD: paintVolcanPersonHD, boss: ['morgor_0', 'morgor_1', 'morgor_shield', 'morgor_shield2'], paintBoss: paintMorgor },
+  OUTFIT_ART, // tenues du héros, à acheter
 ];
 
 /** Couleurs des 6 pierres : [couleur, reflet, ombre]. */
@@ -140,6 +142,7 @@ export const THEME = {
       paintHD: (c, name, i, k) => {
         const [who, dir, step] = name.split('_');
         // habitants non humains (chouette, sirène, Alia...) en dessins lisses ; les humains : characterHD.
+        if (OUTFIT_ART.chars.includes(who)) return fullHD() && OUTFIT_ART.paintCharHD(c, who, dir, Number(step));
         if (charLevel.has(who)) return (k === 2 && paintFolkHD(c, who, dir, Number(step))) || (fullHD() && (charLevel.get(who).paintCharHD?.(c, who, dir, Number(step)) ?? false));
         return chars.paintHD && fullHD() ? chars.paintHD(c, name, i, k) : false;
       },
