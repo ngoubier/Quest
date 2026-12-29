@@ -16,6 +16,7 @@ const PX = 64; // pixels de jeu par case de planche
 const COLS = 8;
 const ROWS = 3;
 const CELLS = COLS * ROWS;
+const SNOWY = new Set(['givre', 'givre_temple']); // sols très clairs : moins de lumière, sinon c'est éblouissant
 const HEAD = 20; // hauteur (pixels de jeu) où l'on accroche repères et prénoms
 const STRETCH = 0.86 / Math.cos(PITCH);
 
@@ -74,6 +75,7 @@ export class View3D {
     const sheet = document.createElement('canvas');
     this.sr = new Sheet(sheet, COLS * PX, ROWS * PX);
     this.sr.resize(CELL / PX);
+    this.sr.noGround = true;
     const map = (this.sheetTex = new THREE.CanvasTexture(sheet));
     map.colorSpace = THREE.SRGBColorSpace;
     map.generateMipmaps = false;
@@ -110,6 +112,7 @@ export class View3D {
     this.tm = world.tilemap;
     this.stamp = data.slice();
     if (changedMap) { this.snap = true; sweep(null); }
+    this._snow((ambienceFor(adv.mapId, adv.mapDef)?.particles ?? [])[0] === 'snow');
     const amb = ambienceFor(adv.mapId, adv.mapDef) ?? {};
     const dark = new THREE.Color(amb.ambient ?? '#ffffff');
     this.hemi.color.set(amb.sky?.[0] ?? '#ffffff').multiply(dark);
@@ -117,8 +120,8 @@ export class View3D {
     this.sun.color.set(amb.tint?.[0] ?? '#fff2d8').lerp(new THREE.Color('#fff'), 0.62).multiply(dark);
     const lum = (dark.r + dark.g + dark.b) / 3;
     this.dim = lum < 0.32;
-    this.hemi.intensity = this.dim ? 2.6 : 1.75;
-    this.sun.intensity = this.dim ? 1.2 : 2.3;
+    this.hemi.intensity = this.dim ? 2.6 : SNOWY.has(adv.mapId) ? 1.45 : 1.75;
+    this.sun.intensity = this.dim ? 1.2 : SNOWY.has(adv.mapId) ? 1.75 : 2.3;
     setRim(this.dim ? 0.12 : 0.34);
     this.lamp.visible = this.dim;
     if (amb.heroLightColor) this.lamp.color.set(amb.heroLightColor);
@@ -153,6 +156,11 @@ export class View3D {
     const near = (e) => Math.hypot(e.cx / TS - fx, e.cy / TS - fz);
     const list = world.entities.filter((e) => e.visible && !e.dead && Math.abs(e.cx / TS - fx) < 14 && Math.abs(e.cy / TS - fz) < 15).sort((a, b) => near(a) - near(b));
     for (const m of [stand, lying]) m.count = 0;
+    // cible au sol d'un boss : posée à plat là où elle est, pas sur lui
+    for (const e of [...list]) {
+      const g = e.groundMark;
+      if (g) list.push({ mark: true, z: -1, cx: g.x, y: g.y, h: 0, draw: (r) => e.drawGround(r) });
+    }
     let cell = 0;
     for (const e of list) {
       const full = cell >= CELLS;
@@ -172,9 +180,9 @@ export class View3D {
       sr.touched = false;
       const solid = listen(() => e.draw(sr));
       ctx.restore();
-      place(e, solid, world, dt, time);
+      if (!e.mark) place(e, solid, world, dt, time);
       if (!sr.touched) continue;
-      if (solid.length) {
+      if (solid.length && !isFlat) {
         this.labels.push(e); // redessiné net par-dessus la 3D : la case de planche est rendue
         ctx.clearRect(c * PX, r * PX, PX, PX);
         continue;
@@ -218,6 +226,7 @@ export class View3D {
     const size = h / (2 * Math.tan((cam.fov * Math.PI) / 360) * cam.position.distanceTo(this.target) * TS);
     const k = Math.max(1, Math.round(size * S));
     const c = r.ctx;
+    r.noGround = true;
     c.save();
     c.beginPath();
     c.rect(0, hud, r.width, h);
@@ -235,6 +244,7 @@ export class View3D {
       c.restore();
     }
     c.restore();
+    r.noGround = false;
   }
 
   // ---------------------------------------------------------------- une image
@@ -273,6 +283,33 @@ export class View3D {
       if (this.level === this.levels.length - 1) this.sun.castShadow = false;
     }
     s.t = s.n = 0;
+  }
+
+  /** La neige qui tombe, comme en 2D. */
+  _snow(on) {
+    if (on && !this.snow) {
+      const n = this.mobile ? 90 : 180;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      this.flakes = Float32Array.from({ length: n * 3 }, () => Math.random());
+      this.snow = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 0.09, transparent: true, opacity: 0.85, depthWrite: false }));
+      this.snow.frustumCulled = false;
+      this.scene.add(this.snow);
+    }
+    if (this.snow) this.snow.visible = on;
+  }
+
+  _fall() {
+    const a = this.snow.geometry.attributes.position;
+    const f = this.flakes;
+    const t = this.game.time;
+    const wrap = (v, m) => ((v % m) + m) % m;
+    const { x, z } = this.look;
+    for (let i = 0; i < a.count; i++) {
+      const px = f[i * 3] * 26 + 0.3 * t;
+      a.setXYZ(i, x - 13 + wrap(px - x, 26), wrap(f[i * 3 + 1] * 7 - t * (0.7 + (i % 5) * 0.12), 7), z - 12 + wrap(f[i * 3 + 2] * 22 - z, 22));
+    }
+    a.needsUpdate = true;
   }
 
   /** Lanterne du héros, et torches de sa salle qui tremblent un peu. */
@@ -319,6 +356,7 @@ export class View3D {
     cam.updateMatrixWorld();
     sun.position.set(look.x - 9, 17, look.z + 5);
     sun.target.position.set(look.x, 0, look.z);
+    if (this.snow?.visible) this._fall();
     if (this.dim) this._lights(hero, bx, by, bw, bh);
     this.decor.waterMat.color.setScalar(0.96 + 0.05 * Math.sin(this.game.time * 1.4));
     this._entities(adv.world);

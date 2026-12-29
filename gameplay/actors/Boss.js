@@ -383,11 +383,22 @@ export class Boss extends Enemy {
     if (this.shield && Math.floor(this.game.time * 6) % 3 !== 0) sheet.draw(r, shield, x - 4, y - 14);
   }
 
+  /** Dessins au sol (cible d'un bond, tourbillon). La vue 3D les pose à plat elle-même : r.noGround. */
+  drawGround(r) {
+    drawMoves(r, this);
+  }
+
+  /** Centre du dessin au sol en cours, ou null. */
+  get groundMark() {
+    if (this.air) return { x: this.air.to.x + this.w / 2, y: this.air.to.y + this.h / 2 + 6 };
+    return this.whirl > 0 ? { x: this.cx, y: this.cy } : null;
+  }
+
   draw(r) {
     if ((this.flashing && !(this.hitFlash > 0)) || this.hidden) return; // clignote, sauf pendant l'éclair du coup
     const sheet = this.game.themes.current.sprites.boss;
     if (this.buried) return sheet.draw(r, sheet.has(`${this.sprite}_under`) ? `${this.sprite}_under` : this.anim.frame, this.x - 4, this.y - 14);
-    drawMoves(r, this);
+    if (!r.noGround) this.drawGround(r);
     if (this.dizzy > 0) {
       const t = this.game.time * 6;
       for (let k = 0; k < 4; k++) r.rect(Math.round(this.cx - 1 + Math.cos(t + k * 1.6) * 10), Math.round(this.y - 18 + Math.sin(t + k * 1.6) * 3), 2, 2, '#ffe066');

@@ -293,7 +293,7 @@ export function paintPingo(c, dir, step) {
 
 export const paintGivrePerson = (c, who, dir, step) => (who === 'pingo' ? paintPingo(c, dir, step) : humanoid(c, dir, step, GIVRE_PEOPLE[who]));
 export const GIVRE_CHARS = ['granny', 'inuit', 'pingo'];
-const GIVRE_LOOKS = {
+export const GIVRE_LOOKS = {
   granny: { longHair: true, glasses: '#c8a030', scarf: '#ffffff' },
   inuit: { scarf: '#e8c040', brows: '#3a2a1a' },
 };
