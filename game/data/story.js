@@ -3,6 +3,8 @@
 // Les images sont tracées avec des formes lisses (courbes, dégradés) : elles profitent de toute
 // la finesse de l'écran, sur PC comme sur mobile.
 
+import { clear } from '../art/kit.js';
+
 export const RAINBOW = ['#ff5a7a', '#ffa23a', '#ffe04a', '#5ad87a', '#5aa8ff', '#a87aff'];
 const TAU = Math.PI * 2;
 
@@ -33,7 +35,7 @@ export function sky(c, b, stops) {
 export function glow(c, x, y, radius, color, alpha = 1) {
   const g = c.createRadialGradient(x, y, 0, x, y, radius);
   g.addColorStop(0, color);
-  g.addColorStop(1, 'rgba(0,0,0,0)');
+  g.addColorStop(1, clear(color));
   c.globalAlpha = alpha;
   c.fillStyle = g;
   c.fillRect(x - radius, y - radius, radius * 2, radius * 2);

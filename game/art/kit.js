@@ -71,10 +71,23 @@ export function groundShadow(c, x, rx, alpha = 0.3) {
   ell(c, x, 30, rx, rx * 0.16, `rgba(0,0,0,${alpha})`);
 }
 
+/**
+ * La même couleur, invisible : fin d'un dégradé lumineux. (Finir en noir transparent
+ * laisserait un anneau gris autour de la lumière.)
+ */
+export function clear(col) {
+  if (col[0] === '#') {
+    const h = col.length === 4 ? [...col.slice(1)].map((k) => k + k).join('') : col.slice(1, 7);
+    return `#${h}00`;
+  }
+  const [r, g, b] = col.match(/[\d.]+/g);
+  return `rgba(${r},${g},${b},0)`;
+}
+
 /** Halo lumineux. */
 export function halo(c, x, y, r, col, alpha = 1) {
   c.globalAlpha = alpha;
-  c.fillStyle = radial(c, x, y, r, [col, 'rgba(0,0,0,0)']);
+  c.fillStyle = radial(c, x, y, r, [col, clear(col)]);
   c.fillRect(x - r, y - r, r * 2, r * 2);
   c.globalAlpha = 1;
 }

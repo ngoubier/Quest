@@ -1,5 +1,23 @@
 // PROFILS : plusieurs enfants sur le même appareil, chacun avec sa partie.
-// Liste stockée sous la clé 'profiles' ; la partie d'un profil sous `p-<id>`.
+// Liste stockée sous la clé 'profiles' ; la partie d'un profil sous `p-<id>`
+// (sauvegarde du menu pause) et `p-<id>:auto` (sauvegarde automatique).
+
+/** Emplacement de la sauvegarde automatique, à côté de celle du menu pause. */
+export const autoSlot = (slot) => `${slot}:auto`;
+
+/** Emplacement de la sauvegarde la plus récente (menu pause ou automatique), ou null. */
+export function latestSlot(saves, slot) {
+  const manual = saves.load(slot);
+  const auto = saves.load(autoSlot(slot));
+  if (!auto) return manual ? slot : null;
+  return manual && manual.savedAt > auto.savedAt ? slot : autoSlot(slot);
+}
+
+/** Efface une partie : les deux sauvegardes. */
+export function clearGame(saves, slot) {
+  saves.remove(slot);
+  saves.remove(autoSlot(slot));
+}
 
 export class ProfileStore {
   constructor(saves, { max = 8 } = {}) {
@@ -24,7 +42,17 @@ export class ProfileStore {
   }
 
   hasGame(id) {
-    return this.saves.has(this.slot(id));
+    return latestSlot(this.saves, this.slot(id)) !== null;
+  }
+
+  /** Emplacement de la partie la plus récente de ce profil, ou null. */
+  latest(id) {
+    return latestSlot(this.saves, this.slot(id));
+  }
+
+  /** Efface la partie de ce profil (le profil reste). */
+  clear(id) {
+    clearGame(this.saves, this.slot(id));
   }
 
   add({ name, age }) {
@@ -39,7 +67,7 @@ export class ProfileStore {
 
   remove(id) {
     this.saves.save('profiles', this.list().filter((p) => p.id !== id));
-    this.saves.remove(this.slot(id));
+    this.clear(id);
     this.saves.remove(`custom-${id}`);
   }
 }

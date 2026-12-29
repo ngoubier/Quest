@@ -193,7 +193,7 @@ class TitleScene extends Scene {
 
   start(p, load) {
     if (load) return game.scenes.fade(() => game.scenes.replace(this.adv, { load: true, slot: this.profiles.slot(p.id) }));
-    this.adv.saves.remove(this.profiles.slot(p.id)); // nouvelle partie : l'ancienne est effacée
+    this.profiles.clear(p.id); // nouvelle partie : l'ancienne est effacée
     // Nouvelle partie : l'histoire en images, puis le village.
     const begin = () => game.scenes.fade(() => game.scenes.replace(this.adv, { profile: { id: p.id, name: p.name, age: p.age } }));
     game.scenes.fade(() => game.scenes.replace(new StoryScene({ pages: INTRO_STORY, onDone: begin })));
