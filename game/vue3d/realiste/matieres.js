@@ -292,15 +292,36 @@ export const cinder = () => make(new THREE.MeshStandardMaterial({ roughness: 1, 
     normal_fragment_maps: `{ vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); normal = normalize((viewMatrix * vec4(normalize(nn - gSl), 0.0)).xyz); }`,
   } });
 /** La lave : des plaques de croûte noire qui dérivent, la roche fondue entre elles. Elle éclaire, rien ne l'éclaire. */
-export const lava = () => make(new THREE.MeshBasicMaterial(), 'lava', {
-  frag: CELLS, swaps: {
+export const lava = ({ magma = false } = {}) => make(new THREE.MeshBasicMaterial(), magma ? 'magma' : 'lava', { // `magma` : plus chaud, sans croûte ; rien ne le fige
+  frag: (magma ? '#define MAGMA\n' : '') + CELLS, swaps: {
     color_fragment: `vec2 p = vW.xz; vec4 k = maskAt(p); float tt = gTime * 0.035; vec2 w = vec2(soft(p * 1.7 + tt * 3.0), soft(p.yx * 1.5 - tt * 2.0)) * 0.34, q = p + w + (texture(tRel, vec3(p * 0.35, 3.0)).xy - 0.5) * 0.42 + vec2(tt, tt * 0.45);
       vec3 st = texture(tCol, vec3(q * 0.55, 3.0)).rgb * 2.0, a = cells(q * vec2(0.72, 1.05)), b = cells(q * 2.4 + 7.0);
       float cool = smoothstep(-0.55, 0.55, soft(p * 0.62 + tt * 1.5) + soft(p.yx * 1.3 - tt) * 0.4 + (st.g - 1.0) * 0.5) * smoothstep(0.50, 0.72, k.g + soft(p * 5.0) * 0.05);
       float crust = smoothstep(0.00, 0.10 + 0.14 * a.z, a.y + (st.g - 1.0) * 0.06) * mix(0.72, 1.0, smoothstep(0.01, 0.12, b.y)) * mix(0.58, 1.0, cool);
       float hot = clamp(1.0 - crust + 0.10 * sin(gTime * 0.6 + a.z * 30.0) * (1.0 - crust), 0.0, 1.0);
       vec3 c = mix(vec3(0.050, 0.020, 0.016) * st, vec3(0.62, 0.050, 0.008), smoothstep(0.02, 0.38, hot)); c = mix(c, vec3(1.75, 0.27, 0.018), smoothstep(0.30, 0.74, hot)); c = mix(c, vec3(3.6, 1.05, 0.10), smoothstep(0.80, 1.0, hot));
+      #ifdef MAGMA
+        float swirl = soft(q * 2.4 + tt * 4.0) * 0.5 + soft(q.yx * 5.0 - tt * 5.0) * 0.3 + (st.g - 1.0) * 0.55, scum = smoothstep(0.34, 0.62, swirl) * smoothstep(0.02, 0.2, b.y);
+        c = mix(mix(vec3(1.05, 0.20, 0.012), vec3(1.75, 0.54, 0.045), smoothstep(-0.30, 0.45, -swirl)), vec3(0.42, 0.045, 0.006), scum);
+        float bub = fract(gTime * 0.35 + b.z * 7.0); c += vec3(1.6, 0.9, 0.2) * step(0.80, b.z) * (1.0 - smoothstep(0.0, 0.05, abs(b.x - bub * 0.42))) * (1.0 - bub);
+      #endif
       diffuseColor.rgb = c;`,
+  } });
+/** Salle de pierre : grandes dalles sombres et polies, usées, poussière de cendre. Zones comme `cinder` (r : allée, plus claire). */
+export const hall = () => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.55 }), 'hall', {
+  frag: CELLS + 'vec3 gSl, gE; float gRo;\n', swaps: { opaque_fragment: 'outgoingLight += diffuseColor.rgb * lampAt(vW) + gE;\n#include <opaque_fragment>',
+    color_fragment: `vec2 p = vW.xz; vec4 k = maskAt(p); float under = shade(p, 0.0);
+      vec3 st = texture(tCol, vec3(p * 0.42, 3.0)).rgb * 2.0, rs = texture(tRel, vec3(p * 0.42, 3.0)).xyz, fine = texture(tCol, vec3(p * 1.3, 6.0)).rgb * 2.0, d = texture(tCol, vec3(p * 0.7, 2.0)).rgb * 2.0;
+      vec2 s = vec2(1.0, 0.5); float row = floor(p.y / s.y), x = p.x + mod(row, 2.0) * 0.5; vec2 f = vec2(fract(x), fract(p.y / s.y)), e = min(f, 1.0 - f) * s; float h = fract(sin(dot(vec2(floor(x), row), vec2(41.3, 289.1))) * 4375.85), joint = smoothstep(0.010, 0.034, min(e.x, e.y) + (fine.g - 1.0) * 0.012);
+      vec3 ck = cells(p * 1.3 + (st.rg - 1.0) * 0.12); float crack = (1.0 - smoothstep(0.008, 0.035, ck.y)) * step(0.62, h) * joint;
+      float dust = smoothstep(0.25, 0.95, soft(p * 1.1 + 3.0) * 0.6 + soft(p * 3.3) * 0.25 + d.g * 0.4 + under * 0.5) * 0.7;
+      vec3 g0 = mix(vec3(0.060, 0.054, 0.066), vec3(0.118, 0.104, 0.112), h) * mix(vec3(1.0), st, 0.65) * mix(vec3(1.0), fine, 0.35) * (1.0 + 0.35 * k.r); g0 *= mix(0.22, 1.0, joint) * (1.0 - crack * 0.7); g0 = mix(g0, vec3(0.135, 0.122, 0.120) * d, dust * 0.55);
+      float heat = smoothstep(0.05, 0.28, texture2D(tLamp, p / gSize).r) * smoothstep(0.05, 0.4, k.b);
+      gE = vec3(1.6, 0.30, 0.03) * crack * heat * (0.6 + 0.4 * sin(gTime * 0.9 + h * 20.0));
+      gSl = vec3(rs.x - 0.5, 0.0, rs.y - 0.5) * 0.8 + (1.0 - joint) * vec3(e.x < e.y ? sign(f.x - 0.5) : 0.0, 0.0, e.x < e.y ? 0.0 : sign(f.y - 0.5)) * 0.5 + vec3(h - 0.5, 0.0, fract(h * 7.3) - 0.5) * 0.06;
+      gRo = mix(mix(0.42, 0.62, st.g * 0.5), 1.0, max(dust, 1.0 - joint)); diffuseColor.rgb = g0 * mix(vec3(1.0), vec3(0.40, 0.36, 0.44), under * 1.1);`,
+    roughnessmap_fragment: `float roughnessFactor = gRo;`,
+    normal_fragment_maps: `normal = normalize((viewMatrix * vec4(normalize(vec3(0.0, 1.0, 0.0) - gSl), 0.0)).xyz);`,
   } });
 
 // ------------------------------------------------------------------ neige au sol, lac gelé
