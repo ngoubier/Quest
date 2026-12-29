@@ -113,9 +113,9 @@ vec3 sN; float sMoss;
   const vec3 MOSS = vec3(0.105, 0.17, 0.035);
 #endif
 `;
-/** `snow` : la neige se pose sur tout ce qui regarde le ciel (sinon, de la mousse sur la pierre). `forest` : la mousse gagne aussi l'écorce, le bois et le chaume. `town` : éclairé par les réverbères. `dry` : du sable au lieu de mousse. `ash` : de la cendre, et la lueur de la lave. `cave` : pierre humide, éclairée par les torches. */
-export const matter = ({ snow = false, forest = false, town = false, dry = false, ash = false, cave = false } = {}) => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), snow ? 'matter-snow' : forest ? 'matter-forest' : town ? 'matter-town' : dry ? 'matter-dry' : ash ? 'matter-ash' : cave ? 'matter-cave' : 'matter', {
-  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: (snow ? '#define NEIGE\n' : forest ? '#define FORET\n' : town ? '#define VILLE\n' : dry ? '#define SABLE\n' : ash ? '#define CENDRE\n' : cave ? '#define CENDRE\n#define GROTTE\n' : '') + SURF, swaps: { ...(town || ash || cave ? LIT : null),
+/** `snow` : la neige se pose sur tout ce qui regarde le ciel (sinon, de la mousse sur la pierre). `forest` : la mousse gagne aussi l'écorce, le bois et le chaume. `town` : éclairé par les réverbères. `dry` : du sable au lieu de mousse. `ash` : de la cendre, et la lueur de la lave. `cave` : pierre humide, éclairée par les torches. `tomb` : du sable, et la lueur des torches. */
+export const matter = ({ snow = false, forest = false, town = false, dry = false, ash = false, cave = false, tomb = false } = {}) => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), snow ? 'matter-snow' : forest ? 'matter-forest' : town ? 'matter-town' : dry ? 'matter-dry' : ash ? 'matter-ash' : cave ? 'matter-cave' : tomb ? 'matter-tomb' : 'matter', {
+  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: (snow ? '#define NEIGE\n' : forest ? '#define FORET\n' : town ? '#define VILLE\n' : dry ? '#define SABLE\n' : ash ? '#define CENDRE\n' : cave ? '#define CENDRE\n#define GROTTE\n' : tomb ? '#define SABLE\n' : '') + SURF, swaps: { ...(town || ash || cave || tomb ? LIT : null),
     color_fragment: `#include <color_fragment>
       sN = normalize(cross(dFdx(vW), dFdy(vW))); { vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); sN = dot(nn, cameraPosition - vW) < 0.0 ? -nn : nn; }
       vec3 sc = surf(vW, sN); sc *= sc; // clair-obscur plus franc, comme une photo
@@ -374,6 +374,28 @@ export const icefield = () => make(new THREE.MeshStandardMaterial({ roughness: 0
 
 // ------------------------------------------------------------------ brins d'herbe
 const SWAY = `float wv = sin(gTime * 1.5 + iw.x * 0.9 + iw.z * 0.6) * 0.6 + sin(gTime * 2.7 + iw.x * 2.3 - iw.z * 1.4) * 0.3;`;
+/** Sol d'un temple enfoui : dalles de grès, une par case, certaines gravées ; nappes de sable et sables mouvants. Zones : r sables mouvants, v sable, b pied des murs, a hauteur de ce qui est à côté. */
+export const tomb = () => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.4 }), 'tomb', {
+  frag: 'vec3 gSl; float gRo;\n', swaps: { ...LIT,
+    color_fragment: `vec2 p = vW.xz; vec4 k = maskAt(p); float n = soft(p * 7.0) * 0.08 + soft(p.yx * 17.0) * 0.05, under = shade(p, 0.0);
+      vec3 d = texture(tCol, vec3(p * 0.55, 2.0)).rgb * 2.0, fine = texture(tCol, vec3(p * 1.7, 2.0)).rgb * 2.0, st = texture(tCol, vec3(p * 0.5, 6.0)).rgb * 2.0, rs = texture(tRel, vec3(p * 0.5, 6.0)).xyz;
+      // dalles
+      vec2 s = floor(p), f = fract(p), e2 = min(f, 1.0 - f); float h = fract(sin(dot(s, vec2(41.3, 289.1))) * 4375.85), h2 = fract(h * 91.7), wear = soft(p * 5.0) * 0.012, e = min(e2.x, e2.y) + wear, joint = 1.0 - smoothstep(0.014, 0.046, e);
+      vec3 slab = mix(vec3(0.235, 0.140, 0.070), vec3(0.345, 0.215, 0.112), h) * mix(vec3(1.0), st, 0.8) * mix(vec3(1.0), fine, 0.25) * (1.0 - 0.72 * joint);
+      vec2 g = f - 0.5; float r1 = length(g), glyph = step(0.88, h2) * max(1.0 - smoothstep(0.012, 0.030, abs(r1 - 0.27)), (1.0 - smoothstep(0.012, 0.030, abs(max(abs(g.x), abs(g.y)) - 0.38)))); glyph = max(glyph, step(0.88, h2) * (1.0 - smoothstep(0.010, 0.026, abs(fract(atan(g.y, g.x) * 1.2732 + 0.5) - 0.5) * r1)) * step(0.10, r1) * step(r1, 0.24)); glyph *= 0.55 + 0.45 * st.g;
+      slab *= 1.0 - 0.5 * glyph; slab = mix(slab, slab * vec3(1.35, 0.72, 0.45), glyph * 0.5);
+      // sable : au pied des murs, en nappes, dans les joints
+      float quick = smoothstep(0.42, 0.58, k.r + n * 0.8), sandy = smoothstep(0.34, 0.60, k.g + n * 1.6), dust = clamp(smoothstep(0.30, 0.75, k.b + n * 1.8) * 0.8 + smoothstep(0.45, 1.1, soft(p * 0.8 + 3.0) + d.g * 0.35) * 0.5 + joint * 0.35, 0.0, 1.0);
+      float bend = soft(p * 0.9) * 1.5 + soft(p.yx * 2.3 + 3.0) * 0.45, ph = dot(p, vec2(9.0, 24.0)) + bend * 2.6, amp = sandy * (1.0 - quick) * (1.0 - smoothstep(1.2, 2.8, fwidth(ph))), w = sin(ph + 0.45 * sin(ph)); vec2 rip = normalize(vec2(9.0, 24.0)) * cos(ph + 0.45 * sin(ph)) * amp;
+      vec3 sand = mix(vec3(0.43, 0.250, 0.100), vec3(0.56, 0.345, 0.150), soft(p * 0.6) * 0.5 + 0.5) * mix(vec3(1.0), d, 0.28) * mix(vec3(1.0), fine, 0.3) * (1.0 + w * 0.13 * amp), g0 = mix(slab, sand, max(sandy, dust * 0.6));
+      vec2 c = fract(p) - 0.5 + vec2(soft(floor(p) * 3.1), soft(floor(p) * 2.3 + 1.0)) * 0.08; float r0 = length(c), turn = r0 * 34.0 + atan(c.y, c.x) * 2.0 - gTime * 0.7, ring = sin(turn) * smoothstep(0.5, 0.36, r0) * smoothstep(0.03, 0.12, r0);
+      vec3 q0 = mix(vec3(0.060, 0.034, 0.018), vec3(0.200, 0.112, 0.050), smoothstep(0.02, 0.48, r0)) * mix(vec3(1.0), fine, 0.35) * (1.0 + ring * 0.12); g0 = mix(g0, q0, quick);
+      vec2 dirc = c / max(r0, 0.02); gSl = sandy * vec3(d.r - 1.0, 0.0, d.g - 1.0) * 0.25 - vec3(rip.x, 0.0, rip.y) * 0.55 + quick * vec3(dirc.x, 0.0, dirc.y) * (cos(turn) * 0.16 * smoothstep(0.5, 0.36, r0) + 0.30 * smoothstep(0.5, 0.2, r0));
+      gSl += (1.0 - max(sandy, quick)) * (vec3(rs.x - 0.5, 0.0, rs.y - 0.5) * 0.7 + joint * vec3(e2.x < e2.y ? sign(f.x - 0.5) : 0.0, 0.0, e2.x < e2.y ? 0.0 : sign(f.y - 0.5)) * 0.4 + vec3(h - 0.5, 0.0, h2 - 0.5) * 0.06);
+      gRo = mix(mix(0.78, 1.0, max(sandy, dust)), 0.62, quick); diffuseColor.rgb = g0 * mix(vec3(1.0), vec3(0.50, 0.42, 0.46), under * 1.1);`,
+    roughnessmap_fragment: `float roughnessFactor = gRo;`,
+    normal_fragment_maps: `normal = normalize((viewMatrix * vec4(normalize(vec3(0.0, 1.0, 0.0) - gSl), 0.0)).xyz);`,
+  } });
 /** Sol d'un temple de glace : grandes dalles gelées dont on voit le fond, joints de givre, neige soufflée au pied des murs. Zones : r lueur du jour, b pied des murs, a hauteur de ce qui est à côté. */
 export const rink = () => make(new THREE.MeshStandardMaterial({ roughness: 0.1, envMapIntensity: 0.85 }), 'rink', {
   frag: 'vec3 iS; float iSnow, iJoint;\n', swaps: {

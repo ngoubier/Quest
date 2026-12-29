@@ -91,6 +91,8 @@ avec l'intérieur où l'on se trouve (`OUTSIDE` dans `choix.js`) : on ressort d'
   avancer sur le sol. `den` dessine le sol et la lumière du jour à la sortie.
 - `temple-glace.js` : le temple de glace, même contrat. `rink` dessine les dalles gelées ; ses joints suivent les cases, pour viser avec le bloc qui
   glisse. Les piliers sont ses repères : bien visibles.
+- `temple-soleil.js` : le temple enfoui du désert, même contrat. `tomb` dessine les dalles, une par case, les nappes de sable où l'on creuse et les
+  sables mouvants, plus sombres : on doit les voir de loin. `wallFaces` (`atelier.js`) donne les faces des murs d'un intérieur.
 - **Pas de `pow` d'un nombre négatif** dans une matière (mettre `max(0.0, …)`) : sur beaucoup de téléphones, cela donne des taches noires, invisibles sur
   l'ordinateur de test.
 - `prebois.js` : le village. `buildVillage` est un générateur : la vue le fait avancer par petits morceaux. `sync` suit la carte

@@ -4,11 +4,11 @@
 
 const KEY = 'quete-alia:realiste';
 const LEAN = 'quete-alia:realiste-leger';
-export const PLACES = new Set(['overworld', 'givre', 'seve', 'aurore', 'temps', 'soleil', 'marees', 'volcan', 'volcan_chateau', 'cave', 'givre_temple']); // Prébois, Mont Givré, Forêt des Murmures, Bourg-Lanterne, Labyrinthe des Mille Portes, Désert des Mirages, Plage des Marées, Volcan Noir, château de Morgor, grotte du Roi Gluant, temple de glace
+export const PLACES = new Set(['overworld', 'givre', 'seve', 'aurore', 'temps', 'soleil', 'marees', 'volcan', 'volcan_chateau', 'cave', 'givre_temple', 'soleil_temple']); // Prébois, Mont Givré, Forêt des Murmures, Bourg-Lanterne, Labyrinthe des Mille Portes, Désert des Mirages, Plage des Marées, Volcan Noir, château de Morgor, grotte du Roi Gluant, temple de glace, temple enfoui
 /** Nombre de morceaux (`yield`) du décor de chaque lieu, à peu près : sert seulement à la barre de chargement. */
-export const STEPS = { overworld: 740, givre: 460, seve: 610, aurore: 880, temps: 700, soleil: 290, marees: 320, volcan: 330, volcan_chateau: 195, cave: 215, givre_temple: 140 };
+export const STEPS = { overworld: 740, givre: 460, seve: 610, aurore: 880, temps: 700, soleil: 290, marees: 320, volcan: 330, volcan_chateau: 195, cave: 215, givre_temple: 140, soleil_temple: 85 };
 /** Intérieurs réalistes, et le monde d'où l'on y entre : il est gardé, pour ressortir sans attendre. */
-export const OUTSIDE = { volcan_chateau: 'volcan', cave: 'overworld', givre_temple: 'givre' };
+export const OUTSIDE = { volcan_chateau: 'volcan', cave: 'overworld', givre_temple: 'givre', soleil_temple: 'soleil' };
 const SETTLE = 2500; // ms laissées à l'appareil avant de mesurer
 const SAMPLE = 3000; // ms par mesure
 const HEAVY = 28; // ms par image : on allège (moins de brins d'herbe, image un peu moins fine)
