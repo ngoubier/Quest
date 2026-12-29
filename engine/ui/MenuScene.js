@@ -30,6 +30,13 @@ export class MenuScene extends Scene {
     return it.enabled ? it.enabled() : true;
   }
 
+  /** Ligne validée (`hit` : la zone touchée, null au clavier). */
+  _activate(it) {
+    if (!this._enabled(it)) return this.game.audio.play('menu_no');
+    this.game.audio.play('menu_ok');
+    it.onSelect?.(this);
+  }
+
   /** Ligne ou flèche touchée pendant ce pas (null sinon). */
   _tapped() {
     const hit = this.hits.find((b) => this.input.tappedIn(b)) ?? null;
@@ -56,10 +63,7 @@ export class MenuScene extends Scene {
     if (hit || input.validated()) {
       const it = this.items[this.index];
       input.consume('action');
-      if (this._enabled(it)) {
-        this.game.audio.play('menu_ok');
-        it.onSelect?.(this);
-      } else this.game.audio.play('menu_no');
+      this._activate(it, hit);
     } else if (input.cancelled()) {
       input.consume('start');
       this.close();

@@ -35,6 +35,7 @@ import { createMinigame } from './minigames/index.js';
 import { StoryScene } from './ui/StoryScene.js';
 import { Boss } from './actors/Boss.js';
 import { PauseScene } from './ui/PauseScene.js';
+import { SettingsScene, ON_OFF } from './ui/SettingsScene.js';
 import { btn, onTouch } from './script/buttons.js';
 
 export const SPIN_TIP = () => `Garde ${btn('action')} appuyé, puis relâche : coup tournoyant !`;
@@ -78,7 +79,7 @@ const longAgo = (time) => time > 0 && Date.now() - time >= RECAP_AFTER;
 //   colorLoss: (adv) => 0.5,                   // 0..1 : le monde perd ses couleurs (0 = normal)
 //   worldView: (r, adv, saturation) => bool,   // autre dessin du monde (vue 3D) ; false = dessin 2D habituel
 //   loading: { busy(adv), draw(r, adv) },     // écran de chargement : tant que busy, l'aventure attend (monstres compris)
-//   menuItems: (adv) => [{ label, onSelect }],  // lignes ajoutées au menu pause
+//   menuItems: (adv) => [...],                 // lignes ajoutées aux réglages (format : ui/SettingsScene.js)
 //   worldMap: { when: 'flag', lockedText, nodes: [...], place, paint, tokens },  // voir ui/WorldMapScene.js
 //   powers: { regen: condition, ... },         // pouvoirs du héros, actifs quand leur condition est vraie :
 //            regen (1 cœur par minute), light (éclaire les salles sombres), reveal (passages secrets),
@@ -1236,13 +1237,12 @@ export class AdventureScene extends Scene {
     const g = this.game;
     const items = [
       ...(this.cfg.menuItems?.(this) ?? []), // options propres au jeu
-      ...(this.cfg.muteItem !== false ? [{ label: () => `Son : ${g.audio.muted ? 'coupé' : 'activé'}`, onSelect: () => g.audio.setMuted(!g.audio.muted) }] : []),
+      ...(this.cfg.muteItem !== false ? [{ group: 'Son', icon: 'speaker', label: 'Son', choices: ON_OFF, value: () => (g.audio.muted ? 0 : 1), set: (k) => g.audio.setMuted(!k) }] : []),
       ...(this.cfg.allowThemeSwitch ? [{ label: () => `Ambiance : ${g.themes.current.def.name}`, onSelect: () => (g.themes.next(), g.audio.play('switch')) }] : []),
       ...this.saveItems(),
       ...(this.cfg.onQuit ? [{ label: 'Quitter vers l’accueil', onSelect: (m) => (m.close(), this.quit()) }] : []),
-      { label: 'Fermer', onSelect: (m) => m.close() },
     ];
-    g.scenes.push(new MenuScene({ title: 'Réglages', width: 190, items }));
+    g.scenes.push(new SettingsScene({ items }));
   }
 
   /** Lignes « sauvegarde » des réglages. */
@@ -1250,6 +1250,7 @@ export class AdventureScene extends Scene {
     return [
       {
         label: 'Sauvegarder',
+        kind: 'main',
         onSelect: (m) => {
           m.close();
           if (this.saveGame()) (this.game.audio.play('save'), this.toast('Partie sauvegardée'));
