@@ -31,7 +31,7 @@ export async function keepData(storage = globalThis.navigator?.storage) {
 export function backupData(saves, profiles) {
   const all = profiles.list().flatMap((p) => {
     const saved = saveOf(saves, p.id);
-    return saved ? [{ profile: { id: p.id, name: p.name, age: p.age }, savedAt: saved.savedAt, save: saved.data, custom: saves.load(`custom-${p.id}`)?.data ?? [] }] : [];
+    return saved ? [{ profile: { ...p }, savedAt: saved.savedAt, save: saved.data, custom: saves.load(`custom-${p.id}`)?.data ?? [] }] : [];
   });
   return { app: 'quest', v: 1, all };
 }
@@ -70,7 +70,7 @@ export function restore(obj, saves, profiles) {
     const names = profiles.list().map((p) => p.name);
     let name = x.profile.name;
     for (let i = 2; names.includes(name); i++) name = `${x.profile.name} ${i}`;
-    const np = profiles.add({ name, age: x.profile.age });
+    const np = profiles.add({ name, age: x.profile.age, sex: x.profile.sex });
     const save = structuredClone(x.save);
     if (save.state?.profile) save.state.profile = { ...save.state.profile, id: np.id, name: np.name };
     saves.save(profiles.slot(np.id), save);

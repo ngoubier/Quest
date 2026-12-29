@@ -1,19 +1,18 @@
 // LA QUÊTE D'ALIA — le jeu. Ce fichier branche les données (data/) et l'ambiance (themes.js)
 // sur la scène d'aventure réutilisable (gameplay/AdventureScene.js).
-import { Game, Scene, MenuScene, TouchControls, detectDisplay, clamp, drawPanel, SaveStore } from '../engine/index.js';
-import { AdventureScene, openParentSpace, setButtons, PromptScene, MessageScene, StoryScene, keepData, needsBackup, openRestore } from '../gameplay/index.js';
+import { Game, TouchControls, detectDisplay, clamp, SaveStore } from '../engine/index.js';
+import { AdventureScene, setButtons } from '../gameplay/index.js';
 import { THEME, ROLES } from './themes.js';
 import { MAPS, LEGEND, ITEMS, QUESTS } from './data/index.js';
 import { WORLD_MAP, colorLoss } from './data/worldmap.js';
 import { ambienceFor, TILE_LIGHTS } from './ambience.js';
-import { INTRO_STORY, END_STORY } from './data/story.js';
+import { END_STORY } from './data/story.js';
 import { frenchSchoolBank } from '../content/quiz/index.js';
 import { FONT, TITLE_FONT, loadFonts, UI_COLORS, creamPanel } from './art/ui.js';
 import { makePictures } from './art/pictures.js';
 import { SONGS, musicFor } from './music.js';
-import { drawTitleArt } from './art/title.js';
 import { ViewSwitch } from './vue3d/switch.js';
-import { versionText } from './version.js';
+import { TitleScene } from './accueil.js';
 
 const TS = 16;
 // Profil d'affichage : 'mobile' (lisible) ou 'pc' (haute définition, vue large).
@@ -29,7 +28,7 @@ style.textContent = `
   html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
   #quest{position:relative;background:#2b1757;display:flex;flex-direction:column;height:100%;width:100%}
   #screen{flex:1;min-height:0;min-width:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
-  #screen canvas{outline:none}
+  #screen canvas{outline:none;touch-action:none}
 `;
 document.head.appendChild(style);
 const root = document.createElement('div');
@@ -138,7 +137,8 @@ const sfx = {
   coin: { type: 'square', notes: [[988, 0.05], [1319, 0.1]], vol: 0.12 },
   heal: { type: 'triangle', notes: [[660, 0.06], [880, 0.06], [1100, 0.1]], vol: 0.2 },
   chest: { type: 'triangle', notes: [[392, 0.1], [494, 0.1], [587, 0.1], [784, 0.25]], vol: 0.25 },
-  secret: { type: 'square', notes: [[784, 0.08], [740, 0.08], [622, 0.08], [440, 0.08], [415, 0.08], [659, 0.08], [831, 0.08], [1047, 0.2]], vol: 0.12 },
+  // « Un secret ! » : cinq notes de clochette qui montent en sautillant (mélodie du jeu)
+  secret: { type: 'triangle', notes: [[587, 0.09], [880, 0.09], [740, 0.09], [1109, 0.09], [988, 0.09], [1480, 0.3]], vol: 0.24 },
   push: { type: 'noise', notes: [[1, 0.2]], vol: 0.08 },
   plate_on: { type: 'square', notes: [[200, 0.05], [300, 0.08]], vol: 0.15 },
   plate_off: { type: 'square', notes: [[300, 0.05], [200, 0.08]], vol: 0.15 },
@@ -198,7 +198,7 @@ Object.assign(game.style, { font: FONT, titleFont: TITLE_FONT, panel: creamPanel
 game.pictures.preload('icons/');
 game.renderer.defaultFont = FONT;
 
-// Vue 3D : game/vue3d/, chargée seulement si on la choisit dans le menu pause.
+// Vue 3D : game/vue3d/. C'est la vue de départ ; la 2D la remplace si l'appareil ne suit pas, ou au choix.
 const views = new ViewSwitch({
   search: location.search,
   load: async () => new (await import('./vue3d/view.js')).View3D(game, { mobile: display.id === 'mobile' }),
@@ -217,7 +217,7 @@ const makeAdventure = () =>
     bagSize: 10, // places dans le sac (outils et objets de quête sont rangés à part)
     onTool: showTool, // l'outil tenu s'affiche sur son bouton
     onAction: showAction, // le grand bouton dit ce qu'il va faire
-    onQuit: () => (views.hide(), game.scenes.replace(new TitleScene())),
+    onQuit: () => (views.hide(), game.scenes.replace(title())),
     quizCooldown: 600, // attente après un échec : 10 min (réglable dans l'Espace parents)
     daily: { count: 3, perCorrect: 2, hints: 1 }, // défi du jour
     endWhen: 'alia_free', // la fin du jeu : Alia délivrée (niveau 8)
@@ -245,7 +245,7 @@ const makeAdventure = () =>
     worldView: (r, adv, saturation) => views.draw(r, adv, saturation),
     menuItems: (adv) => [
       { label: () => `Musique : ${MUSIC_LEVELS[musicLevel].label}`, onSelect: () => setMusic((musicLevel + 1) % MUSIC_LEVELS.length) },
-      { label: () => views.label, onSelect: () => views.toggle(adv) },
+      { label: () => views.label, onSelect: () => views.toggle() },
       {
         label: () => `Royaume terni : ${adv.state.flag('opt_dim_colors') ? 'oui' : 'non'}`,
         onSelect: () => adv.state.setFlag('opt_dim_colors', !adv.state.flag('opt_dim_colors')),
@@ -253,151 +253,10 @@ const makeAdventure = () =>
     ],
   });
 
-// ------------------------------------------------------------------ écran titre (profils)
-const CLASSES = { 6: 'CP', 7: 'CE1', 8: 'CE2', 9: 'CM1', 10: 'CM2' };
+// ------------------------------------------------------------------ écran d'accueil (game/accueil.js)
+// La vue 3D se prépare pendant l'accueil et l'histoire en images.
+const title = () => new TitleScene({ makeAdventure, onEnter: () => (showTool(null), views.prepare()) });
 
-class TitleScene extends Scene {
-  enter() {
-    showTool(null);
-    this.adv = makeAdventure();
-    this.profiles = this.adv.profiles;
-    game.audio.music.play('titre');
-    this.backupDue = needsBackup(this.adv.saves, this.profiles);
-    this.choice = 0;
-    this.hits = []; // lignes à toucher, mises à jour par draw
-  }
-
-  /** Options recalculées à chaque image (un profil peut avoir été ajouté ou supprimé). */
-  get options() {
-    const list = this.profiles.list().map((p) => ({ label: `${p.name} (${p.age} ans)`, profile: p }));
-    list.push({ label: '+ Nouveau joueur', action: 'new' });
-    if (!this.profiles.list().length) list.push({ label: 'Retrouver une copie', action: 'restore' });
-    else list.push({ label: 'Espace parents', action: 'parents' });
-    if (this.backupDue) list.push({ label: 'Parents : copie à faire', action: 'backup', note: true });
-    return list;
-  }
-
-  start(p, load) {
-    keepData(); // demande à l'appareil de ne pas effacer les parties
-    if (load) return game.scenes.fade(() => game.scenes.replace(this.adv, { load: true, slot: this.profiles.slot(p.id) }));
-    this.profiles.clear(p.id); // nouvelle partie : l'ancienne est effacée
-    // Nouvelle partie : l'histoire en images, puis le village.
-    const begin = () => game.scenes.fade(() => game.scenes.replace(this.adv, { profile: { id: p.id, name: p.name, age: p.age } }));
-    game.scenes.fade(() => game.scenes.replace(new StoryScene({ pages: INTRO_STORY, onDone: begin })));
-  }
-
-  newPlayer() {
-    game.scenes.push(
-      new PromptScene({
-        title: 'Comment t’appelles-tu ?',
-        message: touch ? 'Écris ton prénom, puis touche « Valider ».' : 'Écris ton prénom puis Entrée.',
-        placeholder: 'Prénom',
-        maxLength: 16,
-        onOk: (name) =>
-          game.scenes.push(
-            new MenuScene({
-              title: `Quel âge as-tu, ${name} ?`,
-              width: 170,
-              items: Object.entries(CLASSES).map(([age, cls]) => ({
-                label: `${age} ans (${cls})`,
-                onSelect: () => this.start(this.profiles.add({ name, age: Number(age) }), false),
-              })),
-            }),
-          ),
-      }),
-    );
-  }
-
-  update() {
-    const i = this.input;
-    if (this.backupDue && (this._look = (this._look ?? 0) + 1) % 60 === 0) this.backupDue = needsBackup(this.adv.saves, this.profiles);
-    const opts = this.options;
-    const n = opts.length;
-    this.choice = Math.min(this.choice, n - 1);
-    if (i.pressed('up')) (this.choice = (this.choice - 1 + n) % n), game.audio.play('menu_move');
-    if (i.pressed('down')) (this.choice = (this.choice + 1) % n), game.audio.play('menu_move');
-    const hit = this.hits.find((b) => i.tappedIn(b));
-    if (hit) (i.consumeTaps(), (this.choice = hit.index));
-    if (!(hit || i.pressed('action') || i.pressed('start'))) return;
-    i.consume('action');
-    game.audio.play('menu_ok');
-    const opt = opts[this.choice];
-    if (opt.action === 'new') {
-      if (this.profiles.isFull) return game.scenes.push(new MessageScene(`${this.profiles.max} joueurs au maximum. Un parent peut supprimer un profil dans l’Espace parents.`));
-      return this.newPlayer();
-    }
-    if (opt.action === 'restore') return openRestore(game, { saves: this.adv.saves, profiles: this.profiles });
-    if (opt.action === 'parents' || opt.action === 'backup') {
-      return openParentSpace({ game, saves: this.adv.saves, profiles: this.profiles, questDefs: QUESTS, reportWhen: 'always', backup: opt.action === 'backup' });
-    }
-    const p = opt.profile;
-    if (!this.profiles.hasGame(p.id)) return this.start(p, false);
-    game.scenes.push(
-      new MenuScene({
-        title: p.name,
-        width: 190,
-        items: [
-          { label: 'Continuer la partie', onSelect: () => this.start(p, true) },
-          {
-            label: 'Recommencer du début',
-            onSelect: () =>
-              game.scenes.push(
-                new MenuScene({
-                  title: 'Effacer la partie et recommencer ?',
-                  width: 220,
-                  items: [
-                    { label: 'Non', onSelect: (m) => m.close() },
-                    { label: 'Oui, recommencer', onSelect: () => this.start(p, false) },
-                  ],
-                }),
-              ),
-          },
-          { label: 'Retour', onSelect: (m) => m.close() },
-        ],
-      }),
-    );
-  }
-
-  draw(r) {
-    const s = game.style;
-    // Fenêtre « Qui joue ? » en bas, l'illustration au-dessus (game/art/title.js).
-    const opts = this.options;
-    const rowH = 12;
-    const visible = clamp(Math.floor((r.height - 112) / rowH), 3, 5);
-    const helpLines = touch
-      ? ['Rond de gauche : bouger · grand bouton : agir', 'Touche ton prénom pour jouer']
-      : ['Flèches/ZQSD : bouger · Espace : parler, frapper', 'E : objet · Entrée : menu · L : quêtes · I : sac'];
-    const w = Math.min(212, r.width - 12);
-    const h = 18 + Math.min(visible, opts.length) * rowH + 6 + helpLines.length * 8 + 6;
-    const x = Math.round((r.width - w) / 2);
-    const y = r.height - h - 4;
-    drawTitleArt(r, game.time, { titleFont: s.titleFont, font: s.font, groundY: y });
-    drawPanel(r, x, y, w, h, s);
-    r.text('Qui joue ?', r.width / 2, y + 6, { color: s.accent, size: 9, font: s.font, bold: true, align: 'center' });
-    // Liste qui défile si elle est longue (jusqu'à 8 joueurs + 2 options).
-    const first = Math.max(0, Math.min(this.choice - 2, opts.length - visible));
-    const ly = y + 19;
-    if (first > 0) r.text('▲', x + w - 12, ly, { color: s.dim, size: 6, font: s.font, align: 'center' });
-    if (first + visible < opts.length) r.text('▼', x + w - 12, ly + (visible - 1) * rowH + 2, { color: s.dim, size: 6, font: s.font, align: 'center' });
-    this.hits = opts.slice(first, first + visible).map((o, k) => ({ index: first + k, x, y: ly + k * rowH - 2, w, h: rowH }));
-    opts.slice(first, first + visible).forEach((o, k) => {
-      const i = first + k;
-      const sel = i === this.choice;
-      const ty = ly + k * rowH;
-      if (sel) {
-        r.withAlpha(0.18 + 0.08 * Math.sin(game.time * 5), () => r.rect(x + 8, ty - 2, w - 16, rowH, s.accent));
-        r.text('▶', x + 12 + Math.round(Math.sin(game.time * 6)), ty, { color: s.accent, size: 8, font: s.font });
-      }
-      r.fitText(o.label, r.width / 2, ty, w - 44, { color: sel ? s.accent : o.note ? '#ffb05a' : o.action ? s.dim : s.text, size: 8, font: s.font, bold: sel, align: 'center' });
-    });
-    const hy = ly + Math.min(visible, opts.length) * rowH + 4;
-    r.rect(x + 10, hy - 2, w - 20, 1, 'rgba(255,220,150,.18)');
-    helpLines.forEach((l, i) => r.fitText(l, r.width / 2, hy + 1 + i * 8, w - 16, { color: s.dim, size: 6, font: s.font, align: 'center' }));
-    r.text(versionText(), 3, 2, { color: 'rgba(255,255,255,.9)', size: 6, font: s.font });
-    r.text(`Affichage : ${display.name}`, r.width - 3, 2, { color: 'rgba(255,255,255,.7)', size: 5, font: s.font, align: 'right' });
-  }
-}
-
-game.scenes.push(new TitleScene());
+game.scenes.push(title());
 game.start();
 window.quest = game;

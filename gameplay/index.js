@@ -33,6 +33,7 @@ export { buildReport, buildDifficulty, formatPlayTime } from './quiz/report.js';
 export { formatDuration } from './script/actions.js';
 export { ProfileStore, autoSlot, latestSlot, clearGame, rememberDifficulty, parentSettings, setParentSettings } from './profiles.js';
 export { englishOf } from './quiz/english.js';
+export { HeroChoiceScene } from './ui/HeroChoiceScene.js';
 export { PromptScene } from './ui/PromptScene.js';
 export { Boss } from './actors/Boss.js';
 export { Companion } from './actors/Companion.js';

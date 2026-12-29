@@ -1,16 +1,17 @@
 # Vue 3D
 
-Menu pause → **Vue : 2D / 3D**. Le choix est gardé sur l'appareil. La 3D couvre
+C'est la vue de départ. Réglages → **Vue : 2D / 3D** ; le choix est gardé sur l'appareil. La 3D couvre
 tous les mondes et tous leurs lieux.
 Pour forcer : `?3d` ou `?2d` dans l'adresse.
 
 Les règles ne changent pas : la 3D remplace seulement le dessin du monde. Le bandeau, les menus et les
-dialogues sont les mêmes. Rien n'est chargé tant qu'on ne choisit pas la 3D (environ 150 Ko compressés).
+dialogues sont les mêmes. Elle se charge pendant l'accueil (environ 150 Ko compressés) ; jamais si on a choisi la 2D.
 
 ## Sur téléphone
 
 La 3D part d'une finesse moyenne et la baisse toute seule si l'appareil passe sous 40 images par seconde
-(dernier cran : sans ombres portées). Si la 3D ne démarre pas, le jeu le dit et reste en 2D.
+(dernier cran : sans ombres portées). Si la 3D ne démarre pas, ou reste sous 18 images par seconde alors qu'on ne l'a
+pas choisie, le jeu le dit et passe en 2D (`switch.js`).
 
 ## Fichiers (`game/vue3d/`)
 

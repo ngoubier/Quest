@@ -160,7 +160,7 @@ const ELDER = {
       do: [
         {
           say: [
-            'Ah, {player}, te voilà enfin réveillé ! Cette nuit, Morgor a enlevé Alia, la licorne du royaume.',
+            'Ah, {player}, te voilà enfin {g:réveillé|réveillée} ! Cette nuit, Morgor a enlevé Alia, la licorne du royaume.',
             'Sans Alia, le royaume perd ses couleurs. Regarde autour de toi : tout devient gris...',
             'Pour la délivrer, il faut réunir les 6 pierres magiques. Pour les trouver, il faut la carte du royaume.',
             'Mais un sbire de Morgor, {w:boss}, me l’a volée ! Il se cache au fond de {w:cave}.',
@@ -195,7 +195,7 @@ const ELDER = {
     { when: { quest: 'relic', status: 'active' }, do: [{ say: "Dans la grotte, observe bien chaque salle : il y a souvent un mécanisme." }] },
     {
       when: 'alia_free',
-      do: [{ say: ['{player} ! Alia est revenue, et le royaume a retrouvé toutes ses couleurs !', 'Tout Prébois fait la fête en ton honneur. Merci, héros d’Iris !'] }],
+      do: [{ say: ['{player} ! Alia est revenue, et le royaume a retrouvé toutes ses couleurs !', 'Tout Prébois fait la fête en ton honneur. Merci, {g:héros|héroïne} d’Iris !'] }],
     },
     { when: { all: [{ item: 'stone_givre' }, { item: 'stone_seve' }, { item: 'stone_aurore' }, { item: 'stone_temps' }, { item: 'stone_soleil' }, { item: 'stone_marees' }] }, do: [{ say: 'Les 6 pierres ! Le Volcan Noir t’attend. Délivre Alia !' }] },
     { do: [{ say: ['Prends la route à l’ouest du village pour ouvrir ta carte.', 'Chaque pierre rapportée rendra ses couleurs à une région du royaume.'] }] },
@@ -289,7 +289,7 @@ const GUARD = {
                   win: [
                     {
                       if: { counter: 'game_morpion_win', gte: 6 },
-                      then: [{ say: 'Encore gagné ! Tu es bien trop fort pour moi.' }],
+                      then: [{ say: 'Encore gagné ! Tu es bien trop {g:fort|forte} pour moi.' }],
                       else: [{ say: 'Bravo, tu m’as battu ! Voici 3 {ws:coin}.' }, { give: 'coin', count: 3, announce: true }],
                     },
                   ],
@@ -384,7 +384,7 @@ const FISHER = {
           ask: 'Que me proposes-tu ?',
           choices: [
             { label: 'Une tarte', do: [{ setFlag: 'fisher_tarte' }, { say: 'Une tarte de la cuisinière ? Miam ! Rapporte-m’en une.' }] },
-            { label: 'Tes questions', do: [{ setFlag: 'fisher_quiz' }, { say: 'Réponds juste à 2 questions sur 3. Parle-moi quand tu es prêt !' }] },
+            { label: 'Tes questions', do: [{ setFlag: 'fisher_quiz' }, { say: 'Réponds juste à 2 questions sur 3. Parle-moi quand tu es {g:prêt|prête} !' }] },
           ],
         },
       ],
