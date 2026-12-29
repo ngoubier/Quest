@@ -198,14 +198,14 @@ export function place(e, heardNow, world, dt, time, covered = null) {
       continue;
     }
     if (!main) main = d;
-    const s = { t: time + n.t0, walk: n.walk, move: n.move, attack: e.attack ? e.attack.t / (e.attackTime || 0.24) : null, arms: raised(e) };
+    const s = { t: time + n.t0, walk: n.walk, move: n.move, attack: e.attack ? (e.attack.spin ? 0.25 : e.attack.t / (e.attackTime || 0.24)) : null, arms: raised(e) };
     c.anim?.(c.j, s);
     paint(c, e.hitFlash > 0 ? MAT.flash : MODELS[d.model][2]?.ghost ? MAT.ghost : null);
   }
   // saut, enfoncement : l'écart entre l'image et la case de collision
   const flying = e.has?.('projectile');
   const lift = main && !flying && !/_(shield2?|under)$/.test(main.model) ? (bottom - main.y - main.sheet.frameH) / TS : 0;
-  n.yaw.rotation.y = n.a;
+  n.yaw.rotation.y = n.a - (e.spinning ?? 0) * Math.PI * 2;
   n.group.rotation.x = main && !flying ? LEAN * (main.sheet.frameH === 32 ? 0.6 : 1) : 0;
   const cube = heardNow.some((d) => CUBE.test(d.frame)); // un bloc remplit sa case
   // un boss qui prépare un coup tremble ; un bloc qui tombe du ciel a sa hauteur

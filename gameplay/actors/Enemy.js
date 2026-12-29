@@ -122,6 +122,26 @@ export const BEHAVIORS = {
     BEHAVIORS.chase(e, dt);
   },
 
+  /** Monstre doré : il se promène, puis s'enfuit en zigzag dès qu'on approche. Il s'essouffle : on peut le rattraper. */
+  runaway(e, dt) {
+    const h = e.adv.hero;
+    const dx = e.cx - h.cx;
+    const dy = e.cy - h.cy;
+    const d = Math.hypot(dx, dy) || 1;
+    e.jitter = (e.jitter ?? 0) + dt;
+    if ((e.rest = (e.rest ?? 0) - dt) > 0) return;
+    if (d > (e.sight ?? 46)) return BEHAVIORS.wander(e, dt);
+    e.puff = (e.puff ?? 0) + dt;
+    if (e.puff > 1.4) return void ((e.puff = 0), (e.rest = 0.7));
+    const w = Math.sin(e.jitter * 5) * 0.7;
+    const [ux, uy] = [dx / d, dy / d];
+    const v = e.speed * dt;
+    const res = e.move((ux - w * uy) * v, (uy + w * ux) * v);
+    // contre un mur : il le longe
+    if (res.hitX) e.move(0, (uy >= 0 ? 1 : -1) * v);
+    if (res.hitY) e.move((ux >= 0 ? 1 : -1) * v, 0);
+  },
+
   /** Se tasse puis fonce tout droit quand le héros est dans sa ligne ou sa colonne, puis se repose. */
   charger(e, dt) {
     if (e.charge) {
@@ -184,6 +204,7 @@ export class Enemy extends Actor {
   /** Première apparition à l'écran : le monstre prend le niveau de difficulté du moment. */
   _tune() {
     this.tuned = true;
+    if (this.damage <= 0) return; // inoffensif : pareil pour tous
     const c = combatSettings(this.adv.state.difficulty.combat);
     this.pace = c.pace;
     this.speed *= c.pace;
@@ -227,7 +248,7 @@ export class Enemy extends Actor {
       this.flee = 3;
       this.game.audio.play('hurt');
       this.adv.toast(`Un voleur t’a pris ${n} pièce${n > 1 ? 's' : ''} ! Rattrape-le !`);
-    } else if (!(this.flee > 0)) hero.hurt(this.damage, this);
+    } else if (!(this.flee > 0) && this.damage > 0) hero.hurt(this.damage, this);
   }
 
   onSwordHit(hero) {
@@ -249,6 +270,14 @@ export class Enemy extends Actor {
     this.adv.state.addCounter(`kills_${this.kind}`);
     this.game.events.emit('enemy:killed', { kind: this.kind, enemy: this });
     if (this.loot) this.adv.spawnPickup('coin', this.cx - 8, this.cy - 8, 15, this.loot);
+    // Monstre doré : une gerbe de pièces tout autour.
+    if (this.kind === 'goldblob') {
+      for (let k = 0; k < 10; k++) {
+        const d = k % 2 ? 22 : 13;
+        this.adv.spawnPickup('coin', this.cx - 8 + Math.cos(k * 0.63) * d, this.cy - 8 + Math.sin(k * 0.63) * d, 15);
+      }
+      return;
+    }
     // Butin aléatoire.
     let roll = this.rng();
     for (const [item, p, count = 1] of this.drops) {
@@ -258,6 +287,11 @@ export class Enemy extends Actor {
       }
       roll -= p;
     }
+  }
+
+  /** Le monstre doré brille : on le repère de loin. */
+  get light() {
+    return this.kind === 'goldblob' ? { r: 34, color: '#ffe27a' } : null;
   }
 
   draw(r) {

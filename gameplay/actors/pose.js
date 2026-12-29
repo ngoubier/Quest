@@ -141,6 +141,78 @@ export class Slash extends Entity {
   }
 }
 
+/** Coup tournoyant : la trace de la lame fait le tour du héros. */
+export class Whirl extends Entity {
+  constructor(hero, time, reach) {
+    super({ x: hero.cx - 1, y: hero.cy - 1, w: 2, h: 2 });
+    this.z = -1;
+    this.high = 8;
+    Object.assign(this, { hero, time, reach, t: 0, from: Math.atan2(hero.aim.y, hero.aim.x) });
+  }
+
+  update(dt) {
+    this.t += dt;
+    if (this.t >= this.time + 0.14 || this.hero.dead) return this.kill();
+    this.x = this.hero.cx - 1;
+    this.y = this.hero.cy - 1;
+  }
+
+  draw(r) {
+    const c = r.ctx;
+    const n = 28;
+    const y = this.cy - (SpriteSheet.spy ? 0 : 3);
+    const head = this.from + 2 * PI * min(1, this.t / this.time);
+    const len = min(4.6, 2 * PI * (this.t / this.time)) * (1 - part(this.t, this.time, this.time + 0.14));
+    const at = (i, rad) => [this.cx + cos(head - len * (1 - i / n)) * rad, y + sin(head - len * (1 - i / n)) * rad];
+    const R = this.reach - 3;
+    c.save();
+    c.globalAlpha = 0.85;
+    for (const [col, wide] of [['#ffd23f', 9], ['#ffffff', 6]]) {
+      c.fillStyle = col;
+      c.beginPath();
+      for (let i = 0; i <= n; i++) c.lineTo(...at(i, R));
+      for (let i = n; i >= 0; i--) c.lineTo(...at(i, R - (wide * i) / n));
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+  }
+}
+
+/** Épée qui se charge : un cercle se referme au sol, puis devient doré quand on peut relâcher. */
+export class ChargeGlow extends Entity {
+  constructor(hero) {
+    super({ x: hero.cx - 1, y: hero.cy - 1, w: 2, h: 2 });
+    this.z = -900;
+    this.high = 0.5;
+    this.hero = hero;
+  }
+
+  update() {
+    if (!(this.hero.windup > 0) || this.hero.dead) return this.kill();
+    this.x = this.hero.cx - 1;
+    this.y = this.hero.cy + 1;
+  }
+
+  draw(r) {
+    const c = r.ctx;
+    const k = min(1, (this.hero.windup ?? 0) / 0.7);
+    c.save();
+    c.lineCap = 'round';
+    c.lineWidth = 2;
+    c.strokeStyle = 'rgba(40,24,80,.35)';
+    c.beginPath();
+    c.arc(this.cx, this.cy, 12, 0, 2 * PI);
+    c.stroke();
+    c.strokeStyle = k >= 1 ? '#ffd23f' : '#ffffff';
+    c.lineWidth = k >= 1 ? 3 : 2;
+    c.beginPath();
+    c.arc(this.cx, this.cy, 12, -PI / 2, -PI / 2 + 2 * PI * k);
+    c.stroke();
+    c.restore();
+  }
+}
+
 /** Monstre vaincu : il bascule, s'aplatit, puis disparaît dans les étincelles. Il ne blesse plus et ne bloque rien. */
 export class Fallen extends Entity {
   constructor(foe, dir) {

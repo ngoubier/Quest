@@ -1,5 +1,6 @@
 // LA CARTE DU ROYAUME D'IRIS — lieux et couleurs perdues du royaume.
 import { paintKingdom, placeOn } from '../art/royaume.js';
+import { hiddenCount } from './treasures.js';
 import { STONE_COLORS } from '../themes.js';
 
 export const STONES = ['givre', 'seve', 'aurore', 'temps', 'soleil', 'marees'];
@@ -48,5 +49,6 @@ export const WORLD_MAP = {
   paint: (r, box, view) => paintKingdom(r, box, { ...view, stones: foundStones(view.state), freed: view.state.flag('alia_free') }),
   // les 6 pierres, comptées en haut de l'écran
   tokens: (state) => STONES.map((k) => (state.count(`stone_${k}`) > 0 ? STONE_COLORS[k][0] : null)),
+  treasures: (n, state) => hiddenCount(state, n.id),
   currentNode: (adv) => WORLD_NODES.find((n) => n.mapId === adv.mapId || n.region === adv.mapDef.region || n.id === adv.mapDef.region)?.id ?? 'prebois',
 };

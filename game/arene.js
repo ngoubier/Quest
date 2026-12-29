@@ -3,6 +3,7 @@
 // rien n'est sauvegardé, un héros à terre se relève aussitôt, les boss baissent leur bouclier sans question.
 // Ajouter une arme ou un pouvoir : une ligne dans TOOLS ou POWERS (data/arene.js).
 import { Scene, clamp, drawButton, drawClose, drawNight, drawPic, isTall, roundRect, wrapText } from '../engine/index.js';
+import { SPIN_TIP } from '../gameplay/AdventureScene.js';
 import { AdventureScene, Boss, Buried, Effect, Enemy } from '../gameplay/index.js';
 import { ARENA_MAP, BOSSES, BURIED, MONSTERS, POWERS, TOOLS } from './data/arene.js';
 
@@ -50,7 +51,7 @@ export class ArenaScene extends AdventureScene {
   }
 
   _welcome() {
-    this.toasts = [{ text: 'Bienvenue dans l’Arène ! Ici, tu as tout : essaie !', t: 4 }];
+    this.toasts = [{ text: 'Bienvenue dans l’Arène ! Ici, tu as tout : essaie !', t: 4 }, { text: SPIN_TIP(), t: 5 }];
     for (let k = 0; k < 2; k++) this.addMonster(MONSTERS[0]);
   }
 

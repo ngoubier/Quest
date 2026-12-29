@@ -17,6 +17,7 @@ import { check } from '../script/conditions.js';
 //     marks: { [id]: { kind: '?', text: '2 quêtes en cours' } },   repères au-dessus des lieux
 //     hero(cx, ground, size),                         dessine le héros (facultatif)
 //     onTravel(node), onClose(),
+//     treasures(node, state) => { found, of }, openTreasures(node),   trésors cachés du lieu ; les toucher en montre la liste (facultatif)
 //     canRevive(node), onRevive(node),                bouton « Monstres » : les faire revenir (facultatif) ;
 //                                                     onRevive renvoie true si la carte doit se fermer
 //   })
@@ -115,6 +116,7 @@ export class WorldMapScene extends Scene {
       if (k >= 0) this.select(k);
     }
     if (i.takeTap(this.button)) return this.choose();
+    if (this.chests && i.takeTap(this.chests)) return this.cfg.openTreasures?.(this.nodes[this.index]);
     const again = this.reviveButton;
     if (again && (i.takeTap(again) || i.pressed('item'))) {
       i.consume('item');
@@ -218,7 +220,7 @@ export class WorldMapScene extends Scene {
       r.rect(0, 0, r.width, HEAD, s.box);
       r.rect(0, HEAD - 1, r.width, 1, s.border);
     }
-    r.text(title, tall ? 7 : 5, tall ? 5 : 4, { color: '#ffe8a0', size: 9, font: s.titleFont ?? s.font, bold: true, shadow: tall ? undefined : '#123a60' });
+    r.text(title, tall ? 7 : 5, tall ? 5 : 4, { color: tall ? s.accent : '#ffe8a0', size: 9, font: s.titleFont ?? s.font, bold: true, shadow: tall ? undefined : '#123a60' });
     tokens.forEach((col, i) => token(r.ctx, r.width - 9 - (tokens.length - 1 - i) * 11, tall ? 9.5 : 9, 4.6, col));
     // panneau du bas
     const p = this.panel;
@@ -228,7 +230,15 @@ export class WorldMapScene extends Scene {
     const again = this.reviveButton;
     const tw = (again ?? b).x - 12;
     r.fitText(this.fmt(n.name ?? n.label), 7, p.y + (tall ? 6 : 5), tw, { color: s.accent, size: 9, font: s.titleFont ?? s.font, bold: true });
-    r.textBlock(this.message?.text ?? this.statusOf(n), 7, p.y + (tall ? 18 : 15), tw, { color: s.text, size: 7, lineHeight: 8, maxLines: tall ? 4 : 2, font: s.font });
+    const tr = this.isOpen(n) && this.cfg.treasures?.(n, this.cfg.state);
+    r.textBlock(this.message?.text ?? this.statusOf(n), 7, p.y + (tall ? 18 : 15), tw, { color: s.text, size: 7, lineHeight: 8, maxLines: tall ? (tr ? 2 : 4) : tr ? 1 : 2, font: s.font });
+    this.chests = null;
+    if (tr) {
+      const y = p.y + (tall ? 37 : 23);
+      this.chests = { x: 0, y: y - 4, w: tw, h: 17 };
+      for (let k = 0; k < tr.of; k++) smallChest(r, 8 + k * 14, y, k < tr.found);
+      r.fitText(tr.found === tr.of ? 'Tous les trésors !' : `Trésors ${tr.found}/${tr.of}`, 11 + tr.of * 14, y + 1, tw - 11 - tr.of * 14, { color: s.accent, size: 8, font: s.font, bold: true });
+    }
     const action = this.action;
     const label = { go: 'Y aller', far: 'Y aller', shut: 'Fermé', stay: this.cfg.travel ? 'Rester ici' : 'Fermer' }[action];
     const live = action === 'go' || action === 'stay';
@@ -240,6 +250,14 @@ export class WorldMapScene extends Scene {
     if (again) button(again, 'Monstres', '#b8402e', '#ffffff');
     button(b, label, live ? '#3f9a45' : '#54443a', live ? '#ffffff' : '#e5d6bf');
   }
+}
+
+/** Petit coffre : plein de couleur (trésor trouvé) ou en creux (à chercher). */
+function smallChest(r, x, y, found) {
+  r.rect(x, y, 11, 9, found ? '#3a2412' : '#8a7358');
+  r.rect(x + 1, y + 1, 9, 3, found ? '#e0913a' : '#d8c6a2');
+  r.rect(x + 1, y + 5, 9, 3, found ? '#b8641e' : '#d8c6a2');
+  r.rect(x + 4, y + 3, 3, 3, found ? '#ffd23f' : '#8a7358');
 }
 
 /** Losange plein (objet trouvé) ou vide (à trouver). */

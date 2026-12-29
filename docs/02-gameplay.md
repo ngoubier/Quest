@@ -227,6 +227,21 @@ case) dans `game/img/decor/`.
 Images : `game/img/moments/` (liste dans `game/art/pictures.js`). Pendant un combat, le nom et la vie du boss
 s'affichent en grand sous le bandeau (`drawBossBar`, `gameplay/ui/Hud.js`).
 
+## Trésors cachés, monstre doré, coup tournoyant
+
+**Trésors** (`game/data/treasures.js`) : trois par monde, 24 en tout. Une ligne = objet, nom, carte, case, cachette, indice.
+La cachette (`gameplay/objects/Hideout.js`) s'ouvre avec un outil : `leaves` épée, `ice` feu, `rock` bombe, `mound` pelle ;
+`wall` est un mur fissuré de la carte. Elle laisse un coffre : le trésor, 10 pièces, et un cœur de vie quand le monde est complet.
+On retrouve le compte sur la carte du royaume et dans Pause, « Trésors » (`gameplay/ui/TreasureScene.js`), avec les indices.
+Le test « Trésors : chaque cachette… » vérifie que la case est libre, qu'on y va à pied et qu'elle ne ferme aucun passage.
+Regarder aussi l'endroit en 3D : un mur, un arbre ou un habitant placé devant peut la cacher.
+
+**Monstre doré** (`gameplay/actors/golden.js`) : dehors seulement, première fois après 4 minutes de jeu, puis toutes les 10 à
+18 minutes. Il ne blesse pas, s'enfuit, reprend son souffle, lâche dix pièces, ou disparaît au bout de 18 secondes.
+
+**Coup tournoyant** (`gameplay/actors/Hero.js`) : bouton d'épée gardé appuyé 0,7 s, puis relâché. Tour complet, force double,
+marche plus lente pendant la préparation. L'astuce s'affiche au 15e coup d'épée si le joueur ne l'a pas trouvé.
+
 ## Sons
 
 Tout est dans `game/sounds.js` : les bruitages, les pas selon le sol (`stepOf`), la voix de chaque monstre et de chaque boss (`cryOf`), l'ambiance de chaque lieu (`SCAPES`, par niveau), et les moments qui font vibrer le téléphone (`buzz`, réglage « Vibration » du menu Réglages).

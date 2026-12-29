@@ -157,7 +157,7 @@ export class Chest extends WorldObject {
     }
     this.state.setFlag(`opened:${this.uid}`);
     this.world.game.audio.play('chest');
-    runActions([{ give: this.props.item, count: this.props.count ?? 1, announce: true }], this._showing(this.adv.actionContext()));
+    runActions([{ give: this.props.item, count: this.props.count ?? 1, announce: true }, { call: () => this.props.after && runActions(this.props.after(), this.adv.actionContext()) }], this._showing(this.adv.actionContext()));
   }
 
   /** L'objet est déjà dans le sac ; le héros le montre, puis le message s'affiche. */
