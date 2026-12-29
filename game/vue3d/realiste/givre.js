@@ -64,7 +64,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   const world = adv.world, tm = world.tilemap, W = tm.width, H = tm.height, set = tm.tileset, data = tm.layers[0].data;
   const name = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? null : set.def(data[y * W + x]).name);
   const root = new THREE.Group(), env = skyEnv(view.gl, { near: [0.85, 0.92, 1.0], under: [0.62, 0.7, 0.82] }), top = view.decor.top; yield;
-  const mats = { solid: matter({ snow: true }), snow: snowfield(), ice: icefield(), pond: pond({ shallow: [0.05, 0.16, 0.2], deep: [0.008, 0.045, 0.085] }), fir: leaves(firImage()), straw: blades({ straw: true }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }), steps: new THREE.MeshBasicMaterial({ color: '#7c95bd', transparent: true, opacity: 0.38, depthWrite: false }) };
+  const mats = { solid: matter({ snow: true }), snow: snowfield(), ice: icefield(), pond: pond({ shallow: [0.046, 0.164, 0.246], deep: [0.008, 0.05, 0.122] }), fir: leaves(firImage()), straw: blades({ straw: true }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }), steps: new THREE.MeshBasicMaterial({ color: '#7c95bd', transparent: true, opacity: 0.38, depthWrite: false }) };
   for (const m of Object.values(mats)) if (m.isMeshStandardMaterial) m.envMap = env; yield;
   const add = (geo, mat, { cast = true, recv = true } = {}) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = recv; root.add(m); return m; };
   const V = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), M = new THREE.Matrix4(), WHITE = new THREE.Color('#fff');

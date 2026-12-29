@@ -187,7 +187,7 @@ export function firImage() {
 
 // ------------------------------------------------------------------ eau
 const vec = (c) => `vec3(${c.map((v) => v.toFixed(3)).join(', ')})`;
-export const pond = ({ shallow = [0.075, 0.135, 0.09], deep = [0.012, 0.052, 0.066] } = {}) => make(new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.07, envMapIntensity: 1.25, depthWrite: false }), `pond${shallow}${deep}`, {
+export const pond = ({ shallow = [0.07, 0.142, 0.134], deep = [0.011, 0.057, 0.103] } = {}) => make(new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.07, envMapIntensity: 1.25, depthWrite: false }), `pond${shallow}${deep}`, {
   frag: 'vec2 wS;\n', swaps: {
     color_fragment: `float dep = smoothstep(0.42, 0.95, maskAt(vW.xz).g); vec2 q = vW.xz * 0.30; float tt = gTime * 0.012;
       wS = (texture(tRel, vec3(q + vec2(tt, tt * 0.7), 11.0)).xy + texture(tRel, vec3(q.yx * 1.9 + vec2(-tt * 1.3, tt), 11.0)).xy + texture(tRel, vec3(q * 4.3 + vec2(tt * 2.0, -tt), 11.0)).xy * 0.6) - 1.3;
