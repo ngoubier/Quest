@@ -86,6 +86,7 @@ const longAgo = (time) => time > 0 && Date.now() - time >= RECAP_AFTER;
 //            armor (dégâts de 2 et plus divisés par 2), freeze (marcher contre la lave la fige)
 //   end: { message, story: [pages] },          // fin : histoire en images (facultative), puis félicitations
 //   scape: (adv) => ambiance,  steps: (tuile, carte) => bruitage,  cries: { image: bruitage },  // sons du lieu, pas, voix
+//   muteItem: false,              // réglages sans la ligne « Son » (le jeu a ses propres volumes dans menuItems)
 //   music: (adv, boss) => ['nom', { transpose, tempo }],  // musique du moment (boss : celui de la salle, ou null)
 //   ambience: (mapId, mapDef) => ({ tint, sky, ambient, particles, ... }),  // lumière et atmosphère d'un lieu
 //   tileLights: { torch: { r: 48, color: '#ffb060', flicker: 0.06 } },     // tuiles qui éclairent
@@ -1235,7 +1236,7 @@ export class AdventureScene extends Scene {
     const g = this.game;
     const items = [
       ...(this.cfg.menuItems?.(this) ?? []), // options propres au jeu
-      { label: () => `Son : ${g.audio.muted ? 'coupé' : 'activé'}`, onSelect: () => g.audio.setMuted(!g.audio.muted) },
+      ...(this.cfg.muteItem !== false ? [{ label: () => `Son : ${g.audio.muted ? 'coupé' : 'activé'}`, onSelect: () => g.audio.setMuted(!g.audio.muted) }] : []),
       ...(this.cfg.allowThemeSwitch ? [{ label: () => `Ambiance : ${g.themes.current.def.name}`, onSelect: () => (g.themes.next(), g.audio.play('switch')) }] : []),
       ...this.saveItems(),
       ...(this.cfg.onQuit ? [{ label: 'Quitter vers l’accueil', onSelect: (m) => (m.close(), this.quit()) }] : []),

@@ -76,6 +76,23 @@ test('Moteur audio : enregistrement au hasard mais jamais deux fois de suite ; l
   assert.equal(buzz.length, 61);
 });
 
+test('Volume des bruits : séparé de la musique, gardé si choisi avant le premier son', () => {
+  const played = [];
+  const a = new AudioEngine();
+  a.setEffects(0);
+  globalThis.AudioContext = function () { return fakeAudioCtx({ note: (f) => played.push(f) }); };
+  try { a.unlock(); } finally { delete globalThis.AudioContext; }
+  assert.equal(a.effectsBus.gain.value, 0);
+  a.play({ notes: [[440, 0.1]], solo: 5 });
+  a.update(1);
+  assert.equal(played.length, 0);
+  assert.equal(a.music.duck, 1, 'bruits coupés : la musique continue');
+  a.setEffects(0.4);
+  assert.equal(a.effectsBus.gain.value, 0.4);
+  a.play({ notes: [[440, 0.1]] });
+  assert.ok(played.length > 0);
+});
+
 test('Ambiance : la boucle s’enchaîne sans trou, et change avec le lieu', () => {
   const played = [];
   const a = new AudioEngine();
