@@ -1,4 +1,4 @@
-import { btn } from '../script/buttons.js';
+import { btn, help } from '../script/buttons.js';
 import { Scene } from '../../engine/index.js';
 import { makeCode, score, settingsForAge } from './mastermind.js';
 import { drawPanel } from '../../engine/index.js';
@@ -20,6 +20,7 @@ export const CODE_COLORS = [
 export class MastermindScene extends Scene {
   constructor({ opponent = 'Habitant', age = 8, onDone, rand = Math.random } = {}) {
     super();
+    this.closable = true;
     this.transparent = true;
     this.opponent = String(opponent).split(',')[0];
     this.onDone = onDone;
@@ -146,6 +147,6 @@ export class MastermindScene extends Scene {
     lx += w1 + 22;
     r.rect(lx, y + 1, 5, 5, '#f4c020');
     r.text(t2, lx + 8, y, { color: s.dim, size: 6, font: s.font });
-    r.fitText(`▲▼ : couleur · ◀▶ : case · ${btn('action')} : proposer`, r.width / 2, b.y + b.h - 11, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(help('Touche une case pour changer sa couleur, puis OK', `▲▼ : couleur · ◀▶ : case · ${btn('action')} : proposer`), r.width / 2, b.y + b.h - 11, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }

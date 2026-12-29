@@ -63,6 +63,11 @@ export class ViewSwitch {
     adv.toast('La 3D ne marche pas sur cet appareil : on reste en 2D.');
   }
 
+  /** Range l'image 3D (retour à l'accueil). */
+  hide() {
+    this.view?.show(false);
+  }
+
   /** Dessine le monde en 3D ; renvoie false s'il faut le dessiner en 2D. */
   draw(r, adv, saturation) {
     const v = this.viewFor(adv);

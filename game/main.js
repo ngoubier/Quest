@@ -8,7 +8,8 @@ import { WORLD_MAP, colorLoss } from './data/worldmap.js';
 import { ambienceFor, TILE_LIGHTS } from './ambience.js';
 import { INTRO_STORY, END_STORY } from './data/story.js';
 import { frenchSchoolBank } from '../content/quiz/index.js';
-import { FONT, TITLE_FONT, loadFonts, makeWoodPanel } from './art/ui.js';
+import { FONT, TITLE_FONT, loadFonts, UI_COLORS, creamPanel } from './art/ui.js';
+import { makePictures } from './art/pictures.js';
 import { SONGS, musicFor } from './music.js';
 import { drawTitleArt } from './art/title.js';
 import { ViewSwitch } from './vue3d/switch.js';
@@ -18,15 +19,15 @@ const TS = 16;
 // Profil d'affichage : 'mobile' (lisible) ou 'pc' (haute définition, vue large).
 // Pour comparer : ?mobile, ?pc, ?classic dans l'adresse.
 const display = detectDisplay();
-// Bandeau : agrandi sur mobile. Téléphone tenu droit : deux lignes, avec l'objectif de la quête en cours.
-const hud = { height: 16, counters: ['coin', 'key', 'hint'], objective: display.id === 'pc' };
+// Bandeau posé sur le monde : agrandi sur mobile. Téléphone tenu droit : deux lignes, avec l'objectif de la quête en cours.
+const hud = { height: 16, counters: ['coin', 'key', 'hint'], over: true, bottom: 0 };
 const hudHeight = (portrait) => (display.id !== 'mobile' ? 16 : portrait ? 44 : 20);
 
 // ------------------------------------------------------------------ mise en page
 const style = document.createElement('style');
 style.textContent = `
   html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
-  #quest{background:#1b1410;display:flex;flex-direction:column;height:100%;width:100%}
+  #quest{position:relative;background:#2b1757;display:flex;flex-direction:column;height:100%;width:100%}
   #screen{flex:1;min-height:0;min-width:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
   #screen canvas{outline:none}
 `;
@@ -39,7 +40,7 @@ root.appendChild(screen);
 document.body.appendChild(root);
 
 // Taille de l'écran de jeu (en pixels de jeu) selon l'appareil :
-//  - mobile en portrait : 12 tuiles de large (image ~35 % plus grande) et toute la hauteur libre, la caméra suit le héros ;
+//  - mobile en portrait : 12 tuiles de large (image ~35 % plus grande) et toute la hauteur, les boutons posés dessus ;
 //  - mobile en paysage  : 10 tuiles de haut (tout est plus gros), largeur selon l'écran ;
 //  - PC : 11 tuiles de haut et jusqu'à 20 de large si la fenêtre est large (on voit plus loin).
 const touch = TouchControls.isTouchDevice() || display.forced === 'mobile';
@@ -49,7 +50,12 @@ function logicalSize() {
   const portrait = display.id === 'mobile' && innerHeight > innerWidth;
   hud.height = hudHeight(portrait);
   hud.tall = portrait;
-  if (portrait) return [12 * TS, clamp(Math.floor((12 * TS) / aspect), 11 * TS + 16, 20 * TS + hud.height)];
+  hud.tool = !touch;
+  hud.bottom = 0;
+  if (portrait) {
+    hud.bottom = controls?.over ? Math.round((controls.cover * 12 * TS) / (rect.width || innerWidth)) : 0;
+    return [12 * TS, clamp(Math.floor((12 * TS) / aspect), 11 * TS + 16, 28 * TS)];
+  }
   const rows = display.id === 'mobile' ? 10 : 11;
   const h = rows * TS + hud.height;
   const maxCols = display.id === 'pc' ? 20 : 16;
@@ -58,29 +64,46 @@ function logicalSize() {
 }
 const game = new Game({ width: 16 * TS, height: 11 * TS + 16, parent: screen });
 game.themes.setProfile(display);
+let controls = null;
+let lastAction = ['strike', 'Frapper'];
 const relayout = () => (game.setLogicalSize(...logicalSize()), game.resize());
 setButtons(touch ? 'touch' : 'keys');
-let controls = null;
+game.pictures = makePictures();
 if (touch) {
   controls = new TouchControls(game.input, {
     buttons: [
-      { action: 'item', label: 'X', color: '#3f7fd0' }, // objet équipé (bâton de feu...)
-      { action: 'secondary', label: 'B', color: '#c8453c' },
-      { action: 'action', label: 'A', color: '#3f9a45' },
+      { action: 'item', label: '', color: '#3f7fd0', size: 1 }, // outil équipé (bâton de feu...) ; caché s'il n'y en a pas
+      { action: 'action', label: '', color: '#36b35a', size: 1.4 }, // dit ce qu'il va faire : Parler, Ouvrir, Frapper...
     ],
-    menu: [
-      { action: 'bag', label: 'Sac' },
-      { action: 'start', label: 'Menu' },
-    ],
+    menu: [], // Sac et Menu sont dans le bandeau
+    overlay: true,
     parent: root,
     screen,
-    onLayout: relayout,
+    onLayout: () => queueMicrotask(relayout), // `controls` n'existe pas encore au premier appel
+  });
+  controls.setIcon('item', null);
+  showAction('strike', 'Frapper');
+  controls.show(false);
+  // Dans les menus et les dialogues, tout se touche directement : les commandes laissent la place.
+  // (Téléphone couché : elles restent sur les côtés, le grand bouton valide.)
+  game.events.on('scene', (top) => {
+    const pad = !!top?.usesPad;
+    controls.show(pad);
+    if (pad) showAction(...lastAction);
+    else controls.setAction('action', 'OK');
   });
 }
 relayout();
 addEventListener('resize', relayout);
 
-/** Le bouton X montre l'outil équipé (null : la lettre seule). */
+/** Le grand bouton montre l'action qui va se passer. */
+function showAction(id, word) {
+  lastAction = [id, word];
+  const icon = { talk: 'talk', open: 'chest', read: 'scroll', use: 'gear', look: 'bulb', strike: 'sword' }[id];
+  controls?.setAction('action', word, game.pictures.url(`icons/${icon}`));
+}
+
+/** Le bouton de l'outil montre l'outil équipé (null : pas de bouton). */
 function showTool(id, adv) {
   if (!controls) return;
   if (!id) return controls.setIcon('item', null);
@@ -168,9 +191,10 @@ game.themes.register(THEME); // une seule ambiance : le royaume d'Iris
 game.themes.use(THEME.id);
 
 // ------------------------------------------------------------------ interface
-// Police ronde et lisible (Nunito), titres en Fredoka, fenêtres dans un cadre en bois (game/art/ui.js).
+// Police ronde et lisible (Nunito), titres en Fredoka, fenêtres crème aux coins ronds (game/art/ui.js).
 loadFonts();
-Object.assign(game.style, { font: FONT, titleFont: TITLE_FONT, panel: makeWoodPanel(display.detail || 1) });
+Object.assign(game.style, { font: FONT, titleFont: TITLE_FONT, panel: creamPanel, ...UI_COLORS });
+game.pictures.preload('icons/');
 game.renderer.defaultFont = FONT;
 
 // Vue 3D : game/vue3d/, chargée seulement si on la choisit dans le menu pause.
@@ -190,7 +214,9 @@ const makeAdventure = () =>
     hud, // objet partagé : sa hauteur suit l'orientation de l'écran
     startItems: { hint: 1 },
     bagSize: 10, // places dans le sac (outils et objets de quête sont rangés à part)
-    onTool: showTool, // l'outil tenu s'affiche sur le bouton X
+    onTool: showTool, // l'outil tenu s'affiche sur son bouton
+    onAction: showAction, // le grand bouton dit ce qu'il va faire
+    onQuit: () => (views.hide(), game.scenes.replace(new TitleScene())),
     quizCooldown: 600, // attente après un échec : 10 min (réglable dans l'Espace parents)
     daily: { count: 3, perCorrect: 2, hints: 1 }, // défi du jour
     endWhen: 'alia_free', // la fin du jeu : Alia délivrée (niveau 8)
@@ -263,7 +289,7 @@ class TitleScene extends Scene {
     game.scenes.push(
       new PromptScene({
         title: 'Comment t’appelles-tu ?',
-        message: touch ? 'Écris ton prénom, puis appuie sur A.' : 'Écris ton prénom puis Entrée.',
+        message: touch ? 'Écris ton prénom, puis touche « Valider ».' : 'Écris ton prénom puis Entrée.',
         placeholder: 'Prénom',
         maxLength: 16,
         onOk: (name) =>
@@ -338,7 +364,7 @@ class TitleScene extends Scene {
     const rowH = 12;
     const visible = clamp(Math.floor((r.height - 112) / rowH), 3, 5);
     const helpLines = touch
-      ? ['Croix : bouger · A : parler, frapper', 'X : objet · touche l’écran pour choisir']
+      ? ['Rond de gauche : bouger · grand bouton : agir', 'Touche ton prénom pour jouer']
       : ['Flèches/ZQSD : bouger · Espace : parler, frapper', 'E : objet · Entrée : menu · L : quêtes · I : sac'];
     const w = Math.min(212, r.width - 12);
     const h = 18 + Math.min(visible, opts.length) * rowH + 6 + helpLines.length * 8 + 6;

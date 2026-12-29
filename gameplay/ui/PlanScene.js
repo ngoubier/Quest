@@ -1,4 +1,4 @@
-import { Scene, Renderer, createCanvas, drawPanel, wrapText, isTall } from '../../engine/index.js';
+import { Scene, Renderer, createCanvas, drawPanel, wrapText, isTall, drawNight } from '../../engine/index.js';
 import { check } from '../script/conditions.js';
 import { drawMarker, npcMarker } from '../objects/objects.js';
 
@@ -54,6 +54,7 @@ export class PlanScene extends Scene {
   /** @param {string} mapId carte extérieure à montrer */
   constructor(adv, mapId) {
     super();
+    this.closable = 'screen';
     this.transparent = true;
     this.adv = adv;
     this.mapId = mapId;
@@ -107,7 +108,7 @@ export class PlanScene extends Scene {
     const s = this.game.style;
     const { adv, tilemap: tm } = this;
     const tall = isTall(r);
-    r.withAlpha(0.92, () => r.rect(0, 0, r.width, r.height, '#000'));
+    drawNight(r);
     const top = 18;
     const foot = tall ? 60 : 18;
     const cell = Math.max(2, Math.floor(Math.min((r.width - 12) / tm.width, (r.height - top - foot) / tm.height)));
@@ -115,7 +116,7 @@ export class PlanScene extends Scene {
     const h = tm.height * cell;
     const x0 = Math.round((r.width - w) / 2);
     const y0 = top;
-    r.fitText(adv.cfg.maps[this.mapId].name, r.width / 2, 4, r.width - 12, { color: s.accent, size: 9, font: s.font, bold: true, align: 'center' });
+    r.fitText(adv.cfg.maps[this.mapId].name, r.width / 2, 4, r.width - 12, { color: s.onDark.accent, size: 9, font: s.font, bold: true, align: 'center' });
     r.rect(x0 - 2, y0 - 2, w + 4, h + 4, s.border);
     const pic = this._picture(cell, r.scale || 1);
     if (pic) r.image(pic, 0, 0, pic.width, pic.height, x0, y0, w, h);
@@ -123,7 +124,7 @@ export class PlanScene extends Scene {
       const zw = (Math.min(bx, tm.width - 1) - ax + 1) * cell;
       const zh = (Math.min(by, tm.height - 1) - ay + 1) * cell;
       r.rect(x0 + ax * cell, y0 + ay * cell, zw, zh, '#1c1826');
-      r.text('?', x0 + ax * cell + zw / 2, y0 + ay * cell + zh / 2 - 8, { color: s.dim, size: 16, font: s.font, bold: true, align: 'center' });
+      r.text('?', x0 + ax * cell + zw / 2, y0 + ay * cell + zh / 2 - 8, { color: s.onDark.dim, size: 16, font: s.font, bold: true, align: 'center' });
     }
     if (this.hero) {
       const hx = x0 + this.hero.tx * cell;
@@ -154,7 +155,7 @@ export class PlanScene extends Scene {
         r.rect(lx + 2, ly + 1, 6, 6, '#141414');
         r.rect(lx + 3, ly + 2, 4, 4, kind === 'door' ? '#f0a050' : '#ffffff');
       } else drawMarker(r, lx + 5, ly, kind);
-      r.fitText(tall ? label : short, lx + 13, ly + 1, colW - 14, { color: s.text, size: tall ? 7 : 6, font: s.font });
+      r.fitText(tall ? label : short, lx + 13, ly + 1, colW - 14, { color: s.onDark.text, size: tall ? 7 : 6, font: s.font });
     });
     if (!tall) return;
     let ty = y + 46;

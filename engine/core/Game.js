@@ -16,6 +16,10 @@ export const DEFAULT_UI_STYLE = {
   text: '#ffffff',
   accent: '#ffcc33',
   dim: '#888888',
+  good: '#5adc5a', // bonne réponse, lieu où l'on est
+  bad: '#ff7a6a', // erreur
+  // textes posés directement sur un fond sombre (sans fenêtre)
+  onDark: { text: '#ffffff', accent: '#ffd35a', dim: '#c9bfe0' },
 };
 
 export class Game {

@@ -12,6 +12,7 @@ const INK = '#3a2614';
 export class AlbumScene extends Scene {
   constructor(adv) {
     super();
+    this.closable = true;
     this.transparent = true;
     this.adv = adv;
     this.pages = albumPages(adv.state, adv.cfg.questionBank);
@@ -127,7 +128,7 @@ export class AlbumScene extends Scene {
       const b = { index: k, x: x + 8 + ((k - first) % this.cols) * (cw + 3), y: top + Math.floor((k - first) / this.cols) * (ch + 3), w: cw, h: ch };
       this.hits.cards.push(b);
       const q = page.won[k];
-      r.rect(b.x, b.y, b.w, b.h, q ? PAPER : 'rgba(255,255,255,.07)');
+      r.rect(b.x, b.y, b.w, b.h, q ? '#ffffff' : 'rgba(100,50,196,.09)');
       if (q) {
         r.rect(b.x, b.y, b.w, 2, page.color);
         this._lines(r, q.prompt, b.w - 8, 6, tall ? 3 : 2).forEach((l, i) => r.fitText(l, b.x + b.w / 2, b.y + 5 + i * 7.5, b.w - 6, { color: INK, size: 6, font: s.font, align: 'center' }));
@@ -188,6 +189,6 @@ export class AlbumScene extends Scene {
     put(q.prompt, tall ? 10 : 8, INK, false, 6);
     put(q.answer, tall ? 15 : 13, '#9a3a1a', true, 8);
     put(q.explain, tall ? 10 : 8, INK, false, 0);
-    r.fitText('Touche l’écran ou A : retour', r.width / 2, y + h - 12, w - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText('Touche l’écran pour revenir', r.width / 2, y + h - 12, w - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }

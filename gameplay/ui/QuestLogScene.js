@@ -6,14 +6,15 @@ import { drawPanel } from '../../engine/index.js';
 // Haut/Bas : faire défiler · Action / B : fermer.
 
 export const DIFFICULTY = {
-  1: { label: 'Facile', color: '#5adc5a' },
-  2: { label: 'Moyenne', color: '#ffd35a' },
-  3: { label: 'Difficile', color: '#ff7a6a' },
+  1: { label: 'Facile', color: '#1c8a43' },
+  2: { label: 'Moyenne', color: '#b36a00' },
+  3: { label: 'Difficile', color: '#c92a47' },
 };
 
 export class QuestLogScene extends Scene {
   constructor(adv) {
     super();
+    this.closable = true;
     this.transparent = true;
     this.adv = adv;
     this.scroll = 0;
@@ -45,7 +46,8 @@ export class QuestLogScene extends Scene {
     const x = 6;
     const y = 6;
     const w = r.width - 12;
-    const h = r.height - 12;
+    // la fenêtre s'arrête où la liste s'arrête
+    const h = Math.min(r.height - 12, Math.max(110, this.contentH + 40));
     drawPanel(r, x, y, w, h, s);
     const list = adv.quests.journal();
     const active = list.filter((q) => q.status === 'active');
@@ -95,7 +97,7 @@ export class QuestLogScene extends Scene {
       // Lieu
       const place = adv.questPlace(q.id);
       if (place) {
-        r.fitText(`📍 ${place.name}${place.here ? ' (tu y es)' : ''}`, tx + 4, ty, wrapW - 4, { color: place.here ? '#5adc5a' : s.text, size: 7, font: s.font, bold: true });
+        r.fitText(`📍 ${place.name}${place.here ? ' (tu y es)' : ''}`, tx + 4, ty, wrapW - 4, { color: place.here ? s.good : s.text, size: 7, font: s.font, bold: true });
         ty += 10;
       }
       // Objectif

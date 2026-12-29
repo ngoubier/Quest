@@ -1,5 +1,5 @@
-import { Scene, wrapText, drawPanel } from '../../engine/index.js';
-import { btn } from '../script/buttons.js';
+import { Scene, wrapText, drawPanel, roundRect } from '../../engine/index.js';
+import { btn, help } from '../script/buttons.js';
 
 // HISTOIRE EN IMAGES — une suite de pages : une illustration (dessinée par le jeu) et un texte
 // qui s'écrit lettre par lettre. Action : accélérer puis page suivante. Menu / Échap : passer l'histoire.
@@ -26,6 +26,11 @@ export class StoryScene extends Scene {
     return 52;
   }
 
+  /** « Passer », en haut à droite. */
+  get skipButton() {
+    return { x: this.game.width - 62, y: 0, w: 62, h: 24 };
+  }
+
   finish() {
     if (this.done) return;
     this.done = true;
@@ -48,7 +53,7 @@ export class StoryScene extends Scene {
     this.t += dt;
     const len = this.partLength();
     const shown = (this.t - this.partStart) * this.speed;
-    if (i.pressed('start')) return this.finish();
+    if (i.pressed('start') || (this.t > 0.3 && i.takeTap(this.skipButton))) return this.finish();
     const tap = i.tappedIn({ x: 0, y: 0, w: this.game.width, h: this.game.height });
     if (tap) i.consumeTaps();
     if (i.validated() || tap) {
@@ -94,6 +99,10 @@ export class StoryScene extends Scene {
       r.text(part, 8, ty + 5 + k * 11, { color: s.text, size: 8, font: s.font });
     });
     if (shown >= this.partLength() && Math.floor(this.game.time * 2) % 2 === 0) r.text('▼', r.width - 12, r.height - 11, { color: s.accent, size: 7, font: s.font });
-    r.text(`${this.page + 1}/${this.pages.length} · ${btn('skip')} : passer`, r.width - 4, 3, { color: 'rgba(255,255,255,.55)', size: 6, font: s.font, align: 'right' });
+    const b = this.skipButton;
+    const label = help('Passer ▸▸', `${btn('skip')} : passer`);
+    roundRect(r, b.x + 4, 4, b.w - 8, 14, 7, 'rgba(43,23,87,.6)');
+    r.fitText(label, b.x + b.w / 2, 11.5, b.w - 14, { color: '#ffffff', size: 7, font: s.font, bold: true, align: 'center', baseline: 'middle' });
+    r.text(`${this.page + 1}/${this.pages.length}`, 6, 5, { color: 'rgba(255,255,255,.8)', size: 7, font: s.font, shadow: 'rgba(0,0,0,.4)' });
   }
 }

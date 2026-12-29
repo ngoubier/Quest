@@ -5,6 +5,7 @@
 //   style.panel.image  : image carrée (canvas), de côté 3 × corner × detail
 //   style.panel.corner : taille d'un coin en pixels de jeu (le bord du cadre est dedans)
 //   style.panel.detail : pixels d'image par pixel de jeu
+//   style.panel.paint(r, x, y, w, h) : à la place d'une image, un dessin (fenêtres arrondies du jeu)
 
 /**
  * @param {import('../graphics/Renderer.js').Renderer} r
@@ -13,6 +14,13 @@
  */
 export function drawPanel(r, x, y, w, h, s, { double = true } = {}) {
   const p = s.panel;
+  x = Math.round(x);
+  y = Math.round(y);
+  w = Math.round(w);
+  h = Math.round(h);
+  // La plus grande fenêtre de l'image : la croix de fermeture se pose dans son coin (SceneManager).
+  if (!r.biggest || w * h >= r.biggest.w * r.biggest.h) r.biggest = { x, y, w, h };
+  if (p?.paint) return p.paint(r, x, y, w, h);
   if (!p?.image) {
     r.rect(x, y, w, h, s.box);
     r.strokeRect(x, y, w, h, s.border);
@@ -24,10 +32,6 @@ export function drawPanel(r, x, y, w, h, s, { double = true } = {}) {
   const sc = p.corner * k; // coin, dans l'image
   // petite fenêtre : les coins rétrécissent pour tenir
   const d = Math.max(1, Math.min(p.corner, Math.floor(w / 2), Math.floor(h / 2)));
-  x = Math.round(x);
-  y = Math.round(y);
-  w = Math.round(w);
-  h = Math.round(h);
   const cols = [[0, sc, x, d], [sc, sc, x + d, w - 2 * d], [2 * sc, sc, x + w - d, d]];
   const rows = [[0, sc, y, d], [sc, sc, y + d, h - 2 * d], [2 * sc, sc, y + h - d, d]];
   for (const [sy, sh, dy, dh] of rows) {

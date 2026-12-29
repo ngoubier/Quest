@@ -1,5 +1,5 @@
 import { onTouch } from '../script/buttons.js';
-import { Scene, TextField, wrapText, isTall, createRng, Speech } from '../../engine/index.js';
+import { Scene, TextField, wrapText, isTall, createRng, Speech, roundRect, drawButton, drawNight, drawPic, drawStar } from '../../engine/index.js';
 import { checkAnswer } from './answers.js';
 import { englishOf } from './english.js';
 import { SUBJECTS } from './QuestionBank.js';
@@ -9,7 +9,9 @@ import { drawPanel } from '../../engine/index.js';
 // Écran de questions (énigmes scolaires) : QCM, réponse à écrire, image à nommer.
 // Après chaque réponse : correction bienveillante, avec la bonne réponse si besoin.
 // À la fin : bilan, puis onDone({ correct, total, results }).
+// En haut : qui demande (portrait), la matière, une étoile par question. En bas, sous la fenêtre : les boutons.
 
+const CONFETTI = ['#ffc53a', '#ef3f5b', '#36b35a', '#4aa8ff', '#ffffff', '#ff8ad0'];
 const PRAISE = ['Bravo !', 'Excellent !', 'Bien joué !', 'Super !', 'Parfait !'];
 const EMOJI_FONT = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',system-ui,sans-serif";
 
@@ -19,12 +21,13 @@ export class QuizScene extends Scene {
    * @param {{ left: () => number, spend: () => boolean }} [o.hints]
    *   indices du jeu (compteur) : 2 au plus par question, chacun coûte 1 indice
    */
-  constructor({ questions, speaker = null, onDone = null, hints = null }) {
+  constructor({ questions, speaker = null, portrait = null, onDone = null, hints = null }) {
     super();
     this.hints = hints;
     this.transparent = true;
     this.questions = questions;
     this.speaker = speaker;
+    this.portrait = portrait;
     this.onDone = onDone;
     this.rng = createRng(Date.now() % 1e9);
     this.results = [];
@@ -87,8 +90,7 @@ export class QuizScene extends Scene {
       this.showImage = false;
       this.hintLevel = 0;
       this.hintMsg = '';
-      const fw = isBig(q.image) && this.wide ? 116 : 160;
-      this.field.open({ x: Math.round(this.mid - fw / 2), y: this.fieldY, w: fw, h: 18 }, { onSubmit: (v) => this._answer(v), onKey, placeholder: 'Ta réponse', inputMode: numeric ? 'decimal' : 'text' });
+      this.field.open(this.fieldBox, { onSubmit: (v) => this._answer(v), onKey, placeholder: 'Ta réponse', inputMode: numeric ? 'decimal' : 'text' });
     }
   }
 
@@ -194,69 +196,100 @@ export class QuizScene extends Scene {
   }
 
   // --- zones des boutons (pixels logiques)
+  get tall() {
+    return isTall(this.game.renderer);
+  }
+
+  /** La fenêtre crème, entre l'en-tête et la rangée de boutons. */
+  get panelBox() {
+    const { width: W, height: H } = this.game;
+    const top = this.tall ? 58 : 23;
+    return { x: 6, y: top, w: W - 12, h: H - top - (this.tall ? 36 : 19) };
+  }
+
+  /** Rangée de boutons du bas : moitié gauche, moitié droite, ou toute la largeur. */
+  _foot(part) {
+    const { width: W, height: H } = this.game;
+    const h = this.tall ? 25 : 15;
+    const y = H - h - (this.tall ? 7 : 2);
+    const half = (W - 16) / 2;
+    if (part === 'all') return { x: 6, y, w: W - 12, h };
+    return { x: part === 'left' ? 6 : 10 + half, y, w: half, h };
+  }
+
   get listenButton() {
     if (this.q?.type !== 'dictation' || this.mode === 'image') return null;
     const W = this.game.width;
-    return { x: Math.round(W / 2 - 64), y: 32, w: 128, h: 20 };
+    return { x: Math.round(W / 2 - 64), y: this.panelBox.y + (this.tall ? 14 : 8), w: 128, h: this.tall ? 26 : 20 };
   }
 
   get fallbackButton() {
     if (this.q?.type !== 'dictation' || this.mode !== 'voice' || !this.triedVoice) return null;
     const W = this.game.width;
-    return { x: Math.round(W / 2 - 70), y: 55, w: 140, h: 11 };
+    const b = this.listenButton;
+    return { x: Math.round(W / 2 - 70), y: b.y + b.h + 2, w: 140, h: 12 };
   }
 
   /** Milieu de la colonne de la question (à droite de l'image sur un écran large). */
   get mid() {
-    const w = this.game.width - 16;
-    return isBig(this.q?.image) && this.wide ? 8 + Math.round(w * 0.46) + (w - Math.round(w * 0.46)) / 2 : this.game.width / 2;
+    const { x, w } = this.panelBox;
+    return isBig(this.q?.image) && this.wide ? x + w * 0.73 : this.game.width / 2;
   }
 
-  /** Hauteur du champ de réponse : plus bas sous une grande image. */
+  /** Champ de réponse (le bouton Valider est à côté, ou dessous sur un écran haut). */
+  get fieldBox() {
+    const p = this.panelBox;
+    if (this.tall) return { x: this.game.width / 2 - 78, y: p.y + (isBig(this.q?.image) ? 184 : 122), w: 156, h: 22 };
+    const w = isBig(this.q?.image) ? 78 : 112;
+    return { x: Math.round(this.mid - (w + 46) / 2), y: p.y + p.h - 24, w, h: 18 };
+  }
+
   get fieldY() {
-    if (!isBig(this.q?.image)) return 142;
-    return isTall(this.game.renderer) ? 196 : this.game.height - 44;
+    return this.fieldBox.y;
   }
 
-  /** Bouton « Écouter » d'une question d'anglais : au-dessus de l'indice, ou de la ligne d'aide après la réponse. */
+  get okButton() {
+    if (!this.q || this.phase !== 'ask' || this.q.type === 'choice') return null;
+    const f = this.fieldBox;
+    return this.tall ? { x: f.x, y: f.y + f.h + 6, w: f.w, h: 24 } : { x: f.x + f.w + 4, y: f.y, w: 42, h: f.h };
+  }
+
+  get skipButton() {
+    return this.q && this.phase === 'ask' ? this._foot('right') : null;
+  }
+
+  /** Bouton « Écouter » d'une question d'anglais : en bas de la fenêtre. */
   get sayButton() {
     if (!this.english) return null;
+    const p = this.panelBox;
     const w = Math.min(this.game.width - 40, 150);
-    const h = isTall(this.game.renderer) ? 20 : 15;
-    const bottom = this.phase === 'ask' ? (this.hintButton?.y ?? this.game.height - 26) - 3 : this.game.height - 25;
-    return { x: Math.round(this.mid - w / 2), y: bottom - h, w, h };
+    const h = this.tall ? 22 : 15;
+    const field = this.phase === 'ask' && this.q.type !== 'choice';
+    return { x: Math.round(this.mid - w / 2), y: (field ? this.fieldY : p.y + p.h - 4) - h - 2, w, h };
   }
 
   _drawSayButton(r, s) {
     const b = this.sayButton;
-    if (!b) return;
-    r.rect(b.x, b.y, b.w, b.h, s.accent);
-    r.rect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, s.box);
-    r.fitText(`🔊 Écouter « ${this.english} »`, this.mid, b.y + (b.h - 8) / 2 - 0.5, b.w - 8, { color: s.accent, size: 8, font: s.font, bold: true, align: 'center' });
+    if (b) drawButton(r, b, `🔊 Écouter « ${this.english} »`, { kind: 'main', size: 8, font: s.font });
   }
 
   get hintButton() {
-    if (!this.q || !this.canHint) return null;
-    const w = 112;
-    const y = this.q.type === 'choice' ? this.game.height - 36 : this.fieldY - 16;
-    return { x: Math.round(this.mid - w / 2), y, w, h: 13 };
+    return this.q && this.canHint ? this._foot('left') : null;
   }
 
-  /** Bouton et message d'indice (tous types de questions). */
-  _drawHintButton(r, s) {
-    const hb = this.hintButton;
-    const mid = this.mid;
-    const W = isBig(this.q.image) && this.wide ? this.game.width * 0.54 : this.game.width;
-    if (hb) {
-      const left = this.hintsLeft;
-      r.rect(hb.x, hb.y, hb.w, hb.h, left > 0 ? s.border : s.dim);
-      r.rect(hb.x + 1, hb.y + 1, hb.w - 2, hb.h - 2, s.box);
-      r.fitText(`💡 Indice ${this.hintLevel + 1}/2 · il t’en reste ${left}`, mid, hb.y + 3, hb.w - 6, { color: left > 0 ? s.text : s.dim, size: 6, font: s.font, align: 'center' });
-    }
+  /** Boutons du bas et message d'indice (tous types de questions). */
+  _drawFoot(r, s) {
+    const size = this.tall ? 8.5 : 7;
+    const keys = !onTouch();
+    if (this.phase !== 'ask') return drawButton(r, this._foot('all'), keys ? 'Continuer (Espace)' : 'Continuer', { kind: 'go', size: size + 2, font: s.titleFont ?? s.font });
+    const left = this.hintsLeft;
+    if (this.hintButton) drawButton(r, this.hintButton, `💡 Indice${keys && this.q.type === 'choice' ? ' (H)' : ''} · reste ${left}`, { kind: left > 0 ? 'gold' : 'off', size, font: s.font });
+    drawButton(r, this.skipButton, `Je ne sais pas${keys ? ' (Maj)' : ''}`, { kind: 'plain', size, font: s.font });
     if (this.hintMsg) {
-      const top = this.sayButton ?? hb;
-      const y = top ? top.y - 18 : this.q.type === 'choice' ? this.game.height - 42 : this.fieldY - 22;
-      r.textBlock(this.hintMsg, mid, y, W - 36, { color: '#ff7a6a', size: 6, font: s.font, align: 'center', lineHeight: 8, maxLines: 2 });
+      const W = isBig(this.q.image) && this.wide ? this.game.width * 0.54 : this.game.width;
+      const p = this.panelBox;
+      const y = (this.sayButton?.y ?? (this.q.type === 'choice' ? p.y + p.h - 2 : this.fieldY)) - 18;
+      r.textBlock(this.hintMsg, this.mid, y, W - 36, { color: s.bad, size: 6.5, font: s.font, align: 'center', lineHeight: 8, maxLines: 2 });
     }
   }
 
@@ -279,6 +312,8 @@ export class QuizScene extends Scene {
     if (input.pressed('select')) this._say(); // touche Tab
     if (this.sayButton && input.tappedIn(this.sayButton)) input.consumeTaps(); // prononcé dans le geste (voir enter)
     if (this.phase === 'ask') {
+      if (this.t > 0.2 && this.skipButton && input.takeTap(this.skipButton)) return this._answer(null);
+      if (this.t > 0.2 && this.okButton && input.takeTap(this.okButton) && this.field.value.trim()) return this._answer(this.field.value);
       if (this.q.type === 'dictation') input.consumeTaps(); // boutons gérés dans le geste (voir enter)
       if (this.flashT > 0) this.flashT -= dt;
       if (this.q.type === 'choice') {
@@ -333,47 +368,112 @@ export class QuizScene extends Scene {
     return wrapText(text, width, (str) => r.measure(str, size, s.font));
   }
 
+  /** Une étoile par question : gagnée, ratée, en cours, à venir. */
+  _drawStars(r, right, y, rad) {
+    const n = this.questions.length;
+    if (n > 8) return r.text(`${Math.min(n, this.i + 1)}/${n}`, right, y - 5, { color: '#ffffff', size: 9, font: this.game.style.font, bold: true, align: 'right' });
+    const step = rad * 2.3;
+    for (let k = 0; k < n; k++) {
+      const res = this.results[k];
+      const x = right - rad - (n - 1 - k) * step;
+      const now = k === this.i && !res;
+      drawStar(r, x, y, now ? rad * 1.05 : rad, res?.ok ? '#ffc53a' : res ? '#a899c8' : now ? '#ffffff' : 'rgba(255,255,255,.28)', res?.ok ? '#cf8f12' : null);
+    }
+  }
+
+  /** Qui demande : portrait, prénom, matière ; et les étoiles. */
+  _drawHead(r, s) {
+    const p = this.panelBox;
+    const tall = this.tall;
+    const pic = this.portrait ? this.game.pictures?.get(`portraits/${this.portrait}`) : null;
+    const ps = tall ? 54 : 30;
+    if (pic) drawPic(r, pic, 6, p.y - ps + (tall ? 2 : 5), ps);
+    const x = pic ? ps + 10 : 10;
+    const font = s.titleFont ?? s.font;
+    const n = Math.min(this.questions.length, 8);
+    const rad = tall ? 6 : 5;
+    const starsW = n * rad * 2.3 + 4;
+    const sub = `${SUBJECTS[this.q.subject] ?? this.q.subject}`;
+    if (tall) {
+      r.fitText(this.speaker ?? '', x, 13, r.width - x - 6, { color: '#ffffff', size: 10, font, bold: true });
+      r.fitText(sub, x, 28, r.width - x - 6, { color: '#d6caf2', size: 8, font: s.font });
+      this._drawStars(r, r.width - 10, 47, rad);
+    } else {
+      r.fitText(`${this.speaker ? `${this.speaker} · ` : ''}${sub}`, x, 7, r.width - x - starsW - 14, { color: '#ffffff', size: 9, font, bold: true });
+      this._drawStars(r, r.width - 10, 12, rad);
+    }
+  }
+
+  /** Confettis d'une bonne réponse : ils tombent une fois. */
+  _drawConfetti(r) {
+    const t = this.t;
+    if (t > 1.8) return;
+    const c = r.ctx;
+    for (let k = 0; k < 42; k++) {
+      const x = ((k * 61) % 97) / 97;
+      const v = 0.7 + ((k * 37) % 29) / 40;
+      const y = -10 + r.height * v * t * 0.85 - ((k * 13) % 40);
+      if (y < -6) continue;
+      c.save();
+      c.globalAlpha = Math.max(0, Math.min(1, (1.8 - t) * 2));
+      c.translate(x * r.width + Math.sin(t * 5 + k) * 4, y);
+      c.rotate(t * 5 + k);
+      c.fillStyle = CONFETTI[k % CONFETTI.length];
+      c.fillRect(-2, -1.2, 4, 2.4);
+      c.restore();
+    }
+  }
+
+  /** Cadre sombre sous un dessin (traits clairs), comme un tableau. Renvoie la hauteur du dessin. */
+  _drawBoard(r, img, cx, y, size) {
+    const used = drawPicture(r, img, cx, r.height + 999, size);
+    roundRect(r, cx - size.w / 2 - 3, y - 3, size.w + 6, used + 6, 6, '#3b2768');
+    drawPicture(r, img, cx, y, size);
+    return used;
+  }
+
   draw(r) {
     const s = this.game.style;
     const W = r.width;
-    r.withAlpha(0.6, () => r.rect(0, 0, W, r.height, '#000'));
-    const x = 8;
-    const y = 8;
-    const w = W - 16;
-    const h = r.height - 16;
-    drawPanel(r, x, y, w, h, s);
+    drawNight(r);
+    const p = this.panelBox;
+    this._drawHead(r, s);
+    drawPanel(r, p.x, p.y, p.w, p.h, s);
+    this._drawFoot(r, s);
+    if (this.phase === 'summary') this._drawSummary(r, s, p);
+    else this._drawQuestion(r, s, { ...p, W });
+    const won = this.phase === 'feedback' ? this.results.at(-1).ok : this.phase === 'summary' && this.correct === this.questions.length;
+    if (won) this._drawConfetti(r);
+  }
 
-    if (this.phase === 'summary') {
-      const n = this.questions.length;
-      r.fitText('BILAN', W / 2, y + 24, w - 16, { color: s.accent, size: 10, font: s.font, bold: true, align: 'center' });
-      r.fitText(`${this.correct} bonne${this.correct > 1 ? 's' : ''} réponse${this.correct > 1 ? 's' : ''} sur ${n}`, W / 2, y + 56, w - 16, { color: s.text, size: 10, font: s.font, align: 'center' });
-      const stars = n <= 8 ? '★'.repeat(this.correct) + '☆'.repeat(n - this.correct) : `★ ${this.correct} / ${n}`;
-      r.fitText(stars, W / 2, y + 82, w - 16, { color: s.accent, size: 18, font: s.font, align: 'center' });
-      const msg = this.correct === n ? 'Sans faute, félicitations !' : this.correct >= n / 2 ? 'Très bien, continue comme ça !' : 'Tu progresseras en t’entraînant !';
-      r.fitText(msg, W / 2, y + 120, w - 16, { color: s.text, size: 8, font: s.font, align: 'center' });
-      r.fitText('Touche l’écran ou A : continuer', W / 2, y + h - 18, w - 16, { color: s.dim, size: 7, font: s.font, align: 'center' });
-      return;
+  _drawSummary(r, s, { x, y, w, h }) {
+    const n = this.questions.length;
+    const k = this.correct;
+    const mid = x + w / 2;
+    const top = y + Math.max(8, (h - 110) / 2.4);
+    const font = s.titleFont ?? s.font;
+    r.fitText(k === n ? 'Sans faute !' : k >= n / 2 ? 'Bien joué !' : 'C’est fini !', mid, top, w - 16, { color: s.accent, size: 18, font, bold: true, align: 'center' });
+    if (n <= 8) {
+      const rad = Math.min(15, (w - 20) / n / 2.3);
+      for (let i = 0; i < n; i++) drawStar(r, mid + (i - (n - 1) / 2) * rad * 2.3, top + 46, rad, i < k ? '#ffc53a' : '#e6dac0', i < k ? '#cf8f12' : null);
     }
+    r.fitText(`${k} bonne${k > 1 ? 's' : ''} réponse${k > 1 ? 's' : ''} sur ${n}`, mid, top + 70, w - 16, { color: s.text, size: 11, font: s.font, bold: true, align: 'center' });
+    const msg = k === n ? 'Félicitations !' : k >= n / 2 ? 'Très bien, continue comme ça !' : 'Tu progresseras en t’entraînant !';
+    r.fitText(msg, mid, top + 88, w - 16, { color: s.dim, size: 8, font: s.font, align: 'center' });
+  }
 
+  _drawQuestion(r, s, { x, y, w, h, W }) {
     const q = this.q;
-    // En-tête : qui demande, matière, progression.
-    const sub = `${SUBJECTS[q.subject] ?? q.subject} · ${this.i + 1}/${this.questions.length}`;
-    const subW = r.measure(sub, 7, s.font);
-    r.text(sub, x + w - 8, y + 7, { color: s.dim, size: 7, font: s.font, align: 'right' });
-    r.fitText(this.speaker ?? '', x + 8, y + 7, w - 24 - subW, { color: s.accent, size: 8, font: s.font, bold: true });
-    r.rect(x + 6, y + 19, w - 12, 1, s.border);
-
-    let ty = y + 26;
+    let ty = y + 8;
     if (isBig(q.image) && this.wide) {
       // Écran large : l'image à gauche, la question et les réponses à droite.
       const pw = Math.round(w * 0.46);
-      const ph = h - 42;
-      const used = drawPicture(r, q.image, x + 6 + pw / 2, r.height + 999, { w: pw - 8, h: ph });
-      drawPicture(r, q.image, x + 6 + pw / 2, ty + Math.max(0, (ph - used) / 2), { w: pw - 8, h: ph });
+      const ph = h - 18;
+      this._drawBoard(r, q.image, x + 6 + pw / 2, ty, { w: pw - 10, h: ph });
       return this._drawBody(r, s, { x: x + pw, y, w: w - pw, h, ty });
     }
     if (q.image && typeof q.image === 'object') {
-      ty += drawPicture(r, q.image, W / 2, ty, { w: w - 16, h: !isBig(q.image) ? 44 : isTall(r) ? 118 : 58 }) + 6;
+      ty += this._drawBoard(r, q.image, W / 2, ty + 2, { w: w - 20, h: !isBig(q.image) ? 44 : isTall(r) ? 118 : 58 }) + 8;
     } else if (q.image && q.type !== 'dictation') {
       const count = [...q.image].length;
       const size = count > 6 ? 16 : count > 3 ? 22 : 34;
@@ -385,9 +485,7 @@ export class QuizScene extends Scene {
       const b = this.listenButton;
       if (b) {
         const pulse = this.phase === 'ask' && !this.spoke && Math.floor(this.game.time * 2) % 2 === 0;
-        r.rect(b.x, b.y, b.w, b.h, pulse ? s.accent : s.border);
-        r.rect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, s.box);
-        r.fitText(mode === 'voice' ? '🔊 Écouter l’énigme' : '👁 Voir le mot (3 s)', W / 2, b.y + 6, w - 16, { color: s.accent, size: 8, font: s.font, bold: true, align: 'center' });
+        drawButton(r, b, mode === 'voice' ? '🔊 Écouter l’énigme' : '👁 Voir le mot (3 s)', { kind: 'main', focus: pulse, size: 9, font: s.font });
         ty = b.y + b.h + 4;
       }
       const fb = this.fallbackButton;
@@ -429,7 +527,7 @@ export class QuizScene extends Scene {
     const prompt = q.type === 'dictation' ? '' : q.prompt;
     // Écran haut (téléphone tenu droit) : question et réponses plus grandes.
     const tall = isTall(r);
-    const ps = tall ? 11 : 9;
+    const ps = tall ? 13 : 9;
     if (tall && prompt) ty += 6;
     for (const line of prompt ? this._wrapped(r, prompt, w - 24, ps) : []) {
       r.fitText(line, mid, ty, w - 16, { color: s.text, size: ps, font: s.font, align: 'center' });
@@ -440,7 +538,6 @@ export class QuizScene extends Scene {
       r.fitText(this.hintPattern(), mid, ty, w - 16, { color: s.accent, size: 10, font: s.font, bold: true, align: 'center' });
       ty += 12;
     }
-    if (this.phase === 'ask') this._drawHintButton(r, s);
     this._drawSayButton(r, s);
     ty += 4;
 
@@ -448,63 +545,57 @@ export class QuizScene extends Scene {
       if (q.type === 'choice') {
         if (tall) ty += 8;
         // Les réponses se resserrent si la place manque au-dessus du bouton Indice.
-        const free = (this.sayButton?.y ?? this.hintButton?.y ?? r.height - 26) - (this.hintMsg ? 18 : 0) - 2 - ty;
+        const free = (this.sayButton?.y ?? y + h - 6) - (this.hintMsg ? 18 : 0) - 2 - ty;
         // Place trop juste (téléphone couché, avec une image) : deux colonnes, plus faciles à toucher.
         const half = (w - 20) / 2;
         const short = this.options.every((o) => r.measure(o, 8, s.font, true) < half - 8);
         const cols = (this.cols = free / this.options.length < 14 && short ? 2 : 1);
-        const row = Math.min(tall ? 23 : 15, free / Math.ceil(this.options.length / cols));
-        const size = tall && row > 17 ? 10 : 8;
-        const barH = Math.min(row - 1, size + 7);
+        const row = Math.min(tall ? 33 : 19, free / Math.ceil(this.options.length / cols));
+        const size = tall && row > 17 ? 11 : 8;
+        const barH = row - (row > 14 ? 3 : 1.5);
         const bw = cols === 2 ? half : w - 20;
         this.optionHits = this.options.map((o, i) => ({ x: x + 10 + (i % cols) * half, y: ty - 2 + Math.floor(i / cols) * row, w: bw, h: row }));
         this.options.forEach((o, i) => {
           const sel = i === this.sel;
           const b = this.optionHits[i];
-          if (sel) r.rect(b.x + 1, b.y, bw - 2, barH, s.accent);
-          else r.strokeRect(b.x + 1, b.y, bw - 2, barH, s.border);
-          r.fitText(o, b.x + bw / 2, b.y + (barH - size) / 2 - 0.5, bw - 8, { color: sel ? s.box : s.text, size, font: s.font, align: 'center', bold: sel });
+          // au doigt, aucune réponse ne semble déjà choisie ; au clavier, la réponse visée est pleine
+          drawButton(r, { x: b.x + 1, y: b.y, w: bw - 2, h: barH }, o, { kind: sel && !onTouch() ? 'main' : 'plain', focus: sel && !onTouch(), size, font: s.font });
         });
-        r.fitText(onTouch() ? 'Touche ta réponse · B : passer' : 'Clique, ou ▲▼ puis Espace · H : indice · Maj : passer', mid, y + h - 12, w - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
       } else {
         this.field.place();
-        const narrow = w < 200;
-        const hint = onTouch()
-          ? 'A : valider · B : je ne sais pas'
-          : q.type === 'dictation'
-            ? narrow
-              ? 'Entrée : valider · ? : indice'
-              : (this.mode === 'voice' ? 'Bouton (ou Tab) : écouter' : this.mode === 'image' ? 'Écris le mot' : 'Bouton (ou Tab) : voir le mot') + ' · Entrée : valider · ? : indice'
-            : narrow
-              ? 'Entrée : valider · ? : indice'
-              : 'Entrée : valider · ? : indice';
-        r.fitText(hint, mid, y + h - 12, w - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
+        drawButton(r, this.okButton, 'Valider', { kind: 'go', size: tall ? 11 : 8, font: s.titleFont ?? s.font });
       }
       return;
     }
 
-    // Correction.
+    // Correction, au milieu de la place qui reste.
     const res = this.results[this.results.length - 1];
-    // Le tout reste au-dessus de la ligne d'aide, même sur un écran bas.
-    const answerLines = res.ok ? 0 : this._wrapped(r, `La bonne réponse : ${q.answer}`, w - 20, 8).length;
-    const explainLines = q.explain ? this._wrapped(r, q.explain, w - 24, 7).length : 0;
-    const needed = 18 + answerLines * 10 + explainLines * 9;
-    const fy = Math.max(ty, Math.min(Math.max(ty, 112), (this.sayButton?.y ?? y + h - 12) - 2 - needed));
-    let answerH = 0;
-    if (res.ok) {
-      r.fitText(`✓ ${this.praise}`, mid, fy, w - 16, { color: '#5adc5a', size: 12, font: s.font, bold: true, align: 'center' });
-    } else {
-      r.fitText(res.given == null ? 'Pas grave !' : '✗ Pas tout à fait...', mid, fy, w - 16, { color: '#ff7a6a', size: 10, font: s.font, bold: true, align: 'center' });
-      answerH = r.textBlock(`La bonne réponse : ${q.answer}`, mid, fy + 16, w - 20, { color: s.text, size: 8, font: s.font, align: 'center', lineHeight: 10 });
+    const font = s.titleFont ?? s.font;
+    const big = tall ? 24 : 15;
+    const as = tall ? 13 : 10;
+    const es = tall ? 9 : 7.5;
+    const answer = this._wrapped(r, q.answer, w - 24, as);
+    const explain = q.explain ? this._wrapped(r, q.explain, w - 28, es) : [];
+    const lead = res.ok ? 0 : es + 4;
+    const needed = big + 6 + lead + answer.length * (as + 3) + 6 + explain.length * (es + 3);
+    const floor = (this.sayButton?.y ?? y + h - 4) - 2;
+    let fy = Math.max(ty, Math.min(floor - needed, ty + Math.max(0, floor - ty - needed) * 0.4));
+    const title = res.ok ? this.praise : res.given == null ? 'Pas grave !' : 'Presque !';
+    r.fitText(title, mid, fy, w - 16, { color: res.ok ? s.good : '#c2561a', size: big, font, bold: true, align: 'center' });
+    fy += big + 6;
+    if (!res.ok) {
+      r.fitText('La bonne réponse était :', mid, fy, w - 16, { color: s.dim, size: es, font: s.font, align: 'center' });
+      fy += lead;
     }
-    if (q.explain) {
-      let ey = fy + (res.ok ? 18 : 18 + answerH);
-      for (const line of this._wrapped(r, q.explain, w - 24, 7)) {
-        r.fitText(line, mid, ey, w - 16, { color: s.text, size: 7, font: s.font, align: 'center' });
-        ey += 9;
-      }
+    for (const l of answer) {
+      r.fitText(l, mid, fy, w - 16, { color: res.ok ? s.text : s.accent, size: as, font: s.font, bold: true, align: 'center' });
+      fy += as + 3;
     }
-    r.fitText('Touche l’écran ou A : continuer', mid, y + h - 12, w - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    fy += 6;
+    for (const l of explain) {
+      r.fitText(l, mid, fy, w - 16, { color: s.text, size: es, font: s.font, align: 'center' });
+      fy += es + 3;
+    }
   }
 }
 

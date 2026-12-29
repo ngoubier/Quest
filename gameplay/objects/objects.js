@@ -128,6 +128,10 @@ export class Chest extends WorldObject {
     return this.present && !this.opened;
   }
 
+  get verb() {
+    return 'open';
+  }
+
   talk() {
     // Coffre à code : il faut trouver les bons chiffres (props.code : '42').
     const code = this.props.code;
@@ -250,6 +254,10 @@ export class Npc extends WorldObject {
     this.anim.update(dt);
   }
 
+  get verb() {
+    return 'talk';
+  }
+
   talk(hero) {
     const dx = hero.cx - this.cx;
     const dy = hero.cy - this.cy;
@@ -257,7 +265,7 @@ export class Npc extends WorldObject {
     const rule = (this.props.dialogue ?? []).find((r) => check(r.when, this.state));
     if (!rule) return;
     this.talking = true;
-    const ctx = this.adv.actionContext({ speaker: this.props.name });
+    const ctx = this.adv.actionContext({ speaker: this.props.name, portrait: this.props.sprite });
     runActions(rule.do, ctx, () => (this.talking = false));
   }
 
@@ -341,6 +349,10 @@ export class Sign extends WorldObject {
     const age = this.state.profile?.age ?? 8;
     const fit = (this.props.byAge ?? []).filter(([min]) => age >= min).at(-1);
     return fit ? fit[1] : this.props.text;
+  }
+
+  get verb() {
+    return 'read';
   }
 
   talk() {
@@ -545,6 +557,10 @@ export class Lever extends WorldObject {
     return true;
   }
 
+  get verb() {
+    return 'use';
+  }
+
   talk() {
     this.toggle();
   }
@@ -596,10 +612,14 @@ export class StrayPet extends WorldObject {
     this.t += dt;
   }
 
+  get verb() {
+    return 'talk';
+  }
+
   talk() {
     runActions(
       [{ say: this.props.text ?? 'Il a l’air perdu... Il veut te suivre !' }, { setFlag: 'pet_joined' }, { call: () => this.adv.spawnCompanion() }],
-      this.adv.actionContext({ speaker: this.props.name }),
+      this.adv.actionContext({ speaker: this.props.name, portrait: 'pet' }),
     );
     this.kill();
   }
@@ -643,6 +663,10 @@ export class Brazier extends WorldObject {
       this.world.add(new Effect(this.cx, this.cy - 6));
     }
     return true;
+  }
+
+  get verb() {
+    return 'look';
   }
 
   talk() {
@@ -749,6 +773,10 @@ export class Target extends WorldObject {
 
   canTalk() {
     return !this.hit && !this.props.sword; // touchable à l'épée : Action frappe
+  }
+
+  get verb() {
+    return 'look';
   }
 
   talk() {

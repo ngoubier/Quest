@@ -5,7 +5,7 @@
 //   {counter:kills_blob}
 //   {quizOk:histoire}  bonnes réponses dans une matière
 //   {player}           prénom du joueur
-//   {b:item}           nom du bouton : « bouton X » ou « touche E » (script/buttons.js)
+//   {b:item}           nom du bouton : « bouton de l’outil » ou « touche E » (script/buttons.js)
 //   {level:id}         difficulté d'une quête : « ★★☆ Moyenne »
 import { buttonText } from './buttons.js';
 

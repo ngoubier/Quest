@@ -1,4 +1,4 @@
-import { btn } from '../script/buttons.js';
+import { btn, help } from '../script/buttons.js';
 import { Scene } from '../../engine/index.js';
 import { settingsForAge, judge, range } from './plusmoins.js';
 import { drawPanel } from '../../engine/index.js';
@@ -11,6 +11,7 @@ import { drawPanel } from '../../engine/index.js';
 export class PlusMoinsScene extends Scene {
   constructor({ opponent = 'Habitant', age = 8, onDone, rand = Math.random } = {}) {
     super();
+    this.closable = true;
     this.transparent = true;
     this.opponent = String(opponent).split(',')[0];
     this.onDone = onDone;
@@ -126,6 +127,6 @@ export class PlusMoinsScene extends Scene {
     r.text('1', rx, ry + 7, { color: s.dim, size: 6, font: s.font, align: 'center' });
     r.text(String(this.cfg.max), rx + rw, ry + 7, { color: s.dim, size: 6, font: s.font, align: 'center' });
     r.fitText('En vert : où le nombre peut encore être', cx, ry + 16, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
-    r.fitText(`▲▼ : ±1 · ◀▶ : ±10 · ${btn('action')} : proposer · ${btn('back')} : abandonner`, cx, b.y + b.h - 11, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(help('Choisis un nombre avec les boutons, puis propose-le', `▲▼ : ±1 · ◀▶ : ±10 · ${btn('action')} : proposer · ${btn('back')} : abandonner`), cx, b.y + b.h - 11, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }

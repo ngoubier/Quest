@@ -6,6 +6,7 @@ import { Scene } from '../../engine/index.js';
 export class MiniMapScene extends Scene {
   constructor(adv, { title = 'Plan', legend = 'Vert : toi · Jaune : coffre · Gris clair : mur fissuré' } = {}) {
     super();
+    this.closable = 'screen';
     this.transparent = true;
     this.adv = adv;
     this.title = title;
@@ -33,7 +34,7 @@ export class MiniMapScene extends Scene {
     const h = tm.height * cell;
     const x0 = Math.round((r.width - w) / 2);
     const y0 = Math.round((r.height - h) / 2) + 8;
-    r.fitText(this.title, r.width / 2, y0 - 14, r.width - 8, { color: s.accent, size: 8, font: s.font, bold: true, align: 'center' });
+    r.fitText(this.title, r.width / 2, y0 - 14, r.width - 8, { color: s.onDark.accent, size: 8, font: s.font, bold: true, align: 'center' });
     r.rect(x0 - 2, y0 - 2, w + 4, h + 4, s.border);
     for (let ty = 0; ty < tm.height; ty++) {
       for (let tx = 0; tx < tm.width; tx++) {
@@ -51,6 +52,6 @@ export class MiniMapScene extends Scene {
       const h0 = adv.hero;
       r.rect(x0 + Math.floor(h0.cx / tm.tileSize) * cell - 1, y0 + Math.floor(h0.cy / tm.tileSize) * cell - 1, cell + 2, cell + 2, '#3ac46a');
     }
-    r.fitText(this.legend, r.width / 2, y0 + h + 4, r.width - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(this.legend, r.width / 2, y0 + h + 4, r.width - 8, { color: s.onDark.dim, size: 6, font: s.font, align: 'center' });
   }
 }
