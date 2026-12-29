@@ -163,18 +163,25 @@ export const soil = ({ forest = false } = {}) => make(new THREE.MeshStandardMate
 
 // ------------------------------------------------------------------ rues d'une ville : pelouse, pavés, dalles
 /** Zones : r pavés, v eau, b dalles de la place, a hauteur de ce qui est à côté. */
-export const street = () => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.7 }), 'street', {
-  frag: GREEN + `vec3 gSl; float gRo;
+export const street = ({ maze = false } = {}) => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.7 }), maze ? 'street-maze' : 'street', { // `maze` : pierre claire, trous
+  frag: (maze ? '#define DEDALE\n' : '') + GREEN + `vec3 gSl; float gRo;
 // une rangée de pierres décalées : x hasard de la pierre, y distance au joint, zw pente du bord arrondi
 vec4 stones(vec2 p, vec2 s) { float row = floor(p.y / s.y), x = p.x / s.x + fract(sin(row * 12.9898) * 437.585) ; vec2 f = vec2(fract(x), fract(p.y / s.y)), c = f * 2.0 - 1.0, d = min(f, 1.0 - f) * s; float h = fract(sin(dot(vec2(floor(x), row), vec2(41.3, 289.1))) * 4375.85); return vec4(h, min(d.x, d.y), c * c * c * c * c); }
 `, swaps: { ...LIT,
     color_fragment: `vec2 p = vW.xz; vec4 k = maskAt(p); float n = soft(p * 7.0) * 0.07 + soft(p.yx * 17.0) * 0.06, under = shade(p, 0.0);
       vec3 a = texture(tCol, vec3(p * 0.8, 1.0)).rgb * 2.0, b = texture(tCol, vec3(p.yx * 0.31 + 0.37, 1.0)).rgb * 2.0, ra = texture(tRel, vec3(p * 0.8, 1.0)).xyz;
       vec3 st = texture(tCol, vec3(p * 0.55, 6.0)).rgb * 2.0, rs = texture(tRel, vec3(p * 0.55, 6.0)).xyz;
-      float cob = smoothstep(0.44, 0.54, k.r + n), sq = smoothstep(0.46, 0.52, k.b + n * 0.3), hard = max(cob, sq);
+      float cob = smoothstep(0.44, 0.54, k.r + n), sq = smoothstep(0.46, 0.52, k.b + n * 0.3);
+      #ifdef DEDALE
+        sq *= step(0.0, min(min(p.x, p.y), min(gSize.x - p.x, gSize.y - p.y))); // dehors, de l'herbe
+      #endif
+      float hard = max(cob, sq);
       vec2 q = p + vec2(soft(p * 3.0), soft(p.yx * 3.4)) * 0.012; vec4 c1 = stones(q, vec2(0.25, 0.166)), c2 = stones(q + 0.25, vec2(0.75, 0.5)); vec4 c = mix(c1, c2, step(0.5, sq));
       vec3 grass = green(p) * mix(a, a * b * 1.05, 0.6);
       vec3 pave = mix(mix(vec3(0.150, 0.140, 0.150), vec3(0.265, 0.235, 0.225), c.x), mix(vec3(0.185, 0.155, 0.130), vec3(0.325, 0.275, 0.225), c.x) * (0.9 + 0.16 * soft(p * 0.7)), step(0.5, sq)) * mix(vec3(1.0), st, 0.75);
+      #ifdef DEDALE
+        pave = mix(mix(vec3(0.20, 0.155, 0.105), vec3(0.33, 0.26, 0.18), c.x), mix(vec3(0.27, 0.21, 0.145), vec3(0.42, 0.335, 0.235), c.x) * (0.92 + 0.12 * soft(p * 0.7)), step(0.5, sq)) * mix(vec3(1.0), st, 0.75);
+      #endif
       float joint = 1.0 - smoothstep(0.006, 0.024, c.y); pave = mix(pave, mix(vec3(0.045, 0.04, 0.036), vec3(0.05, 0.075, 0.02), smoothstep(0.1, 0.7, soft(p * 1.7) + n * 3.0)), joint * 0.9);
       vec3 g0 = mix(grass, pave, hard); g0 = mix(g0, vec3(0.05, 0.05, 0.055) * st, smoothstep(0.5, 0.7, k.g));
       vec3 r = mix(ra, rs, hard); gSl = vec3((r.x * 2.0 - 1.0), 0.0, (r.y * 2.0 - 1.0)) * mix(1.0, 0.7, hard) - vec3(c.z, 0.0, c.w) * hard * -0.55; g0 *= mix(r.z * 1.18, 0.6 + r.z * 0.5, hard);

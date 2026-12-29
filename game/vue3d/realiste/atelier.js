@@ -106,6 +106,8 @@ export const OWN = {
   lantern: (p) => { p.as(L.bois, () => p.cyl('#4c3826', 0, 0.55, -0.5, 0.045, 0.065, 1.1)).as(L.uni, () => { p.cyl('#232228', 0, 1.09, -0.5, 0.1, 0.07, 0.03).cyl('#232228', 0, 1.38, -0.5, 0.02, 0.15, 0.12); for (const i of range(4)) p.cyl('#232228', cos(i * PI / 2 + 0.78) * 0.1, 1.21, -0.5 + sin(i * PI / 2 + 0.78) * 0.1, 0.009, 0.009, 0.24); }).ball('#ffd890', 0, 1.19, -0.5, 0.055, 0.075, 0.055, undefined, true).as(L.roche, () => p.cyl('#8a8278', 0, 0.03, -0.5, 0.13, 0.17, 0.12)); },
   windmill: (p) => { PROPS.windmill(p); },
 };
+/** La statue du cheval, en pierre et en bronze. */
+export function statue(p) { p.as(L.roche, () => p.box('#8f8994', 0, 0.09, -0.5, 0.8, 0.18, 0.74, undefined, 0.12).box('#9b95a0', 0, 0.27, -0.5, 0.64, 0.2, 0.58, undefined, 0.1)); const put = p.put; p.put = function (g, c, ...o) { return put.call(this, g, /ffd35a/i.test(c) ? '#a8843a' : /a8a4bc|c4c0d4/.test(c) ? '#8f8994' : '#9d9799', ...o); }; p.as(L.enduit, () => PROPS.statue(p)); p.put = put; }
 export const SHROOM = (c) => (c === '#e5394e' ? [L.uni, new THREE.Color('#9c1c16')] : c === '#f0a040' ? [L.uni, new THREE.Color('#a8622a')] : [L.uni, calm(c, 0.6, 0.93)]);
 export const PICK = { shrooms: SHROOM, windmill: (c) => (c === '#f4e8d0' ? [L.enduit, new THREE.Color('#ddd0b4')] : c === '#c9b8a0' ? [L.galets, new THREE.Color('#9c9184')] : c === '#d9564a' ? [L.chaume, new THREE.Color('#8a6a3c')] : null), beehive: (c) => (/^#(f0c04a|e0a830)$/.test(c) ? [L.chaume, new THREE.Color(c === '#f0c04a' ? '#c09a4c' : '#a8843c')] : null), laundry: (c) => (/8a5a34/.test(c) ? null : [L.uni, calm(c, 0.55, 0.9)]), flowerpots: (c) => (c === '#c8683a' ? [L.tuile, new THREE.Color('#a85a36')] : null), rowboat: (c) => (c === '#e8604a' ? [L.bois, new THREE.Color('#8c3a2a')] : c === '#f4ead6' ? [L.bois, new THREE.Color('#b0a080')] : null) };
 
@@ -125,6 +127,18 @@ export function foliage(n, seed) {
     const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), t = i * 2.39996; const R = 0.62 + hash(i, seed, 1) * 0.36; v.set(cos(t) * r, y, sin(t) * r);
     f.copy(v).add(a.set(hash(i, seed, 2) - 0.5, hash(i, seed, 3) - 0.3, hash(i, seed, 4) - 0.5).multiplyScalar(1.1)).normalize(); a.set(-f.z, 0, f.x).normalize(); if (!isFinite(a.x) || a.length() < 0.5) a.set(1, 0, 0); b.crossVectors(f, a); const s = 0.42 + hash(i, seed, 5) * 0.16, rot = hash(i, seed, 6) * 6.28, qx = (i % 2) * 0.5, qy = ((i >> 1) % 2) * 0.5, k = p.length / 3;
     for (const [u, w] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const [c, d] = [u * cos(rot) - w * sin(rot), u * sin(rot) + w * cos(rot)]; q.copy(v).multiplyScalar(R).addScaledVector(a, c * s).addScaledVector(b, d * s); p.push(q.x, q.y, q.z); const l = min(1, q.length()); q.y += 0.25; q.normalize(); no.push(q.x, q.y, q.z); uv.push(qx + (u + 1) * 0.25, qy + (w + 1) * 0.25); const g = (0.34 + 0.66 * smooth(-0.9, 0.9, p[p.length - 2])) * (0.55 + 0.5 * l); col.push(g, g, g); }
+    idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(no, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
+}
+/** Une case de haie taillée : des bouquets de feuilles à plat sur un bloc (1 × `h` × 1, posé au sol). */
+export function clipped(n, seed, h = 0.5) {
+  const p = [], no = [], uv = [], col = [], idx = [], v = new THREE.Vector3(), f = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const face = i % 10, u = (hash(i, seed, 1) - 0.5) * 1.0, w = hash(i, seed, 2), out = 0.47 + hash(i, seed, 7) * 0.04;
+    if (face < 5) (v.set(u, h - 0.03 + hash(i, seed, 7) * 0.04, w - 0.5), f.set(0, 1, 0)); else if (face < 8) (v.set(u, w * h, out), f.set(0, 0.25, 1)); else (v.set(face === 8 ? out : -out, w * h, u), f.set(face === 8 ? 1 : -1, 0.25, 0));
+    const up = f.clone().normalize(); f.add(a.set(hash(i, seed, 3) - 0.5, hash(i, seed, 4) - 0.5, hash(i, seed, 5) - 0.5).multiplyScalar(0.7)).normalize(); a.set(f.y, -f.x, 0.01).normalize(); b.crossVectors(f, a).normalize(); const s = 0.14 + hash(i, seed, 6) * 0.05, r = hash(i, seed, 8) * 6.28, k = p.length / 3, qx = (i % 2) * 0.5, qy = ((i >> 1) % 2) * 0.5, g = 0.45 + 0.55 * smooth(0, h, v.y);
+    for (const [c, d] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = (c * cos(r) - d * sin(r)) * s, y = (c * sin(r) + d * cos(r)) * s; p.push(v.x + a.x * x + b.x * y, v.y + a.y * x + b.y * y, v.z + a.z * x + b.z * y); no.push(up.x, up.y, up.z); uv.push(qx + (c + 1) * 0.25, qy + (d + 1) * 0.25); col.push(g, g, g); }
     idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(no, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
