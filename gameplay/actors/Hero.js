@@ -1,6 +1,8 @@
-import { Animator, DIRS, rectsOverlap } from '../../engine/index.js';
+import { Animator, DIRS, SpriteSheet, rectsOverlap } from '../../engine/index.js';
 import { Actor } from './Actor.js';
 import { Effect } from './Effect.js';
+import { juiceOn } from './juice.js';
+import { SHOW, SHOW_END, Slash, raised, swingAngle, withPose } from './pose.js';
 import { Projectile } from './Projectile.js';
 import { Boomerang } from './Boomerang.js';
 import { Bomb } from './Bomb.js';
@@ -48,6 +50,17 @@ export class Hero extends Actor {
     this.anim.play(`idle_${animDir(facing)}`);
   }
 
+  /** Lève un trésor au-dessus de sa tête, puis appelle `then` (le message). Rien ne peut le blesser pendant ce temps. */
+  showItem(item, then) {
+    this.show = { t: 0, item, then };
+    this.attack = this.lunge = this.slide = null;
+  }
+
+  /** Touché : il bascule d'abord, puis il clignote. */
+  get flashing() {
+    return super.flashing && !(this.react && juiceOn(this.world));
+  }
+
   applyDamage(amount) {
     // Armure : les gros coups (Morgor, pluie de feu) font moitié moins mal.
     const a = amount >= 2 && this.adv.power('armor') ? Math.ceil(amount / 2) : amount;
@@ -65,6 +78,7 @@ export class Hero extends Actor {
 
   /** Bulle des Marées : elle bloque un coup (pas une chute), puis se recharge. */
   hurt(amount, from, opts) {
+    if (this.show) return false;
     if (from && this.invuln <= 0 && !this.dead && (this.bubbleWait ?? 0) <= 0 && this.adv.power('bubble')) {
       this.bubbleWait = 20;
       this.invuln = this.invulnTime;
@@ -82,6 +96,7 @@ export class Hero extends Actor {
     this.game.audio.play('hurt');
     this.world.camera.shake(2, 0.2);
     this.attack = null;
+    this.lunge = null;
     this.slide = null;
   }
 
@@ -102,6 +117,16 @@ export class Hero extends Actor {
     const input = this.game.input;
     if (this.bubbleWait > 0) this.bubbleWait -= dt;
     if (this.updateStatus(dt)) return this.anim.update(dt);
+    if (this.show) {
+      const s = this.show;
+      s.t += dt;
+      if (s.then && s.t >= SHOW) {
+        const { then } = s;
+        s.then = null;
+        then();
+      } else if (s.t >= SHOW_END) this.show = null;
+      return;
+    }
 
     if (this.attack) {
       this.attack.t += dt;
@@ -346,6 +371,10 @@ export class Hero extends Actor {
 
   startAttack() {
     this.attack = { t: 0, hit: new Set() };
+    const { x, y } = this.aim;
+    const d = Math.hypot(x, y);
+    this.lunge = { t: 0, x: x / d, y: y / d };
+    if (juiceOn(this.world)) this.world.add(new Slash(this));
     this.game.audio.play('sword');
   }
 
@@ -419,6 +448,29 @@ export class Hero extends Actor {
 
   draw(r) {
     if (this.flashing) return;
+    withPose(r, this, () => this._drawBody(r));
+    if (!(this.sinking > 0) || this.attack) this._drawBubble(r);
+  }
+
+  /** Bras levés, le trésor au-dessus de la tête. */
+  _drawShow(r) {
+    const th = this.game.themes.current.sprites;
+    const k = raised(this);
+    const sx = this.x - 3;
+    const sy = this.y - 8;
+    th.chars.draw(r, this.frameName('player_down_0'), sx, sy);
+    if (k > 0.3 && !SpriteSheet.spy && !this.adv.mapDef?.underwater) {
+      for (const x of [sx + 0.5, sx + 12.5]) {
+        r.rect(x, sy + 1, 3, 8, '#1d4a25');
+        r.rect(x + 0.5, sy + 1.5, 2, 7, '#3fa34d');
+        r.rect(x + 0.5, sy - 0.5, 2, 2.5, '#f2c49b');
+      }
+    }
+    if (k > 0.05 && th.objects.has(this.show.item)) th.objects.draw(r, this.show.item, sx, sy - 14 * k);
+  }
+
+  _drawBody(r) {
+    if (this.show) return this._drawShow(r);
     const th = this.game.themes.current.sprites;
     const flipX = this.facing === 'left';
     const dir = animDir(this.facing);
@@ -431,7 +483,10 @@ export class Hero extends Actor {
       const aim = this.aim;
       const slant = aim.x && aim.y;
       const behind = slant ? aim.y < 0 : dir === 'up';
+      const swing = juiceOn(this.world) && !SpriteSheet.spy; // la lame balaie (en 3D, c'est le modèle)
+      const angle = swing ? swingAngle(aim, this.attack.t / this.attackTime) : Math.atan2(aim.y, aim.x);
       const drawSword = () => {
+        if (swing) return th.objects.draw(r, 'sword_side', this.cx - 8 + Math.cos(angle) * 11, this.cy - 11 + Math.sin(angle) * 11, { angle });
         if (slant) th.objects.draw(r, 'sword_side', this.cx - 8 + aim.x * 8, this.cy - 10 + aim.y * 8, { angle: Math.atan2(aim.y, aim.x) });
         else if (dir === 'side') th.objects.draw(r, swordFrame, flipX ? sw.x - 3 : sw.x - 3, sw.y - 5, { flipX });
         else if (dir === 'up') th.objects.draw(r, swordFrame, sw.x - 5, sw.y);
@@ -446,11 +501,12 @@ export class Hero extends Actor {
         for (let k = 0; k < 4; k++) {
           const color = k % 2 ? '#ffb03a' : '#ff5a1a';
           const far = 5 + ((k * 3 + t * 0.7) % 9);
-          if (slant) r.rect(Math.round(this.cx - 1 + aim.x * far), Math.round(this.cy - 3 + aim.y * far), 2, 2, color);
+          if (swing) r.rect(Math.round(this.cx - 1 + Math.cos(angle) * (far + 4)), Math.round(this.cy - 4 + Math.sin(angle) * (far + 4)), 2, 2, color);
+          else if (slant) r.rect(Math.round(this.cx - 1 + aim.x * far), Math.round(this.cy - 3 + aim.y * far), 2, 2, color);
           else r.rect(Math.round(sw.x + ((k * 5 + t) % Math.max(1, sw.w))), Math.round(sw.y + ((k * 3 + t * 0.7) % Math.max(1, sw.h))), 2, 2, color);
         }
       }
-      return this._drawBubble(r);
+      return;
     }
     if (this.sinking > 0) {
       // s'enfonce dans le sable : le bas du corps disparaît
@@ -461,7 +517,6 @@ export class Hero extends Actor {
       return;
     }
     th.chars.draw(r, this.frameName(this.anim.frame), sx, sy, { flipX });
-    this._drawBubble(r);
   }
 
   /** Bulle des Marées prête : un cercle léger autour du héros. */

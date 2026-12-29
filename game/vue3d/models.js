@@ -101,6 +101,7 @@ function humanAnim(j, s) {
   const a = sin(s.walk) * s.move;
   j.legL.rotation.x = a * 0.85; j.legR.rotation.x = -a * 0.85;
   if (j.armL) { j.armL.rotation.x = -a * 0.8; j.armR.rotation.x = a * 0.8; }
+  if (s.arms > 0 && j.armL) j.armL.rotation.x = j.armR.rotation.x = -2.7 * s.arms;
   const bob = abs(sin(s.walk)) * 0.035 * s.move + sin(s.t * 2.2) * 0.006;
   j.body.position.y = j.body.userData.rest.y + bob;
   j.head.position.y = j.head.userData.rest.y + bob * 1.3;

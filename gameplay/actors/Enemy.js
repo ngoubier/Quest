@@ -1,7 +1,8 @@
 import { Animator, rectsOverlap, createRng } from '../../engine/index.js';
 import { Actor } from './Actor.js';
 import { Effect } from './Effect.js';
-import { defeatFx, flashOver } from './juice.js';
+import { flashOver, juiceOn } from './juice.js';
+import { BRACE, Fallen, HALT, withPose } from './pose.js';
 import { Projectile } from './Projectile.js';
 import { combatSettings, COMBAT_GAUGE } from '../difficulty.js';
 
@@ -49,11 +50,12 @@ export const BEHAVIORS = {
   shooter(e, dt) {
     BEHAVIORS.wander(e, dt);
     e.cool = (e.cool ?? 1 + e.rng()) - dt * e.pace;
-    if (e.cool > 0) return;
     const h = e.adv.hero;
     const dx = h.cx - e.cx;
     const dy = h.cy - e.cy;
-    if (Math.hypot(dx, dy) > (e.sight ?? 88)) return;
+    const seen = Math.hypot(dx, dy) <= (e.sight ?? 88);
+    e.tense = seen && e.cool > 0 ? Math.max(0, 1 - e.cool / 0.25) : 0; // il prend son élan
+    if (e.cool > 0 || !seen) return;
     e.cool = 2 + e.rng();
     e.world.add(new Projectile({ x: e.cx, y: e.cy, dir: { x: dx, y: dy }, kind: e.shot, speed: 70, hostile: true, range: 120, owner: e }));
     e.game.audio.play('throw');
@@ -67,7 +69,9 @@ export const BEHAVIORS = {
       if (e.hop.t <= 0) (e.hop = null), (e.rest = 0.7 + e.rng() * 0.5);
       return;
     }
-    if ((e.rest = (e.rest ?? e.rng()) - dt) > 0) return;
+    e.rest = (e.rest ?? e.rng()) - dt;
+    e.tense = e.rest > 0 ? Math.max(0, 1 - e.rest / 0.2) : 0; // il se tasse avant le bond
+    if (e.rest > 0) return;
     const h = e.adv.hero;
     let dx = h.cx - e.cx;
     let dy = h.cy - e.cy;
@@ -118,12 +122,16 @@ export const BEHAVIORS = {
     BEHAVIORS.chase(e, dt);
   },
 
-  /** Fonce tout droit quand le héros est dans sa ligne ou sa colonne, puis se repose. */
+  /** Se tasse puis fonce tout droit quand le héros est dans sa ligne ou sa colonne, puis se repose. */
   charger(e, dt) {
     if (e.charge) {
       e.charge.t -= dt;
       const res = e.move(e.charge.x * e.speed * 3.4 * dt, e.charge.y * e.speed * 3.4 * dt);
-      if (e.charge.t <= 0 || res.hitX || res.hitY) (e.charge = null), (e.rest = 0.9);
+      if (e.charge.t <= 0 || res.hitX || res.hitY) (e.charge = null), (e.rest = 0.9), (e.halt = HALT);
+      return;
+    }
+    if (e.brace) {
+      if ((e.brace.t -= dt) <= 0) (e.charge = { x: e.brace.x, y: e.brace.y, t: 1.1, full: 1.1 }), (e.brace = null);
       return;
     }
     if ((e.rest = (e.rest ?? 0) - dt) > 0) return;
@@ -131,8 +139,8 @@ export const BEHAVIORS = {
     const dx = h.cx - e.cx;
     const dy = h.cy - e.cy;
     if (Math.hypot(dx, dy) < (e.sight ?? 96)) {
-      if (Math.abs(dy) < 9) return void (e.charge = { x: Math.sign(dx), y: 0, t: 1.1 });
-      if (Math.abs(dx) < 9) return void (e.charge = { x: 0, y: Math.sign(dy), t: 1.1 });
+      if (Math.abs(dy) < 9) return void (e.brace = { x: Math.sign(dx), y: 0, t: BRACE });
+      if (Math.abs(dx) < 9) return void (e.brace = { x: 0, y: Math.sign(dy), t: BRACE });
     }
     BEHAVIORS.wander(e, dt);
   },
@@ -229,8 +237,8 @@ export class Enemy extends Actor {
   die() {
     super.die();
     this.game.audio.play('kill');
-    this.world.add(new Effect(this.cx, this.cy - 2));
-    defeatFx(this);
+    if (juiceOn(this.world)) this.world.add(new Fallen(this, this.react ?? { x: 1, y: 0 }));
+    else this.world.add(new Effect(this.cx, this.cy - 2));
     if (this.uid) {
       this.adv.state.setFlag(`killed:${this.uid}`);
       this.adv.levelKills?.add(this.uid);
@@ -253,8 +261,10 @@ export class Enemy extends Actor {
   draw(r) {
     if (this.flashing && !(this.hitFlash > 0)) return; // clignote, sauf pendant l'éclair du coup
     const sprite = () => this.game.themes.current.sprites.objects.draw(r, this.anim.frame, this.x - 2, this.y - 6);
-    sprite();
-    flashOver(r, this, sprite);
+    withPose(r, this, () => {
+      sprite();
+      flashOver(r, this, sprite);
+    });
     if (this.stunned > 0) {
       // petites étoiles qui tournent au-dessus de la tête
       const t = this.world.time * 6;
