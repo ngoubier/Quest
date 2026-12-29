@@ -374,6 +374,22 @@ export const icefield = () => make(new THREE.MeshStandardMaterial({ roughness: 0
 
 // ------------------------------------------------------------------ brins d'herbe
 const SWAY = `float wv = sin(gTime * 1.5 + iw.x * 0.9 + iw.z * 0.6) * 0.6 + sin(gTime * 2.7 + iw.x * 2.3 - iw.z * 1.4) * 0.3;`;
+/** Sol d'un temple de glace : grandes dalles gelées dont on voit le fond, joints de givre, neige soufflée au pied des murs. Zones : r lueur du jour, b pied des murs, a hauteur de ce qui est à côté. */
+export const rink = () => make(new THREE.MeshStandardMaterial({ roughness: 0.1, envMapIntensity: 0.85 }), 'rink', {
+  frag: 'vec3 iS; float iSnow, iJoint;\n', swaps: {
+    color_fragment: `vec2 p = vW.xz; vec4 k = maskAt(p); vec3 V = normalize(cameraPosition - vW); vec2 par = -V.xz / max(V.y, 0.3); float n = soft(p * 6.0) * 0.08 + soft(p.yx * 15.0) * 0.06;
+      vec2 c2 = floor(p * 0.5), f = fract(p * 0.5), e2 = min(f, 1.0 - f) * 2.0; float h = fract(sin(dot(c2, vec2(41.3, 289.1))) * 4375.85), e = min(e2.x, e2.y) + soft(p * 11.0) * 0.008; iJoint = 1.0 - smoothstep(0.008, 0.028, e); { vec2 g = abs(fract(p + 0.5) - 0.5); iJoint = max(iJoint, (1.0 - smoothstep(0.004, 0.016, min(g.x, g.y))) * 0.4); } // joints des dalles, et trait fin à chaque case : il aide à viser avec le bloc
+      vec2 q = p + vec2(h, h * 3.7) * 9.0;
+      vec3 up = texture(tCol, vec3(q * 0.19, 13.0)).rgb * 2.0, mid = texture(tCol, vec3((q + par * 0.28).yx * 0.15 + 0.3, 13.0)).rgb * 2.0; vec2 rl = texture(tRel, vec3(q * 0.19, 13.0)).xy * 2.0 - 1.0;
+      vec3 c = mix(vec3(0.030, 0.115, 0.195), vec3(0.070, 0.190, 0.280), clamp(h * 0.8 + soft(p * 0.7) * 0.35 + 0.1, 0.0, 1.0));
+      c += vec3(0.12, 0.24, 0.30) * smoothstep(0.95, 1.65, mid.g) * 0.42; c = mix(c, vec3(0.50, 0.66, 0.76), smoothstep(1.05, 1.75, up.g) * 0.55); c = mix(c, vec3(0.42, 0.56, 0.68), (1.0 - smoothstep(0.02, 0.16, e)) * 0.2);
+      vec3 sn = texture(tCol, vec3(p * 0.55, 12.0)).rgb * 2.0; iSnow = max(smoothstep(0.24, 0.52, k.b + n), smoothstep(0.72, 1.1, soft(p * vec2(0.7, 1.1) + 7.0) + n * 1.6) * 0.55);
+      c = mix(c, vec3(0.40, 0.52, 0.64), iJoint * 0.75); c = mix(c, SNOW * sn * 0.92, iSnow) * mix(vec3(1.0), vec3(0.50, 0.58, 0.78), shade(p, 0.0) * 0.9); c *= 1.0 + vec3(3.0, 2.8, 2.5) * k.r;
+      iS = vec3(rl.x, 0.0, rl.y) * 0.09 + vec3(h - 0.5, 0.0, fract(h * 7.3) - 0.5) * 0.05; if (iSnow > 0.01) { vec3 sr = texture(tRel, vec3(p * 0.55, 12.0)).xyz; iS = mix(iS, vec3(sr.x - 0.5, 0.0, sr.y - 0.5) * 1.2, iSnow); }
+      diffuseColor.rgb = c + spark(vW, V) * iSnow * 1.6;`,
+    roughnessmap_fragment: `float roughnessFactor = mix(mix(0.12, 0.6, iJoint), 0.85, iSnow);`,
+    normal_fragment_maps: `normal = normalize((viewMatrix * vec4(normalize(vec3(0.0, 1.0, 0.0) - iS), 0.0)).xyz);`,
+  } });
 export const blades = ({ straw = false, forest = false, town = false } = {}) => make(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), straw ? 'blades-straw' : forest ? 'blades-forest' : town ? 'blades-town' : 'blades', {
   vert: 'uniform float gTime, gWind; varying float vUp; varying vec3 vTint;', vmain: `vUp = position.y; vTint = instanceColor.rgb; { vec3 iw = instanceMatrix[3].xyz; ${SWAY} transformed.xz += (mat2(instanceMatrix[0].x, instanceMatrix[0].z, instanceMatrix[2].x, instanceMatrix[2].z) * vec2(1.0, 0.35)) * wv * gWind * 0.05 * position.y * position.y; }\n`,
   frag: (straw ? '#define PAILLE\n' : forest ? '#define FORET\n' : '') + GREEN + 'varying float vUp; varying vec3 vTint;\n', swaps: { ...(town ? LIT : null),

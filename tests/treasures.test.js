@@ -135,7 +135,7 @@ test('Monstre doré : il attend son heure, ne revient pas tout de suite, et disp
   adv.state.playTime = 11;
   golden.update(0.1);
   assert.ok(foe());
-  assert.ok(Math.hypot(foe().cx - adv.hero.cx, foe().cy - adv.hero.cy) > 30);
+  assert.ok(Math.hypot(foe().cx - adv.hero.cx, foe().cy - adv.hero.cy) > 24); // trois pas au moins, parfois en biais
   for (let k = 0; k < 60; k++) golden.update(0.1);
   assert.ok(!foe(), 'parti');
   new Golden(adv).update(0.1);

@@ -40,7 +40,7 @@ function* igloo(p, w, d, door, seed) {
   if (door != null) p.as(L.uni, () => p.put(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 18, 1, false, -PI / 2, PI).rotateX(-PI / 2).scale(1, 1.1, 1), '#0a1018', [door, 0, d / 2 + 0.13]));
 }
 /** Cristal de glace à six pans, pointe taillée. */
-const shard = (p, x, z, h, r, lean = 0, turn = 0, c = ICE) => p.as(L.glace, () => { const g = new THREE.CylinderGeometry(r * 0.78, r, h * 0.8, 6, 1).toNonIndexed(); g.computeVertexNormals(); const t = new THREE.ConeGeometry(r * 0.78, h * 0.26, 6, 1).translate(r * 0.12, h * 0.53, 0).toNonIndexed(); t.computeVertexNormals(); for (const [q, k] of [[g, 1], [t, 1.25]]) p.put(q.translate(0, h * 0.4, 0), new THREE.Color(c).multiplyScalar(k), [x, -0.03, z], [1, 1, 1], [lean * 0.5 * cos(turn), turn, -lean]); });
+export const shard = (p, x, z, h, r, lean = 0, turn = 0, c = ICE) => p.as(L.glace, () => { const g = new THREE.CylinderGeometry(r * 0.78, r, h * 0.8, 6, 1).toNonIndexed(); g.computeVertexNormals(); const t = new THREE.ConeGeometry(r * 0.78, h * 0.26, 6, 1).translate(r * 0.12, h * 0.53, 0).toNonIndexed(); t.computeVertexNormals(); for (const [q, k] of [[g, 1], [t, 1.25]]) p.put(q.translate(0, h * 0.4, 0), new THREE.Color(c).multiplyScalar(k), [x, -0.03, z], [1, 1, 1], [lean * 0.5 * cos(turn), turn, -lean]); });
 /** Sapin : verticilles de branches enneigées qui retombent. Unité : hauteur 2. */
 function fir(seed, dense) {
   const p = [], no = [], uv = [], col = [], idx = [], v = new THREE.Vector3(), T = dense ? 13 : 10; let k = 0;
@@ -53,7 +53,7 @@ function fir(seed, dense) {
 }
 const white = (c) => (/^#f+$/i.test(c) ? [L.neige, new THREE.Color(SNOW)] : guess(c));
 const lamp = (p) => OWN.lantern(p);
-const MINE = {
+export const MINE = {
   lantern: lamp, log: OWN.log,
   ice_crystals: (p) => { shard(p, 0, -0.54, 0.9, 0.15, 0.04, 0.3); shard(p, -0.2, -0.42, 0.56, 0.11, -0.36, 0.9); shard(p, 0.21, -0.42, 0.64, 0.11, 0.32, 0.2); shard(p, 0.05, -0.28, 0.32, 0.075, 0.12, 1.2); shard(p, -0.1, -0.68, 0.45, 0.09, -0.2, 0.5); },
   woodpile: (p) => { for (const [x, y] of [[-0.42, 0.14], [-0.14, 0.14], [0.14, 0.14], [0.42, 0.14], [-0.28, 0.38], [0, 0.38], [0.28, 0.38], [-0.14, 0.61], [0.14, 0.61]]) { const z = -0.5 + (hash(x, y) - 0.5) * 0.07; p.as(L.ecorce, () => p.cyl('#6a4e34', x, y, z, 0.135, 0.135, 0.72, [PI / 2, 0, 0]), 2).as(L.bois, () => p.cyl('#c09a68', x, y, z + 0.362, 0.118, 0.118, 0.012, [PI / 2, 0, 0]), 0); } },
