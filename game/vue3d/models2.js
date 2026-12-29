@@ -252,10 +252,21 @@ Object.assign(MODELS, {
   morgor_shield2: [orbit(18, 1.1, 1.1, (b, x, y, z, i) => b.ball(i % 2 ? '#ff5a1a' : '#ffc04a', x, 1.1 + z * 0.35, z, 0.12, 0.12, 0.12, undefined, true)), spin(1.8)],
 });
 
+/** Statue du désert : elle tourne vraiment, et sa flèche dorée montre où elle regarde. */
+const statue = (a) => [(k) => {
+  const base = k.part('base', 0, 0, 0);
+  base.cyl('#8a6a42', 0, 0.07, 0, 0.42, 0.46, 0.14);
+  const b = k.part('body', 0, 0, 0);
+  b.cyl('#c89a5e', 0, 0.5, 0, 0.27, 0.36, 0.76).ball('#d8ac6e', 0, 0.95, 0, 0.29, 0.27, 0.28);
+  b.box('#e0b87c', 0, 0.98, 0.27, 0.09, 0.16, 0.1);
+  for (const x of [-0.12, 0.12]) b.ball('#3a2a1c', x, 1.03, 0.25, 0.045);
+  b.box('#ff9a20', 0, 1.27, -0.02, 0.15, 0.09, 0.5, undefined, 0.25, true).box('#ff9a20', 0, 1.27, 0.22, 0.28, 0.09, 0.28, [0, Math.PI / 4, 0], 0.1, true);
+}, (j) => { j.body.rotation.y = a; }, { fixed: true }];
 // Objets qui méritent un vrai volume. `fixed` : ils ne se tournent pas vers le héros.
 Object.assign(MODELS, {
   geyser_jet: [(k) => { const b = k.part('body', 0, 0, 0); for (const [y, r] of [[0.1, 0.3], [0.5, 0.2], [0.95, 0.17], [1.4, 0.22], [1.75, 0.15]]) b.ball(y > 1 ? '#ffc04a' : '#ff6a1a', 0, y, 0, r, 0.32, r, undefined, true); for (let i = 0; i < 5; i++) b.ball('#ffde7a', sin(i * 1.26) * 0.3, 1.3 + (i % 2) * 0.25, cos(i * 1.26) * 0.3, 0.07, 0.07, 0.07, undefined, true); }, (j, s) => { j.body.scale.y = 0.95 + sin(s.t * 14) * 0.07; }, { fixed: true }],
   spikes_up: [(k) => { const b = k.part('body', 0, 0, 0); for (const x of [-0.3, 0, 0.3]) for (const z of [-0.3, 0, 0.3]) b.cyl('#7a8098', x, 0.24, z, 0.004, 0.1, 0.48); }, still, { fixed: true }],
   crystal_red: [(k) => crystal(k, '#e8404a'), still, { fixed: true }],
+  statue_down: statue(0), statue_right: statue(Math.PI / 2), statue_up: statue(Math.PI), statue_left: statue(-Math.PI / 2),
   crystal_blue: [(k) => crystal(k, '#3a8ae8'), still, { fixed: true }],
 });

@@ -5,7 +5,7 @@ import * as THREE from './three.js';
 import { SpriteSheet } from '../../engine/index.js';
 import { MODELS, buildModel } from './models.js';
 import './models2.js';
-import { MAT, instance } from './kit.js';
+import { MAT, behind, instance } from './kit.js';
 import { poseOf, raised } from '../../gameplay/actors/pose.js';
 
 const TS = 16;
@@ -84,6 +84,30 @@ function slab(sheet, frame, depth) {
   return mesh;
 }
 
+// ------------------------------------------------------------------ silhouettes
+/** Double d'une forme, visible seulement à travers ce qui la cache. */
+function ghost(mesh, mat) {
+  const m = new THREE.Mesh(mesh.geometry, mat);
+  m.renderOrder = -1; // après le décor, avant les personnages
+  mesh.add(m);
+  return m;
+}
+const slabBehind = new Map();
+function behindOf(mat) {
+  let m = slabBehind.get(mat);
+  if (!m) slabBehind.set(mat, (m = behind({ map: mat.map, alphaTest: 0.55, side: THREE.DoubleSide })));
+  return m;
+}
+/** Le héros, un monstre ou un objet caché par le décor se voit en silhouette. Sauf les boss (ils sont grands) et les blocs. */
+function showBehind(e, c, d, on) {
+  if (!c.behind) {
+    if (!on || d.sheet.frameH === 32 || CUBE.test(d.frame)) return;
+    const mat = MAT.behind[e.has?.('hero') ? 'hero' : e.has?.('enemy') ? 'foe' : 'other'];
+    c.behind = c.slab ? [ghost(c.group, behindOf(c.group.material))] : c.meshes.map((m) => ghost(m, mat));
+  }
+  for (const m of c.behind) m.visible = on;
+}
+
 // ------------------------------------------------------------------ écoute des dessins
 /** Dessine l'entité en 2D en retenant les personnages et objets : la liste de ce qu'il faut montrer en volume. */
 export function listen(draw) {
@@ -120,7 +144,7 @@ function kid(node, d) {
   return c;
 }
 
-export function place(e, heardNow, world, dt, time) {
+export function place(e, heardNow, world, dt, time, covered = null) {
   let n = nodes.get(e);
   if (!heardNow.length) { if (n) n.group.visible = false; return; }
   if (!n) {
@@ -152,9 +176,11 @@ export function place(e, heardNow, world, dt, time) {
   const bottom = e.y + e.h;
   for (const c of n.kids.values()) c.group.visible = false;
   let main = null;
+  const hidden = !!covered?.(e.cx / TS, Math.floor((bottom - 2) / TS));
   for (const d of heardNow) {
     const c = kid(n, d);
     c.group.visible = true;
+    showBehind(e, c, d, hidden);
     if (c.slab) {
       const m = c.group;
       m.position.set((d.x + d.sheet.frameW / 2) / TS - e.cx / TS, -m.geometry.userData.foot, 0);

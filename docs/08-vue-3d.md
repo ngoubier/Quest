@@ -26,6 +26,12 @@ La 3D part d'une finesse moyenne et la baisse toute seule si l'appareil passe so
   un fichier qui réexporte ces classes (la liste est l'`export` à la fin de `three.js`), puis
   `esbuild entree.js --bundle --minify --format=esm`.
 
+## Ne jamais cacher le héros
+
+La caméra regarde depuis le sud. Ce qui borde un passage au sud reste donc bas (murs, arbres, rochers : `hides` dans
+`decor.js`). Derrière ce qui garde sa hauteur (maisons, comptoirs), le héros, les monstres et les objets se voient en
+silhouette (`covered` dans `decor.js`, `showBehind` dans `actors.js`). Les boss n'ont pas de silhouette.
+
 ## Lieux sombres
 
 Si l'ambiance de la carte est sombre (`ambient` dans `game/ambience.js`), la vue ajoute la lanterne du héros et
