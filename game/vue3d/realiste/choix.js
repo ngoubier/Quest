@@ -3,7 +3,10 @@
 // Le choix est gardé sur l'appareil ; ?realiste ou ?simple dans l'adresse le force.
 
 const KEY = 'quete-alia:realiste';
+const LEAN = 'quete-alia:realiste-leger';
 export const PLACES = new Set(['overworld', 'givre', 'seve', 'aurore', 'temps']); // Prébois, Mont Givré, Forêt des Murmures, Bourg-Lanterne, Labyrinthe des Mille Portes
+/** Nombre de morceaux (`yield`) du décor de chaque lieu, à peu près : sert seulement à la barre de chargement. */
+export const STEPS = { overworld: 740, givre: 460, seve: 610, aurore: 880, temps: 700 };
 const SETTLE = 2500; // ms laissées à l'appareil avant de mesurer
 const SAMPLE = 3000; // ms par mesure
 const HEAVY = 28; // ms par image : on allège (moins de brins d'herbe, image un peu moins fine)
@@ -19,6 +22,8 @@ export class Realism {
     const q = new URLSearchParams(search);
     let kept = null;
     try { kept = storage?.getItem(KEY) ?? null; } catch { /* stockage interdit */ }
+    this.lean = false; // appareil lent : décor allégé dès l’arrivée, sans changement sous les yeux
+    try { this.lean = storage?.getItem(LEAN) === '1'; } catch { /* stockage interdit */ }
     this.on = q.has('realiste') || (!q.has('simple') && kept !== '0');
     this.start();
   }
@@ -33,12 +38,18 @@ export class Realism {
 
   toggle() {
     this._set(!this.on);
+    this._lean(false); // rallumé à la main : on lui redonne sa chance en entier
     this.start();
   }
 
   _set(on) {
     this.on = on;
     try { this.storage?.setItem(KEY, on ? '1' : '0'); } catch { /* choix gardé jusqu'à la fermeture */ }
+  }
+
+  _lean(on) {
+    this.lean = on;
+    try { this.storage?.setItem(LEAN, on ? '1' : '0'); } catch { /* gardé jusqu'à la fermeture */ }
   }
 
   /** Le décor vient d'être affiché : on repart de zéro. */
@@ -71,6 +82,7 @@ export class Realism {
     if (!this.light) {
       if (mid <= HEAVY) return null;
       this.start(true);
+      this._lean(true);
       return 'lighten';
     }
     this.bad = mid > SLOW ? this.bad + 1 : 0;

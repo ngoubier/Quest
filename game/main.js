@@ -15,6 +15,7 @@ import { SONGS, musicFor } from './music.js';
 import { SFX, cryOf, scapeFor, stepOf } from './sounds.js';
 import { ViewSwitch } from './vue3d/switch.js';
 import { Realism } from './vue3d/realiste/choix.js';
+import { LoadingScreen } from './chargement.js';
 import { TitleScene } from './accueil.js';
 
 const TS = 16;
@@ -67,6 +68,7 @@ function logicalSize() {
 const game = new Game({ width: 16 * TS, height: 11 * TS + 16, parent: screen });
 game.themes.setProfile(display);
 let controls = null;
+let loading = null; // écran de chargement (plus bas)
 let lastAction = ['strike', 'Frapper'];
 const relayout = () => (game.setLogicalSize(...logicalSize()), game.resize());
 setButtons(touch ? 'touch' : 'keys');
@@ -90,7 +92,7 @@ if (touch) {
   // (Téléphone couché : elles restent sur les côtés, le grand bouton valide.)
   game.events.on('scene', (top) => {
     const pad = !!top?.usesPad;
-    controls.show(pad);
+    controls.show(pad && !loading?.on);
     if (pad) showAction(...lastAction);
     else controls.setAction('action', 'OK', null, { color: ACTION_COLORS.strike });
   });
@@ -170,6 +172,14 @@ const views = new ViewSwitch({
   load: async () => new (await import('./vue3d/view.js')).View3D(game, { mobile: display.id === 'mobile', realism }),
 });
 
+// Écran de chargement : cache la préparation du décor réaliste ; les commandes reviennent avec le niveau.
+loading = new LoadingScreen({
+  progress: (adv) => views.progress(adv, realism),
+  giveUp: (adv) => views.giveUp(adv),
+  onChange: (on) => controls?.show(!on && !!game.scenes.top?.usesPad),
+});
+game.pictures.preload('heros/');
+
 const makeAdventure = () =>
   new AdventureScene({
     maps: MAPS,
@@ -214,6 +224,7 @@ const makeAdventure = () =>
     tileLights: TILE_LIGHTS,
     colorLoss: (adv) => (adv.state.flag('opt_dim_colors') ? colorLoss(adv) : 0),
     worldView: (r, adv, saturation) => views.draw(r, adv, saturation),
+    loading,
     menuItems: (adv) => [
       { label: () => `Musique : ${MUSIC_LEVELS[musicLevel].label}`, onSelect: () => setMusic((musicLevel + 1) % MUSIC_LEVELS.length) },
       ...(canBuzz ? [{ label: () => `Vibration : ${buzzOn ? 'oui' : 'non'}`, onSelect: () => setBuzz(!buzzOn) }] : []),
