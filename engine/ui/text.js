@@ -3,7 +3,9 @@
 // Les retours à la ligne explicites (\n) sont respectés.
 export function wrapText(text, maxWidth, measure) {
   const lines = [];
-  for (const paragraph of String(text).split('\n')) {
+  // typographie française : jamais de « ? » ou de « : » tout seul en début de ligne
+  const glued = String(text).replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+  for (const paragraph of glued.split('\n')) {
     const words = paragraph.split(/ +/);
     let line = '';
     for (const word of words) {

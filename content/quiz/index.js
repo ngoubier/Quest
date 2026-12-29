@@ -6,10 +6,11 @@ import { MATHS_GENERATOR } from './maths.js';
 import { QUESTIONS_QUOTIDIEN, QUOTIDIEN_GENERATOR } from './quotidien.js';
 import { QUESTIONS_PLUS } from './bank-plus.js';
 import { QUESTIONS_LIEUX } from './lieux.js';
+import { QUESTIONS_IMAGES, IMAGES_GENERATOR } from './images.js';
 import { withExplanations } from './explications.js';
 
 /** Banque de questions prête à l'emploi (programme français + anglais, 6 à 10 ans). */
 export function frenchSchoolBank() {
-  return new QuestionBank({ questions: withExplanations([...QUESTIONS_FR, ...QUESTIONS_EN, ...QUESTIONS_DICTEE, ...QUESTIONS_QUOTIDIEN, ...QUESTIONS_PLUS, ...QUESTIONS_LIEUX]), generators: [MATHS_GENERATOR, QUOTIDIEN_GENERATOR] });
+  return new QuestionBank({ questions: withExplanations([...QUESTIONS_FR, ...QUESTIONS_EN, ...QUESTIONS_DICTEE, ...QUESTIONS_QUOTIDIEN, ...QUESTIONS_PLUS, ...QUESTIONS_LIEUX, ...QUESTIONS_IMAGES]), generators: [MATHS_GENERATOR, QUOTIDIEN_GENERATOR, IMAGES_GENERATOR] });
 }
-export { QUESTIONS_LIEUX, QUESTIONS_PLUS, QUESTIONS_FR, QUESTIONS_EN, QUESTIONS_DICTEE, QUESTIONS_QUOTIDIEN, MATHS_GENERATOR, QUOTIDIEN_GENERATOR };
+export { QUESTIONS_IMAGES, IMAGES_GENERATOR, QUESTIONS_LIEUX, QUESTIONS_PLUS, QUESTIONS_FR, QUESTIONS_EN, QUESTIONS_DICTEE, QUESTIONS_QUOTIDIEN, MATHS_GENERATOR, QUOTIDIEN_GENERATOR };

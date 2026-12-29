@@ -1,0 +1,413 @@
+import { FRANCE, VOISINS, CONTINENTS } from '../../content/quiz/cartes.js';
+
+// IMAGES DES QUESTIONS, dessinées par le jeu (aucun fichier). Une question : `image: { ... }`
+//   { clock: [h, m] }                       horloge à aiguilles
+//   { money: [2, 1, 0.5, 10] }              pièces et billets en euros
+//   { map: 'france', city | river | mountain | sea: nom }   carte de France, le lieu demandé en rouge
+//   { map: 'monde', continent | ocean: nom }                carte du monde
+//   { timeline: [[image, nom], ...], ask: n }               frise du temps, la case n cachée
+//   { chain: ['🌿', '🐛', '🐦'], ask: n }                    chaîne alimentaire (la flèche veut dire « est mangé par »)
+//   { fraction: [3, 4] }                    tarte coupée en 4, 3 parts coloriées
+//   { shape: 'triangle' }                   figure de géométrie
+//   { line: [0, 100, 10], ask: 70 }         droite graduée (début, fin, pas), le nombre à lire
+//   { bars: [['lundi', 3], ...] }           graphique en barres
+//   { flag: 'France' }                      drapeau
+//   { compass: 'est' }                      rose des vents, une direction à nommer
+// drawPicture(r, img, cx, top, { w, h }) dessine dans w × h au plus et renvoie la hauteur utilisée.
+
+const EMOJI = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',system-ui,sans-serif";
+const RED = '#e8342a';
+const INK = '#2a2030';
+const PAPER = '#fbf6e8';
+
+export const CITIES = {
+  Paris: [2.35, 48.86], Marseille: [5.37, 43.3], Lyon: [4.84, 45.76], Toulouse: [1.44, 43.6], Nice: [7.26, 43.7], Nantes: [-1.55, 47.22],
+  Strasbourg: [7.75, 48.58], Bordeaux: [-0.58, 44.84], Lille: [3.06, 50.63], Rennes: [-1.68, 48.11], Brest: [-4.49, 48.39], Dijon: [5.04, 47.32],
+};
+export const RIVERS = {
+  'la Loire': [[4.2, 44.85], [4, 45.6], [4.05, 46.2], [3.16, 46.99], [2.63, 47.69], [1.9, 47.9], [1.33, 47.59], [0.69, 47.39], [-0.5, 47.42], [-1.55, 47.21], [-2.15, 47.28]],
+  'la Seine': [[4.72, 47.49], [4.08, 48.3], [3.2, 48.5], [2.66, 48.54], [2.35, 48.86], [1.7, 49], [1.09, 49.44], [0.15, 49.45]],
+  'le Rhône': [[6.15, 46.2], [5.8, 45.85], [5.4, 45.8], [4.84, 45.76], [4.89, 44.93], [4.8, 43.95], [4.62, 43.68], [4.85, 43.35]],
+  'la Garonne': [[0.7, 42.85], [1.44, 43.6], [0.62, 44.2], [-0.57, 44.84], [-1.05, 45.55]],
+};
+export const MOUNTAINS = {
+  'les Alpes': [[6.6, 45.3], [6.9, 44.6], [6.2, 44.7], [6.8, 46]],
+  'les Pyrénées': [[-0.7, 42.95], [0.2, 42.75], [1.1, 42.75], [2, 42.5]],
+  'le Massif central': [[2.8, 45.1], [3.3, 44.5], [2.5, 45.7], [3.6, 45.3]],
+  'le Jura': [[5.8, 46.5], [6.3, 46.95]],
+  'les Vosges': [[6.9, 48.3], [7, 47.9]],
+};
+export const SEAS = { 'la Manche': [-1.4, 49.95], 'l’océan Atlantique': [-3.7, 45.6], 'la mer Méditerranée': [5.3, 42.1] };
+export const OCEANS = { 'l’océan Atlantique': [-38, 28], 'l’océan Pacifique': [-140, 2], 'l’océan Indien': [78, -27] };
+export const CONTINENT_NAMES = { 'l’Afrique': 'afrique', 'l’Europe': 'europe', 'l’Asie': 'asie', 'l’Océanie': 'oceanie', 'l’Amérique du Nord': 'ameriqueNord', 'l’Amérique du Sud': 'ameriqueSud', 'l’Antarctique': 'antarctique' };
+
+/** Drapeaux : bandes ('v' verticales, 'h' horizontales), ou croix [fond, bras, bord]. */
+export const FLAGS = {
+  'la France': ['v', '#1f3c9a', '#ffffff', '#e0323c'],
+  'l’Italie': ['v', '#1a8a4a', '#ffffff', '#d0303a'],
+  'la Belgique': ['v', '#1c1c1c', '#f8d83a', '#e0323c'],
+  'l’Irlande': ['v', '#1a9a5a', '#ffffff', '#f08a3a'],
+  'l’Allemagne': ['h', '#1c1c1c', '#d8202a', '#f8cc2a'],
+  'les Pays-Bas': ['h', '#b02030', '#ffffff', '#24489a'],
+  'la Suisse': ['+', '#d8202a', '#ffffff'],
+  'la Suède': ['x', '#1a5a9a', '#f8cc2a'],
+  'le Japon': ['o', '#ffffff', '#c8203a'],
+};
+
+/** Une image qui gagne à être grande (carte, frise...) : l'écran large lui réserve une moitié. */
+export const isBig = (img) => !!img && typeof img === 'object' && !img.clock && !img.money;
+
+const points = new Map();
+const parse = (str) => points.get(str) ?? points.set(str, str.split(' ').map((p) => p.split(',').map(Number))).get(str);
+
+export function drawPicture(r, img, cx, top, { w = 150, h = 44 } = {}) {
+  const c = r.ctx;
+  const kind = ['clock', 'money', 'map', 'timeline', 'chain', 'fraction', 'shape', 'line', 'bars', 'flag', 'compass'].find((k) => img[k] != null);
+  if (!kind) return 0;
+  c.save();
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  const used = PAINT[kind](c, img, cx, top, w, h);
+  c.restore();
+  return used;
+}
+
+const path = (c, pts) => {
+  c.beginPath();
+  pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+};
+const disc = (c, x, y, rad, fill, stroke = null, lw = 1) => {
+  c.beginPath();
+  c.arc(x, y, rad, 0, Math.PI * 2);
+  if (fill) (c.fillStyle = fill), c.fill();
+  if (stroke) (c.strokeStyle = stroke), (c.lineWidth = lw), c.stroke();
+};
+const label = (c, text, x, y, size, color = INK, font = 'Nunito, system-ui, sans-serif') => {
+  c.font = `bold ${size}px ${font}`;
+  c.fillStyle = color;
+  c.fillText(text, x, y);
+};
+const question = (c, x, y, rad = 6) => {
+  disc(c, x, y, rad, RED, '#ffffff', 1);
+  label(c, '?', x, y + rad * 0.08, rad * 1.5, '#ffffff');
+};
+
+const PAINT = {
+  clock(c, img, cx, top, w, h) {
+    const [hh, m] = img.clock;
+    const R = Math.min(22, h / 2);
+    const y = top + R;
+    disc(c, cx, y, R, PAPER, '#333', 2);
+    for (let i = 1; i <= 12; i++) {
+      const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+      label(c, String(i), cx + Math.cos(a) * (R - 6), y + Math.sin(a) * (R - 6), 5, '#333');
+    }
+    const hand = (angle, len, width, color) => {
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      path(c, [[cx, y], [cx + Math.cos(angle) * len, y + Math.sin(angle) * len]]);
+      c.stroke();
+    };
+    hand((((hh % 12) + m / 60) / 12) * Math.PI * 2 - Math.PI / 2, R * 0.5, 2.5, '#c43a3a'); // petite aiguille : heures
+    hand((m / 60) * Math.PI * 2 - Math.PI / 2, R * 0.8, 1.5, '#2a4a9a'); // grande aiguille : minutes
+    disc(c, cx, y, 1.5, '#333');
+    return R * 2;
+  },
+
+  money(c, img, cx, top) {
+    const items = img.money;
+    const widths = items.map((v) => (v >= 5 ? 30 : 16));
+    let x = cx - widths.reduce((a, b) => a + b + 3, -3) / 2;
+    const H = 18;
+    items.forEach((v, i) => {
+      const w = widths[i];
+      if (v >= 5) {
+        // billet
+        c.fillStyle = { 5: '#9aa4a8', 10: '#d88a8a', 20: '#7a9ad8', 50: '#e8a050' }[v] ?? '#9ad89a';
+        c.fillRect(x, top, w, H);
+        c.strokeStyle = '#333';
+        c.lineWidth = 0.6;
+        c.strokeRect(x, top, w, H);
+      } else {
+        // pièce : 1 € et 2 € bicolores, centimes cuivre / or
+        const outer = v === 2 ? '#d8b040' : v === 1 ? '#c0c0c8' : v >= 0.1 ? '#d8b040' : '#c87a4a';
+        const rad = v >= 1 ? 7.5 : v >= 0.1 ? 6.5 : 5.5;
+        disc(c, x + w / 2, top + H / 2, rad, outer);
+        disc(c, x + w / 2, top + H / 2, rad * 0.65, v === 2 ? '#c0c0c8' : v === 1 ? '#d8b040' : outer);
+      }
+      label(c, moneyLabel(v).replace(' ', ''), x + w / 2, top + H / 2 + 0.5, 5, '#111');
+      x += w + 3;
+    });
+    return H;
+  },
+
+  map(c, img, cx, top, w, h) {
+    const world = img.map === 'monde';
+    const [x0, x1, y0, y1] = world ? [-172, 180, -80, 84] : [-6.2, 10.2, 41.1, 51.5];
+    const kx = world ? 1 : Math.cos((46.5 * Math.PI) / 180);
+    const k = Math.min(w / ((x1 - x0) * kx), h / (y1 - y0));
+    const W = (x1 - x0) * kx * k;
+    const H = (y1 - y0) * k;
+    const at = ([x, y]) => [cx - W / 2 + (x - x0) * kx * k, top + (y1 - y) * k];
+    c.beginPath();
+    c.roundRect(cx - W / 2, top, W, H, 3);
+    c.clip();
+    c.fillStyle = '#7ec4ec';
+    c.fillRect(cx - W / 2, top, W, H);
+    const land = (list, fill, stroke, lw) => {
+      for (const str of list) {
+        path(c, parse(str).map(at));
+        c.closePath();
+        c.fillStyle = fill;
+        c.fill();
+        c.strokeStyle = stroke;
+        c.lineWidth = lw;
+        c.stroke();
+      }
+    };
+    if (world) {
+      const on = CONTINENT_NAMES[img.continent];
+      for (const [id, list] of Object.entries(CONTINENTS)) land(list, id === on ? RED : '#e6d6a4', id === on ? '#8a1410' : '#a08c58', 0.4);
+      if (img.ocean) question(c, ...at(OCEANS[img.ocean]), 6);
+      return H;
+    }
+    land(VOISINS, '#d8cfb8', '#b0a488', 0.4);
+    land(FRANCE, '#fbf0c8', '#6a5a3a', 0.9);
+    const curve = (pts, color, lw) => {
+      const p = pts.map(at);
+      c.strokeStyle = color;
+      c.lineWidth = lw;
+      c.beginPath();
+      c.moveTo(...p[0]);
+      for (let i = 1; i < p.length - 1; i++) c.quadraticCurveTo(...p[i], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2);
+      c.lineTo(...p[p.length - 1]);
+      c.stroke();
+    };
+    for (const [n, pts] of Object.entries(RIVERS)) if (n !== img.river) curve(pts, '#7ab4dc', 0.8);
+    const peak = ([x, y], color, s) => {
+      path(c, [[x - s, y + s * 0.7], [x, y - s], [x + s, y + s * 0.7]]);
+      c.closePath();
+      c.fillStyle = color;
+      c.fill();
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 0.5;
+      c.stroke();
+    };
+    const size = Math.max(2.4, H / 34);
+    if (!img.city) for (const [n, pts] of Object.entries(MOUNTAINS)) if (n !== img.mountain) pts.forEach((p) => peak(at(p), '#c4a878', size * 0.7));
+    if (img.river) curve(RIVERS[img.river], RED, 2);
+    if (img.mountain) MOUNTAINS[img.mountain].forEach((p) => peak(at(p), RED, size * 1.3));
+    if (img.city !== 'Paris') {
+      const [px, py] = at(CITIES.Paris);
+      disc(c, px, py, 1.4, INK);
+      label(c, 'Paris', px, py - 5, Math.max(4.5, H / 18));
+    }
+    if (img.city) {
+      const [x, y] = at(CITIES[img.city]);
+      disc(c, x, y, Math.max(2.6, H / 26), RED, '#ffffff', 1);
+    }
+    if (img.sea) question(c, ...at(SEAS[img.sea]), Math.max(5, H / 14));
+    return H;
+  },
+
+  timeline(c, img, cx, top, w, h) {
+    const n = img.timeline.length;
+    const W = Math.min(w, n * 46);
+    const bw = W / n;
+    const H = Math.min(h, 46);
+    const COL = ['#c9a06a', '#e8c65a', '#8fb4d8', '#a6cf7a', '#e39a86'];
+    img.timeline.forEach(([pic, name], i) => {
+      const x = cx - W / 2 + i * bw;
+      const hidden = i === img.ask;
+      const tip = Math.min(5, bw * 0.14);
+      path(c, [[x, top], [x + bw - 1, top], [x + bw - 1 + tip, top + H * 0.32], [x + bw - 1, top + H * 0.64], [x, top + H * 0.64], [x + (i ? tip : 0), top + H * 0.32]]);
+      c.closePath();
+      c.fillStyle = hidden ? '#ffffff' : COL[i % COL.length];
+      c.fill();
+      if (hidden) question(c, x + bw / 2 + tip / 2, top + H * 0.32, Math.min(7, H * 0.2));
+      else label(c, pic, x + bw / 2 + tip / 2, top + H * 0.34, Math.min(bw * 0.5, H * 0.38), INK, EMOJI);
+      const words = hidden ? ['?'] : name.split(' ');
+      const lines = words.length > 2 ? [words.slice(0, -1).join(' '), words.at(-1)] : words;
+      let size = 6;
+      c.font = `bold ${size}px Nunito, system-ui, sans-serif`;
+      const wide = Math.max(...lines.map((l) => c.measureText(l).width));
+      if (wide > bw - 1) size *= (bw - 1) / wide;
+      lines.forEach((l, k) => label(c, l, x + bw / 2, top + H * 0.74 + k * size * 1.1, size, '#fff4dc'));
+    });
+    return H;
+  },
+
+  chain(c, img, cx, top, w, h) {
+    const n = img.chain.length;
+    const size = Math.min(30, h - 6, (w / n) * 0.55);
+    const step = Math.min(size * 1.9, w / n);
+    const y = top + size / 2 + 3;
+    img.chain.forEach((e, i) => {
+      const x = cx + (i - (n - 1) / 2) * step;
+      disc(c, x, y, size / 2 + 3, PAPER, i === img.ask ? RED : '#8a7a5a', 1.2);
+      if (i === img.ask) question(c, x, y, size * 0.36);
+      else label(c, e, x, y + 1, size * 0.72, INK, EMOJI);
+      if (i < n - 1) {
+        const a = x + size / 2 + 5;
+        const b = x + step - size / 2 - 5;
+        c.strokeStyle = c.fillStyle = '#ffd35a';
+        c.lineWidth = 1.5;
+        path(c, [[a, y], [b - 2, y]]);
+        c.stroke();
+        path(c, [[b - 4, y - 3], [b + 1, y], [b - 4, y + 3]]);
+        c.fill();
+      }
+    });
+    return size + 6;
+  },
+
+  fraction(c, img, cx, top, w, h) {
+    const [n, d] = img.fraction;
+    const R = Math.min(h, 80, w) / 2;
+    const y = top + R;
+    for (let i = 0; i < d; i++) {
+      const a = (i / d) * Math.PI * 2 - Math.PI / 2;
+      c.beginPath();
+      c.moveTo(cx, y);
+      c.arc(cx, y, R - 1, a, a + (Math.PI * 2) / d);
+      c.closePath();
+      c.fillStyle = i < n ? '#f0803c' : PAPER;
+      c.fill();
+      c.strokeStyle = '#6a3a1a';
+      c.lineWidth = 1;
+      c.stroke();
+    }
+    return R * 2;
+  },
+
+  shape(c, img, cx, top, w, h) {
+    const H = Math.min(h, 70);
+    const y = top + H / 2;
+    const s = H / 2 - 2;
+    const poly = (n, turn = 0) => Array.from({ length: n }, (_, i) => [cx + Math.cos((i / n) * Math.PI * 2 - Math.PI / 2 + turn) * s, y + Math.sin((i / n) * Math.PI * 2 - Math.PI / 2 + turn) * s]);
+    const k = s * 0.8;
+    const pts = {
+      triangle: [[cx, y - s], [cx + s * 1.1, y + s], [cx - s * 1.1, y + s]],
+      'triangle rectangle': [[cx - s, y - s], [cx + s, y + s], [cx - s, y + s]],
+      carré: [[cx - k, y - k], [cx + k, y - k], [cx + k, y + k], [cx - k, y + k]],
+      rectangle: [[cx - s * 1.5, y - k], [cx + s * 1.5, y - k], [cx + s * 1.5, y + k], [cx - s * 1.5, y + k]],
+      losange: [[cx, y - s], [cx + s * 0.7, y], [cx, y + s], [cx - s * 0.7, y]],
+      pentagone: poly(5),
+      hexagone: poly(6),
+    }[img.shape];
+    if (pts) (path(c, pts), c.closePath());
+    else (c.beginPath(), c.arc(cx, y, s, 0, Math.PI * 2)); // cercle
+    c.fillStyle = '#8fc4f0';
+    c.fill();
+    c.strokeStyle = '#1f4a7a';
+    c.lineWidth = 1.5;
+    c.stroke();
+    return H;
+  },
+
+  line(c, img, cx, top, w, h) {
+    const [a, b, step] = img.line;
+    const W = Math.min(w - 16, 200);
+    const H = Math.min(h, 34);
+    const y = top + H * 0.6;
+    const at = (v) => cx - W / 2 + ((v - a) / (b - a)) * W;
+    c.strokeStyle = PAPER;
+    c.lineWidth = 1.2;
+    path(c, [[cx - W / 2 - 4, y], [cx + W / 2 + 6, y]]);
+    c.stroke();
+    for (let v = a; v <= b + 1e-9; v += step) {
+      const end = v === a || Math.abs(v - b) < 1e-9;
+      path(c, [[at(v), y - (end ? 4 : 2.5)], [at(v), y + (end ? 4 : 2.5)]]);
+      c.stroke();
+    }
+    label(c, String(a), at(a), y + 9, 7, PAPER);
+    label(c, String(b), at(b), y + 9, 7, PAPER);
+    question(c, at(img.ask), y - 11, 5);
+    path(c, [[at(img.ask) - 2, y - 5.5], [at(img.ask) + 2, y - 5.5], [at(img.ask), y - 2]]);
+    c.fillStyle = RED;
+    c.fill();
+    return H;
+  },
+
+  bars(c, img, cx, top, w, h) {
+    const max = Math.max(...img.bars.map((b) => b[1]));
+    const H = Math.min(h, 84);
+    const W = Math.min(w, 170);
+    const x0 = cx - W / 2 + 12;
+    const base = top + H - 9;
+    const unit = (base - top - 4) / max;
+    c.fillStyle = PAPER;
+    c.fillRect(cx - W / 2, top, W, H);
+    const every = max > 10 ? 5 : unit < 5 ? 2 : 1;
+    for (let v = 0; v <= max; v++) {
+      c.strokeStyle = v ? '#d8ccb0' : INK;
+      c.lineWidth = v ? 0.4 : 1;
+      path(c, [[x0, base - v * unit], [cx + W / 2 - 3, base - v * unit]]);
+      c.stroke();
+      if (v % every === 0) label(c, String(v), x0 - 5, base - v * unit, Math.min(6, unit * every * 0.95));
+    }
+    const bw = (W - 16) / img.bars.length;
+    img.bars.forEach(([name, v], i) => {
+      c.fillStyle = ['#e8604a', '#4a90d8', '#f0b03a', '#58a85a', '#9a6ad0'][i % 5];
+      c.fillRect(x0 + bw * (i + 0.2), base - v * unit, bw * 0.6, v * unit);
+      label(c, name, x0 + bw * (i + 0.5), base + 5, Math.min(6, (bw / name.length) * 1.7));
+    });
+    return H;
+  },
+
+  flag(c, img, cx, top, w, h) {
+    const H = Math.min(h, 60);
+    const W = H * 1.5;
+    const x = cx - W / 2;
+    const [kind, a, b, d] = FLAGS[img.flag];
+    const box = (X, Y, ww, hh, col) => ((c.fillStyle = col), c.fillRect(X, Y, ww, hh));
+    if (kind === 'v') [a, b, d].forEach((col, i) => box(x + (i * W) / 3, top, W / 3 + 0.2, H, col));
+    else if (kind === 'h') [a, b, d].forEach((col, i) => box(x, top + (i * H) / 3, W, H / 3 + 0.2, col));
+    else box(x, top, W, H, a);
+    if (kind === '+') (box(cx - H * 0.09, top + H * 0.2, H * 0.18, H * 0.6, b), box(cx - H * 0.3, top + H * 0.41, H * 0.6, H * 0.18, b));
+    if (kind === 'x') (box(x + W * 0.3, top, H * 0.2, H, b), box(x, top + H * 0.4, W, H * 0.2, b));
+    if (kind === 'o') disc(c, cx, top + H / 2, H * 0.3, b);
+    c.strokeStyle = '#3a3040';
+    c.lineWidth = 0.8;
+    c.strokeRect(x, top, W, H);
+    return H;
+  },
+
+  compass(c, img, cx, top, w, h) {
+    const R = Math.min(h, 84) / 2;
+    const y = top + R;
+    disc(c, cx, y, R - 0.5, PAPER, '#8a6a3a', 1);
+    ['nord', 'est', 'sud', 'ouest'].forEach((d, i) => {
+      const a = (i / 4) * Math.PI * 2 - Math.PI / 2;
+      const dir = [Math.cos(a), Math.sin(a)];
+      path(c, [[cx + dir[0] * R * 0.55, y + dir[1] * R * 0.55], [cx - dir[1] * R * 0.14, y + dir[0] * R * 0.14], [cx + dir[1] * R * 0.14, y - dir[0] * R * 0.14]]);
+      c.closePath();
+      c.fillStyle = d === img.compass ? RED : '#4a5a8a';
+      c.fill();
+      const p = [cx + dir[0] * R * 0.77, y + dir[1] * R * 0.77];
+      if (d === img.compass) question(c, ...p, R * 0.16);
+      else if (d === 'nord' || (img.compass === 'nord' && d === 'sud')) label(c, d[0].toUpperCase(), ...p, R * 0.32);
+    });
+    return R * 2;
+  },
+};
+
+export const moneyLabel = (v) => (v >= 1 ? `${v} €` : `${Math.round(v * 100)} c`);
+
+/** L'image en quelques mots, pour le bilan des parents. */
+export function describePicture(img) {
+  if (img.clock) return `horloge ${img.clock[0]} h ${String(img.clock[1]).padStart(2, '0')}`;
+  if (img.money) return img.money.map(moneyLabel).join(' + ');
+  if (img.map) return `carte : ${img.city ?? img.river ?? img.mountain ?? img.sea ?? img.continent ?? img.ocean}`;
+  if (img.timeline) return `frise du temps, case ${img.ask + 1} cachée`;
+  if (img.chain) return `chaîne alimentaire : ${img.chain.map((e, i) => (i === img.ask ? '?' : e)).join(' → ')}`;
+  if (img.fraction) return `tarte : ${img.fraction[0]} parts sur ${img.fraction[1]}`;
+  if (img.shape) return `figure : ${img.shape}`;
+  if (img.line) return `droite graduée de ${img.line[0]} à ${img.line[1]}`;
+  if (img.bars) return `graphique : ${img.bars.map((b) => b.join(' ')).join(', ')}`;
+  if (img.flag) return `drapeau : ${img.flag}`;
+  if (img.compass) return `boussole : ${img.compass}`;
+  return 'image';
+}

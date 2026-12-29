@@ -70,6 +70,9 @@
 
 ### Aussi demandé
 
+- **Questions en images** : 66 questions (carte de France, carte du monde, frise du temps, chaînes alimentaires, figures, drapeaux,
+  boussole) et des images de maths fabriquées (droite graduée, graphique, tarte). Une par série (`content/quiz/images.js`,
+  dessins : `gameplay/quiz/pictures.js`).
 - **Musique et boss variés** : une musique par monde (`game/music.js`), plus grave dans les donjons, une pour les boss et une pour
   Morgor ; réglage « Musique » dans le menu. Chaque boss a ses propres coups, toujours annoncés (`gameplay/actors/bossMoves.js`) ;
   il n'attaque plus quand son bouclier est baissé.

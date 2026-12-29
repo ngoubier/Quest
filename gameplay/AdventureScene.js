@@ -13,6 +13,7 @@ import { ShopScene } from './ui/ShopScene.js';
 import { InventoryScene } from './ui/InventoryScene.js';
 import { QuizScene } from './quiz/QuizScene.js';
 import { chooseSubject } from './quiz/adaptive.js';
+import { isBig } from './quiz/pictures.js';
 import { dayKey, pickDaily } from './quiz/daily.js';
 import { check } from './script/conditions.js';
 import { EndScene } from './ui/EndScene.js';
@@ -535,6 +536,10 @@ export class AdventureScene extends Scene {
       // Questions du lieu, tant qu'il en reste de nouvelles ; ensuite, toute la matière.
       const fresh = (q) => okType(q) && q.theme === spec.theme && !seenOrder.has(q.id);
       bank.pick({ age: st.effectiveAge(subject), subject, count, accept: fresh, fixedOnly: true }).forEach(add);
+    }
+    // Une série contient une question en image (carte, frise, figure...), tant qu'il en reste de nouvelles.
+    if (bank && count > 1 && !questions.some((q) => isBig(q.image))) {
+      bank.pick({ age: st.effectiveAge(subject), subject, count: 1, accept: (q) => okType(q) && isBig(q.image) && !seenOrder.has(q.id), fixedOnly: true }).forEach(add);
     }
     if (bank) {
       bank
