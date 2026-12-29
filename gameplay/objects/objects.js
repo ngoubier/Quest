@@ -258,10 +258,9 @@ export class Npc extends WorldObject {
     if (!this.present) return;
     const s = this.world.game.themes.current.sprites.chars;
     s.draw(r, this.anim.frame, this.x - 3, this.y - 8, { flipX: this.facing === 'left' });
-    const t = this.world.time;
     const top = this.y - 10;
     const m = this.marker;
-    if (m) drawMarker(r, this.cx, top - 9 + Math.round(Math.sin(t * 4) * 1.5), m);
+    if (m) drawMarker(r, this.cx, top - 9, m); // immobile : il ne saute pas de haut en bas
     // Prénom quand le héros s'approche
     const h = this.adv.hero;
     if (h && Math.hypot(h.cx - this.cx, h.cy - this.cy) < 40 && this.firstName) {
