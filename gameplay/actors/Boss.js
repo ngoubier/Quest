@@ -1,9 +1,9 @@
 import { Animator, rectsOverlap } from '../../engine/index.js';
 import { Enemy } from './Enemy.js';
-import { Actor } from './Actor.js';
 import { Effect } from './Effect.js';
 import { flashOver } from './juice.js';
 import { Projectile } from './Projectile.js';
+import { runMoves, stopMoves, drawMoves, rain, FallingBlock } from './bossMoves.js';
 import { check } from '../script/conditions.js';
 import { COMBAT_GAUGE } from '../difficulty.js';
 
@@ -16,11 +16,13 @@ import { COMBAT_GAUGE } from '../difficulty.js';
 // Options : meltWith: 'fire' — le bouclier ne réagit qu'à ce projectile (carapace de glace du Yéti,
 //                                yeux de Ronce-Noire avec 'arrow') ;
 //           shots: 'snowball' — il lance ce projectile de temps en temps ;
+//           moves: ['leap', ...] — ses coups à lui, joués dans l'ordre (voir bossMoves.js) ; ils remplacent la ruée et
+//                                les tirs simples. `rest` : secondes entre deux coups ; `debris` : image des blocs qui tombent ;
 //           still: true       — il ne bouge pas (arbre enraciné) ;
 //           shieldText / resistText — ce qu'il dit quand le bouclier est touché / quand l'épée ne sert à rien ;
 //           defeatedText — message quand il est vaincu (« Ronce-Noire est vaincue ! ») ;
-//           invisible: true   — presque invisible tant que son bouclier tient (on le devine à son ombre) ;
 //           meltWith: 'wall'  — il fonce jusqu'au mur ; sonné, il devient vulnérable (Minotaure) ;
+//                                avec `debris`, blessé, ses chocs font tomber des pierres ;
 //           dashSpeed : vitesse de ses ruées ;
 //           hiddenUntil : condition — absent tant qu'elle est fausse (le Ver sort quand les 3 tambours ont sonné) ;
 //           guardedBy : condition — tant qu'elle est fausse, on ne peut pas l'atteindre (guardText) ;
@@ -28,14 +30,14 @@ import { COMBAT_GAUGE } from '../difficulty.js';
 //                               puis ressort quelques secondes.
 //           damage : dégâts au contact (1 par défaut) ;
 //           intro : pages d'histoire en images qui le présentent la première fois qu'on entre dans sa salle ;
-//           phases: [{ above: 8, meltWith, shots, rain, minions, shieldSprite, text }, ...] — le combat change
+//           phases: [{ above: 8, meltWith, shots, moves, rain, minions, shieldSprite, text }, ...] — le combat change
 //                               quand ses points de vie passent sous `above` (Morgor) :
 //                               rain: true = pluie de feu sur le héros ; minions: { count, enemy: {...} } =
 //                               il appelle des sbires, et reste protégé tant qu'ils sont là.
 // Sprites attendus (planche 'boss', 32x32) : {sprite}_0, {sprite}_1, et {sprite}_shield ou boss_shield
 
 export class Boss extends Enemy {
-  constructor({ x, y, uid, name = 'Boss', hp = 6, flag = null, sprite = 'boss', seed = 1, meltWith = null, shots = null, still = false, shieldText = null, resistText = null, defeatedText = null, invisible = false, dashSpeed = 95, hiddenUntil = null, burrow = false, guardedBy = null, guardText = null, damage = 1, phases = null, intro = null }) {
+  constructor({ x, y, uid, name = 'Boss', hp = 6, flag = null, sprite = 'boss', seed = 1, meltWith = null, shots = null, still = false, shieldText = null, resistText = null, defeatedText = null, moves = null, rest = 1.9, debris = null, dashSpeed = 95, hiddenUntil = null, burrow = false, guardedBy = null, guardText = null, damage = 1, phases = null, intro = null }) {
     super({ x, y, uid, kind: 'boss', sprite, hp, speed: 18, damage, behavior: 'wander', drops: [], seed });
     this.bigHit = true; // coups forts : plus d'étincelles et un arrêt sur image plus long
     this.phases = phases;
@@ -56,7 +58,13 @@ export class Boss extends Enemy {
     this.shieldText = shieldText;
     this.resistText = resistText;
     this.defeatedText = defeatedText;
-    this.invisible = invisible;
+    this.moves = moves;
+    this.moveIndex = 0;
+    this.moveTimer = 1.6;
+    this.move_ = null; // coup en cours : { id, wind }
+    this.rest = rest;
+    this.debris = debris;
+    this.lift = 0; // hauteur pendant un bond
     this.dashSpeed = dashSpeed;
     this.dizzy = 0;
     this.hiddenUntil = hiddenUntil;
@@ -66,7 +74,6 @@ export class Boss extends Enemy {
     this.under = burrow ? 2 : 0; // secondes restantes sous le sable
     this.surfaceTime = 0;
     this.wasHidden = null;
-    this.revealed = 0;
     this.shotTimer = 3;
     this.hintCooldown = 0;
     this.invulnTime = 0.6;
@@ -110,6 +117,8 @@ export class Boss extends Enemy {
     const p = this.phases[i];
     this.meltWith = p.meltWith ?? null;
     this.shots = p.shots ?? null;
+    this.moves = p.moves ?? null;
+    this.move_ = null;
     this.rain = !!p.rain;
     this.shieldSprite = p.shieldSprite ?? null;
     if (p.resistText) this.resistText = p.resistText;
@@ -142,7 +151,7 @@ export class Boss extends Enemy {
     const h = this.adv.hero;
     if (!h) return;
     const slow = this.adv.power('slow');
-    this.world.add(new FireDrop(h.cx + (this.rng() - 0.5) * 28, h.cy + (this.rng() - 0.5) * 20, { delay: (slow ? 1.7 : 1.05) / this.pace }));
+    this.world.add(new FallingBlock(h.cx + (this.rng() - 0.5) * 28, h.cy + (this.rng() - 0.5) * 20, { delay: (slow ? 1.7 : 1.05) / this.pace }));
   }
 
   _guardHint() {
@@ -158,7 +167,7 @@ export class Boss extends Enemy {
   /** Sous le sable : il ne peut pas être touché. */
   /** Ombre au sol : grande, sauf quand il est sous le sable. */
   get shadow() {
-    return this.buried ? 0 : 13;
+    return this.buried ? 0 : this.lift ? 9 : 13;
   }
 
   set shadow(v) {}
@@ -196,20 +205,21 @@ export class Boss extends Enemy {
           this.game.audio.play('boom');
           this.world.camera.shake(3, 0.3);
           this.world.add(new Effect(this.cx, this.cy));
+          this.moveTimer = 0.1; // il recrache ses pierres en sortant
         }
         return;
       }
       // à la surface : il replonge quand le temps est écoulé (sauf si son bouclier est baissé)
       if (this.shield && (this.surfaceTime -= dt) <= 0) {
         this.under = 3;
+        stopMoves(this);
         this.world.add(new Effect(this.cx, this.cy));
         return;
       }
     }
     this._updatePhase();
     this._updateRain(dt);
-    this.revealed -= dt;
-    if (this.updateStatus(dt)) return;
+    if (!this.air && this.updateStatus(dt)) return;
     // Fenêtre de vulnérabilité
     if (!this.shield) {
       this.openTime -= dt;
@@ -218,13 +228,16 @@ export class Boss extends Enemy {
     // Ruée vers le héros de temps en temps
     const hero = this.adv.hero;
     this.hintCooldown -= dt;
-    if (this.shots && hero && !this.asking && (this.shotTimer -= dt * this.pace) <= 0) {
+    if (this.moves && hero && !hero.dead) runMoves(this, dt);
+    if (this.shots && !this.moves && hero && !this.asking && (this.shotTimer -= dt * this.pace) <= 0) {
       this.shotTimer = 2.6 + this.rng() * 1.2;
       this.world.add(new Projectile({ x: this.cx, y: this.cy, dir: { x: hero.cx - this.cx, y: hero.cy - this.cy }, kind: this.shots, speed: 80, hostile: true, range: 170, owner: this }));
       this.game.audio.play('throw');
     }
     const wall = this.meltWith === 'wall';
-    if (this.dizzy > 0) {
+    if (this.air) {
+      // en plein bond : il passe au-dessus de tout
+    } else if (this.dizzy > 0) {
       // sonné contre un mur : il ne bouge plus
       this.dizzy -= dt;
     } else if (this.still) {
@@ -238,9 +251,12 @@ export class Boss extends Enemy {
           this.dizzy = 3;
           this.world.camera.shake(4, 0.4);
           this.game.audio.play('boom');
+          if (this.debris && this.hp <= this.maxHp / 2 && hero) rain(this, 3, this.debris);
           if (this.hintCooldown <= 0) (this.hintCooldown = 3), this.adv.toast('Il est sonné ! Frappe-le vite !');
         }
       } else if (this.dash.t <= 0) this.dash = null;
+    } else if (this.moves) {
+      if (!this.move_) this.behavior(this, dt);
     } else {
       this.dashCooldown -= dt * this.pace;
       if (this.dashCooldown <= 0 && hero) {
@@ -254,7 +270,7 @@ export class Boss extends Enemy {
         this.game.audio.play('boss_dash');
       } else this.behavior(this, dt);
     }
-    if (hero && !hero.dead && rectsOverlap(this, hero)) hero.hurt(this.damage, this);
+    if (hero && !hero.dead && !this.air && rectsOverlap(this, hero)) hero.hurt(this.damage, this);
   }
 
   _raiseShield() {
@@ -264,7 +280,7 @@ export class Boss extends Enemy {
   }
 
   onSwordHit(hero) {
-    if (this.hidden) return;
+    if (this.hidden || this.air) return;
     if (this.buried) {
       if (this.hintCooldown <= 0) (this.hintCooldown = 2.5), this.adv.toast('Il est sous le sable ! Attends qu’il sorte.');
       return;
@@ -290,7 +306,7 @@ export class Boss extends Enemy {
   /** Projectile du héros : blesse le boss sans bouclier ; fait fondre la carapace si c'est le bon. */
   onProjectile(p) {
     if (p.hostile) return false;
-    if (this.hidden || this.buried) return false;
+    if (this.hidden || this.buried || this.air) return false;
     if (this.guarded) return (this._guardHint(), true);
     const hero = this.adv.hero;
     if (!this.shield) {
@@ -302,7 +318,6 @@ export class Boss extends Enemy {
 
   /** Bouclier touché : une question. Juste → le bouclier tombe ; faux → le héros est blessé. */
   _challenge(hero) {
-    this.revealed = 2;
     if (this.asking) return;
     this.asking = true;
     this.game.audio.play('boss_shield');
@@ -317,6 +332,7 @@ export class Boss extends Enemy {
             this.asking = false;
             if (res.correct > 0) {
               this.shield = false;
+              stopMoves(this);
               this.openTime = this.openMax;
               this.hitsThisWindow = 0;
               this.game.audio.play('boss_open');
@@ -336,6 +352,7 @@ export class Boss extends Enemy {
     this.kill();
     this.adv.state.recordCombat(COMBAT_GAUGE.boss);
     this.rain = false;
+    stopMoves(this);
     for (const m of this.minions) if (!m.dead) m.kill();
     if (this.uid) this.adv.state.setFlag(`killed:${this.uid}`);
     if (this.flag) this.adv.state.setFlag(this.flag);
@@ -345,61 +362,52 @@ export class Boss extends Enemy {
     this.adv.toast(this.defeatedText ?? `${this.displayName} est vaincu !`);
   }
 
-  draw(r) {
-    if ((this.flashing && !(this.hitFlash > 0)) || this.hidden) return; // clignote, sauf pendant l'éclair du coup
+  /** Caché parmi ses doubles (Chef des Masques) ? */
+  get hiding() {
+    return !!this.decoys?.some((d) => !d.dead);
+  }
+
+  /** Lueur rouge de ses yeux, quand il se cache. */
+  get light() {
+    return this.hiding ? { r: 20, color: '#ff5040', dy: -8 } : null;
+  }
+
+  /** Image du boss et de son bouclier (aussi pour les faux Chefs des Masques). */
+  drawBody(r, x, y) {
     const sheet = this.game.themes.current.sprites.boss;
-    if (this.buried) return sheet.draw(r, sheet.has(`${this.sprite}_under`) ? `${this.sprite}_under` : this.anim.frame, this.x - 4, this.y - 14);
-    if (this.dizzy > 0) {
-      const t = this.game.time * 6;
-      for (let k = 0; k < 4; k++) r.rect(Math.round(this.cx - 1 + Math.cos(t + k * 1.6) * 10), Math.round(this.y - 18 + Math.sin(t + k * 1.6) * 3), 2, 2, '#ffe066');
-    }
-    if (this.invisible && this.shield && this.revealed <= 0 && !this.asking) {
-      // Invisible : seulement une ombre et un reflet qui tremble.
-      r.withAlpha(0.35, () => r.rect(this.x + 2, this.y + 14, this.w - 4, 3, '#000'));
-      r.withAlpha(0.12 + 0.08 * Math.sin(this.game.time * 9), () => sheet.draw(r, this.anim.frame, this.x - 4, this.y - 14));
-      return;
-    }
-    const body = () => sheet.draw(r, this.anim.frame, this.x - 4, this.y - 14);
+    const body = () => sheet.draw(r, this.anim.frame, x - 4, y - 14);
     body();
     flashOver(r, this, body);
     // Bouclier : image propre au boss ({sprite}_shield) si elle existe.
     const shield = this.shieldSprite && sheet.has(this.shieldSprite) ? this.shieldSprite : sheet.has(`${this.sprite}_shield`) ? `${this.sprite}_shield` : 'boss_shield';
-    if (this.shield && Math.floor(this.game.time * 6) % 3 !== 0) sheet.draw(r, shield, this.x - 4, this.y - 14);
-    if (!this.shield) {
-      // Jauge de la fenêtre de vulnérabilité
-      const k = Math.max(0, this.openTime / this.openMax);
-      r.rect(this.x, this.y - 18, Math.round(24 * k), 2, '#ffd35a');
-    }
-    // Points de vie
-    for (let i = 0; i < this.maxHp; i++) r.rect(this.x + i * 4, this.y - 22, 3, 2, i < this.hp ? '#ff4a4a' : '#444');
-  }
-}
-
-/** Boule de feu qui tombe du ciel : son ombre grandit, puis elle s'écrase (2 dégâts). */
-export class FireDrop extends Actor {
-  constructor(cx, cy, { delay = 1.05, damage = 2 } = {}) {
-    super({ x: cx - 8, y: cy - 6, w: 16, h: 12, tags: ['hazard'] });
-    this.delay = delay;
-    this.t = 0;
-    this.damage = damage;
-    this.foe = true; // compte comme un coup d'adversaire
-    this.z = -1;
-  }
-
-  update(dt) {
-    this.t += dt;
-    if (this.t < this.delay) return;
-    const h = this.world.adv.hero;
-    if (h && !h.dead && rectsOverlap({ x: this.x + 2, y: this.y + 1, w: this.w - 4, h: this.h - 2 }, h)) h.hurt(this.damage, this);
-    this.world.add(new Effect(this.cx, this.cy, { duration: 0.35 }));
-    this.world.game.audio.play('boom');
-    this.kill();
+    if (this.shield && Math.floor(this.game.time * 6) % 3 !== 0) sheet.draw(r, shield, x - 4, y - 14);
   }
 
   draw(r) {
-    const k = Math.min(1, this.t / this.delay);
-    r.withAlpha(0.25 + 0.35 * k, () => r.rect(Math.round(this.cx - 3 - 5 * k), Math.round(this.cy - 1 - 2 * k), Math.round(6 + 10 * k), Math.round(2 + 4 * k), '#000'));
-    const y = this.cy - 6 - (1 - k) * 90;
-    this.world.game.themes.current.sprites.objects.draw(r, `fireball_${Math.floor(this.t * 10) % 2}`, this.cx - 8, y - 8);
+    if ((this.flashing && !(this.hitFlash > 0)) || this.hidden) return; // clignote, sauf pendant l'éclair du coup
+    const sheet = this.game.themes.current.sprites.boss;
+    if (this.buried) return sheet.draw(r, sheet.has(`${this.sprite}_under`) ? `${this.sprite}_under` : this.anim.frame, this.x - 4, this.y - 14);
+    drawMoves(r, this);
+    if (this.dizzy > 0) {
+      const t = this.game.time * 6;
+      for (let k = 0; k < 4; k++) r.rect(Math.round(this.cx - 1 + Math.cos(t + k * 1.6) * 10), Math.round(this.y - 18 + Math.sin(t + k * 1.6) * 3), 2, 2, '#ffe066');
+    }
+    // Il prépare un coup : il tremble sur place.
+    const shiver = this.move_?.wind > 0 ? Math.round(Math.sin(this.game.time * 45)) : 0;
+    const x = this.x + shiver;
+    const y = this.y - this.lift;
+    this.drawBody(r, x, y);
+    if (this.hiding) {
+      // parmi ses doubles : ses yeux rouges le trahissent
+      for (const dx of [-4, 2]) r.rect(Math.round(this.cx + dx), Math.round(y - 6), 3, 2, '#ff2a2a');
+      return;
+    }
+    if (!this.shield) {
+      // Jauge de la fenêtre de vulnérabilité
+      const k = Math.max(0, this.openTime / this.openMax);
+      r.rect(this.x, y - 18, Math.round(24 * k), 2, '#ffd35a');
+    }
+    // Points de vie
+    for (let i = 0; i < this.maxHp; i++) r.rect(this.x + i * 4, y - 22, 3, 2, i < this.hp ? '#ff4a4a' : '#444');
   }
 }

@@ -70,6 +70,9 @@
 
 ### Aussi demandé
 
+- **Musique et boss variés** : une musique par monde (`game/music.js`), plus grave dans les donjons, une pour les boss et une pour
+  Morgor ; réglage « Musique » dans le menu. Chaque boss a ses propres coups, toujours annoncés (`gameplay/actors/bossMoves.js`) ;
+  il n'attaque plus quand son bouclier est baissé.
 - **Confort de jeu** : après une défaite, on garde tout ce qu'on a gagné ; chaque calcul et environ la moitié des questions écrites
   expliquent la bonne réponse (`content/quiz/explications.js`) ; le menu de l'enfant n'a plus « Débogage » ni « Classe » ;
   en combat facile, l’épée touche même un peu à côté ; A parle au personnage tout proche même sans être pile en face

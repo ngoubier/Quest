@@ -683,7 +683,7 @@ export const MAPS = {
       C: { type: 'chest', item: 'key', appearWhen: { flag: 'cave_hall_cleared' }, tile: 'cave_floor' },
       A: { type: 'chest', item: 'royal_map', appearWhen: 'boss_defeated', tile: 'cave_floor' },
       // Boss : combat + questions. Vaincu, il fait apparaître le coffre de la carte du royaume.
-      Z: { type: 'boss', name: '{w:boss}', hp: 6, flag: 'boss_defeated', tile: 'cave_floor' },
+      Z: { type: 'boss', name: '{w:boss}', hp: 6, flag: 'boss_defeated', moves: ['leap'], tile: 'cave_floor' },
       h: { type: 'pickup', item: 'heart', tile: 'cave_floor' },
       D: { type: 'warp', tile: 'cave_exit', to: 'overworld', at: [33, 20], facing: 'down' },
     },

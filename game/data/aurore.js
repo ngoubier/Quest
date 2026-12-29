@@ -53,7 +53,7 @@ export const AURORE_QUESTS = [
         hints: [
           'La clé rouge ouvre le beffroi, le seul toit rouge de la ville.',
           'Les leviers sur les îlots s’actionnent de loin avec le boomerang.',
-          'Le Chef des Masques est presque invisible : regarde son ombre ! Un coup de boomerang, une bonne réponse, puis l’épée.',
+          'Le Chef des Masques se cache parmi de faux Chefs : le vrai a les yeux rouges ! Un coup de boomerang, une bonne réponse, puis l’épée.',
         ],
       },
       { goal: 'Reprendre la Pierre d’Aurore dans le coffre', done: { item: 'stone_aurore' } },
@@ -722,7 +722,7 @@ export const AURORE_MAPS = {
         flag: 'masks_defeated',
         meltWith: 'boomerang',
         shots: 'knife',
-        invisible: true,
+        moves: ['decoys', 'volley'],
         shieldText: '« Quoi ?! Tu m’as vu ? Ma fumée se dissipe... mais elle ne tombera que si tu réponds juste ! »',
         resistText: 'Il esquive l’épée dans sa fumée ! Étourdis-le d’abord avec le boomerang.',
         defeatedText: 'Le Chef des Masques est vaincu ! Il lâche la Pierre d’Aurore.',

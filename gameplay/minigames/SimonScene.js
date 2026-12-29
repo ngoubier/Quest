@@ -16,6 +16,7 @@ export class SimonScene extends Scene {
   constructor({ opponent = 'Habitante', age = 8, onDone, rand = Math.random } = {}) {
     super();
     this.transparent = true;
+    this.musicLevel = 0; // il faut écouter les coquillages
     this.opponent = String(opponent).split(',')[0];
     this.onDone = onDone;
     this.rand = rand;

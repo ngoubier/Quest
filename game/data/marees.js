@@ -366,6 +366,7 @@ export const MAREES_MAPS = {
         flag: 'kraken_defeated',
         still: true,
         shots: 'ink',
+        moves: ['sweep', 'whirl'],
         guardedBy: { counter: 'kills_tentacle', gte: 4 },
         guardText: 'Ses tentacules le protègent ! Coupe-les d’abord.',
         shieldText: '« Glou glou ! Mes tentacules ! Ma bulle ne crèvera que si tu réponds juste ! »',

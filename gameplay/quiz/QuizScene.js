@@ -63,6 +63,7 @@ export class QuizScene extends Scene {
     this.phase = 'ask';
     this.t = 0;
     const q = this.q;
+    this.musicLevel = q.type === 'dictation' ? 0 : 0.35; // calme pour réfléchir, silence pour écouter le mot
     if (q.type === 'choice') {
       this.options = [...q.choices].sort(() => this.rng() - 0.5);
       this.sel = 0;

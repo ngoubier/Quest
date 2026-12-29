@@ -549,6 +549,7 @@ export const SEVE_MAPS = {
         flag: 'ronce_defeated',
         meltWith: 'arrow',
         shots: 'thorn',
+        moves: ['ring', 'roots'],
         still: true,
         shieldText: '« Aïe, mon œil ! Mes ronces s’écartent... mais elles ne s’ouvriront que si tu réponds juste ! »',
         resistText: 'Ses ronces arrêtent l’épée. Vise ses yeux avec l’arc !',

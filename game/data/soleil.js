@@ -438,6 +438,7 @@ export const SOLEIL_MAPS = {
         burrow: true,
         still: true,
         shots: 'rock',
+        moves: ['ring'],
         shieldText: '« Grrraaah ! Qui ose me réveiller ? Ma peau de sable ne craquera que si tu réponds juste ! »',
         defeatedText: 'Le Ver des Dunes est vaincu ! Il recrache la Pierre du Soleil.',
         tile: S,

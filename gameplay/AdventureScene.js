@@ -59,6 +59,7 @@ const AUTOSAVE_EVERY = 20; // secondes de jeu entre deux sauvegardes automatique
 //            slow (monstres rapides ralentis), fireSword (coups d'épée doubles), bubble (bloque un coup),
 //            armor (dégâts de 2 et plus divisés par 2), freeze (marcher contre la lave la fige)
 //   end: { message, story: [pages] },          // fin : histoire en images (facultative), puis félicitations
+//   music: (adv, boss) => ['nom', { transpose, tempo }],  // musique du moment (boss : celui de la salle, ou null)
 //   ambience: (mapId, mapDef) => ({ tint, sky, ambient, particles, ... }),  // lumière et atmosphère d'un lieu
 //   tileLights: { torch: { r: 48, color: '#ffb060', flicker: 0.06 } },     // tuiles qui éclairent
 //                                              // (voir engine/graphics/Ambience.js ; ?fx=0 pour comparer)
@@ -303,6 +304,7 @@ export class AdventureScene extends Scene {
     this.world.update(dt);
     this._checkRoomClear();
     this._checkBossIntro();
+    this._updateMusic();
     if (this.cfg.endWhen && !this.state.flag('game_finished') && check(this.cfg.endWhen, this.state)) {
       this.state.setFlag('game_finished');
       this.game.audio.play('quest_done');
@@ -378,18 +380,28 @@ export class AdventureScene extends Scene {
     return true;
   }
 
-  /** Boss avec `intro` : la première fois qu'on le voit (dans la même salle), une page le présente. */
-  _checkBossIntro() {
+  /** Le boss réveillé et vivant de la salle affichée, ou null. */
+  get bossHere() {
     const cam = this.world.camera;
-    if (cam.isTransitioning || this.pendingStory) return;
-    const seen = (e) => {
-      if (!(e instanceof Boss) || !e.intro || e.dead || e.hidden || this.state.flag(`intro:${e.uid}`)) return false;
+    return this.world.query(cam.view, (e) => {
+      if (!(e instanceof Boss) || e.dead || e.hidden) return false;
       if (cam.mode !== 'rooms') return true;
       const room = cam.roomOf(e.cx, e.cy);
       return room.x === cam.room.x && room.y === cam.room.y;
-    };
-    const boss = this.world.query(cam.view, seen)[0];
-    if (!boss) return;
+    })[0] ?? null;
+  }
+
+  /** Musique du lieu ; celle du boss quand il est là. */
+  _updateMusic() {
+    if (!this.cfg.music || this.world.camera.isTransitioning) return;
+    this.game.audio.music?.play(...this.cfg.music(this, this.bossHere));
+  }
+
+  /** Boss avec `intro` : la première fois qu'on le voit (dans la même salle), une page le présente. */
+  _checkBossIntro() {
+    if (this.world.camera.isTransitioning || this.pendingStory) return;
+    const boss = this.bossHere;
+    if (!boss?.intro || this.state.flag(`intro:${boss.uid}`)) return;
     this.state.setFlag(`intro:${boss.uid}`);
     this.pendingStory = boss.intro;
   }
