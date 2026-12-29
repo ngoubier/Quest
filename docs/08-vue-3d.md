@@ -76,6 +76,9 @@ objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `
   sables mouvants. Un trou creusé à la pelle s'ajoute tout seul (`dig`). Le soleil d'or du temple est l'indice des statues.
 - `marees.js` : la Plage des Marées, même contrat. Le sable descend sous l'eau (`level`) ; `beach` dessine la vague qui monte et mouille le
   sable, `sea` la couleur selon la profondeur, les rouleaux et l'écume. Hors de la carte, la mer continue (`COAST`). Rien n'y change en cours de partie.
+- `volcan.js` : le Volcan Noir, même contrat. `cinder` dessine la cendre, la chaussée et les fissures, `lava` la lave et sa croûte. La lueur vient
+  de `lampMap` (dégradé autour de la lave, feux, cristaux). La cendre à creuser, le rocher à faire sauter et les dalles de lave refroidie sont déjà
+  prêts : `sync` les cache ou les montre.
 - **Pas de `pow` d'un nombre négatif** dans une matière (mettre `max(0.0, …)`) : sur beaucoup de téléphones, cela donne des taches noires, invisibles sur
   l'ordinateur de test.
 - `prebois.js` : le village. `buildVillage` est un générateur : la vue le fait avancer par petits morceaux. `sync` suit la carte

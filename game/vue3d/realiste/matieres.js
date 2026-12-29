@@ -103,17 +103,19 @@ vec3 surf(vec3 P, vec3 n) {
 vec3 sN; float sMoss;
 #ifdef SABLE
   const vec3 MOSS = vec3(0.50, 0.33, 0.165);
+#elif defined(CENDRE)
+  const vec3 MOSS = vec3(0.150, 0.128, 0.122);
 #else
   const vec3 MOSS = vec3(0.105, 0.17, 0.035);
 #endif
 `;
-/** `snow` : la neige se pose sur tout ce qui regarde le ciel (sinon, de la mousse sur la pierre). `forest` : la mousse gagne aussi l'écorce, le bois et le chaume. `town` : éclairé par les réverbères. `dry` : du sable au lieu de mousse. */
-export const matter = ({ snow = false, forest = false, town = false, dry = false } = {}) => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), snow ? 'matter-snow' : forest ? 'matter-forest' : town ? 'matter-town' : dry ? 'matter-dry' : 'matter', {
-  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: (snow ? '#define NEIGE\n' : forest ? '#define FORET\n' : town ? '#define VILLE\n' : dry ? '#define SABLE\n' : '') + SURF, swaps: { ...(town ? LIT : null),
+/** `snow` : la neige se pose sur tout ce qui regarde le ciel (sinon, de la mousse sur la pierre). `forest` : la mousse gagne aussi l'écorce, le bois et le chaume. `town` : éclairé par les réverbères. `dry` : du sable au lieu de mousse. `ash` : de la cendre, et la lueur de la lave. */
+export const matter = ({ snow = false, forest = false, town = false, dry = false, ash = false } = {}) => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), snow ? 'matter-snow' : forest ? 'matter-forest' : town ? 'matter-town' : dry ? 'matter-dry' : ash ? 'matter-ash' : 'matter', {
+  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: (snow ? '#define NEIGE\n' : forest ? '#define FORET\n' : town ? '#define VILLE\n' : dry ? '#define SABLE\n' : ash ? '#define CENDRE\n' : '') + SURF, swaps: { ...(town || ash ? LIT : null),
     color_fragment: `#include <color_fragment>
       sN = normalize(cross(dFdx(vW), dFdy(vW))); { vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); sN = dot(nn, cameraPosition - vW) < 0.0 ? -nn : nn; }
       vec3 sc = surf(vW, sN); sc *= sc; // clair-obscur plus franc, comme une photo
-      #if defined(VILLE) || defined(SABLE)
+      #if defined(VILLE) || defined(SABLE) || defined(CENDRE)
         if (vMat.x == 3.0 || vMat.x == 8.0) { sc = mix(vec3(0.85), min(sc, vec3(1.5)), 0.45); sAo = mix(1.0, sAo, 0.6); }
       #endif
       diffuseColor.rgb *= sc; if (vMat.x < 13.5) diffuseColor.rgb *= sAo * 1.18;
@@ -196,9 +198,9 @@ vec4 stones(vec2 p, vec2 s) { float row = floor(p.y / s.y), x = p.x / s.x + frac
     normal_fragment_maps: `{ vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); normal = normalize((viewMatrix * vec4(normalize(nn - gSl * 0.8 * vec3(1.0, 0.0, 1.0)), 0.0)).xyz); }`,
   } });
 /** Lumière des lampes sur la carte : `lamps` = [x, z, rayon, force]. */
-export function* lampMap(W, H, lamps) {
+export function* lampMap(W, H, lamps, base = () => 0) { // `base` : lueur de fond en (x, z)
   const K = 4, w = W * K, h = H * K, px = new Uint8Array(w * h * 4);
-  for (let y = 0; y < h; y++, y % 8 || (yield)) for (let x = 0; x < w; x++) { let v = 0; const a = (x + 0.5) / K, b = (y + 0.5) / K; for (const [u, z, r, f] of lamps) { const d = Math.hypot(a - u, b - z) / r; if (d < 1) v += f * (1 - d) * (1 - d) / (1 + 5 * d * d); } px[(y * w + x) * 4] = Math.min(255, v * 255); }
+  for (let y = 0; y < h; y++, y % 8 || (yield)) for (let x = 0; x < w; x++) { const a = (x + 0.5) / K, b = (y + 0.5) / K; let v = base(a, b); for (const [u, z, r, f] of lamps) { const d = Math.hypot(a - u, b - z) / r; if (d < 1) v += f * (1 - d) * (1 - d) / (1 + 5 * d * d); } px[(y * w + x) * 4] = Math.min(255, v * 255); }
   const t = new THREE.DataTexture(px, w, h); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 
@@ -262,6 +264,43 @@ export const sea = () => make(new THREE.MeshStandardMaterial({ transparent: true
       diffuseColor = vec4(mix(wc, vec3(0.78, 0.82, 0.82), wF), max(mix(smoothstep(0.44, 0.62, k.y) * 0.55, 0.985, smoothstep(0.02, 0.45, dep)), wF * smoothstep(0.42, 0.55, k.y)));`,
     roughnessmap_fragment: `float roughnessFactor = mix(0.2, 0.9, wF);`,
     normal_fragment_maps: `normal = normalize((viewMatrix * vec4(normalize(vec3(-wS.x * 0.42, 1.0, -wS.y * 0.42)), 0.0)).xyz);`,
+  } });
+
+// ------------------------------------------------------------------ volcan : cendre, chaussée de basalte, lave
+/** Mosaïque irrégulière : x distance au centre, y distance au joint, z hasard de la cellule. */
+const CELLS = `vec2 rnd(vec2 c) { return fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453); }
+vec3 cells(vec2 p) { vec2 n = floor(p), f = p - n; float a = 9.0, b = 9.0, id = 0.0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), h = rnd(n + g), r = g + 0.1 + h * 0.8 - f; float d = dot(r, r); if (d < a) { b = a; a = d; id = h.x; } else if (d < b) b = d; } a = sqrt(max(a, 0.0)); b = sqrt(max(b, 0.0)); return vec3(a, b - a, id); }
+`;
+/** Zones : r chaussée, v lave (bord net), b lave (dégradé long), a hauteur de ce qui est à côté. Les fissures rougeoient là où il y a de la lumière (tLamp). */
+export const cinder = () => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.4 }), 'cinder', {
+  frag: CELLS + 'vec3 gSl, gE; float gRo;\n', swaps: { opaque_fragment: 'outgoingLight += diffuseColor.rgb * lampAt(vW) + gE;\n#include <opaque_fragment>',
+    color_fragment: `vec2 p = vW.xz; vec4 k = maskAt(p); float n = soft(p * 7.0) * 0.06 + soft(p.yx * 17.0) * 0.04, under = shade(p, 0.0), high = smoothstep(0.12, 0.5, vW.y);
+      vec3 d = texture(tCol, vec3(p * 0.55, 2.0)).rgb * 2.0, rd = texture(tRel, vec3(p * 0.55, 2.0)).xyz, st = texture(tCol, vec3(p * 0.42, 3.0)).rgb * 2.0, rs = texture(tRel, vec3(p * 0.42, 3.0)).xyz, fine = texture(tCol, vec3(p * 1.9, 2.0)).rgb * 2.0;
+      // cendre : grise et poudreuse, plus claire là où le vent l'a poussée, croûte sombre et craquelée ailleurs
+      float drift = smoothstep(-0.25, 0.75, soft(p * 0.75 + 2.0) + soft(p * 2.3) * 0.35 + d.g * 0.25 - 0.2);
+      vec3 g0 = mix(vec3(0.050, 0.043, 0.043) * mix(vec3(1.0), st, 0.8), vec3(0.130, 0.117, 0.114) * mix(vec3(1.0), d, 0.4), drift) * mix(vec3(1.0), fine, 0.5); g0 = mix(g0, vec3(0.060, 0.050, 0.050) * st, high);
+      vec3 ck = cells(p * 1.05 + vec2(soft(p * 2.1), soft(p.yx * 1.9)) * 0.16 + (d.rg - 1.0) * 0.05); float heat = smoothstep(0.03, 0.22, texture2D(tLamp, p / gSize).r) * (1.0 - high), wide = 0.030 + 0.045 * smoothstep(-0.4, 0.8, soft(p * 1.6 + 4.0)) + heat * 0.02, seam = smoothstep(wide, 0.006, ck.y) * smoothstep(0.62, 0.22, drift - heat * 0.6);
+      // chaussée des géants : des colonnes de basalte à six pans, usées sur le dessus
+      float road = smoothstep(0.42, 0.52, k.r + n); vec2 q = p * 3.1, s = vec2(1.0, 1.7320508), ha = mod(q, s) - s * 0.5, hb = mod(q - s * 0.5, s) - s * 0.5, h = dot(ha, ha) < dot(hb, hb) ? ha : hb, id = q - h; vec2 ah = abs(h); float he = 0.5 - max(dot(ah, s * 0.5), ah.x), hr = fract(sin(dot(floor(id * 2.0 + 0.5), vec2(12.99, 78.23))) * 4375.85);
+      vec3 rk = mix(vec3(0.100, 0.097, 0.108), vec3(0.185, 0.172, 0.178), hr) * mix(vec3(1.0), st, 0.7) * mix(0.28, 1.0, smoothstep(0.02, 0.09, he)); rk = mix(rk, g0, 0.6 * smoothstep(0.45, 1.0, drift));
+      g0 *= 1.0 - seam * 0.75; g0 = mix(g0, rk, road);
+      float bank = smoothstep(0.16, 0.46, k.g + n); g0 *= mix(vec3(1.0), vec3(0.34, 0.26, 0.24), bank);
+      gE = vec3(1.9, 0.36, 0.035) * seam * heat * (1.0 - road) * (0.65 + 0.35 * sin(gTime * 0.9 + ck.z * 20.0)) + vec3(1.5, 0.22, 0.02) * smoothstep(0.40, 0.52, k.g + n * 1.4) * 0.8;
+      gSl = mix(vec3(rd.x - 0.5, 0.0, rd.y - 0.5) * 0.7, vec3(rs.x - 0.5, 0.0, rs.y - 0.5) * 1.3, max(high, 1.0 - drift)); gSl = mix(gSl, gSl * 0.5 + vec3(h.x, 0.0, h.y) * 0.5 * smoothstep(0.12, 0.0, he), road);
+      gRo = mix(1.0, 0.72, road); diffuseColor.rgb = g0 * mix(vec3(1.0), vec3(0.42, 0.38, 0.46), under * 1.1);`,
+    roughnessmap_fragment: `float roughnessFactor = gRo;`,
+    normal_fragment_maps: `{ vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); normal = normalize((viewMatrix * vec4(normalize(nn - gSl), 0.0)).xyz); }`,
+  } });
+/** La lave : des plaques de croûte noire qui dérivent, la roche fondue entre elles. Elle éclaire, rien ne l'éclaire. */
+export const lava = () => make(new THREE.MeshBasicMaterial(), 'lava', {
+  frag: CELLS, swaps: {
+    color_fragment: `vec2 p = vW.xz; vec4 k = maskAt(p); float tt = gTime * 0.035; vec2 w = vec2(soft(p * 1.7 + tt * 3.0), soft(p.yx * 1.5 - tt * 2.0)) * 0.34, q = p + w + (texture(tRel, vec3(p * 0.35, 3.0)).xy - 0.5) * 0.42 + vec2(tt, tt * 0.45);
+      vec3 st = texture(tCol, vec3(q * 0.55, 3.0)).rgb * 2.0, a = cells(q * vec2(0.72, 1.05)), b = cells(q * 2.4 + 7.0);
+      float cool = smoothstep(-0.55, 0.55, soft(p * 0.62 + tt * 1.5) + soft(p.yx * 1.3 - tt) * 0.4 + (st.g - 1.0) * 0.5) * smoothstep(0.50, 0.72, k.g + soft(p * 5.0) * 0.05);
+      float crust = smoothstep(0.00, 0.10 + 0.14 * a.z, a.y + (st.g - 1.0) * 0.06) * mix(0.72, 1.0, smoothstep(0.01, 0.12, b.y)) * mix(0.58, 1.0, cool);
+      float hot = clamp(1.0 - crust + 0.10 * sin(gTime * 0.6 + a.z * 30.0) * (1.0 - crust), 0.0, 1.0);
+      vec3 c = mix(vec3(0.050, 0.020, 0.016) * st, vec3(0.62, 0.050, 0.008), smoothstep(0.02, 0.38, hot)); c = mix(c, vec3(1.75, 0.27, 0.018), smoothstep(0.30, 0.74, hot)); c = mix(c, vec3(3.6, 1.05, 0.10), smoothstep(0.80, 1.0, hot));
+      diffuseColor.rgb = c;`,
   } });
 
 // ------------------------------------------------------------------ neige au sol, lac gelé

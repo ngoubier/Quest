@@ -55,7 +55,7 @@ function quads(material, normal) {
 }
 
 /** Ce qui fabrique le décor réaliste de chaque lieu de `PLACES` (realiste/choix.js). */
-export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js'), seve: () => import('./realiste/seve.js'), aurore: () => import('./realiste/aurore.js'), temps: () => import('./realiste/temps.js'), soleil: () => import('./realiste/soleil.js'), marees: () => import('./realiste/marees.js') };
+export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js'), seve: () => import('./realiste/seve.js'), aurore: () => import('./realiste/aurore.js'), temps: () => import('./realiste/temps.js'), soleil: () => import('./realiste/soleil.js'), marees: () => import('./realiste/marees.js'), volcan: () => import('./realiste/volcan.js') };
 
 export class View3D {
   constructor(game, { mobile = false, realism = null } = {}) {
