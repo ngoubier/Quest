@@ -1,0 +1,264 @@
+// La vue 3D : même jeu, mêmes règles ; seul le dessin du monde change. Le jeu (bandeau, menus, dialogues)
+// reste dessiné en 2D sur son canvas, transparent là où l'on voit le monde ; la 3D est sur un canvas dessous.
+import * as THREE from './three.js';
+import { Renderer } from '../../engine/index.js';
+import { ambienceFor } from '../ambience.js';
+import { buildDecor, SKY } from './decor.js';
+import { actors, listen, place, prepare, sweep } from './actors.js';
+
+const TS = 16;
+const PITCH = 0.86; // inclinaison de la caméra (radians sous l'horizon)
+
+// Petites images 2D posées dans la 3D : prénoms, repères, éclats.
+const CELL = 128;
+const PX = 64; // pixels de jeu par case de planche
+const COLS = 8;
+const ROWS = 3;
+const CELLS = COLS * ROWS;
+const STRETCH = 0.86 / Math.cos(PITCH);
+
+/** Renderer qui sait si on a vraiment dessiné quelque chose (sinon, pas de case de planche à envoyer). */
+class Sheet extends Renderer {
+  get ctx() { this.touched = true; return this.raw; }
+  set ctx(c) { this.raw = c; }
+}
+
+function quads(material, normal) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(CELLS * 12), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(CELLS * 12).map((_, i) => normal[i % 3]), 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(CELLS * 8), 2));
+  g.setIndex(Array.from({ length: CELLS }, (_, i) => [i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3]).flat());
+  const m = new THREE.Mesh(g, material);
+  m.frustumCulled = false;
+  m.count = 0;
+  return m;
+}
+
+export class View3D {
+  constructor(game, { mobile = false } = {}) {
+    this.game = game;
+    this.mobile = mobile;
+    const canvas = (this.canvas = document.createElement('canvas'));
+    canvas.style.cssText = 'position:absolute;z-index:0;display:block;visibility:hidden';
+    // Échoue (exception) si l'appareil n'a pas WebGL : l'appelant reste alors en 2D.
+    this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.gl.shadowMap.enabled = true;
+    // Finesse : baisse toute seule si l'appareil peine (voir _pace). Dernier cran : sans ombres portées.
+    this.levels = mobile ? [1.5, 1.2, 0.9, 0.9] : [2, 1.4, 1, 1];
+    this.level = 0;
+    this.holder = game.canvas.parentElement;
+    this.holder.style.position = 'relative';
+    Object.assign(game.canvas.style, { position: 'relative', zIndex: 1 });
+    this.holder.insertBefore(canvas, game.canvas);
+
+    this.scene = new THREE.Scene();
+    this.cam = new THREE.PerspectiveCamera(20, 1, 1, 120);
+    this.hemi = new THREE.HemisphereLight('#ffffff', '#8a8898', 1.75);
+    const sun = (this.sun = new THREE.DirectionalLight('#fff2d8', 2.3));
+    sun.castShadow = true;
+    sun.shadow.mapSize.setScalar(mobile ? 1024 : 1536);
+    const half = mobile ? 12 : 16;
+    Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far: 60 });
+    sun.shadow.bias = -0.0008;
+    sun.shadow.normalBias = 0.03;
+    this.scene.add(this.hemi, sun, sun.target, actors);
+
+    const sheet = document.createElement('canvas');
+    this.sr = new Sheet(sheet, COLS * PX, ROWS * PX);
+    this.sr.resize(CELL / PX);
+    const map = (this.sheetTex = new THREE.CanvasTexture(sheet));
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.generateMipmaps = false;
+    map.magFilter = THREE.NearestFilter;
+    map.minFilter = THREE.LinearFilter;
+    this.stand = quads(new THREE.MeshLambertMaterial({ map, alphaTest: 0.35, side: THREE.DoubleSide }), [0, 0.75, 0.66]); // debout dans le décor
+    this.lying = quads(new THREE.MeshLambertMaterial({ map, transparent: true, alphaTest: 0.02, depthWrite: false }), [0, 1, 0]); // à plat au sol
+    this.over = quads(new THREE.MeshBasicMaterial({ map, alphaTest: 0.35 }), [0, 1, 0]); // devant les personnages, sans lumière
+    this.scene.add(this.stand, this.lying, this.over);
+
+    this.look = { x: 0, z: 0 };
+    this.decor = null;
+    this.last = 0;
+    this.slow = { t: 0, n: 0, at: 0 };
+    prepare();
+  }
+
+  show(on) {
+    const v = on ? 'visible' : 'hidden';
+    if (this.canvas.style.visibility !== v) this.canvas.style.visibility = v;
+    if (!on) this.slow.at = 0;
+  }
+
+  // ---------------------------------------------------------------- décor
+  _build(adv) {
+    if (this.decor) { this.scene.remove(this.decor.root); this.decor.dispose(); }
+    const world = adv.world;
+    const data = world.tilemap.layers[0].data;
+    const changedMap = this.tm !== world.tilemap;
+    this.decor = buildDecor(world, { mobile: this.mobile });
+    this.scene.add(this.decor.root);
+    this.tm = world.tilemap;
+    this.stamp = data.slice();
+    if (changedMap) { this.snap = true; sweep(null); }
+    const amb = ambienceFor(adv.mapId, adv.mapDef) ?? {};
+    const dark = new THREE.Color(amb.ambient ?? '#ffffff');
+    this.hemi.color.set(amb.sky?.[0] ?? '#ffffff').multiply(dark);
+    this.hemi.groundColor.set('#8a8898').multiply(dark);
+    this.sun.color.set(amb.tint?.[0] ?? '#fff2d8').lerp(new THREE.Color('#fff'), 0.62).multiply(dark);
+    const sky = new THREE.Color(SKY[adv.mapId] ?? SKY.overworld);
+    this.scene.background = sky;
+    this.scene.fog = new THREE.Fog(sky, 38, 62);
+  }
+
+  /** La carte a-t-elle changé (buisson coupé, pont réparé) ? */
+  _watchTiles(adv) {
+    const tm = adv.world.tilemap;
+    if (this.tm !== tm) return this._build(adv);
+    const data = tm.layers[0].data;
+    for (let i = 0; i < data.length; i++) {
+      if (data[i] === this.stamp[i]) continue;
+      if (!this.decor.cut(i % tm.width, Math.floor(i / tm.width))) return this._build(adv);
+      this.stamp[i] = data[i];
+    }
+  }
+
+  // ---------------------------------------------------------------- personnages, objets, petites images
+  _entities(world) {
+    const { x: fx, z: fz } = this.look;
+    const time = this.game.time;
+    const dt = Math.min(0.1, Math.max(0, time - this.last));
+    this.last = time;
+    const { sr, cam, stand, lying, over } = this;
+    sr.raw.setTransform(1, 0, 0, 1, 0, 0);
+    sr.raw.clearRect(0, 0, sr.canvas.width, sr.canvas.height);
+    const near = (e) => Math.hypot(e.cx / TS - fx, e.cy / TS - fz);
+    const list = world.entities.filter((e) => e.visible && !e.dead && Math.abs(e.cx / TS - fx) < 14 && Math.abs(e.cy / TS - fz) < 15).sort((a, b) => near(a) - near(b));
+    for (const m of [stand, lying, over]) m.count = 0;
+    let cell = 0;
+    for (const e of list) {
+      const full = cell >= CELLS;
+      const c = full ? COLS : cell % COLS; // planche pleine : dessin hors de la planche
+      const r = full ? 0 : Math.floor(cell / COLS);
+      const bottom = e.y + e.h;
+      const isFlat = e.z < 0 && !e.solid;
+      const x0 = Math.round(e.cx) - PX / 2;
+      const y0 = Math.round(bottom) - PX + (isFlat ? PX / 2 : 4);
+      sr.begin();
+      const ctx = sr.raw;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(c * PX, r * PX, PX, PX);
+      ctx.clip();
+      ctx.translate(c * PX - x0, r * PX - y0);
+      sr.touched = false;
+      const solid = listen(() => e.draw(sr));
+      ctx.restore();
+      place(e, solid, world, dt, time);
+      if (!sr.touched || full) continue;
+      cell++;
+      const m = solid.length ? over : isFlat ? lying : stand;
+      const P = m.geometry.attributes.position.array;
+      const k = m.count++;
+      const X0 = x0 / TS;
+      const X1 = X0 + PX / TS;
+      const Z = bottom / TS;
+      if (m === over) {
+        // face à la caméra, avancé vers elle sur la même ligne de vue : même place à l'écran, devant le modèle
+        const { x: ax, y: ay, z: az } = cam.position;
+        const f = 1 - 2.2 / Math.hypot(ax - e.cx / TS, ay, az - Z);
+        const pt = (x, v) => [ax + (x - ax) * f, ay + (v * Math.cos(PITCH) - ay) * f, az + (Z - v * Math.sin(PITCH) - az) * f];
+        const lo = -4 / TS + 0.1;
+        const hi = (PX - 4) / TS + 0.1;
+        P.set([...pt(X0, lo), ...pt(X1, lo), ...pt(X1, hi), ...pt(X0, hi)], k * 12);
+      } else if (m === lying) P.set([X0, 0.03, y0 / TS + 4, X1, 0.03, y0 / TS + 4, X1, 0.03, y0 / TS, X0, 0.03, y0 / TS], k * 12);
+      else {
+        const lo = (-4 / TS) * STRETCH;
+        const hi = ((PX - 4) / TS) * STRETCH;
+        P.set([X0, lo, Z, X1, lo, Z, X1, hi, Z, X0, hi, Z], k * 12);
+      }
+      const u0 = c / COLS;
+      const v1 = 1 - r / ROWS;
+      m.geometry.attributes.uv.array.set([u0, v1 - 1 / ROWS, u0 + 1 / COLS, v1 - 1 / ROWS, u0 + 1 / COLS, v1, u0, v1], k * 8);
+    }
+    for (const m of [stand, lying, over]) {
+      m.visible = m.count > 0;
+      m.geometry.setDrawRange(0, m.count * 6);
+      m.geometry.attributes.position.needsUpdate = m.geometry.attributes.uv.needsUpdate = true;
+    }
+    if (cell) this.sheetTex.needsUpdate = true;
+    sweep(world);
+  }
+
+  // ---------------------------------------------------------------- une image
+  /** Place le canvas 3D exactement sous la zone de jeu (sans le bandeau). */
+  _layout(hudHeight) {
+    const g = this.game;
+    const rect = g.canvas.getBoundingClientRect();
+    const hr = this.holder.getBoundingClientRect();
+    const hud = (hudHeight / g.height) * rect.height;
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height - hud));
+    const ratio = Math.min(devicePixelRatio || 1, this.levels[this.level]);
+    const key = [w, h, ratio, rect.left - hr.left, rect.top - hr.top].join();
+    if (key === this.key) return;
+    this.key = key;
+    this.gl.setPixelRatio(ratio);
+    this.gl.setSize(w, h);
+    this.cam.aspect = w / h;
+    this.cam.updateProjectionMatrix();
+    this.canvas.style.left = `${rect.left - hr.left}px`;
+    this.canvas.style.top = `${rect.top - hr.top + hud}px`;
+  }
+
+  /** Moins de 40 images par seconde pendant 2 s : on baisse la finesse d'un cran. */
+  _pace() {
+    const now = performance.now();
+    const s = this.slow;
+    const d = s.at ? now - s.at : 0;
+    s.at = now;
+    if (d <= 0 || d > 250) return; // pause, changement d'onglet
+    s.t += d;
+    s.n++;
+    if (s.t < 2000) return;
+    if (s.t / s.n > 25 && this.level < this.levels.length - 1) {
+      this.level++;
+      if (this.level === this.levels.length - 1) this.sun.castShadow = false;
+    }
+    s.t = s.n = 0;
+  }
+
+  /** Dessine le monde. `saturation` : 1 = couleurs normales (option « Royaume terni »). */
+  draw(r, adv, saturation = 1) {
+    const hud = adv.cfg.hud.height;
+    this._watchTiles(adv);
+    this._layout(hud);
+    this._pace();
+    const { cam, look, tm, sun } = this;
+    const wide = cam.aspect > 1;
+    const half = wide ? 7.5 : 4.6;
+    const cl = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
+    const hero = adv.hero;
+    const gx = cl(hero.cx / TS, half - 0.5, tm.width - half + 0.5);
+    const gz = cl((hero.y + hero.h) / TS, 4, tm.height - (wide ? 3 : 4.5));
+    // même vitesse de suivi quel que soit le nombre d'images par seconde
+    const k = this.snap ? 1 : 1 - Math.exp(-7.5 * Math.min(0.25, Math.max(0, this.game.time - this.last)));
+    this.snap = false;
+    look.x += (gx - look.x) * k;
+    look.z += (gz - look.z) * k;
+    const D = wide ? 25 : 32;
+    const jx = (adv.world.camera.shakeX || 0) / TS;
+    const jy = (adv.world.camera.shakeY || 0) / TS;
+    cam.position.set(look.x + jx, D * Math.sin(PITCH) + jy, look.z + D * Math.cos(PITCH));
+    cam.lookAt(look.x + jx, 0.4 + jy, look.z);
+    sun.position.set(look.x - 9, 17, look.z + 5);
+    sun.target.position.set(look.x, 0, look.z);
+    this.decor.waterMat.color.setScalar(0.96 + 0.05 * Math.sin(this.game.time * 1.4));
+    this._entities(adv.world);
+    const filter = saturation < 1 ? `saturate(${saturation.toFixed(2)})` : '';
+    if (this.filter !== filter) this.canvas.style.filter = this.filter = filter;
+    this.gl.render(this.scene, cam);
+    // fenêtre transparente dans le canvas du jeu
+    r.ctx.clearRect(0, hud, r.width, r.height - hud);
+  }
+}

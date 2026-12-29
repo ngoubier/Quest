@@ -129,11 +129,27 @@ export class TouchControls {
     el.style.cssText =
       `${BTN_CSS}width:${size}px;height:${size}px;flex-shrink:0;position:relative;font-size:14px;` +
       'color:#ffd35a;background:radial-gradient(circle,#2a1d13 0 22%,#4a3524 24%,#3a2a1c 100%);';
-    el.innerHTML =
-      '<span style="position:absolute;top:6px">▲</span><span style="position:absolute;bottom:6px">▼</span>' +
-      '<span style="position:absolute;left:8px">◀</span><span style="position:absolute;right:8px">▶</span>';
+    // 8 flèches, dont 4 petites en diagonale ; celle qu'on suit s'allume
+    const marks = new Map();
+    for (const [x, y] of [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]]) {
+      const m = document.createElement('span');
+      const diagonal = x && y;
+      const far = diagonal ? 0.265 : 0.39;
+      m.textContent = '▲';
+      m.style.cssText =
+        `position:absolute;left:${50 + x * far * 100}%;top:${50 + y * far * 100}%;line-height:1;pointer-events:none;` +
+        `font-size:${diagonal ? 10 : 14}px;opacity:${diagonal ? 0.65 : 1};` +
+        `transform:translate(-50%,-50%) rotate(${Math.round((Math.atan2(x, -y) * 180) / Math.PI)}deg);`;
+      el.appendChild(m);
+      marks.set(`${x},${y}`, m);
+    }
     const dirs = ['up', 'down', 'left', 'right'];
-    const set = (active) => dirs.forEach((d) => this.input.setVirtual(d, active.includes(d)));
+    const set = (active) => {
+      dirs.forEach((d) => this.input.setVirtual(d, active.includes(d)));
+      const on = (d) => (active.includes(d) ? 1 : 0);
+      const lit = `${on('right') - on('left')},${on('down') - on('up')}`;
+      marks.forEach((m, key) => (m.style.color = key === lit ? '#ffffff' : ''));
+    };
     const handle = (e) => {
       e.preventDefault();
       const r = el.getBoundingClientRect();

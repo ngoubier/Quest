@@ -10,6 +10,7 @@ import { INTRO_STORY, END_STORY } from './data/story.js';
 import { frenchSchoolBank } from '../content/quiz/index.js';
 import { FONT, TITLE_FONT, loadFonts, makeWoodPanel } from './art/ui.js';
 import { drawTitleArt } from './art/title.js';
+import { ViewSwitch } from './vue3d/switch.js';
 
 const TS = 16;
 // Profil d'affichage : 'mobile' (lisible) ou 'pc' (haute définition, vue large).
@@ -136,6 +137,12 @@ loadFonts();
 Object.assign(game.style, { font: FONT, titleFont: TITLE_FONT, panel: makeWoodPanel(display.detail || 1) });
 game.renderer.defaultFont = FONT;
 
+// Vue 3D (essai, Prébois seulement) : game/vue3d/, chargée seulement si on la choisit dans le menu pause.
+const views = new ViewSwitch({
+  search: location.search,
+  load: async () => new (await import('./vue3d/view.js')).View3D(game, { mobile: display.id === 'mobile' }),
+});
+
 const makeAdventure = () =>
   new AdventureScene({
     maps: MAPS,
@@ -169,7 +176,9 @@ const makeAdventure = () =>
     ambience: ambienceFor,
     tileLights: TILE_LIGHTS,
     colorLoss: (adv) => (adv.state.flag('opt_dim_colors') ? colorLoss(adv) : 0),
+    worldView: (r, adv, saturation) => views.draw(r, adv, saturation),
     menuItems: (adv) => [
+      { label: () => views.label, onSelect: () => views.toggle(adv) },
       {
         label: () => `Royaume terni : ${adv.state.flag('opt_dim_colors') ? 'oui' : 'non'}`,
         onSelect: () => adv.state.setFlag('opt_dim_colors', !adv.state.flag('opt_dim_colors')),

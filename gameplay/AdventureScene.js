@@ -48,6 +48,7 @@ const AUTOSAVE_EVERY = 20; // secondes de jeu entre deux sauvegardes automatique
 //   saveNamespace: 'mon-jeu',
 //   allowThemeSwitch: true,
 //   colorLoss: (adv) => 0.5,                   // 0..1 : le monde perd ses couleurs (0 = normal)
+//   worldView: (r, adv, saturation) => bool,   // autre dessin du monde (vue 3D) ; false = dessin 2D habituel
 //   menuItems: (adv) => [{ label, onSelect }],  // lignes ajoutées au menu pause
 //   worldMap: { when: 'flag', lockedText, nodes: [...], paint(r, box, state) },  // voir ui/WorldMapScene.js
 //   powers: { regen: condition, ... },         // pouvoirs du héros, actifs quand leur condition est vraie :
@@ -870,8 +871,7 @@ export class AdventureScene extends Scene {
   }
 
   /** Le monde perd ses couleurs (0 = normal, 1 = tout gris) : mélange « saturation » vers le gris. */
-  _drawColorLoss(r) {
-    const k = Math.max(0, Math.min(1, this.cfg.colorLoss?.(this) ?? 0));
+  _drawColorLoss(r, k) {
     if (k <= 0) return;
     const c = r.ctx;
     const vp = this.viewport;
@@ -1009,13 +1009,16 @@ export class AdventureScene extends Scene {
   }
 
   draw(r) {
-    this.world.draw(r);
-    this.ambience.draw(r, this.world, { hero: this.hero });
-    this._drawDark(r);
-    this._drawUnderwater(r);
-    this._drawStorm(r);
-    this._drawColorLoss(r);
-    this._dimOtherRooms(r);
+    const loss = Math.max(0, Math.min(1, this.cfg.colorLoss?.(this) ?? 0));
+    if (!this.cfg.worldView?.(r, this, 1 - loss)) {
+      this.world.draw(r);
+      this.ambience.draw(r, this.world, { hero: this.hero });
+      this._drawDark(r);
+      this._drawUnderwater(r);
+      this._drawStorm(r);
+      this._drawColorLoss(r, loss);
+      this._dimOtherRooms(r);
+    }
     this._hudButtons = (this.cfg.hud.tall ? drawTallHud : drawHud)(r, this, this.cfg.hud);
     const t = this.toasts[0];
     if (t) {
