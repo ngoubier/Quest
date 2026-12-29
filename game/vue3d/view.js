@@ -4,6 +4,7 @@ import * as THREE from './three.js';
 import { Renderer } from '../../engine/index.js';
 import { ambienceFor } from '../ambience.js';
 import { buildDecor, SKY } from './decor.js';
+import { setRim } from './kit.js';
 import { actors, listen, place, prepare, sweep } from './actors.js';
 
 const TS = 16;
@@ -65,6 +66,11 @@ export class View3D {
     sun.shadow.normalBias = 0.03;
     this.scene.add(this.hemi, sun, sun.target, actors);
 
+    // lieux sombres : la lanterne du héros et les deux torches de la salle
+    this.lamp = new THREE.PointLight('#ffe0a8', 9, 8, 1.3);
+    this.torches = [0, 1].map(() => new THREE.PointLight('#ffb060', 0, 7, 1.6));
+    this.scene.add(this.lamp, ...this.torches);
+
     const sheet = document.createElement('canvas');
     this.sr = new Sheet(sheet, COLS * PX, ROWS * PX);
     this.sr.resize(CELL / PX);
@@ -109,6 +115,14 @@ export class View3D {
     this.hemi.color.set(amb.sky?.[0] ?? '#ffffff').multiply(dark);
     this.hemi.groundColor.set('#8a8898').multiply(dark);
     this.sun.color.set(amb.tint?.[0] ?? '#fff2d8').lerp(new THREE.Color('#fff'), 0.62).multiply(dark);
+    const lum = (dark.r + dark.g + dark.b) / 3;
+    this.dim = lum < 0.32;
+    this.hemi.intensity = this.dim ? 2.6 : 1.75;
+    this.sun.intensity = this.dim ? 1.2 : 2.3;
+    setRim(this.dim ? 0.12 : 0.34);
+    this.lamp.visible = this.dim;
+    if (amb.heroLightColor) this.lamp.color.set(amb.heroLightColor);
+    for (const t of this.torches) t.visible = this.dim;
     const sky = new THREE.Color(SKY[adv.mapId] ?? SKY.overworld);
     this.scene.background = sky;
     this.scene.fog = new THREE.Fog(sky, 38, 62);
@@ -261,6 +275,20 @@ export class View3D {
     s.t = s.n = 0;
   }
 
+  /** Lanterne du héros, et torches de sa salle qui tremblent un peu. */
+  _lights(hero, x, y, w, h) {
+    this.lamp.position.set(hero.cx / TS, 2.4, (hero.y + hero.h) / TS + 1.3);
+    const near = this.decor.lights.filter((l) => l.x >= x && l.x < x + w && l.z >= y && l.z < y + h);
+    this.torches.forEach((t, i) => {
+      const l = near[i];
+      t.intensity = l ? 7 * (0.94 + 0.06 * Math.sin(this.game.time * 9 + i * 2)) : 0;
+      if (!l) return;
+      t.position.set(l.x, l.y, l.z);
+      t.color.set(l.color);
+      t.distance = l.r * 1.7;
+    });
+  }
+
   /** Dessine le monde. `saturation` : 1 = couleurs normales (option « Royaume terni »). */
   draw(r, adv, saturation = 1) {
     const hud = adv.cfg.hud.height;
@@ -272,8 +300,12 @@ export class View3D {
     const half = wide ? 7.5 : 4.6;
     const cl = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
     const hero = adv.hero;
-    const gx = cl(hero.cx / TS, half - 0.5, tm.width - half + 0.5);
-    const gz = cl((hero.y + hero.h) / TS, 4, tm.height - (wide ? 3 : 4.5));
+    // carte à salles : la caméra reste dans la salle du héros
+    const c = adv.world.camera;
+    const box = c.mode === 'rooms' ? c.roomRect() : { x: 0, y: 0, w: tm.width * TS, h: tm.height * TS };
+    const [bx, by, bw, bh] = [box.x / TS, box.y / TS, box.w / TS, box.h / TS];
+    const gx = cl(hero.cx / TS, bx + half - 0.5, bx + bw - half + 0.5);
+    const gz = cl((hero.y + hero.h) / TS, by + 4, by + bh - (wide ? 3 : 4.5));
     // même vitesse de suivi quel que soit le nombre d'images par seconde
     const k = this.snap ? 1 : 1 - Math.exp(-7.5 * Math.min(0.25, Math.max(0, this.game.time - this.last)));
     this.snap = false;
@@ -287,6 +319,7 @@ export class View3D {
     cam.updateMatrixWorld();
     sun.position.set(look.x - 9, 17, look.z + 5);
     sun.target.position.set(look.x, 0, look.z);
+    if (this.dim) this._lights(hero, bx, by, bw, bh);
     this.decor.waterMat.color.setScalar(0.96 + 0.05 * Math.sin(this.game.time * 1.4));
     this._entities(adv.world);
     const filter = saturation < 1 ? `saturate(${saturation.toFixed(2)})` : '';

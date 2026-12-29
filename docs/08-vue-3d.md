@@ -1,7 +1,7 @@
 # Vue 3D (essai, à Prébois)
 
-Menu pause → **Vue : 2D / 3D**. Le choix est gardé sur l'appareil. La 3D existe seulement au village de
-Prébois et dans son magasin ; partout ailleurs (grotte comprise), le jeu reste en 2D.
+Menu pause → **Vue : 2D / 3D**. Le choix est gardé sur l'appareil. La 3D existe seulement à
+Prébois : le village, son magasin et la grotte du Roi Gluant ; partout ailleurs, le jeu reste en 2D.
 Pour forcer : `?3d` ou `?2d` dans l'adresse.
 
 Les règles ne changent pas : la 3D remplace seulement le dessin du monde. Le bandeau, les menus et les
@@ -24,3 +24,9 @@ La 3D part d'une finesse moyenne et la baisse toute seule si l'appareil passe so
 - `three.js` : la bibliothèque three.js r188 (licence MIT), réduite aux classes utilisées. Pour la refaire :
   un fichier qui réexporte ces classes (la liste est l'`export` à la fin de `three.js`), puis
   `esbuild entree.js --bundle --minify --format=esm`.
+
+## Lieux sombres
+
+Si l'ambiance de la carte est sombre (`ambient` dans `game/ambience.js`), la vue ajoute la lanterne du héros et
+les deux torches de sa salle (`TILE_LIGHTS`). Carte à salles : la caméra reste dans la salle, et le mur du bas de
+chaque salle est abaissé pour ne cacher personne.

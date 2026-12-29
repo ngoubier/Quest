@@ -1,8 +1,8 @@
-// Choix 2D / 3D (menu pause). La 3D est un ESSAI, pour Prébois seulement (le village et son magasin) :
+// Choix 2D / 3D (menu pause). La 3D est un ESSAI, pour Prébois seulement (le village, son magasin, sa grotte) :
 // ailleurs, le jeu reste en 2D. Rien n'est chargé tant qu'on ne la choisit pas.
 // Le choix est gardé sur l'appareil (pas dans la partie) ; ?3d ou ?2d dans l'adresse le force.
 
-export const MAPS_3D = new Set(['overworld', 'shop']);
+export const MAPS_3D = new Set(['overworld', 'shop', 'cave']);
 const KEY = 'quete-alia:vue3d';
 
 /** localStorage, ou null s'il est interdit (navigation privée...). */

@@ -65,15 +65,19 @@ export class Kit {
 
 // ------------------------------------------------------------------ matières communes
 /** Lumière rasante sur les bords : les rondeurs se détachent du décor. */
-const withRim = (m) => { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += 0.34 * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 2.5) * (diffuseColor.rgb + 0.12);\n#include <opaque_fragment>'); }; return m; };
+const rim = { value: 0.34 };
+/** Force de cette lumière : faible dans une grotte. */
+export const setRim = (v) => (rim.value = v);
+const withRim = (m) => { m.onBeforeCompile = (s) => { s.uniforms.rim = rim; s.fragmentShader = 'uniform float rim;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += rim * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 2.5) * (diffuseColor.rgb + 0.12);\n#include <opaque_fragment>'); }; return m; };
 export const MAT = {
   solid: withRim(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })),
   glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
+  glass: new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 0.38, shininess: 90, specular: '#ffffff', depthWrite: false }),
   flash: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
 };
 
 /** Fabrique un exemplaire posable dans la scène ; les géométries sont partagées. */
-export function instance(parts) {
+export function instance(parts, { glass = false } = {}) {
   const g = new THREE.Group();
   const j = {};
   for (const p of parts) {
@@ -82,12 +86,12 @@ export function instance(parts) {
     o.position.set(...p.pivot);
     if (par) o.position.sub(V.set(...par.pivot));
     o.userData.rest = o.position.clone();
-    for (const [geo, mat] of [[p.solid, MAT.solid], [p.glow, MAT.glow]]) {
+    for (const [geo, mat] of [[p.solid, glass ? MAT.glass : MAT.solid], [p.glow, MAT.glow]]) {
       if (!geo) continue;
       const m = new THREE.Mesh(geo, mat);
       m.userData.mat = mat;
-      m.castShadow = true;
-      m.receiveShadow = mat !== MAT.glow;
+      m.castShadow = !glass;
+      m.receiveShadow = !glass && mat !== MAT.glow;
       o.add(m);
     }
     (par ? j[par.name] : g).add(o);

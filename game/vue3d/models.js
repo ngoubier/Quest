@@ -160,10 +160,13 @@ const gel = (k, col, dark, r = 0.42) => {
   b.ball(tint(col, 0.75), -r * 0.42, r * 1.05, r * 0.38, r * 0.17, r * 0.09, r * 0.1, [0.5, 0, 0.5]);
   return b;
 };
+const crown = (p, y, r, gold = '#ffcf3a', glow = false, tipCol = '#ffffff') => { p.lathe(gold, [[r * 0.9, y - 0.02], [r, y], [r * 1.04, y + 0.16], [r * 0.92, y + 0.16], [r * 0.88, y]]); for (let i = 0; i < 7; i++) { const a = (i / 7) * PI * 2; const [x, z] = [sin(a) * r, cos(a) * r]; p.cyl(gold, x, y + 0.27, z, 0.012, r * 0.24, 0.26, undefined, glow).ball(tipCol, x, y + 0.41, z, 0.035, 0.035, 0.035, undefined, glow); p.ball(['#e8303a', '#3a8ad8', '#5ac83a'][i % 3], sin(a + 0.45) * r * 1.03, y + 0.08, cos(a + 0.45) * r * 1.03, 0.045); } };
 // ------------------------------------------------------------------ catalogue : [construction, animation, options]
 export const MODELS = {
   blob: [(k) => gel(k, '#5ac83a', '#2f8a22').eyes(0.36, 0.385, 0.145, 0.085).ball('#1f5a18', 0, 0.2, 0.44, 0.06, 0.02, 0.02), squash(8), { size: 0.92 }],
   flyer: [(k) => batLike(k, { fur: '#6a35a0', wing: '#9a5ad8', bone: '#5a2a8a', eye: '#ffe03a', inner: '#ff9ac8' }), flap(13)],
+  boss: [(k) => { const b = gel(k, '#5ac83a', '#2f8a22', 0.92).eyes(0.86, 0.8, 0.29, 0.17).brows('#1f5a18', 1.09, 0.8, 0.29, 0.34, 0.25).ball('#173f12', 0, 0.48, 0.955, 0.22, 0.06, 0.05); for (const s of TWO) b.cyl('#ffffff', s * 0.1, 0.5, 1.0, 0.035, 0.002, 0.09); crown(b, 1.24, 0.42); }, squash(4, 0.05)],
+  boss_shield: [(k) => k.part('orbit', 0, 0, 0).ball('#9ad8ff', 0, 0.85, 0, 1.3, 1.2, 1.2), (j, s) => { j.orbit.rotation.y = s.t * 0.3; }, { glass: true }],
   pet: [(k) => {
     const { b, h } = beast(k, { fur: '#b07a40', belly: '#d8a060', leg: '#a06c36', paw: '#d8a060', y: 0.33, r: 0.17, len: 0.26, head: [0, 0.6, 0.3], hr: 0.2 });
     h.ball('#e0ae72', 0, 0.54, 0.47, 0.105, 0.085, 0.1).ball('#1a1a1a', 0, 0.58, 0.57, 0.04, 0.032, 0.028).ball('#ff7a8a', 0, 0.47, 0.52, 0.035, 0.02, 0.04).eyes(0.64, 0.475, 0.085, 0.036, { white: null });

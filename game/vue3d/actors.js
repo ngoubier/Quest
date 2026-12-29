@@ -11,9 +11,9 @@ const LEAN = -0.2; // léger recul : la caméra regarde d'en haut, on voit mieux
 const YAW = { down: 0, right: Math.PI / 2, up: Math.PI, left: -Math.PI / 2 };
 
 // Objets : l'image est épaissie (profondeur en cases). LAID : posés à plat dans l'air (flèches...). Le reste reste une image.
-const SPRITE = /^(poof|glint|bubble|iris_\d)/;
+const SPRITE = /^(plate|poof|glint|bubble|iris_\d)/;
 const LAID = /^(arrow|knife|trident_|thorn|boomerang)/;
-const DEEP = { gate: 0.2, bomb_0: 0.4, bomb_1: 0.4, lever_on: 0.35, lever_off: 0.35, sign: 0.14 };
+const DEEP = { chest: 0.62, chest_open: 0.62, block: 0.95, locked: 0.4, gate: 0.2, bomb_0: 0.4, bomb_1: 0.4, lever_on: 0.35, lever_off: 0.35, sign: 0.14 };
 const TURN = /^(coin|key|key_red|key_blue|heart|heart_container|stone_\w+|amulet|potion|iris_heart|pearl|nugget|hint)$/;
 
 export const actors = new THREE.Group();
@@ -102,13 +102,13 @@ function kid(node, d) {
   let c = node.kids.get(key);
   if (c) return c;
   if (d.model) {
-    c = { ...instance(parts(d.model)), anim: MODELS[d.model][1] };
+    c = { ...instance(parts(d.model), MODELS[d.model][2]), anim: MODELS[d.model][1] };
     c.group.scale.setScalar(MODELS[d.model][2]?.size ?? 1);
     c.meshes = [];
     c.group.traverse((o) => o.isMesh && c.meshes.push(o));
   } else c = { group: slab(d.sheet, d.frame, DEEP[d.frame] ?? DEEP[d.frame.split('_')[0]] ?? 0.14), slab: true };
   node.kids.set(key, c);
-  (d.model ? node.yaw : node.group).add(c.group);
+  (d.model && d.model !== 'boss_shield' ? node.yaw : node.group).add(c.group);
   return c;
 }
 
@@ -135,6 +135,7 @@ export function place(e, heardNow, world, dt, time) {
   let want;
   if (e.has?.('hero') || e.has?.('npc')) want = headingOf(e);
   else if (e.has?.('projectile')) want = 0;
+  else if (h && heardNow[0].sheet.frameH === 32) want = Math.atan2(h.cx - e.cx, h.cy - e.cy); // un boss regarde toujours le héros
   else if (v > 6 && !e.knock) want = Math.atan2(dx, dy);
   else if (h && e !== h && Math.hypot(h.cx - e.cx, h.cy - e.cy) < 90) want = Math.atan2(h.cx - e.cx, h.cy - e.cy);
   else want = n.a ?? 0.5;
@@ -161,10 +162,11 @@ export function place(e, heardNow, world, dt, time) {
   }
   // saut, enfoncement : l'écart entre l'image et la case de collision
   const flying = e.has?.('projectile');
-  const lift = main && !flying ? (bottom - main.y - main.sheet.frameH) / TS : 0;
+  const lift = main && !flying && main.model !== 'boss_shield' ? (bottom - main.y - main.sheet.frameH) / TS : 0;
   n.yaw.rotation.y = n.a;
-  n.group.rotation.x = main && !flying ? LEAN : 0;
-  n.group.position.set(e.cx / TS, Math.abs(lift) < 0.07 ? 0 : lift, (bottom - (main ? 3 : 4)) / TS);
+  n.group.rotation.x = main && !flying ? LEAN * (main.sheet.frameH === 32 ? 0.6 : 1) : 0;
+  const cube = heardNow.some((d) => d.frame === 'block'); // un bloc remplit sa case
+  n.group.position.set(e.cx / TS, Math.abs(lift) < 0.07 ? 0 : lift, cube ? e.cy / TS : (bottom - (main ? 3 : 4)) / TS);
 }
 /** Oublie les entités disparues (`world` null : toutes). */
 export function sweep(world) {
