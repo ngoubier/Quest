@@ -70,6 +70,8 @@
 
 ### Aussi demandé
 
+- **Album « Le savais-tu ? »** (menu pause) : chaque bonne réponse expliquée en sciences, histoire, géographie ou vie quotidienne donne
+  une fiche ; un indice offert toutes les 10 fiches (`gameplay/quiz/album.js`, `gameplay/ui/AlbumScene.js`).
 - **Questions en images** : 66 questions (carte de France, carte du monde, frise du temps, chaînes alimentaires, figures, drapeaux,
   boussole) et des images de maths fabriquées (droite graduée, graphique, tarte). Une par série (`content/quiz/images.js`,
   dessins : `gameplay/quiz/pictures.js`).

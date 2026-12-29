@@ -13,6 +13,8 @@ import { ShopScene } from './ui/ShopScene.js';
 import { InventoryScene } from './ui/InventoryScene.js';
 import { QuizScene } from './quiz/QuizScene.js';
 import { chooseSubject } from './quiz/adaptive.js';
+import { earnCards, fillAlbum } from './quiz/album.js';
+import { AlbumScene } from './ui/AlbumScene.js';
 import { isBig } from './quiz/pictures.js';
 import { dayKey, pickDaily } from './quiz/daily.js';
 import { check } from './script/conditions.js';
@@ -573,10 +575,27 @@ export class AdventureScene extends Scene {
         },
         onDone: (res) => {
           st.recordQuiz(res.results, { reviewDays: this.cfg.reviewDays ?? [1, 3, 7] });
+          this._earnCards(res.results);
           done(res);
         },
       }),
     );
+  }
+
+  /** Nouvelles fiches « Le savais-tu ? » ; toutes les 10 fiches, un indice offert. */
+  _earnCards(results) {
+    const st = this.state;
+    if (!this.cfg.questionBank) return;
+    const before = st.album.length;
+    const won = earnCards(st, this.cfg.questionBank, results);
+    if (!won.length) return;
+    this.toast(won.length > 1 ? `${won.length} nouvelles fiches dans ton album !` : 'Nouvelle fiche dans ton album !');
+    const gifts = Math.floor(st.album.length / 10) - Math.floor(before / 10);
+    if (gifts) (st.give('hint', gifts), this.toast(`${st.album.length} fiches : un indice offert !`));
+  }
+
+  openAlbum() {
+    this.game.scenes.push(new AlbumScene(this));
   }
 
   // ------------------------------------------------------------------ défi du jour
@@ -969,6 +988,8 @@ export class AdventureScene extends Scene {
   _restore(d) {
     if (d.theme && this.game.themes.themes.has(d.theme)) this.game.themes.use(d.theme);
     this.state.load(d.state);
+    if (this.cfg.questionBank) fillAlbum(this.state, this.cfg.questionBank);
+    this.state.album ??= [];
     this.level = null;
     // Le jeu a pu changer depuis : carte disparue, ou mur là où se trouvait le héros => retour au
     // village, avec tout ce qu'il a gagné.
@@ -988,6 +1009,7 @@ export class AdventureScene extends Scene {
       { label: 'Reprendre', onSelect: (m) => m.close() },
       { label: 'Quêtes', onSelect: (m) => (m.close(), this.openQuests()) },
       ...(this.cfg.daily ? [{ label: () => `Défi du jour${this.dailyDone ? ' (fait)' : ''}`, onSelect: (m) => (m.close(), this.openDaily()) }] : []),
+      ...(this.cfg.questionBank ? [{ label: () => `Album (${this.state.album.length} fiche${this.state.album.length > 1 ? 's' : ''})`, onSelect: (m) => (m.close(), this.openAlbum()) }] : []),
       ...(this.outsideMap ? [{ label: 'Plan', onSelect: (m) => (m.close(), this.openPlan()) }] : []),
       { label: () => `Utiliser un indice (${this.state.count('hint')})`, onSelect: (m) => (m.close(), this.openHints()) },
       { label: () => `Sac (${this.bagItems().length}/${this.bagCapacity()})`, onSelect: (m) => (m.close(), this.openBag()) },
