@@ -79,6 +79,9 @@ objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `
 - `volcan.js` : le Volcan Noir, même contrat. `cinder` dessine la cendre, la chaussée et les fissures, `lava` la lave et sa croûte. La lueur vient
   de `lampMap` (dégradé autour de la lave, feux, cristaux). La cendre à creuser, le rocher à faire sauter et les dalles de lave refroidie sont déjà
   prêts : `sync` les cache ou les montre.
+- `chateau.js` : l'intérieur du château de Morgor, premier lieu fermé, même contrat. `hall` dessine les dalles, `lava({ magma: true })` les bassins que
+  rien ne fige. Les murs gardent les hauteurs du décor simple (`top`). Le mur secret partage les pierres de ses voisins : **aucun joint ne doit le
+  trahir** (`face`) ; le mur fissuré, lui, doit se voir. Pas de torche dans l'aile sombre.
 - **Pas de `pow` d'un nombre négatif** dans une matière (mettre `max(0.0, …)`) : sur beaucoup de téléphones, cela donne des taches noires, invisibles sur
   l'ordinateur de test.
 - `prebois.js` : le village. `buildVillage` est un générateur : la vue le fait avancer par petits morceaux. `sync` suit la carte

@@ -15,7 +15,7 @@ const make = (storage = memory(), search = '') => { const clock = { t: 1 }; retu
 
 test('Décor réaliste : allumé au départ, à Prébois, au Mont Givré, dans la forêt, à Bourg-Lanterne, au Labyrinthe, au Désert, aux Marées et au Volcan ; le choix est gardé', () => {
   const [r, , storage] = make();
-  assert.ok(r.wants('overworld') && r.wants('givre') && r.wants('seve') && r.wants('aurore') && r.wants('temps') && r.wants('soleil') && r.wants('marees') && r.wants('volcan') && !r.wants('volcan_chateau') && !r.wants('temps_arene') && !r.wants('soleil_temple') && !r.wants('cave') && !r.wants('seve_chene') && !r.wants('aurore_egouts') && !r.wants('givre_shop') && !r.wants('marees_fond'));
+  assert.ok(r.wants('overworld') && r.wants('givre') && r.wants('seve') && r.wants('aurore') && r.wants('temps') && r.wants('soleil') && r.wants('marees') && r.wants('volcan') && r.wants('volcan_chateau') && !r.wants('temps_arene') && !r.wants('soleil_temple') && !r.wants('cave') && !r.wants('seve_chene') && !r.wants('aurore_egouts') && !r.wants('givre_shop') && !r.wants('marees_fond'));
   for (const id of PLACES) assert.ok(MAPS[id] && VILLAGES[id] && REAL[id], id);
   assert.equal(r.label, 'Décor réaliste : oui');
   r.toggle();

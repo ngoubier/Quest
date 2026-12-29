@@ -27,7 +27,11 @@ function* forge(p) {
   for (const s of [-0.72, 0.72]) { p.as(L.roche, () => { for (const i of range(7)) p.ball('#1e1a1c', s + (hash(i, 4) - 0.5) * 0.26, 0.83, -0.35 + (hash(i, 5) - 0.5) * 0.24, 0.06, 0.05, 0.06); }); for (const i of range(4)) p.ball('#ff6a18', s + (hash(i, 6) - 0.5) * 0.2, 0.85, -0.33 + (hash(i, 7) - 0.5) * 0.18, 0.045, 0.035, 0.045, undefined, true); }
   p.as(L.bois, () => p.box('#6a4830', 1.06, 0.42, -0.38, 0.1, 0.5, 0.34, [0, 0, 0.2], 0.3)).as(L.uni, () => p.cyl(IRON, -0.4, 0.92, -0.2, 0.012, 0.012, 0.5, [0.2, 0, 1.3]));
 }
-const MINE = {
+/** Tas de cendre molle d'une case : on peut y creuser. */
+export function ashHeap() { const n = 12, P = [], I = []; for (const j of range(n + 1)) for (const i of range(n + 1)) { const x = (i / n - 0.5) * 1.5, z = (j / n - 0.5) * 1.5, r = (abs(x / 0.75) ** 3 + abs(z / 0.75) ** 3) ** (1 / 3) + vnoise(x * 5, z * 5, 6) * 0.12, e = 1 - smooth(0.6, 1, r); P.push(x, 0.105 * e + fbm(x * 5, z * 5, 9) * 0.06 * e - 0.03, z); if (i < n && j < n) { const k = j * (n + 1) + i; I.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); } } const p = shop(); p.as(L.neige, () => { p.put(geometry(P, I), '#645b57', [0, 0, 0]); }); return p.geos().solid; }
+/** Bloc de pierre de 1 × 1 × 1, à teinter. */
+export function brick() { const p = shop(); p.lite = true; p.as(L.enduit, () => p.box('#ffffff', 0, 0, 0, 1, 1, 1, undefined, 0.09)); return p.geos().solid; }
+export const MINE = {
   campfire,
   crates: (p) => PROPS.crates(p),
   lava_rock: (p) => { const g = boulder(4, true); p.as(L.roche, () => p.put(g.deleteAttribute('mat'), '#4c4244', [0, 0.22, -0.5], [0.44, 0.36, 0.38]).put(boulder(2, false).deleteAttribute('mat'), '#443a3c', [0.3, 0.1, -0.28], [0.18, 0.15, 0.17])); },
@@ -85,14 +89,14 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   { const p = [], idx = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let n = false; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) n ||= hot(name(x + a, y + b)); if (!n) continue; const k = p.length / 3; p.push(x, -0.13, y, x + 1, -0.13, y, x + 1, -0.13, y + 1, x, -0.13, y + 1); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); } add(geometry(p, idx), mats.pond, { cast: false, recv: false }); }
   yield;
 
-  const block = (() => { const p = shop(); p.lite = true; p.as(L.enduit, () => p.box('#ffffff', 0, 0, 0, 1, 1, 1, undefined, 0.09)); return p.geos().solid; })();
+  const block = brick();
   { const wall = find(/^castle_(wall|door)$/), [door] = find(/^castle_door$/); if (door) yield* castle(add, many, mats, block, wall, door); }
   // le pont de lave : trois grosses dalles par case, bordures
   { const l = []; for (const [x, y] of find(/^lava_bridge$/)) { for (const j of range(3)) l.push([x + 0.5 + (hash(x, y + j) - 0.5) * 0.03, -0.09, y + (j + 0.5) / 3, 0.98, 0.18, 0.322, 0, 0, 0, tone('#6a5c60', 0.85 + hash(j, y, 3) * 0.4)]); for (const s of [-1, 1]) l.push([x + 0.5 + s * 0.5, 0.0, y + 0.5, 0.14, 0.26, 0.97, 0, 0, 0, tone('#584a50', 0.9 + hash(s, y) * 0.3)]); } if (l.length) yield* many(block, mats.solid, l); }
 
   // ce qui change en cours de partie : cendre à creuser, rocher à faire sauter, lave refroidie
   const cell = ([x, y]) => y * W + x, soft = find(/^ash_soft$/), weak = find(/^cracked_rock$/), melt = find(/^(lava|cooled_lava)$/);
-  { const n = 12, P = [], I = []; for (const j of range(n + 1)) for (const i of range(n + 1)) { const x = (i / n - 0.5) * 1.5, z = (j / n - 0.5) * 1.5, r = (abs(x / 0.75) ** 3 + abs(z / 0.75) ** 3) ** (1 / 3) + vnoise(x * 5, z * 5, 6) * 0.12, e = 1 - smooth(0.6, 1, r); P.push(x, 0.105 * e + fbm(x * 5, z * 5, 9) * 0.06 * e - 0.03, z); if (i < n && j < n) { const k = j * (n + 1) + i; I.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); } } const p = shop(); p.as(L.neige, () => { p.put(geometry(P, I), '#645b57', [0, 0, 0]); }); yield* many(p.geos().solid, mats.solid, soft.map((c) => [c[0] + 0.5, 0.01, c[1] + 0.5, 1, 1, 1, floor(hash(...c) * 4) * PI / 2, 0, 0, undefined, cell(c)])); }
+  yield* many(ashHeap(), mats.solid, soft.map((c) => [c[0] + 0.5, 0.01, c[1] + 0.5, 1, 1, 1, floor(hash(...c) * 4) * PI / 2, 0, 0, undefined, cell(c)]));
   if (weak.length) { const p = shop(), on = (a, b) => [sin(a) * cos(b) * 0.54, 0.34 + sin(b) * 0.53, cos(a) * cos(b) * 0.5]; p.as(L.roche, () => p.put(boulder(7, true).deleteAttribute('mat'), '#806e66', [0, 0.32, 0], [0.56, 0.56, 0.52])).as(L.uni, () => { for (const l of [[[-0.5, 1.2], [-0.2, 0.75], [0.15, 0.55], [0.05, 0.1], [0.3, -0.35]], [[0.15, 0.55], [0.55, 0.45], [0.8, 0.1]], [[-0.2, 0.75], [-0.6, 0.4], [-0.55, 0]]]) p.tube('#0c0808', l.map((q) => on(...q)), 0.026, 0.012); }); yield* many(p.geos().solid, mats.solid, weak.map((c) => [c[0] + 0.5, 0, c[1] + 0.5, 1, 1, 1, 0, 0, 0, undefined, cell(c)])); }
   yield* many(block, mats.solid, melt.map((c) => [c[0] + 0.5, -0.09, c[1] + 0.5, 0.97, 0.18, 0.97, 0, 0, 0, tone('#5e5456', 0.8 + hash(...c) * 0.4), cell(c)]), { cast: false });
   const none = new THREE.Matrix4().makeScale(0, 0, 0), show = (i, on) => { for (const [m, k, at0] of tagged[i] ?? []) { m.setMatrixAt(k, on ? at0 : none); m.instanceMatrix.needsUpdate = true; } };
