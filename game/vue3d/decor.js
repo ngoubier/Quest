@@ -440,7 +440,7 @@ export function buildDecor(world, { mobile = false } = {}) {
 
   const dispose = () => (reliefMap.dispose(), water?.dispose(), root.traverse((o) => { if (o.userData.shared) return void o.dispose?.(); o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }));
   root.renderOrder = -2; // le décor d'abord, puis les silhouettes, puis les personnages
-  return { root, cut, covered, water, lights, glows, reliefMap, size: [W, H], dispose };
+  return { root, cut, covered, top, water, lights, glows, reliefMap, size: [W, H], dispose };
 }
 
 const INSIDE = /_(shop|mairie|biblio|fernand|bleue|auberge|boulangerie|pelagie|bazar|chene|egouts|temple|arene|chateau)$/; // lieux fermés : rien autour

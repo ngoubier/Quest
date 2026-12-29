@@ -92,6 +92,7 @@ export class ViewSwitch {
   /** Mesure la durée réelle des images, une fois ; la médiane ignore les à-coups (chargement, onglet caché). */
   _watch() {
     if (this.chosen || this.spent >= SETTLE + SAMPLE) return;
+    if (this.view.real) return void (this.last = null); // décor réaliste : c'est lui qu'on coupe d'abord (realiste/choix.js)
     const t = this.now();
     const ms = this.last === null ? 0 : t - this.last;
     this.last = t;
