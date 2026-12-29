@@ -246,6 +246,8 @@ marche plus lente pendant la préparation. L'astuce s'affiche au 15e coup d'ép�
 
 Tout est dans `game/sounds.js` : les bruitages, les pas selon le sol (`stepOf`), la voix de chaque monstre et de chaque boss (`cryOf`), l'ambiance de chaque lieu (`SCAPES`, par niveau), et les moments qui font vibrer le téléphone (`buzz`, réglage « Vibration » du menu Réglages).
 
+Réglages : « Volume musique » et « Volume bruits » (bruitages et ambiance), chacun normal, doux ou coupé, gardés sur l'appareil (`volumeChoice` dans `game/main.js`).
+
 Les enregistrements sont dans `game/sons/`, tous libres de droits (CC0, origine dans `game/sons/CREDITS.md`). Pour en ajouter un : une ligne dans `tools/build-sounds.mjs` (extrait, durée), relancer l'outil, puis utiliser son nom dans `game/sounds.js`. `tests/sounds.test.js` vérifie que chaque fichier existe et sert, que chaque carte a une ambiance et que chaque sol a un bruit de pas.
 
 ## L'Arène

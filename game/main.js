@@ -133,16 +133,24 @@ game.audio.samples.url = (name) => new URL(`./sons/${name}.mp3`, import.meta.url
 for (const [k, v] of Object.entries(SFX)) game.audio.define(k, v);
 for (const [k, v] of Object.entries(SONGS)) game.audio.music.define(k, v);
 
-// Volume de la musique, choisi dans le menu pause et gardé sur cet appareil.
-const MUSIC_LEVELS = [{ label: 'normale', volume: 0.6 }, { label: 'douce', volume: 0.3 }, { label: 'coupée', volume: 0 }];
+// Volumes de la musique et des bruits (bruitages, ambiance), choisis dans les réglages et gardés sur cet appareil.
 const settings = new SaveStore('quete-alia');
-let musicLevel = 0;
-function setMusic(level, keep = true) {
-  musicLevel = MUSIC_LEVELS[level] ? level : 0;
-  game.audio.music.volume = MUSIC_LEVELS[musicLevel].volume;
-  if (keep) settings.save('music', { level: musicLevel });
+function volumeChoice(slot, name, volumes, apply) {
+  const words = ['normal', 'doux', 'coupé'];
+  const kept = settings.load(slot)?.data?.level;
+  let level = words[kept] ? kept : 0;
+  apply(volumes[level]);
+  return {
+    label: () => `${name} : ${words[level]}`,
+    onSelect: () => {
+      level = (level + 1) % words.length;
+      apply(volumes[level]);
+      settings.save(slot, { level });
+    },
+  };
 }
-setMusic(settings.load('music')?.data?.level ?? 0, false);
+const musicItem = volumeChoice('music', 'Volume musique', [0.6, 0.3, 0], (v) => (game.audio.music.volume = v));
+const effectsItem = volumeChoice('effects', 'Volume bruits', [1, 0.4, 0], (v) => game.audio.setEffects(v));
 
 // Vibration : seulement sur les appareils qui savent le faire (Android), au choix de chacun.
 const canBuzz = display.id === 'mobile' && typeof navigator.vibrate === 'function';
@@ -228,8 +236,10 @@ const config = () => ({
   colorLoss: (adv) => (adv.state.flag('opt_dim_colors') ? colorLoss(adv) : 0),
   worldView: (r, adv, saturation) => views.draw(r, adv, saturation),
   loading,
+  muteItem: false, // pas de « Son : coupé » : la musique et les bruits ont chacun leur volume
   menuItems: (adv) => [
-    { label: () => `Musique : ${MUSIC_LEVELS[musicLevel].label}`, onSelect: () => setMusic((musicLevel + 1) % MUSIC_LEVELS.length) },
+    musicItem,
+    effectsItem,
     ...(canBuzz ? [{ label: () => `Vibration : ${buzzOn ? 'oui' : 'non'}`, onSelect: () => setBuzz(!buzzOn) }] : []),
     { label: () => views.label, onSelect: () => views.toggle() },
     { label: () => realism.label, onSelect: () => realism.toggle() },
