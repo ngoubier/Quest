@@ -1,6 +1,6 @@
 // LA QUÊTE D'ALIA — niveau 8 : LE VOLCAN NOIR (le final).
 // Au campement de la forge, Brasier sertit les 6 pierres dans le Cœur d'Iris, puis forge l'Armure d'Iris
-// pour 300 pièces : monstres généreux, coffres, pépites, questions du sage et mini-jeu « Plus ou moins ».
+// en trois morceaux de 100 pièces : monstres généreux, coffres, pépites, questions du sage et mini-jeu « Plus ou moins ».
 // Le château de Morgor : 6 salles qui demandent tous les objets et les pouvoirs des pierres, 2 sceaux à
 // briser, puis Morgor en 3 phases (bouclier noir, pluie de feu, sbires) et Alia à délivrer.
 // Uniquement des DONNÉES : la logique vient de gameplay/ et engine/.
@@ -14,10 +14,16 @@ export const VOLCAN_ITEMS = {
     tool: (adv, hero) => hero.shoot('iris', { speed: 200, range: 170, cooldown: 0.5, sound: 'chime', damage: 2 }),
   },
   iris_armor: { icon: 'iris_armor', name: 'Armure d’Iris', description: 'Elle protège de la chaleur du château. Les coups de Morgor font 2 fois moins mal.', bag: false, quest: true },
+  iris_helmet: { icon: 'iris_helmet', name: 'casque d’Iris', description: 'Il protège la tête. C’est un des 3 morceaux de l’armure.', bag: false, quest: true, max: 1 },
+  iris_plate: { icon: 'iris_plate', name: 'plastron d’Iris', description: 'Il protège la poitrine. C’est un des 3 morceaux de l’armure.', bag: false, quest: true, max: 1 },
+  iris_shield: { icon: 'iris_shield', name: 'bouclier d’Iris', description: 'Il arrête les flammes. C’est un des 3 morceaux de l’armure.', bag: false, quest: true, max: 1 },
   nugget: { icon: 'nugget', name: 'pépite', instant: (adv) => adv.state.give('coin', 10, 999), sound: 'coin' },
 };
 
-export const ARMOR_PRICE = 300;
+/** L'Armure d'Iris s'achète en trois fois ; les trois morceaux réunis deviennent « iris_armor » (dernière étape d'achat de la quête). */
+export const PIECE_PRICE = 100;
+export const ARMOR_PIECES = ['iris_helmet', 'iris_plate', 'iris_shield'];
+const owned = (n) => ({ any: ARMOR_PIECES.map((_, k) => ARMOR_PIECES.filter((_, j) => (n === 1 ? j === k : j !== k)).map((item) => ({ item }))) });
 const SEALS = ['vc_seal_1', 'vc_seal_2'];
 const BRAZIERS = ['vc_brazier_1', 'vc_brazier_2'];
 
@@ -27,17 +33,29 @@ export const VOLCAN_QUESTS = [
     difficulty: 3,
     kind: 'main',
     title: 'Délivrer Alia',
+    won: 'Tu as vaincu Morgor et délivré Alia !',
     steps: [
       {
-        goal: `Réunir ${ARMOR_PRICE} pièces pour l’Armure d’Iris ({item:coin}/${ARMOR_PRICE})`,
-        done: { any: [{ item: 'coin', count: ARMOR_PRICE }, { item: 'iris_armor' }] },
+        goal: `Acheter un premier morceau de l’Armure d’Iris à Brasier ({item:coin}/${PIECE_PRICE} pièces)`,
+        done: { any: [owned(1), { item: 'iris_armor' }] },
         hints: [
+          `Brasier vend le casque, le plastron et le bouclier, ${PIECE_PRICE} pièces chacun. Commence par celui que tu veux !`,
           'Les monstres du volcan laissent beaucoup de pièces. Les pépites dorées en valent 10 !',
           'Le sage Obsidien donne 3 pièces par bonne réponse, et Flammèche en donne si tu gagnes à « Plus ou moins ».',
           'Deux coffres sont sur des îlots de lave : marche contre la lave, la Pierre de Givre la fige. Un autre est caché derrière un rocher fissuré (bombe), et des pépites dorment sous les cendres claires (pelle).',
         ],
       },
-      { goal: 'Acheter l’Armure d’Iris à Brasier', done: { item: 'iris_armor' }, hints: ['Brasier t’attend devant sa forge, au campement.'] },
+      {
+        goal: [
+          { when: owned(2), text: `Acheter le dernier morceau de l’Armure d’Iris à Brasier ({item:coin}/${PIECE_PRICE} pièces)` },
+          { when: owned(1), text: `Acheter les 2 autres morceaux de l’Armure d’Iris à Brasier ({item:coin}/${PIECE_PRICE} pièces)` },
+          { text: `Acheter les 3 morceaux de l’Armure d’Iris à Brasier ({item:coin}/${PIECE_PRICE} pièces)` },
+        ],
+        done: { any: [ARMOR_PIECES.map((item) => ({ item })), { item: 'iris_armor' }] },
+        // les morceaux s'assemblent
+        onDone: [{ if: { item: 'iris_armor' }, then: [], else: [...ARMOR_PIECES.map((take) => ({ take })), { give: 'iris_armor' }] }],
+        hints: ['Brasier t’attend devant sa forge, au campement.', 'Les monstres, les pépites et les questions du sage Obsidien donnent des pièces.'],
+      },
       {
         goal: 'Briser les 2 sceaux de Morgor, dans le château',
         done: SEALS,
@@ -93,7 +111,7 @@ const BRASIER = {
         {
           say: [
             'Le Cœur d’Iris lance un rayon arc-en-ciel ({b:item}). Lui seul perce le bouclier noir de Morgor.',
-            `Mais la chaleur du château te brûlerait. Il te faut l’Armure d’Iris : je te la forge pour ${ARMOR_PRICE} pièces.`,
+            `Mais la chaleur du château te brûlerait. Il te faut l’Armure d’Iris : un casque, un plastron et un bouclier, à ${PIECE_PRICE} pièces chacun.`,
             'Les monstres du volcan sont riches, des pépites brillent dans la cendre, et le sage Obsidien paie 3 pièces par bonne réponse !',
             'Et n’oublie pas : chacune de tes pierres te donne un pouvoir. Demande-moi si tu veux que je te les rappelle.',
           ],
@@ -105,7 +123,7 @@ const BRASIER = {
     {
       do: [
         {
-          ask: `Il te faut ${ARMOR_PRICE} pièces pour l’Armure d’Iris. Tu en as {item:coin}.`,
+          ask: `Chaque morceau de l’Armure d’Iris coûte ${PIECE_PRICE} pièces. Tu en as {item:coin}.`,
           choices: [
             {
               label: 'Voir la forge',
@@ -114,13 +132,15 @@ const BRASIER = {
                   shop: {
                     id: 'volcan_forge',
                     title: 'La forge de Brasier',
+                    fitting: { pieces: ARMOR_PIECES, all: 'iris_armor' },
                     offers: [
-                      { item: 'iris_armor', price: ARMOR_PRICE, once: true },
+                      ...ARMOR_PIECES.map((item) => ({ item, price: PIECE_PRICE, once: true })),
                       { item: 'bomb', price: 3 },
                       { item: 'potion', price: 20 },
                     ],
                   },
                 },
+                { if: { item: 'iris_armor' }, then: [{ say: 'Regarde : les trois morceaux s’assemblent ! L’Armure d’Iris est complète. Le château de Morgor t’attend !' }] },
               ],
             },
             { label: 'Les pouvoirs des pierres', do: [{ say: POWERS }] },

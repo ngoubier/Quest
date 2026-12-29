@@ -144,6 +144,7 @@ export class QuestSystem {
           if (q.step >= d.steps.length) {
             q.status = 'done';
             delete q.step;
+            this.state.lastQuest = id;
             this._finish(d);
             this.ctx.game?.events.emit('quest:done', { id });
           } else {

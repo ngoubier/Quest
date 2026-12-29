@@ -1,6 +1,6 @@
 import { Scene } from '../../engine/index.js';
 import { isTreasure, treasureMoment } from './moments.js';
-import { drawPanel, roundRect, drawButton } from '../../engine/index.js';
+import { drawPanel, roundRect, drawButton, isTall } from '../../engine/index.js';
 import { btn, help, buttonText } from '../script/buttons.js';
 
 // Magasin avec panier : choisir un article (Haut/Bas), sa quantité (Gauche/Droite, à partir de 0),
@@ -8,13 +8,15 @@ import { btn, help, buttonText } from '../script/buttons.js';
 // et le total du panier est posé sous la colonne « Total », comme une addition.
 // Les prix sont en euros : c'est aussi un exercice de calcul !
 // offers : [{ item, price, once?: true }]  — once : un seul exemplaire à vendre.
+// fitting : { pieces: [objets], all } — le héros essaie ce qu'il a acheté (images « wear_… » posées sur lui) ; all : l'objet complet.
 
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const ROW = 17;
+const FIT = 36; // hauteur du héros qui essaie son armure (téléphone droit)
 const TOO_EXPENSIVE = '#c92a47';
 
 export class ShopScene extends Scene {
-  constructor(adv, { id = 'shop', title = 'Magasin', offers = [], currency = 'coin' }, onClose) {
+  constructor(adv, { id = 'shop', title = 'Magasin', offers = [], currency = 'coin', fitting = null }, onClose) {
     super();
     this.transparent = true;
     this.adv = adv;
@@ -22,6 +24,7 @@ export class ShopScene extends Scene {
     this.title = title;
     this.offers = offers;
     this.currency = currency;
+    this.fitting = fitting;
     this.onClose = onClose;
     this.sel = 0;
     this.scroll = 0;
@@ -161,6 +164,8 @@ export class ShopScene extends Scene {
     if (st.count(this.currency) < total) return no(`Il te manque ${total - st.count(this.currency)} €.`);
     if (this._freeSlots() < 0) return no('Ton sac est plein ! Libère une place.');
     st.take(this.currency, total);
+    const all = this.fitting?.all;
+    const whole = all && st.count(all) > 0;
     this.offers.forEach((o, k) => {
       const q = this.cart[k];
       if (!q) return;
@@ -168,10 +173,26 @@ export class ShopScene extends Scene {
       if (isTreasure(adv, o.item, q)) adv.queueMoment(() => treasureMoment(adv, o.item)); // montré en sortant du magasin
       if (o.once) st.setFlag(`bought:${this.id}:${o.item}`);
     });
+    if (all && !whole && st.count(all) > 0 && isTreasure(adv, all)) adv.queueMoment(() => treasureMoment(adv, all)); // les morceaux réunis
     const n = this.count();
     this.cart = this.offers.map(() => 0);
     this.msg = { text: `Merci ! ${n} article${n > 1 ? 's' : ''} pour ${total} €.` };
     this.game.audio.play('coin');
+  }
+
+  /** Le héros (32 x 32) avec les morceaux déjà achetés ; sur un téléphone droit, le compte est écrit à côté. */
+  _drawFitting(r, x, y) {
+    const s = this.game.style;
+    const { chars, objects } = this.game.themes.current.sprites;
+    const { state } = this.adv;
+    const { pieces, all } = this.fitting;
+    const worn = pieces.filter((p) => state.count(p) > 0 || state.count(all) > 0);
+    chars.draw(r, this.adv.hero?.frameName?.('player_down_0') ?? 'player_down_0', x, y, { scale: 2 });
+    for (const p of worn) objects.draw(r, p.replace(/^.*_/, 'wear_'), x, y, { scale: 2 });
+    if (!isTall(r)) return;
+    const full = worn.length === pieces.length;
+    r.fitText(full ? 'Armure complète !' : `${worn.length} morceau${worn.length > 1 ? 'x' : ''} sur ${pieces.length}`, x + 42, y + 8, r.width - x - 60, { color: s.accent, size: 9, font: s.font, bold: true });
+    r.fitText(full ? 'Le château t’est ouvert.' : 'Il faut tout pour entrer au château.', x + 42, y + 20, r.width - x - 60, { color: s.text, size: 6.5, font: s.font });
   }
 
   draw(r) {
@@ -181,7 +202,7 @@ export class ShopScene extends Scene {
     const money = adv.state.count(this.currency);
     r.withAlpha(0.55, () => r.rect(0, 0, r.width, r.height, '#000'));
     const x = 10;
-    const h = Math.min(r.height - 16, Math.max(150, this.offers.length * ROW + 100)); // pas plus haute que la liste
+    const h = Math.min(r.height - 16, Math.max(150, this.offers.length * ROW + 100 + (this.fitting ? FIT : 0))); // pas plus haute que la liste
     const y = Math.round((r.height - h) / 2);
     const w = r.width - 20;
     drawPanel(r, x, y, w, h, s);
@@ -196,14 +217,18 @@ export class ShopScene extends Scene {
     th.objects.draw(r, adv.itemIcon(this.currency), px + 4, py + 3);
     r.text('TA BOURSE', px + 23, py + 2, { color: '#d6caf2', size: 5, font: s.font, bold: true });
     r.text(moneyTxt, px + 23, py + 8, { color: '#ffd35a', size: 12, font: s.font, bold: true });
-    r.fitText(this.title, x + 10, y + 7, px - x - 16, { color: s.accent, size: 9, font: s.font, bold: true });
-    r.text(`Sac ${adv.bagItems().length}/${adv.bagCapacity()}`, x + 10, y + 18, { color: s.dim, size: 6, font: s.font });
+    // Essayage : à côté du titre sur un écran large, sur sa propre ligne sur un téléphone droit.
+    const tall = isTall(r);
+    const tx = this.fitting && !tall ? x + 44 : x + 10;
+    if (this.fitting) this._drawFitting(r, x + 8, tall ? y + 30 : y + 3);
+    r.fitText(this.title, tx, y + 7, px - tx - 6, { color: s.accent, size: 9, font: s.font, bold: true });
+    r.text(`Sac ${adv.bagItems().length}/${adv.bagCapacity()}`, tx, y + 18, { color: s.dim, size: 6, font: s.font });
 
     // Colonnes (alignées à droite) : prix, combien, total.
     const colTot = x + w - 10;
     const colQty = colTot - 50;
     const colPrice = colQty - 20;
-    const hy = y + 30;
+    const hy = y + 30 + (this.fitting && tall ? FIT : 0);
     const head = { color: s.dim, size: 5, font: s.font, bold: true };
     r.text('PRIX', colPrice, hy, { ...head, align: 'right' });
     r.text('COMBIEN', colQty, hy, { ...head, align: 'center' });
@@ -235,7 +260,7 @@ export class ShopScene extends Scene {
       const o8 = { size: 8, font: s.font };
       th.objects.draw(r, adv.itemIcon(o.item), x + 9, ty);
       r.fitText(cap(adv.itemName(o.item)), x + 28, ty + 4, colPrice - 24 - (x + 28), { ...o8, color, bold: sel });
-      r.text(out ? 'épuisé' : `${o.price} €`, colPrice, ty + 4, { ...o8, color, align: 'right' });
+      r.text(out ? (this.fitting?.pieces.includes(o.item) ? 'acheté' : 'épuisé') : `${o.price} €`, colPrice, ty + (out ? 5 : 4), { ...o8, size: out ? 6 : 8, color, align: 'right' });
       if (out) return;
       const arrow = sel ? s.accent : s.dim;
       r.text('◀', colQty - 12, ty + 4, { ...o8, color: arrow, align: 'center' });

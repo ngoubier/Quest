@@ -270,7 +270,7 @@ export const VOLCAN_TILES = {
 
 // ------------------------------------------------------------------ objets et monstres (16 x 16)
 export const VOLCAN_OBJECT_FRAMES = [
-  'iris_heart', 'iris_0', 'iris_1', 'iris_armor', 'nugget', 'fireball_0', 'fireball_1', 'seal', 'seal_hit', 'cage_gate', 'lava_gate',
+  'iris_heart', 'iris_0', 'iris_1', 'iris_armor', 'iris_helmet', 'iris_plate', 'iris_shield', 'wear_helmet', 'wear_plate', 'wear_shield', 'nugget', 'fireball_0', 'fireball_1', 'seal', 'seal_hit', 'cage_gate', 'lava_gate',
   'geyser', 'geyser_warn', 'geyser_jet_0', 'geyser_jet_1',
   'firebat_0', 'firebat_1', 'imp_0', 'imp_1', 'lavawolf_0', 'lavawolf_1', 'golem_0', 'golem_1',
 ];
@@ -303,6 +303,49 @@ export function paintVolcanObject(c, name) {
       P(c, 4, 3, 8, 1, '#ffffff');
       RAINBOW.forEach((col, i) => P(c, 5 + (i % 3) * 2, 6 + Math.floor(i / 3) * 2, 2, 2, col));
       P(c, 3, 13, 10, 1, '#8a8a9a');
+      return;
+    // les trois morceaux : en vente (iris_*), puis portés par le héros dans la fenêtre de la forge (wear_*)
+    case 'iris_helmet':
+      P(c, 3, 5, 10, 8, '#c8c8d8');
+      P(c, 4, 4, 8, 1, '#e8e8f4');
+      P(c, 3, 12, 10, 1, '#8a8a9a');
+      P(c, 5, 8, 6, 5, '#3a3446');
+      P(c, 7, 7, 2, 4, '#c8c8d8');
+      P(c, 7, 1, 2, 4, '#ff5a7a');
+      P(c, 9, 1, 3, 2, '#ff8aa0');
+      return;
+    case 'iris_plate':
+      P(c, 3, 3, 10, 10, '#c8c8d8');
+      P(c, 1, 3, 3, 4, '#a8a8b8');
+      P(c, 12, 3, 3, 4, '#a8a8b8');
+      P(c, 6, 3, 4, 2, '#3a3446');
+      RAINBOW.forEach((col, i) => P(c, 4, 6 + i, 8, 1, col));
+      P(c, 3, 13, 10, 1, '#8a8a9a');
+      return;
+    case 'iris_shield':
+      for (let y = 0; y < 12; y++) {
+        const w = y < 7 ? 12 : 12 - (y - 6) * 2;
+        P(c, 8 - w / 2, 2 + y, w, 1, '#c8c8d8');
+        if (y > 0 && y < 11 && w > 2) (P(c, 9 - w / 2, 2 + y, w / 2 - 1, 1, '#a87aff'), P(c, 8, 2 + y, w / 2 - 1, 1, '#5aa8ff'));
+      }
+      P(c, 7, 6, 2, 2, '#ffe066');
+      return;
+    case 'wear_helmet':
+      P(c, 4, 1, 8, 3, '#c8c8d8');
+      P(c, 5, 0, 6, 1, '#e8e8f4');
+      P(c, 4, 3, 8, 1, '#8a8a9a');
+      P(c, 7, 0, 2, 2, '#ff5a7a');
+      return;
+    case 'wear_plate':
+      P(c, 5, 9, 6, 4, '#c8c8d8');
+      P(c, 5, 10, 6, 1, '#ff8a2a');
+      P(c, 5, 11, 6, 1, '#4cd07a');
+      return;
+    case 'wear_shield':
+      P(c, 11, 8, 5, 4, '#c8c8d8');
+      P(c, 12, 12, 3, 1, '#c8c8d8');
+      P(c, 13, 13, 1, 1, '#c8c8d8');
+      P(c, 12, 9, 3, 3, '#5aa8ff');
       return;
     case 'nugget':
       P(c, 4, 7, 8, 6, '#c89a20');

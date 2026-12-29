@@ -91,6 +91,11 @@
 - **Outils, sac et textes** : garder X (ou E) appuyé montre tous les outils, on glisse et on lâche (`gameplay/ui/ToolScene.js`) ; le
   bouton X montre l'outil tenu ; les outils et objets de quête ne prennent plus de place dans le sac ; les textes nomment le bouton de
   l'appareil : repère `{b:item}` (`gameplay/script/buttons.js`).
+- **Sortir après un boss** : dès que la pierre est prise, une porte de lumière s'ouvre dans la salle et ramène dehors ; on peut toujours
+  repartir à pied. Elle s'écrit dans la carte : `lightDoor: { tile, when, to, at }` (`LightDoor`, `gameplay/objects/objects.js`).
+- **« La dernière fois… »** : après trois heures d'absence ou plus, une page dit ce qu'on a réussi, quoi faire et où aller
+  (`gameplay/ui/RecapScene.js`, texte de réussite d'une quête principale : `won`).
+- **Armure d'Iris en trois morceaux** : casque, plastron, bouclier, 100 pièces chacun (voir `07-projet-final.md`).
 - **Savoir où aller** : le journal dit dans quel monde est chaque quête, et la prochaine aventure quand aucune quête principale
   n'est en cours ; la carte du royaume porte des repères ; « Plan » (menu pause) montre le monde où l'on est, avec les quêtes,
   les questions, les magasins et les portes. Le labyrinthe reste caché sans le plan de Lulu, la tempête de sable jusqu'à la

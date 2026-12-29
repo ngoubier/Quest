@@ -22,6 +22,7 @@ import { dayKey, pickDaily } from './quiz/daily.js';
 import { check } from './script/conditions.js';
 import { EndScene } from './ui/EndScene.js';
 import { openParentSpace } from './ui/parents.js';
+import { RecapScene } from './ui/RecapScene.js';
 import { ProfileStore, parentSettings, autoSlot, latestSlot, rememberDifficulty } from './profiles.js';
 import { WorldMapScene } from './ui/WorldMapScene.js';
 import { PlanScene } from './ui/PlanScene.js';
@@ -35,6 +36,8 @@ import { onTouch } from './script/buttons.js';
 export const ACTION_WORDS = { talk: 'Parler', open: 'Ouvrir', read: 'Lire', use: 'Utiliser', look: 'Regarder', strike: 'Frapper' };
 
 const AUTOSAVE_EVERY = 20; // secondes de jeu entre deux sauvegardes automatiques
+const RECAP_AFTER = 3 * 3600 * 1000; // absence (ms) après laquelle on rappelle où on en était
+const longAgo = (time) => time > 0 && Date.now() - time >= RECAP_AFTER;
 
 // LA SCÈNE D'AVENTURE — le "squelette" réutilisable d'un jeu type Zelda.
 // Un jeu lui fournit uniquement des DONNÉES :
@@ -129,12 +132,26 @@ export class AdventureScene extends Scene {
     this.ambience = new Ambience({ tileLights: this.cfg.tileLights, level: this.fx });
     // Onglet fermé, téléphone mis en veille : on garde la partie (pas pendant un dialogue ou une
     // énigme : la suite de l'action serait perdue ; la dernière sauvegarde automatique sert alors).
-    const onHide = () => (document.visibilityState === 'hidden' && this.manager?.top === this ? this.autosave() : null);
+    // Jeu resté ouvert et retrouvé des heures plus tard : même rappel qu'en rechargeant la partie.
+    let hiddenAt = null;
+    const onHide = () => {
+      if (document.visibilityState !== 'hidden') {
+        if (longAgo(hiddenAt)) this._recapCheck = this._dailyCheck = true;
+        hiddenAt = null;
+        return;
+      }
+      hiddenAt = Date.now();
+      if (this.manager?.top === this) this.autosave();
+    };
     document.addEventListener('visibilitychange', onHide);
     this.offHide = () => document.removeEventListener('visibilitychange', onHide);
     const latest = load ? latestSlot(this.saves, this.slot) : null; // menu pause ou automatique
-    if (latest) this._applySave(this.saves.load(latest).data);
-    else {
+    this._recapCheck = false;
+    if (latest) {
+      const { data, savedAt } = this.saves.load(latest);
+      this._recapCheck = longAgo(Date.parse(savedAt));
+      this._applySave(data);
+    } else {
       this.state.bagSize = this.cfg.bagSize ?? 10;
       for (const [item, n] of Object.entries(this.cfg.startItems ?? {})) this.state.give(item, n);
       this.state.daily.offered = dayKey(); // premier jour : on découvre le jeu, le défi attend dans le menu
@@ -238,6 +255,11 @@ export class AdventureScene extends Scene {
       else world.add(this.cfg.factory.create({ type: m.name, x: m.x, y: m.y, tx: m.tx, ty: m.ty, uid: `${mapId}:${m.tx},${m.ty}`, props: m.props }, this));
     }
 
+    if (def.lightDoor) {
+      const { tile: [dx, dy], ...props } = def.lightDoor;
+      world.add(this.cfg.factory.create({ type: 'lightdoor', x: dx * ts, y: dy * ts, tx: dx, ty: dy, uid: `${mapId}:lightdoor`, props }, this));
+    }
+
     let px;
     let py;
     if (x !== undefined) [px, py] = [x, y];
@@ -326,7 +348,7 @@ export class AdventureScene extends Scene {
     }
 
     // pendant que le héros montre son trésor, rien ne lui passe devant
-    if ((!this.hero?.show && (this._playMoment(dt) || this._playStory())) || this._offerDaily()) return;
+    if ((!this.hero?.show && (this._playMoment(dt) || this._playStory())) || this._offerDaily() || this._offerRecap()) return;
     this.state.playTime += dt;
     if ((this._autosaveIn -= dt) <= 0) this.autosave();
     this._updateRegen(dt);
@@ -675,6 +697,37 @@ export class AdventureScene extends Scene {
     this.state.daily.offered = today;
     this.openDaily();
     return true;
+  }
+
+  /** « La dernière fois… » : montré une fois, quand on revient après plusieurs heures. Renvoie true s'il s'affiche. */
+  _offerRecap() {
+    if (!this._recapCheck || this.warping) return false;
+    this._recapCheck = false;
+    this.game.scenes.push(new RecapScene(this.recap()));
+    return true;
+  }
+
+  /** Ce que dit le rappel : [{ title, text, icon? | item? }] (réussite, objectif, lieu). */
+  recap() {
+    const { state, quests } = this;
+    const journal = quests.journal();
+    const lines = [];
+    // réussite : la dernière quête terminée ; dans une partie d'avant ce rappel, la dernière grande quête du jeu
+    const last = quests.defs.get(state.lastQuest) ?? journal.filter((q) => q.status === 'done' && q.kind === 'main').map((q) => quests.def(q.id)).at(-1);
+    if (last) {
+      const stone = this.cfg.worldMap?.nodes.find((n) => n.id === last.region)?.done?.item;
+      lines.push({ title: 'Tu as réussi', text: this.format(last.won ?? `Tu as fini la quête « ${last.title} ».`), icon: 'star', item: last.kind === 'main' && stone && state.count(stone) ? stone : null });
+    } else lines.push({ title: 'Tu as réussi', text: 'Ton aventure a commencé !', icon: 'star' });
+    // maintenant : la quête principale, sinon le prochain monde, sinon une petite quête
+    const active = journal.filter((q) => q.status === 'active' && q.goal);
+    const main = active.find((q) => q.kind === 'main');
+    const next = main ? null : this.nextPlace;
+    const quest = main ?? (next ? null : active[0]);
+    const goal = quest ? `${this.format(quest.goal)}.` : next ? `Partir à l’aventure dans un nouveau monde${next.openText && next.kind === 'stone' ? ` : la ${next.openText.replace(/ à trouver$/, '')} t’attend !` : '.'}` : 'Parler aux habitants : ils ont peut-être une quête pour toi.';
+    lines.push({ title: 'Maintenant', text: goal.replace(/([.!?])\.$/, '$1'), icon: 'scroll' });
+    const place = quest ? this.questPlace(quest.id) : next && { name: next.name ?? next.label, here: this.mapDef.region === next.id };
+    if (place) lines.push({ title: 'Où aller', text: place.here ? `${place.name} : tu y es déjà.` : `${place.name}${this.hasWorldMap ? ', sur la carte du royaume.' : '.'}`, icon: 'map' });
+    return lines;
   }
 
   /** Défi du jour : proposé par le jeu, ou choisi dans le menu pause. */

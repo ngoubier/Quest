@@ -1,4 +1,4 @@
-import { Pickup, Chest, Npc, Sign, PushBlock, PressurePlate, Gate, LockedDoor, Lever, TileSwitch, StrayPet, Brazier, IceWall, Target, CrystalSwitch, Spikes, ArrowTrap, Crumble, Buried, Statue, Drum, Post, Geyser } from './objects.js';
+import { Pickup, Chest, LightDoor, Npc, Sign, PushBlock, PressurePlate, Gate, LockedDoor, Lever, TileSwitch, StrayPet, Brazier, IceWall, Target, CrystalSwitch, Spikes, ArrowTrap, Crumble, Buried, Statue, Drum, Post, Geyser } from './objects.js';
 import { Boss } from '../actors/Boss.js';
 import { Enemy } from '../actors/Enemy.js';
 
@@ -33,6 +33,7 @@ export function standardFactory() {
   const f = new ObjectFactory();
   f.register('pickup', (s) => new Pickup(s));
   f.register('chest', (s) => new Chest(s));
+  f.register('lightdoor', (s) => new LightDoor(s));
   f.register('npc', (s) => new Npc(s));
   f.register('sign', (s) => new Sign(s));
   f.register('block', (s) => new PushBlock(s));
