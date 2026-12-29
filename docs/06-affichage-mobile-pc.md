@@ -119,8 +119,11 @@ En plus :
 - **Menu pause** : des cases illustrées (`gameplay/ui/PauseScene.js`) ; les réglages ont leur propre page.
 - **Portraits** : celui qui parle ou qui pose une question est montré. Les images sont des photos des modèles 3D
   (`game/img/portraits/`, liste dans `game/art/pictures.js`) ; sans image, la fenêtre reste simple.
-- **Écran titre** : une vraie illustration (le royaume d'Iris au lever du jour, son arc-en-ciel,
-  Alia la licorne entourée d'étincelles) et le nom du jeu en lettres dorées.
+- **Écran d'accueil** (`game/accueil.js`) : l'affiche du jeu en 3D (`game/img/accueil/`), un gros bouton « Jouer » qui
+  reprend la partie du dernier joueur, puis le joueur et l'Espace parents.
+- **Fille ou garçon** (`gameplay/ui/HeroChoiceScene.js`) : choisi à la création, changeable depuis l'accueil. Gardé dans le
+  profil (`sex` : 'f' ou 'g' ; absent : garçon). Même tenue verte ; l'héroïne a des tresses et une robe (`game/art/heroine.js`
+  en 2D, `heroine` dans `game/vue3d/models.js` en 3D). Dans un texte, `{g:prêt|prête}` s'accorde.
 
 Les effets de jeu se coupent avec `?fx=0` comme le reste ; la police et les cadres restent.
 

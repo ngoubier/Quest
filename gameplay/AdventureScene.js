@@ -362,7 +362,7 @@ export class AdventureScene extends Scene {
       this.game.audio.play('quest_done');
       const end = () => this.game.scenes.push(new EndScene(this, this.cfg.end));
       // Histoire de fin en images, puis les félicitations.
-      if (this.cfg.end?.story) return this.game.scenes.push(new StoryScene({ pages: this.cfg.end.story, onDone: () => (this.game.scenes.pop(), end()) }));
+      if (this.cfg.end?.story) return this.game.scenes.push(new StoryScene({ pages: this.cfg.end.story.map((p) => ({ ...p, text: this.format(p.text) })), onDone: () => (this.game.scenes.pop(), end()) }));
       return end();
     }
     if (!this.warping && !this.world.camera.isTransitioning) {
@@ -426,7 +426,7 @@ export class AdventureScene extends Scene {
    */
   _playStory() {
     if (!this.pendingStory || this.warping || this.world.camera.isTransitioning) return false;
-    const pages = this.pendingStory;
+    const pages = this.pendingStory.map((p) => ({ ...p, text: this.format(p.text) }));
     this.pendingStory = null;
     this.game.scenes.push(new StoryScene({ pages, onDone: () => this.game.scenes.pop() }));
     return true;
@@ -1086,7 +1086,7 @@ export class AdventureScene extends Scene {
       this.saves.save(`${this.slot}-abimee`, d);
       const p = this.profiles.get(String(this.slot).replace(/^p-/, ''));
       this.state.reset(this.cfg.startHp ?? 6);
-      this.state.profile = p ? { id: p.id, name: p.name, age: p.age } : { age: 8 };
+      this.state.profile = p ? { ...p } : { age: 8 };
       this.level = null;
       this.state.bagSize = this.cfg.bagSize ?? 10;
       for (const [item, n] of Object.entries(this.cfg.startItems ?? {})) this.state.give(item, n);
@@ -1098,6 +1098,9 @@ export class AdventureScene extends Scene {
   _restore(d) {
     if (d.theme && this.game.themes.themes.has(d.theme)) this.game.themes.use(d.theme);
     this.state.load(d.state);
+    // Le personnage (fille ou garçon) se change à l'accueil : le profil fait foi, pas la sauvegarde.
+    const mine = this.profiles.get(String(this.slot).replace(/^p-/, ''));
+    if (mine) this.state.profile = { ...this.state.profile, sex: mine.sex };
     if (this.cfg.questionBank) fillAlbum(this.state, this.cfg.questionBank);
     this.state.album ??= [];
     this.level = null;

@@ -10,25 +10,43 @@ const scene = (mapId) => ({ mapId, toasts: [], toast(t) { this.toasts.push(t); }
 const later = () => new Promise((r) => setTimeout(r));
 const fakeView = () => ({ on: false, drawn: 0, show(v) { this.on = v; }, draw() { this.drawn++; } });
 
-test('Vue 3D : 2D par défaut, rien n’est chargé ; le choix est gardé sur l’appareil', async () => {
+test('Vue 3D : vue de départ ; le choix 2D est gardé sur l’appareil', async () => {
   const storage = memory();
   let loads = 0;
   const view = fakeView();
   const load = async () => (loads++, view);
   const s = new ViewSwitch({ storage, load });
   const adv = scene('overworld');
-  assert.equal(s.draw({}, adv), false);
-  assert.equal(loads, 0);
-  s.toggle(adv);
   assert.equal(s.draw({}, adv), false, 'pendant le chargement : 2D');
   await later();
   assert.equal(s.draw({}, adv), true);
   assert.ok(view.on && view.drawn === 1 && loads === 1);
-  assert.equal(new ViewSwitch({ storage, load }).on, true);
-  assert.equal(new ViewSwitch({ storage, load, search: '?2d' }).on, false);
-  s.toggle(adv);
+  s.toggle();
   assert.equal(s.draw({}, adv), false);
   assert.equal(view.on, false, 'canvas 3D caché');
+  assert.equal(new ViewSwitch({ storage, load }).on, false);
+  assert.equal(new ViewSwitch({ storage, load, search: '?3d' }).on, true);
+  assert.equal(new ViewSwitch({ storage: memory(), load, search: '?2d' }).on, false);
+});
+
+test('Vue 3D : appareil trop lent, retour en 2D une fois pour toutes ; jamais contre un choix', async () => {
+  const run = async (ms, storage, before = () => {}) => {
+    let t = 0;
+    const s = new ViewSwitch({ storage, load: async () => fakeView(), now: () => (t += ms) });
+    before(s);
+    const adv = scene('overworld');
+    s.draw({}, adv);
+    await later();
+    for (let i = 0; i < 900; i++) s.draw({}, adv);
+    return { s, adv };
+  };
+  const storage = memory();
+  const slow = await run(90, storage);
+  assert.equal(slow.s.on, false);
+  assert.equal(slow.adv.toasts.length, 1);
+  assert.equal(new ViewSwitch({ storage, load: async () => fakeView() }).on, false);
+  assert.equal((await run(17, memory())).s.on, true);
+  assert.equal((await run(90, memory(), (s) => (s.toggle(), s.toggle()))).s.on, true, 'choisie dans les réglages : on la garde');
 });
 
 test('Vue 3D : dans tous les lieux du jeu', async () => {

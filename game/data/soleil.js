@@ -169,7 +169,7 @@ const MEME = {
         {
           ask: 'Ouf, quelle chaleur... Mes vieilles jambes ne vont plus jusqu’au puits. Tu me rapportes de l’eau ?\nQuête : {level:water}',
           choices: [
-            { label: 'Oui', do: [{ startQuest: 'water' }, { give: 'gourd_empty', announce: true }, { say: 'Le puits est au bord de l’oasis. Merci, mon petit !' }] },
+            { label: 'Oui', do: [{ startQuest: 'water' }, { give: 'gourd_empty', announce: true }, { say: 'Le puits est au bord de l’oasis. Merci, {g:mon petit|ma petite} !' }] },
             { label: 'Non', do: [{ say: 'Bon... je boirai mon thé sans eau.' }] },
           ],
         },
