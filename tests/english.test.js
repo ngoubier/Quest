@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { englishOf } from '../gameplay/index.js';
 import { pickVoice } from '../engine/index.js';
-import { QUESTIONS_EN, QUESTIONS_PLUS } from '../content/quiz/index.js';
+import { QUESTIONS_EN, QUESTIONS_PLUS, QUESTIONS_MONDE_PROGRAMME } from '../content/quiz/index.js';
 
-const ALL = [...QUESTIONS_EN, ...QUESTIONS_PLUS].filter((q) => q.subject === 'anglais');
+const ALL = [...QUESTIONS_EN, ...QUESTIONS_PLUS, ...QUESTIONS_MONDE_PROGRAMME].filter((q) => q.subject === 'anglais');
 
 test('Toutes les questions d’anglais ont un mot à écouter, sans donner la réponse', () => {
   assert.ok(ALL.length > 100);

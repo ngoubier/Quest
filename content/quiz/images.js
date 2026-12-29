@@ -21,7 +21,7 @@ city('Strasbourg', [9, 10], ['Brest', 'Bordeaux', 'Toulouse'], 'Strasbourg est �
 city('Nice', [9, 10], ['Nantes', 'Lille', 'Paris'], 'Nice est au sud-est, au bord de la mer, près de l’Italie.');
 city('Nantes', [10, 10], ['Dijon', 'Marseille', 'Lille'], 'Nantes est à l’ouest, sur la Loire, près de l’océan.');
 
-const river = (name, explain) => add(`fleuve-${slug(name)}`, 'geographie', [9, 10], { map: 'france', river: name }, 'Quel fleuve est en rouge ?', [name, ...Object.keys(RIVERS).filter((n) => n !== name)], explain);
+const river = (name, explain) => add(`fleuve-${slug(name)}`, 'geographie', [8, 10], { map: 'france', river: name }, 'Quel fleuve est en rouge ?', [name, ...Object.keys(RIVERS).filter((n) => n !== name)], explain);
 river('la Loire', 'La Loire est le plus long fleuve de France : environ 1 000 kilomètres.');
 river('la Seine', 'La Seine traverse Paris et se jette dans la Manche.');
 river('le Rhône', 'Le Rhône passe à Lyon et se jette dans la Méditerranée.');
@@ -30,9 +30,9 @@ river('la Garonne', 'La Garonne passe à Toulouse et à Bordeaux.');
 const mountain = (name, ages, explain) => add(`montagne-${slug(name)}`, 'geographie', ages, { map: 'france', mountain: name }, 'Quelles montagnes sont en rouge ?', [name, ...Object.keys(MOUNTAINS).filter((n) => n !== name).slice(0, 3)], explain);
 mountain('les Alpes', [8, 10], 'Les Alpes sont à l’est. Le mont Blanc en est le plus haut sommet.');
 mountain('les Pyrénées', [8, 10], 'Les Pyrénées séparent la France de l’Espagne.');
-mountain('le Massif central', [9, 10], 'Le Massif central est au centre du pays. On y trouve d’anciens volcans.');
-mountain('les Vosges', [10, 10], 'Les Vosges sont au nord-est, près de l’Alsace.');
-mountain('le Jura', [10, 10], 'Le Jura est à l’est, le long de la Suisse.');
+mountain('le Massif central', [8, 10], 'Le Massif central est au centre du pays. On y trouve d’anciens volcans.');
+mountain('les Vosges', [8, 10], 'Les Vosges sont au nord-est, près de l’Alsace.');
+mountain('le Jura', [8, 10], 'Le Jura est à l’est, le long de la Suisse.');
 
 const sea = (name, explain) => add(`mer-${slug(name)}`, 'geographie', [8, 10], { map: 'france', sea: name }, 'Quel est le nom de cette mer ou de cet océan ?', [name, ...Object.keys(SEAS).filter((n) => n !== name)], explain);
 sea('la Manche', 'La Manche sépare la France de l’Angleterre.');
@@ -41,21 +41,21 @@ sea('la mer Méditerranée', 'La mer Méditerranée borde le sud de la France et
 
 // ------------------------------------------------------------ géographie : carte du monde, boussole, drapeaux
 const continent = (name, ages, others, explain) => add(`continent-${CONTINENT_NAMES[name]}`, 'geographie', ages, { map: 'monde', continent: name }, 'Quel continent est en rouge ?', [name, ...others], explain);
-continent('l’Afrique', [7, 9], ['l’Europe', 'l’Asie', 'l’Océanie'], 'L’Afrique est au sud de l’Europe. L’équateur passe en son milieu.');
-continent('l’Europe', [7, 9], ['l’Afrique', 'l’Océanie', 'l’Amérique du Sud'], 'La France est en Europe.');
-continent('l’Asie', [8, 10], ['l’Europe', 'l’Afrique', 'l’Océanie'], 'L’Asie est le plus grand continent et le plus peuplé.');
-continent('l’Océanie', [8, 10], ['l’Asie', 'l’Afrique', 'l’Europe'], 'L’Océanie regroupe l’Australie et de très nombreuses îles.');
-continent('l’Amérique du Sud', [8, 10], ['l’Amérique du Nord', 'l’Afrique', 'l’Asie'], 'Le Brésil et la forêt amazonienne sont en Amérique du Sud.');
-continent('l’Amérique du Nord', [8, 10], ['l’Amérique du Sud', 'l’Europe', 'l’Asie'], 'Le Canada et les États-Unis sont en Amérique du Nord.');
-continent('l’Antarctique', [9, 10], ['l’Océanie', 'l’Afrique', 'l’Europe'], 'L’Antarctique, au pôle Sud, est couvert de glace.');
+continent('l’Afrique', [6, 8], ['l’Europe', 'l’Asie', 'l’Océanie'], 'L’Afrique est au sud de l’Europe. L’équateur passe en son milieu.');
+continent('l’Europe', [6, 8], ['l’Afrique', 'l’Océanie', 'l’Amérique du Sud'], 'La France est en Europe.');
+continent('l’Asie', [6, 8], ['l’Europe', 'l’Afrique', 'l’Océanie'], 'L’Asie est le plus grand continent et le plus peuplé.');
+continent('l’Océanie', [6, 8], ['l’Asie', 'l’Afrique', 'l’Europe'], 'L’Océanie regroupe l’Australie et de très nombreuses îles.');
+continent('l’Amérique du Sud', [6, 8], ['l’Amérique du Nord', 'l’Afrique', 'l’Asie'], 'Le Brésil et la forêt amazonienne sont en Amérique du Sud.');
+continent('l’Amérique du Nord', [6, 8], ['l’Amérique du Sud', 'l’Europe', 'l’Asie'], 'Le Canada et les États-Unis sont en Amérique du Nord.');
+continent('l’Antarctique', [6, 8], ['l’Océanie', 'l’Afrique', 'l’Europe'], 'L’Antarctique, au pôle Sud, est couvert de glace.');
 
-const ocean = (name, explain) => add(`ocean-${slug(name)}`, 'geographie', [9, 10], { map: 'monde', ocean: name }, 'Comment s’appelle cet océan ?', [name, ...Object.keys(OCEANS).filter((n) => n !== name)], explain);
+const ocean = (name, explain) => add(`ocean-${slug(name)}`, 'geographie', [6, 8], { map: 'monde', ocean: name }, 'Comment s’appelle cet océan ?', [name, ...Object.keys(OCEANS).filter((n) => n !== name)], explain);
 ocean('l’océan Atlantique', 'L’Atlantique est entre l’Amérique, l’Europe et l’Afrique.');
 ocean('l’océan Pacifique', 'Le Pacifique est le plus grand océan du monde.');
 ocean('l’océan Indien', 'L’océan Indien est entre l’Afrique, l’Asie et l’Australie.');
 
 const DIRS = { nord: 'La flèche du haut, sur une carte, montre presque toujours le nord.', est: 'L’est est à droite du nord. C’est de ce côté que le Soleil se lève.', sud: 'Le sud est à l’opposé du nord.', ouest: 'L’ouest est à gauche du nord. C’est de ce côté que le Soleil se couche.' };
-for (const [d, explain] of Object.entries(DIRS)) add(`boussole-${d}`, 'geographie', [7, 9], { compass: d }, 'Quelle direction montre la flèche rouge ?', [d, ...Object.keys(DIRS).filter((x) => x !== d)], explain);
+for (const [d, explain] of Object.entries(DIRS)) add(`boussole-${d}`, 'geographie', [6, 8], { compass: d }, 'Quelle direction montre la flèche rouge ?', [d, ...Object.keys(DIRS).filter((x) => x !== d)], explain);
 
 const flag = (name, ages, others, explain) => (FLAGS[name], add(`drapeau-${slug(name)}`, 'geographie', ages, { flag: name }, 'À quel pays est ce drapeau ?', [name, ...others], explain));
 flag('la France', [6, 7], ['l’Italie', 'la Suisse'], 'Bleu, blanc, rouge : c’est le drapeau français.');
@@ -80,8 +80,8 @@ life('grandir', [['👶', 'bébé'], ['🧒', 'enfant'], ['🧑', 'adulte'], ['�
 // ------------------------------------------------------------ sciences : chaînes alimentaires
 const ARROW = 'La flèche veut dire « est mangé par ». Qui manque ?';
 const chain = (id, ages, list, ask, answer, others, explain) => add(`chaine-${id}`, 'sciences', ages, { chain: list, ask }, ARROW, [answer, ...others], explain);
-chain('herbe', [7, 9], ['🌿', '🐇', '🦊'], 1, 'le lapin', ['le loup', 'le requin'], 'Le lapin mange l’herbe, et le renard mange le lapin.');
-chain('ble', [7, 9], ['🌾', '🐭', '🦉'], 2, 'le hibou', ['la vache', 'le papillon'], 'La souris mange les grains, et le hibou chasse la souris.');
+chain('herbe', [8, 10], ['🌿', '🐇', '🦊'], 1, 'le lapin', ['le loup', 'le requin'], 'Le lapin mange l’herbe, et le renard mange le lapin.');
+chain('ble', [8, 10], ['🌾', '🐭', '🦉'], 2, 'le hibou', ['la vache', 'le papillon'], 'La souris mange les grains, et le hibou chasse la souris.');
 chain('feuille', [8, 10], ['🍃', '🐛', '🐦', '🦅'], 1, 'la chenille', ['l’aigle', 'le poisson'], 'La chenille mange la feuille, le petit oiseau mange la chenille.');
 chain('mer', [8, 10], ['🦐', '🐟', '🦭'], 1, 'le poisson', ['le lapin', 'l’herbe'], 'Le poisson mange les crevettes, et le phoque mange le poisson.');
 chain('debut', [9, 10], ['🌿', '🦗', '🐸', '🐍'], 0, 'une plante', ['un lion', 'un serpent'], 'Une chaîne alimentaire commence presque toujours par une plante.');

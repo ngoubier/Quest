@@ -3,8 +3,10 @@
 > Maths et français : revus le 29/12/2026 d'après les programmes en vigueur
 > ([cycle 2](https://www.education.gouv.fr/bo/2024/Hebdo41/MENE2415135A), [cycle 3](https://www.education.gouv.fr/bo/2025/Hebdo16/MENE2504620A)).
 > Histoire : revue le 29/12/2026 d'après le [programme 2026](https://www.education.gouv.fr/bo/2026/Hebdo22/MENE2608631A), déjà en vigueur au CP et au CM1.
-> Géographie, sciences et anglais suivent encore les anciens programmes (les nouveaux s'appliquent au CP et au CM1
-> depuis 2026, aux autres classes en 2027). Le contenu vit dans `content/quiz/` : on peut l'enrichir sans toucher au jeu.
+> Géographie, sciences et anglais : revus le 29/12/2026 d'après les programmes 2026
+> ([géographie](https://www.education.gouv.fr/bo/2026/Hebdo22/MENE2608631A), [sciences](https://www.education.gouv.fr/bo/2026/Hebdo24/MENE2611650A), [langues](https://www.education.gouv.fr/bo/2026/Hebdo12/MENE2602911A)),
+> appliqués au CP et au CM1 depuis 2026, aux autres classes en 2027.
+> Le contenu vit dans `content/quiz/` : on peut l'enrichir sans toucher au jeu.
 
 Légende : ✓ déjà dans le jeu · ○ proposé, à écrire
 
@@ -46,10 +48,13 @@ Hors programme de l'école, gardés comme culture générale : Égypte, Grèce, 
 
 | Âge | Géographie | Sciences |
 |---|---|---|
-| **6–7 ans** | ✓ Paris, drapeau | ✓ cycle de vie (chenille, têtard) · ✓ besoins des plantes |
-| **8 ans** | ✓ Europe · ✓ points cardinaux | ✓ insectes · ✓ Terre / Soleil |
-| **9 ans** | ✓ fleuves · ✓ montagnes · ✓ océans, mers | ✓ mammifères · ✓ corps humain · ✓ états de l'eau |
-| **10 ans** | ✓ capitales européennes · ✓ régions de France | ✓ système solaire · ✓ énergie, électricité |
+| **6 ans · CP** | ✓ continents, océans · ✓ points cardinaux · ✓ globe, planisphère | ✓ vivant ou non · ✓ articulations · ✓ thermomètre |
+| **7 ans · CE1** | ✓ climats, déserts · ✓ grands fleuves du monde | ✓ états de l'eau · ✓ dents · ✓ circuit simple |
+| **8 ans · CE2** | ✓ montagnes et fleuves de France, Rhin, Maroni · ✓ départements, outre-mer | ✓ insectes, mue · ✓ chaînes alimentaires |
+| **9 ans · CM1** | ✓ se nourrir, se déplacer, Internet, inégalités dans le monde | ✓ phases de la Lune · ✓ mélanges · ✓ pluie et vent · ✓ corps humain |
+| **10 ans · CM2** | ✓ 18 régions · ✓ eau douce · ✓ Union européenne | ✓ système solaire · ✓ météo et climat · ✓ énergie, électricité |
+
+Culture générale, hors programme : capitales du monde, drapeaux étrangers, 0 °C et 100 °C (programme de 6e).
 
 ## Vie quotidienne (nouveau)
 
@@ -62,13 +67,13 @@ Hors programme de l'école, gardés comme culture générale : Égypte, Grèce, 
 La **maîtresse** laisse l'enfant choisir son thème : Histoire, Géographie, Mathématiques, Vie quotidienne, Français.
 Les autres personnages choisissent pour lui (variété + points faibles).
 
-## Anglais (nouveau)
+## Anglais
 
 | Âge | Notions |
 |---|---|
-| **6–7 ans** | ✓ salutations · ✓ couleurs · ✓ nombres · ✓ animaux (QCM) |
-| **8–9 ans** | ✓ nommer une image en anglais · ✓ couleurs · ○ famille, école |
-| **10 ans** | ✓ jours · ✓ « I am / you are » · ✓ météo · ○ phrases simples |
+| **6–7 ans** | ✓ salutations, prénom, âge · ✓ alphabet · ✓ couleurs, nombres, animaux · ✓ « I like » |
+| **8–9 ans** | ✓ nommer une image · ✓ famille, école · ✓ « I live in », « I can » · ✓ jours, anniversaire · ✓ décrire quelqu'un |
+| **10 ans** | ✓ date · ✓ « I am / you are », « she likes », « there are » · ✓ météo |
 
 ## Prochaines étapes possibles pour le contenu
 
