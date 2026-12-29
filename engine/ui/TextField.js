@@ -35,7 +35,7 @@ export class TextField {
     el.setAttribute('autocorrect', 'off');
     el.style.cssText =
       `position:fixed;z-index:10;box-sizing:border-box;margin:0;outline:none;text-align:center;` +
-      `background:${s.box};color:${s.text};border:2px solid ${s.accent};border-radius:4px;` +
+      `background:${s.box};color:${s.text};border:3px solid ${s.accent};border-radius:10px;` +
       `font-family:${s.font};padding:0 6px;`;
     el.addEventListener('keydown', (e) => {
       e.stopPropagation();

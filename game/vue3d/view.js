@@ -8,6 +8,7 @@ import { setRim } from './kit.js';
 import { actors, listen, place, sweep, warm } from './actors.js';
 
 const TS = 16;
+const FOV = 20; // ouverture de la caméra (degrés) pour la partie visible
 const PITCH = 0.86; // inclinaison de la caméra (radians sous l'horizon)
 
 // Petites images 2D posées dans la 3D : éclats, traces au sol. (Prénoms et repères : voir _labels.)
@@ -64,7 +65,7 @@ export class View3D {
     this.holder.insertBefore(canvas, game.canvas);
 
     this.scene = new THREE.Scene();
-    this.cam = new THREE.PerspectiveCamera(20, 1, 1, 120);
+    this.cam = new THREE.PerspectiveCamera(FOV, 1, 1, 120);
     this.hemi = new THREE.HemisphereLight('#ffffff', '#8a8898', 1.75);
     const sun = (this.sun = new THREE.DirectionalLight('#fff2d8', 2.3));
     sun.castShadow = true;
@@ -228,18 +229,18 @@ export class View3D {
    * Repères, prénoms, points de vie : dessinés sur le canvas du jeu, à la place exacte du personnage,
    * avec un nombre entier de pixels d'écran par pixel de jeu. Nets, et tous de la même taille.
    */
-  _labels(r, hud) {
+  _labels(r) {
     if (!this.labels.length) return;
     const { cam, pt } = this;
     const S = r.scale;
-    const h = r.height - hud;
+    const h = r.height;
     const size = h / (2 * Math.tan((cam.fov * Math.PI) / 360) * cam.position.distanceTo(this.target) * TS);
     const k = Math.max(1, Math.round(size * S));
     const c = r.ctx;
     r.noGround = true;
     c.save();
     c.beginPath();
-    c.rect(0, hud, r.width, h);
+    c.rect(0, 0, r.width, h);
     c.clip();
     for (const e of this.labels.sort((a, b) => a.y - b.y)) {
       const bottom = Math.round(e.y + e.h);
@@ -247,7 +248,7 @@ export class View3D {
       const v = (HEAD + 1.6) / TS;
       pt.set(e.cx / TS, v * Math.cos(PITCH), bottom / TS - v * Math.sin(PITCH)).project(cam);
       const x = Math.round(((pt.x + 1) / 2) * r.width * S);
-      const y = Math.round((hud + ((1 - pt.y) / 2) * h) * S);
+      const y = Math.round(((1 - pt.y) / 2) * h * S);
       c.save();
       c.setTransform(k, 0, 0, k, x - Math.round(e.cx) * k, y - (bottom - HEAD) * k);
       listen(() => e.draw(r));
@@ -258,24 +259,30 @@ export class View3D {
   }
 
   // ---------------------------------------------------------------- une image
-  /** Place le canvas 3D exactement sous la zone de jeu (sans le bandeau). */
-  _layout(hudHeight) {
+  /**
+   * Place le canvas 3D exactement sous l'écran de jeu. Le bandeau et les boutons sont posés dessus :
+   * l'image est décalée pour que le héros reste au milieu de la partie visible, à la même taille.
+   */
+  _layout({ top, bottom }) {
     const g = this.game;
     const rect = g.canvas.getBoundingClientRect();
     const hr = this.holder.getBoundingClientRect();
-    const hud = (hudHeight / g.height) * rect.height;
     const w = Math.max(1, Math.round(rect.width));
-    const h = Math.max(1, Math.round(rect.height - hud));
+    const h = Math.max(1, Math.round(rect.height));
     const ratio = Math.min(devicePixelRatio || 1, this.levels[this.level]);
-    const key = [w, h, ratio, rect.left - hr.left, rect.top - hr.top].join();
+    const key = [w, h, ratio, rect.left - hr.left, rect.top - hr.top, top, bottom].join();
     if (key === this.key) return;
     this.key = key;
     this.gl.setPixelRatio(ratio);
     this.gl.setSize(w, h);
+    const free = 1 - (top + bottom) / g.height; // part de la hauteur vraiment visible
+    this.wide = w / (h * free) > 1;
     this.cam.aspect = w / h;
+    this.cam.fov = (Math.atan(Math.tan((FOV * Math.PI) / 360) / free) * 360) / Math.PI;
+    this.cam.setViewOffset(w, h, 0, (((bottom - top) / 2) * h) / g.height, w, h);
     this.cam.updateProjectionMatrix();
     this.canvas.style.left = `${rect.left - hr.left}px`;
-    this.canvas.style.top = `${rect.top - hr.top + hud}px`;
+    this.canvas.style.top = `${rect.top - hr.top}px`;
   }
 
   /** Moins de 40 images par seconde pendant 2 s : on baisse la finesse d'un cran. */
@@ -342,12 +349,11 @@ export class View3D {
 
   /** Dessine le monde. `saturation` : 1 = couleurs normales (option « Royaume terni »). */
   draw(r, adv, saturation = 1) {
-    const hud = adv.cfg.hud.height;
     this._watchTiles(adv);
-    this._layout(hud);
+    this._layout(adv.insets);
     this._pace();
     const { cam, look, tm, sun } = this;
-    const wide = cam.aspect > 1;
+    const wide = this.wide;
     const half = wide ? 7.5 : 4.6;
     const cl = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
     const hero = adv.hero;
@@ -379,10 +385,10 @@ export class View3D {
     if (this.filter !== filter) this.canvas.style.filter = this.filter = filter;
     this.gl.render(this.scene, cam);
     // fenêtre transparente dans le canvas du jeu
-    r.ctx.clearRect(0, hud, r.width, r.height - hud);
-    this._labels(r, hud);
+    r.ctx.clearRect(0, 0, r.width, r.height);
+    this._labels(r);
     // obscurité, eau, tempête : centrées là où la 3D montre le héros
-    const h = r.height - hud;
+    const h = r.height;
     const size = h / (2 * Math.tan((cam.fov * Math.PI) / 360) * cam.position.distanceTo(this.target) * TS);
     adv.drawVeils?.(r, (x, y) => {
       const p = this.pt.set(x / TS, 0.5, y / TS).project(cam);

@@ -1,4 +1,4 @@
-import { btn } from '../script/buttons.js';
+import { btn, help } from '../script/buttons.js';
 import { Scene } from '../../engine/index.js';
 import { aiTake, MAX_TAKE } from './nim.js';
 import { skillForAge } from './tictactoe.js';
@@ -12,6 +12,7 @@ import { drawPanel } from '../../engine/index.js';
 export class NimScene extends Scene {
   constructor({ opponent = 'Habitant', age = 8, onDone, rand = Math.random, count = 15 } = {}) {
     super();
+    this.closable = true;
     this.transparent = true;
     this.opponent = String(opponent).split(',')[0];
     this.skill = skillForAge(age);
@@ -29,7 +30,7 @@ export class NimScene extends Scene {
   get box() {
     const r = this.game.renderer;
     const w = Math.min(r.width - 8, 200);
-    return { x: Math.round((r.width - w) / 2), y: 30, w, h: 132 };
+    return { x: Math.round((r.width - w) / 2), y: Math.max(30, Math.round((r.height - 132) / 2)), w, h: 132 };
   }
 
   button(k) {
@@ -129,6 +130,6 @@ export class NimScene extends Scene {
         r.text(String(k), q.x + q.w / 2, q.y + 5, { color: k > max ? s.dim : sel ? s.accent : s.text, size: 10, font: s.font, bold: true, align: 'center' });
       }
     }
-    r.fitText(`◀ ▶ : combien · ${btn('action')} : prendre · ${btn('back')} : abandonner`, r.width / 2, b.y + b.h - 13, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(help('Touche 1, 2 ou 3 pour en prendre', `◀ ▶ : combien · ${btn('action')} : prendre · ${btn('back')} : abandonner`), r.width / 2, b.y + b.h - 13, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }

@@ -91,6 +91,10 @@ export class Boss extends Enemy {
   }
 
   /** Nom affiché (peut venir du vocabulaire du thème : '{w:boss}'). */
+  get portrait() {
+    return this.sprite;
+  }
+
   get displayName() {
     const t = this.adv.format(this._name);
     return t.charAt(0).toUpperCase() + t.slice(1);
@@ -140,7 +144,7 @@ export class Boss extends Enemy {
     if (!first) {
       this.world.camera.shake(4, 0.6);
       this.game.audio.play('boom');
-      if (p.text) this.adv.say(p.text, { speaker: this.displayName });
+      if (p.text) this.adv.say(p.text, { speaker: this.displayName, portrait: this.portrait });
     }
   }
 
@@ -326,6 +330,7 @@ export class Boss extends Enemy {
     const text = this.shieldText ?? (this.meltWith ? '« Grrr ! Ma carapace fond... mais elle ne tombera que si tu réponds juste ! »' : '« Mon bouclier ne tombera que si tu réponds juste ! »');
     this.adv.say(text, {
       speaker: this.displayName,
+      portrait: this.portrait,
       onClose: () =>
         this.adv.quiz(
           { count: 1, cooldown: 0 },
@@ -345,6 +350,7 @@ export class Boss extends Enemy {
             }
           },
           this.displayName,
+          this.portrait,
         ),
     });
   }

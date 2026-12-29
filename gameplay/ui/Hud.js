@@ -1,162 +1,117 @@
-import { drawPanel } from '../../engine/index.js';
+import { roundRect, drawHeart, drawPic, wrapText } from '../../engine/index.js';
 import { formatText } from '../script/text.js';
 
-// Bandeau d'informations : cœurs à gauche, boutons Quêtes et Sac au centre, compteurs à droite.
-// Icônes 8x8 attendues (planche 'icons') : heart_full, heart_half, heart_empty, quest, bag, et une par compteur.
-// Renvoie les zones des boutons (pour le toucher / clic) : { quests, bag }.
-//
-// La taille suit la hauteur du bandeau : 16 = normal ; 20 sur mobile (icônes, texte et
-// boutons 25 % plus grands, plus faciles à lire et à toucher).
-// objective: true => s'il reste de la place (écran large sur PC), l'objectif de la quête
-// principale en cours s'affiche au centre.
+// Bandeau d'informations, en pastilles posées sur le monde : cœurs, objectif de la quête, compteurs, Sac, Menu.
+// Sert aussi de boutons : renvoie leurs zones { quests, bag, menu }.
+//   height     hauteur réservée en haut de l'écran
+//   counters   compteurs affichés : le premier toujours, les autres seulement s'il y en a
+//   tall       téléphone tenu droit : deux lignes, l'objectif sur la seconde
+//   tool       montre l'outil équipé (clavier : au doigt, il est déjà sur son bouton)
+// Icônes : game.pictures (icons/...), sinon la planche 'icons' (8x8).
 
-export function drawHud(r, adv, { height = 16, counters = ['coin', 'key'], objective = false } = {}) {
-  const game = adv.game;
-  const s = game.style;
-  const icons = game.themes.current.sprites.icons;
-  const st = adv.state;
-  const k = height / 16; // facteur de taille
-  const pad = Math.round(4 * k);
-  const iy = Math.round((height - 8 * k) / 2);
-  const icon = (name, x, y) => icons.draw(r, name, x, y, { scale: k });
-  if (s.panel) drawPanel(r, -8, -8, r.width + 16, height + 10, s);
-  else (r.rect(0, 0, r.width, height, s.box), r.rect(0, height - 1, r.width, 1, s.border));
+const INK = 'rgba(43,23,87,.78)';
+const PICS = { coin: 'coin', hint: 'bulb', bag: 'bag', quest: 'scroll', menu: 'gear' };
 
-  // Cœurs : 2 points de vie par cœur.
-  const hearts = Math.ceil(st.maxHp / 2);
-  const hStep = Math.round(9 * k);
-  for (let i = 0; i < hearts; i++) {
-    const v = st.hp - i * 2;
-    const frame = v >= 2 ? 'heart_full' : v === 1 ? 'heart_half' : 'heart_empty';
-    icon(frame, pad + i * hStep, iy);
-  }
-
-  // Compteurs, alignés à droite (calculés d'abord pour placer le bouton Sac dans l'espace libre).
-  const fs = 8 * k;
-  let x = r.width - pad;
-  for (const item of [...counters].reverse()) {
-    const txt = String(st.count(item)).padStart(item === 'coin' ? 3 : 1, '0');
-    const w = r.measure(txt, fs, s.font);
-    x -= w;
-    r.text(txt, x, iy, { color: s.text, size: fs, font: s.font });
-    x -= Math.round(10 * k);
-    icon(item, x, iy);
-    x -= Math.round(7 * k);
-  }
-  // Objet équipé (bouton Objet), juste après les cœurs.
-  let heartsEnd = pad + hearts * hStep;
-  const tool = adv.equipped;
-  if (tool) {
-    const side = height - 2;
-    const c = r.ctx;
-    c.save();
-    c.beginPath();
-    c.rect(heartsEnd + 2, 2, side - 2, side - 2);
-    c.clip();
-    game.themes.current.sprites.objects.draw(r, adv.itemIcon(tool), heartsEnd + (side - 16) / 2 + 1, (height - 16) / 2);
-    c.restore();
-    // Objet qui s'use (bombes) : nombre restant dans le coin.
-    if (adv.itemDef(tool).showCount) {
-      const n = String(st.count(tool));
-      const tw = Math.ceil(r.measure(n, 6, s.font)) + 2;
-      r.rect(heartsEnd + side - tw, height - 8, tw, 7, '#000');
-      r.text(n, heartsEnd + side - tw + 1, height - 8, { color: '#fff', size: 6, font: s.font });
-    }
-    heartsEnd += side + 3;
-  }
-  // Boutons Quêtes et Sac, centrés entre les cœurs et les compteurs.
-  const gap = x - heartsEnd;
-  const active = adv.quests.journal().filter((q) => q.status === 'active').length;
-  const wide = gap >= 110 * k;
-  const qLabel = wide ? `Quêtes ${active}` : `${active}`;
-  const bs = 7 * k; // texte des boutons
-  const qw = Math.ceil(r.measure(qLabel, bs, s.font)) + Math.round(16 * k);
-  const used = adv.bagItems().length;
-  const cap = adv.bagCapacity();
-  // Sac : juste la place du texte ; s'il manque de place (écran étroit, barre agrandie), on n'écrit que le nombre
-  // d'objets, pour ne jamais cacher les compteurs.
-  const bWidth = (label) => Math.ceil(r.measure(label, bs, s.font)) + Math.round(16 * k);
-  let bLabel = `${used}/${cap}`;
-  if (heartsEnd + 2 + qw + 4 + bWidth(bLabel) > x - 2) bLabel = `${used}`;
-  const bw = bWidth(bLabel);
-  const total = qw + 4 + bw;
-  // Objectif en cours (écran large) : les boutons se rangent à gauche, l'objectif prend le reste.
-  const goal = objective ? currentGoal(adv) : null;
-  const showGoal = goal && gap - total >= 90;
-  const start = showGoal ? heartsEnd + 4 : Math.round(Math.max(heartsEnd + 2, (heartsEnd + x) / 2 - total / 2));
-  const button = (bx, w, ic, label, color) => {
-    icon(ic, bx + Math.round(3 * k), iy);
-    r.text(label, bx + Math.round(13 * k), iy + (k > 1 ? 1 : 0), { color, size: bs, font: s.font });
-  };
-  button(start, qw, 'quest', qLabel, s.accent);
-  const bx = start + qw + 4;
-  button(bx, bw, 'bag', bLabel, used >= cap ? '#ff7a6a' : s.text);
-  if (showGoal) {
-    const gx = bx + bw + 8;
-    const gw = x - 6 - gx;
-    r.fitText(`▸ ${goal}`, gx, iy + 1, gw, { color: s.dim, size: 7, minSize: 6, font: s.font });
-  }
-  return {
-    quests: { x: start - 2, y: 0, w: qw + 3, h: height },
-    bag: { x: bx - 1, y: 0, w: bw + 4, h: height },
-  };
-}
-
-/** Objectif de la quête active la plus importante (principale d'abord). */
-function currentGoal(adv) {
-  const q = adv.quests.journal().find((j) => j.status === 'active' && j.goal);
-  return q ? formatText(q.goal, { state: adv.state, word: (k, p) => adv.game.themes.word(k, p) }) : null;
-}
-
-/**
- * Bandeau du téléphone tenu droit : deux lignes, icônes plus grosses.
- *   1. cœurs, objet équipé, compteurs   2. bouton Quêtes avec l'objectif en cours, bouton Sac
- */
-export function drawTallHud(r, adv, { height, counters = ['coin', 'key'] }) {
+export function drawHud(r, adv, { height = 16, counters = ['coin', 'key'], tall = false, tool = false } = {}) {
   const game = adv.game;
   const s = game.style;
   const { icons, objects } = game.themes.current.sprites;
   const st = adv.state;
-  const icon = (name, x, y, k = 1.5) => icons.draw(r, name, x, y, { scale: k });
-  if (s.panel) drawPanel(r, -8, -8, r.width + 16, height + 10, s);
-  else (r.rect(0, 0, r.width, height, s.box), r.rect(0, height - 1, r.width, 1, s.border));
+  const h = tall ? 17 : height - 2; // hauteur d'une pastille
+  const y = tall ? 4 : 1.5;
+  const m = tall ? 4 : 3; // marge et espace entre pastilles
+  const fs = h * 0.58;
+  const icon = (name, x, top, size) => {
+    if (!drawPic(r, game.pictures?.get(`icons/${PICS[name] ?? name}`), x, top, size)) icons.draw(r, name, x, top, { scale: size / 8 });
+  };
+  const text = (t, x, top, o = {}) => r.text(t, x, top, { color: '#ffffff', size: fs, font: s.font, bold: true, baseline: 'middle', ...o });
 
+  // Rond du menu, tout à droite.
+  const round = (x, top, size, name) => {
+    roundRect(r, x, top + 1.2, size, size, size / 2, 'rgba(20,8,50,.45)');
+    roundRect(r, x, top, size, size, size / 2, '#ffffff');
+    roundRect(r, x + 1, top + 1, size - 2, size - 2, size / 2, '#e9e0fb');
+    icon(name, x + size * 0.11, top + size * 0.11, size * 0.78);
+    return { x: x - 3, y: top - 3, w: size + 6, h: size + 6 };
+  };
+  let right = r.width - m - h;
+  const menu = round(right, y, h, 'menu');
+  let bag = null;
+  const full = adv.bagItems().length >= adv.bagCapacity();
+  if (!tall) {
+    right -= h + m;
+    bag = round(right, y, h, 'bag');
+  }
+
+  // Compteurs.
+  const shown = counters.filter((id, k) => k === 0 || st.count(id) > 0);
+  const is = h * 0.72;
+  const widths = shown.map((id) => is + 1.5 + Math.ceil(r.measure(String(st.count(id)), fs, s.font, true)));
+  const cw = widths.reduce((a, b) => a + b, 0) + (shown.length - 1) * 5 + 9;
+  right -= m + cw;
+  roundRect(r, right, y, cw, h, h / 2, INK);
+  let x = right + 4;
+  shown.forEach((id, k) => {
+    icon(id, x, y + (h - is) / 2, is);
+    text(String(st.count(id)), x + is + 1.5, y + h / 2 + 0.5);
+    x += widths[k] + 5;
+  });
+
+  // Cœurs (2 points de vie par cœur) : ils se serrent s'il y en a beaucoup.
   const hearts = Math.ceil(st.maxHp / 2);
-  const step = Math.min(13, 76 / hearts);
-  for (let i = 0; i < hearts; i++) {
-    const v = st.hp - i * 2;
-    icon(v >= 2 ? 'heart_full' : v === 1 ? 'heart_half' : 'heart_empty', Math.round(5 + i * step), 4, step < 13 ? step / 9 : 1.5);
-  }
-  if (adv.equipped) objects.draw(r, adv.itemIcon(adv.equipped), Math.round(8 + hearts * step), 2);
-  let x = r.width - 6;
-  for (const item of [...counters].reverse()) {
-    const txt = String(st.count(item));
-    x -= Math.ceil(r.measure(txt, 10, s.font, true));
-    r.text(txt, x, 5, { color: s.text, size: 10, font: s.font, bold: true });
-    x -= 14;
-    icon(item, x, 4);
-    x -= 7;
+  const room = Math.max(40, tall ? right - m * 2 - 10 : Math.min(right - m * 2 - 10, r.width * 0.36));
+  const step = Math.min(h * 0.7, room / hearts);
+  const size = Math.min(h * 0.62, step * 1.06);
+  const hw = hearts * step + 9;
+  roundRect(r, m, y, hw, h, h / 2, INK);
+  for (let i = 0; i < hearts; i++) drawHeart(r, m + 5 + i * step, y + (h - size) / 2, size, Math.max(0, Math.min(1, (st.hp - i * 2) / 2)));
+  let left = m * 2 + hw;
+
+  // Outil équipé.
+  if (tool && adv.equipped) {
+    roundRect(r, left, y, h * 1.5, h, h / 2, INK);
+    const k = Math.min(1, (h - 1) / 16);
+    objects.draw(r, adv.itemIcon(adv.equipped), left + (h * 1.5 - 16 * k) / 2, y + (h - 16 * k) / 2, { scale: k });
+    if (adv.itemDef(adv.equipped).showCount) text(String(st.count(adv.equipped)), left + h * 1.5 - 2, y + h - 3, { size: 6, align: 'right' });
+    left += h * 1.5 + m;
   }
 
-  const used = adv.bagItems().length;
-  const cap = adv.bagCapacity();
-  const by = 20;
-  const bh = height - by - 4;
-  const bw = 48;
-  const qw = r.width - bw - 12;
-  const button = (bx, w, ic, label, color) => {
-    r.rect(bx, by, w, bh, s.border);
-    r.rect(bx + 0.5, by + 0.5, w - 1, bh - 1, '#3a2a1c');
-    icon(ic, bx + 4, by + Math.round((bh - 8) / 2), 1);
-    // Objectif long : deux petites lignes plutôt qu'un texte coupé.
-    const two = r.measure(label, 8, s.font) > w - 19;
-    if (two) r.textBlock(label, bx + 15, by + 2.5, w - 18, { color, size: 7, lineHeight: 7.5, maxLines: 2, font: s.font });
-    else r.text(label, bx + 15, by + (bh - 8) / 2, { color, size: 8, font: s.font });
-  };
-  button(4, qw, 'quest', currentGoal(adv) ?? 'Quêtes', s.accent);
-  button(8 + qw, bw, 'bag', `${used}/${cap}`, used >= cap ? '#ff7a6a' : s.text);
-  return {
-    quests: { x: 2, y: by - 2, w: qw + 4, h: bh + 6 },
-    bag: { x: 6 + qw, y: by - 2, w: bw + 4, h: bh + 6 },
-  };
+  // Objectif de la quête en cours : toute la seconde ligne (téléphone), ou la place qui reste.
+  let quests;
+  const goal = currentGoal(adv);
+  if (tall) {
+    const by = y + h + 4;
+    bag = round(r.width - m - h, by, h, 'bag');
+    quests = { x: m, y: by, w: r.width - m * 3 - h, h };
+  } else quests = { x: left, y, w: right - m - left, h };
+  const label = goal ?? 'Mes quêtes';
+  const qs = tall ? 8 : 7;
+  const free = quests.w - h - 6;
+  const need = Math.ceil(r.measure(label, qs, s.font, true));
+  if (!tall && free < 40) quests.w = Math.min(quests.w, h + 4); // plus de place : seulement le parchemin
+  else if (need < free) quests.w = h + need + 8;
+  if (quests.w >= h) {
+    const { x: qx, y: qy, w: qw } = quests;
+    roundRect(r, qx, qy + 1.2, qw, h, h / 2, 'rgba(20,8,50,.4)');
+    roundRect(r, qx, qy, qw, h, h / 2, '#fff7e4');
+    icon('quest', qx + 2.5, qy + h * 0.13, h * 0.74);
+    if (qw > h + 20) {
+      const o = { color: '#35206b', font: s.font, bold: true };
+      const lines = need < free ? [label] : wrapText(label, free, (t) => r.measure(t, 6.5, s.font, true)).slice(0, 2);
+      if (lines.length === 1 || h < 15) r.fitText(label, qx + h + 1, qy + h / 2 + 0.5, free, { ...o, size: qs, minSize: 5.5, baseline: 'middle' });
+      else lines.forEach((l, i) => r.fitText(l, qx + h + 1, qy + 1.7 + i * 6.8, free, { ...o, size: 6.5 }));
+    }
+  }
+  if (full) {
+    // sac plein : un point rouge
+    roundRect(r, bag.x + bag.w - 9, bag.y + 2, 6, 6, 3, '#ffffff');
+    roundRect(r, bag.x + bag.w - 8.2, bag.y + 2.8, 4.4, 4.4, 2.2, '#ef3f5b');
+  }
+  return { quests: { x: quests.x - 1, y: quests.y - 2, w: quests.w + 2, h: h + 4 }, bag, menu };
+}
+
+/** Objectif de la quête active la plus importante (principale d'abord). */
+export function currentGoal(adv) {
+  const q = adv.quests.journal().find((j) => j.status === 'active' && j.goal);
+  return q ? formatText(q.goal, { state: adv.state, word: (k, p) => adv.game.themes.word(k, p) }) : null;
 }

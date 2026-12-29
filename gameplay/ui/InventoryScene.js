@@ -1,6 +1,6 @@
 import { Scene, MenuScene } from '../../engine/index.js';
 import { drawPanel } from '../../engine/index.js';
-import { btn, buttonText } from '../script/buttons.js';
+import { btn, help, buttonText } from '../script/buttons.js';
 
 // Le sac : une grille de cases (10 au départ). Chaque case contient un type d'objet,
 // empilé jusqu'à son maximum. Action sur une case : Utiliser / Jeter.
@@ -15,6 +15,7 @@ const EXTRA = 72; // hauteur de la fenêtre sans les cases : titre et descriptio
 export class InventoryScene extends Scene {
   constructor(adv) {
     super();
+    this.closable = true;
     this.transparent = true;
     this.adv = adv;
     this.sel = adv.bagItems().length || !adv.questItems().length ? 0 : adv.bagCapacity(); // la première case remplie
@@ -159,6 +160,6 @@ export class InventoryScene extends Scene {
       r.fitText(cap(adv.itemName(sel[0], sel[1] > 1)) + (def.quest && !def.tool ? '  (quête)' : ''), x + 12, ty, w - 24, { color: s.accent, size: 8, font: s.font, bold: true });
       r.textBlock(buttonText(def.description ?? ''), x + 12, ty + 11, w - 24, { color: s.text, size: 7, font: s.font, lineHeight: 8.5, maxLines: 3 });
     } else r.text('Case vide', x + 12, ty, { color: s.dim, size: 8, font: s.font });
-    r.fitText(this.msg || `Touche encore, ou ${btn('action')} : choisir · ${btn('back')} : fermer`, x + 12, ty + 38, w - 24, { color: s.dim, size: 6, font: s.font });
+    r.fitText(this.msg || help('Touche encore l’objet pour l’utiliser', `Touche encore, ou ${btn('action')} : choisir · ${btn('back')} : fermer`), x + 12, ty + 38, w - 24, { color: s.dim, size: 6, font: s.font });
   }
 }

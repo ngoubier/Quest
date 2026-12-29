@@ -1,10 +1,19 @@
 // Pile de scènes + transitions (fondu au noir).
+// Une scène `closable` a une croix rouge dans le coin de sa fenêtre.
+import { drawClose } from '../ui/shapes.js';
 
 export class SceneManager {
   constructor(game) {
     this.game = game;
     this.stack = [];
     this.transition = null;
+    this.cross = null; // croix affichée : { scene, x, y }
+  }
+
+  /** Prévient quand la scène du dessus change (événement 'scene'). */
+  _changed() {
+    this.cross = null;
+    this.game.events?.emit('scene', this.top);
   }
 
   get top() {
@@ -15,6 +24,7 @@ export class SceneManager {
     scene.game = this.game;
     scene.manager = this;
     this.stack.push(scene);
+    this._changed();
     scene.enter(data);
     return scene;
   }
@@ -22,6 +32,7 @@ export class SceneManager {
   pop(result) {
     const s = this.stack.pop();
     s?.exit();
+    this._changed();
     this.top?.resume(result);
     return s;
   }
@@ -58,13 +69,26 @@ export class SceneManager {
       }
       return;
     }
+    this._tapCross();
     this.top?.update(dt);
+  }
+
+  /** Toucher la croix : comme le bouton Annuler. */
+  _tapCross() {
+    const x = this.cross;
+    if (!x || x.scene !== this.top) return;
+    const input = this.game.input;
+    if (input.takeTap({ x: x.x - 14, y: x.y - 14, w: 28, h: 28 })) input.justPressed.add('secondary');
   }
 
   draw(r) {
     let start = this.stack.length - 1;
     while (start > 0 && this.stack[start].transparent) start--;
-    for (let i = Math.max(0, start); i < this.stack.length; i++) this.stack[i].draw(r);
+    for (let i = Math.max(0, start); i < this.stack.length; i++) {
+      r.biggest = null;
+      this.stack[i].draw(r);
+    }
+    this._drawCross(r);
 
     const tr = this.transition;
     if (tr) {
@@ -72,5 +96,16 @@ export class SceneManager {
       const alpha = tr.phase === 'out' ? k : 1 - k;
       r.withAlpha(alpha, () => r.rect(0, 0, r.width, r.height, tr.color));
     }
+  }
+
+  _drawCross(r) {
+    const scene = this.top;
+    this.cross = null;
+    if (!scene?.closable) return;
+    const p = (scene.closable !== 'screen' && r.biggest) || { x: 0, y: 0, w: r.width };
+    const x = Math.min(r.width - 11, p.x + p.w - 3);
+    const y = Math.max(11, p.y + 3);
+    this.cross = { scene, x, y };
+    drawClose(r, x, y);
   }
 }

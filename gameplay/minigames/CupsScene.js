@@ -1,4 +1,4 @@
-import { btn } from '../script/buttons.js';
+import { btn, help } from '../script/buttons.js';
 import { Scene } from '../../engine/index.js';
 import { makeSwaps, ballSlot, settingsForAge } from './cups.js';
 import { drawPanel } from '../../engine/index.js';
@@ -10,6 +10,7 @@ import { drawPanel } from '../../engine/index.js';
 export class CupsScene extends Scene {
   constructor({ opponent = 'Habitant', age = 8, onDone, rand = Math.random } = {}) {
     super();
+    this.closable = true;
     this.transparent = true;
     this.opponent = String(opponent).split(',')[0];
     this.onDone = onDone;
@@ -136,6 +137,6 @@ export class CupsScene extends Scene {
       this.drawCup(r, x, table - 32 - lift - (raised ? 16 : 0));
     }
     if (this.phase === 'choose' && Math.floor(this.game.time * 3) % 3 !== 0) r.text('▲', this.slotX(this.cursor), table + 8, { color: s.accent, size: 9, font: s.font, align: 'center' });
-    r.fitText(`◀ ▶ : choisir · ${btn('action')} : soulever · ${btn('back')} : abandonner`, r.width / 2, b.y + b.h - 12, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(help('Touche le gobelet à soulever', `◀ ▶ : choisir · ${btn('action')} : soulever · ${btn('back')} : abandonner`), r.width / 2, b.y + b.h - 12, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }

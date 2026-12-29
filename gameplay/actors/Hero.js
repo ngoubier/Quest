@@ -347,7 +347,8 @@ export class Hero extends Actor {
     return this.world.query(probe, (e) => e !== this && (!filter || filter(e)))[0] ?? null;
   }
 
-  interact() {
+  /** Ce qu'il y a devant (ou à côté) du héros et qui répond au bouton Action : { target, facing? }, ou null. */
+  _reachable() {
     const talkable = (e) => typeof e.talk === 'function' && (e.canTalk?.() ?? true);
     let target = this.frontEntity(10, talkable);
     let counter = false;
@@ -360,10 +361,21 @@ export class Hero extends Actor {
       counter = !!tm.propAt(fx, fy, 'counter');
       if (counter) target = this.frontEntity(26, talkable);
     }
-    target ??= this._besideNpc(counter ? 26 : 10);
-    if (!target) return false;
-    target.talk(this);
+    return target ? { target } : this._besideNpc(counter ? 26 : 10);
+  }
+
+  interact() {
+    const found = this._reachable();
+    if (!found) return false;
+    if (found.facing) (this.diagonal = null), (this.facing = found.facing);
+    found.target.talk(this);
     return true;
+  }
+
+  /** Ce que ferait le bouton Action maintenant, sans rien faire : 'talk', 'open', 'read', 'use', 'look' ou 'strike'. */
+  get nextAction() {
+    const found = this._reachable();
+    return found ? (found.target.verb ?? 'look') : 'strike';
   }
 
   /**
@@ -384,9 +396,7 @@ export class Hero extends Actor {
     const front = [this.cx + f.x * 12, this.cy + f.y * 12].map((v) => Math.floor(v / tm.tileSize));
     if (tm.propAt(...front, 'cuttable') || this.world.query(sword, (e) => e !== this && typeof e.onSwordHit === 'function').length) return null;
     const { x, y } = to(npc);
-    this.diagonal = null;
-    this.facing = Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : y < 0 ? 'up' : 'down';
-    return npc;
+    return { target: npc, facing: Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : y < 0 ? 'up' : 'down' };
   }
 
   startAttack() {

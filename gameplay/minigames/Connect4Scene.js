@@ -1,4 +1,4 @@
-import { btn } from '../script/buttons.js';
+import { btn, help } from '../script/buttons.js';
 import { Scene } from '../../engine/index.js';
 import { COLS, ROWS, empty, drop, landingRow, winner, winningCells, aiCol } from './connect4.js';
 import { skillForAge } from './tictactoe.js';
@@ -14,6 +14,7 @@ const CELL = 16;
 export class Connect4Scene extends Scene {
   constructor({ opponent = 'Habitant', age = 8, onDone, rand = Math.random } = {}) {
     super();
+    this.closable = true;
     this.transparent = true;
     this.opponent = String(opponent).split(',')[0];
     this.skill = skillForAge(age);
@@ -134,6 +135,6 @@ export class Connect4Scene extends Scene {
       }
     }
     if (this.falling) this.token(r, o.x + this.falling.c * CELL, o.y + Math.min(this.falling.y, this.falling.r) * CELL, this.falling.who);
-    r.fitText(`◀ ▶ : colonne · ${btn('action')} : jouer · ${btn('back')} : abandonner`, r.width / 2, o.y + ROWS * CELL + 8, box.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(help('Touche une colonne pour y lâcher ton jeton', `◀ ▶ : colonne · ${btn('action')} : jouer · ${btn('back')} : abandonner`), r.width / 2, o.y + ROWS * CELL + 8, box.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }

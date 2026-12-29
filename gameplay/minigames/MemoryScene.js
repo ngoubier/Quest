@@ -1,4 +1,4 @@
-import { btn } from '../script/buttons.js';
+import { btn, help } from '../script/buttons.js';
 import { Scene } from '../../engine/index.js';
 import { makeDeck, remember, aiFirst, aiSecond, result } from './memory.js';
 import { skillForAge } from './tictactoe.js';
@@ -80,6 +80,7 @@ function drawAnimal(r, kind, cx, cy) {
 export class MemoryScene extends Scene {
   constructor({ opponent = 'Habitant', age = 8, onDone, rand = Math.random } = {}) {
     super();
+    this.closable = true;
     this.transparent = true;
     this.opponent = String(opponent).split(',')[0];
     this.skill = skillForAge(age);
@@ -217,6 +218,6 @@ export class MemoryScene extends Scene {
     }
     const y = b.y + b.h - 22;
     r.fitText(`Toi : ${this.score.me} paire${this.score.me > 1 ? 's' : ''}  ·  ${this.opponent} : ${this.score.ai}`, r.width / 2, y, b.w - 8, { color: s.text, size: 7, font: s.font, bold: true, align: 'center' });
-    r.fitText(`${btn('action')} : retourner · ${btn('back')} : abandonner`, r.width / 2, y + 10, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(help('Touche une carte pour la retourner', `${btn('action')} : retourner · ${btn('back')} : abandonner`), r.width / 2, y + 10, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }

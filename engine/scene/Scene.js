@@ -7,6 +7,8 @@ export class Scene {
     this.game = null; // renseigné par le SceneManager
     this.manager = null;
     this.transparent = false;
+    this.closable = false; // une croix dans le coin de la fenêtre : la toucher vaut « Annuler » ('screen' : coin de l'écran)
+    this.usesPad = false; // la manette à l'écran sert dans cette scène (téléphone tenu droit)
     this.musicLevel = 1; // volume de la musique quand cette scène est affichée (0 = silence)
   }
 

@@ -1,4 +1,4 @@
-import { Scene, World, Camera, Tilemap, MenuScene, DialogScene, SaveStore, Speech, wrapText, Ambience } from '../engine/index.js';
+import { Scene, World, Camera, Tilemap, MenuScene, DialogScene, SaveStore, Speech, wrapText, Ambience, drawPanel, roundRect } from '../engine/index.js';
 import { GameState } from './state/GameState.js';
 import { QuestSystem } from './quests/QuestSystem.js';
 import { formatText } from './script/text.js';
@@ -6,7 +6,7 @@ import { Hero } from './actors/Hero.js';
 import { Companion } from './actors/Companion.js';
 import { Pickup } from './objects/objects.js';
 import { standardFactory } from './objects/ObjectFactory.js';
-import { drawHud, drawTallHud } from './ui/Hud.js';
+import { drawHud } from './ui/Hud.js';
 import { QuestLogScene, DIFFICULTY } from './ui/QuestLogScene.js';
 import { GameOverScene } from './ui/GameOverScene.js';
 import { ShopScene } from './ui/ShopScene.js';
@@ -27,7 +27,11 @@ import { PlanScene } from './ui/PlanScene.js';
 import { createMinigame } from './minigames/index.js';
 import { StoryScene } from './ui/StoryScene.js';
 import { Boss } from './actors/Boss.js';
-import { drawPanel } from '../engine/index.js';
+import { PauseScene } from './ui/PauseScene.js';
+import { onTouch } from './script/buttons.js';
+
+/** Ce que dit le bouton Action (Hero.nextAction). */
+export const ACTION_WORDS = { talk: 'Parler', open: 'Ouvrir', read: 'Lire', use: 'Utiliser', look: 'Regarder', strike: 'Frapper' };
 
 const AUTOSAVE_EVERY = 20; // secondes de jeu entre deux sauvegardes automatiques
 
@@ -44,6 +48,9 @@ const AUTOSAVE_EVERY = 20; // secondes de jeu entre deux sauvegardes automatique
 //             planks: { ..., quest: true },                                    // objet de quête : ne se jette pas
 //             heart: { icon: 'heart', instant: (adv) => adv.state.heal(2) },
 //             fire_staff: { ..., tool: (adv, hero) => hero.shoot('fire') } },  // bouton Objet (appui court ; long : choisir)
+//   onAction: (id, word) => {},                // ce que ferait le bouton Action a changé ('talk', 'Parler')
+//   onQuit: (adv) => {},                       // « Quitter vers l'accueil » dans les réglages
+//   hud: { over: true, bottom: 70 }            // bandeau et boutons posés sur le monde ; bottom : hauteur cachée en bas
 //   onTool: (id, adv) => {},                   // l'objet équipé a changé (null : aucun)
 //   bagSize: 10,                               // places dans le sac au départ
 //   quests: [ ... ],
@@ -84,6 +91,7 @@ const AUTOSAVE_EVERY = 20; // secondes de jeu entre deux sauvegardes automatique
 export class AdventureScene extends Scene {
   constructor(config) {
     super();
+    this.usesPad = true;
     this.cfg = { tileSize: 16, hud: { height: 16, counters: ['coin', 'key'] }, factory: standardFactory(), ...config };
     this.saves = new SaveStore(this.cfg.saveNamespace ?? 'quest');
     this.profiles = new ProfileStore(this.saves);
@@ -112,6 +120,7 @@ export class AdventureScene extends Scene {
       this.world.viewport = vp;
       this.world.camera.width = vp.w;
       this.world.camera.height = vp.h;
+      this.world.camera.insets = this.insets;
       this.world.camera.snap();
     });
     // Ambiance (lumière, ombres douces, particules) selon le profil d'affichage : complète sur PC, légère sur mobile.
@@ -146,14 +155,20 @@ export class AdventureScene extends Scene {
     this.quests.dispose();
   }
 
-  /** Zones tactiles des boutons du bandeau (Quêtes, Sac). */
+  /** Zones tactiles des boutons du bandeau (Quêtes, Sac, Menu). */
   get hudButtons() {
     const none = { x: 0, y: 0, w: 0, h: 0 };
-    return this._hudButtons ?? { quests: none, bag: none };
+    return this._hudButtons ?? { quests: none, bag: none, menu: none };
+  }
+
+  /** Bords du monde couverts par le bandeau et les boutons (hud.over). */
+  get insets() {
+    const { over, height, bottom = 0 } = this.cfg.hud;
+    return over ? { top: height, bottom } : { top: 0, bottom: 0 };
   }
 
   get viewport() {
-    const h = this.cfg.hud.height;
+    const h = this.cfg.hud.over ? 0 : this.cfg.hud.height;
     return { x: 0, y: h, w: this.game.width, h: this.game.height - h };
   }
 
@@ -204,6 +219,7 @@ export class AdventureScene extends Scene {
       roomHeight: (this.cfg.roomTiles?.[1] ?? 11) * ts0,
       bounds: { w: tilemap.pixelWidth, h: tilemap.pixelHeight },
     });
+    camera.insets = this.insets;
     const world = new World({ game: this.game, tilemap, camera, viewport: vp });
     world.adv = this;
     this.world = world;
@@ -291,6 +307,10 @@ export class AdventureScene extends Scene {
     if (input.pressed('bag') || input.tappedIn(this.hudButtons.bag)) {
       input.consumeTaps();
       return this.openBag();
+    }
+    if (input.tappedIn(this.hudButtons.menu ?? { x: 0, y: 0, w: 0, h: 0 })) {
+      input.consumeTaps();
+      return this.openMenu();
     }
     if (input.pressed('quests') || input.tappedIn(this.hudButtons.quests)) {
       input.consumeTaps();
@@ -430,8 +450,10 @@ export class AdventureScene extends Scene {
 
   // ------------------------------------------------------------------ services pour les objets / scripts
   /** Contexte passé au langage d'actions (script/actions.js). */
-  actionContext({ speaker } = {}) {
+  actionContext({ speaker, portrait } = {}) {
     const adv = this;
+    // le portrait est celui du personnage à qui on parle (pas d'un autre nom donné par le script)
+    const face = (opts = {}) => ({ portrait: opts.speaker === speaker ? portrait : undefined, ...opts });
     return {
       get state() {
         return adv.state;
@@ -441,13 +463,13 @@ export class AdventureScene extends Scene {
       },
       game: this.game,
       speaker,
-      say: (text, opts) => this.say(text, opts),
-      ask: (q, opts) => this.ask(q, opts),
+      say: (text, opts) => this.say(text, face(opts)),
+      ask: (q, opts) => this.ask(q, face(opts)),
       toast: (t) => this.toast(t),
       // Les objets donnés par les PNJ / quêtes sont toujours acceptés (jamais perdus).
       collect: (item, n) => this.collect(item, n, { force: true }),
       quizCooldown: this.parentSettings().cooldown ?? this.cfg.quizCooldown ?? 600,
-      quiz: (spec, done) => this.quiz(spec, done, speaker),
+      quiz: (spec, done) => this.quiz(spec, done, speaker, portrait),
       shop: (spec, done) => this.game.scenes.push(new ShopScene(this, spec, done)),
       minigame: (name, done) => this.minigame(name, done, speaker),
       announce: (item, n, next) => this.announce(item, n, next),
@@ -473,13 +495,13 @@ export class AdventureScene extends Scene {
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
 
-  say(text, { speaker, onClose } = {}) {
+  say(text, { speaker, portrait, onClose } = {}) {
     const pages = [].concat(text).map((t) => this.format(t));
-    this.game.scenes.push(new DialogScene(pages, { speaker: this.speakerName(speaker), onClose }));
+    this.game.scenes.push(new DialogScene(pages, { speaker: this.speakerName(speaker), portrait, onClose }));
   }
 
-  ask(question, { speaker, choices }) {
-    this.game.scenes.push(new DialogScene(this.format(question), { speaker: this.speakerName(speaker), choices: choices.map((c) => ({ ...c, label: this.format(c.label) })) }));
+  ask(question, { speaker, portrait, choices }) {
+    this.game.scenes.push(new DialogScene(this.format(question), { speaker: this.speakerName(speaker), portrait, choices: choices.map((c) => ({ ...c, label: this.format(c.label) })) }));
   }
 
   /** Message bref en haut de l'écran. File courte : les plus anciens sont abandonnés. */
@@ -519,7 +541,7 @@ export class AdventureScene extends Scene {
    *  2. au plus une question des parents ;
    *  3. des questions de la banque, au niveau ajusté automatiquement (difficulté adaptative).
    */
-  quiz(spec, done, speaker) {
+  quiz(spec, done, speaker, portrait) {
     const bank = this.cfg.questionBank;
     const st = this.state;
     // Le jeu choisit la matière (sauf PNJ spécialisé) : variété + insistance sur les points faibles.
@@ -555,8 +577,8 @@ export class AdventureScene extends Scene {
         .pick({ age: st.effectiveAge(subject), subject, count: count - questions.length + 1, seen: st.quiz.seen, excludeTypes: [], accept: okType })
         .forEach(add);
     }
-    if (!questions.length) return this.say('Je n’ai pas de question pour toi aujourd’hui.', { speaker, onClose: () => done({ correct: 0, total: 0, results: [] }) });
-    this._askQuestions(questions, speaker, done);
+    if (!questions.length) return this.say('Je n’ai pas de question pour toi aujourd’hui.', { speaker, portrait, onClose: () => done({ correct: 0, total: 0, results: [] }) });
+    this._askQuestions(questions, speaker, done, portrait);
   }
 
   /** Sans voix, une dictée n'est possible qu'avec une image de l'objet à écrire. */
@@ -565,12 +587,13 @@ export class AdventureScene extends Scene {
   }
 
   /** Ouvre l'écran de questions et enregistre les réponses. */
-  _askQuestions(questions, speaker, done) {
+  _askQuestions(questions, speaker, done, portrait) {
     const st = this.state;
     this.game.scenes.push(
       new QuizScene({
         questions,
-        speaker,
+        speaker: this.speakerName(speaker),
+        portrait,
         // Indices du jeu : 1 ou 2 par question, chacun coûte 1 indice du compteur.
         hints: {
           left: () => st.count('hint'),
@@ -1038,16 +1061,16 @@ export class AdventureScene extends Scene {
   }
 
   openMenu() {
+    this.game.scenes.push(new PauseScene(this));
+  }
+
+  /** Réglages : son, vue, sauvegardes, retour à l'accueil. */
+  openSettings() {
     const g = this.game;
     const items = [
-      { label: 'Reprendre', onSelect: (m) => m.close() },
-      { label: 'Quêtes', onSelect: (m) => (m.close(), this.openQuests()) },
-      ...(this.cfg.daily ? [{ label: () => `Défi du jour${this.dailyDone ? ' (fait)' : ''}`, onSelect: (m) => (m.close(), this.openDaily()) }] : []),
-      ...(this.cfg.questionBank ? [{ label: () => `Album (${this.state.album.length} fiche${this.state.album.length > 1 ? 's' : ''})`, onSelect: (m) => (m.close(), this.openAlbum()) }] : []),
-      ...(this.outsideMap ? [{ label: 'Plan', onSelect: (m) => (m.close(), this.openPlan()) }] : []),
-      { label: () => `Utiliser un indice (${this.state.count('hint')})`, onSelect: (m) => (m.close(), this.openHints()) },
-      { label: () => `Sac (${this.bagItems().length}/${this.bagCapacity()})`, onSelect: (m) => (m.close(), this.openBag()) },
-      ...(this.hasWorldMap ? [{ label: 'Carte du royaume', onSelect: (m) => (m.close(), this.openWorldMap()) }] : []),
+      ...(this.cfg.menuItems?.(this) ?? []), // options propres au jeu
+      { label: () => `Son : ${g.audio.muted ? 'coupé' : 'activé'}`, onSelect: () => g.audio.setMuted(!g.audio.muted) },
+      ...(this.cfg.allowThemeSwitch ? [{ label: () => `Ambiance : ${g.themes.current.def.name}`, onSelect: () => (g.themes.next(), g.audio.play('switch')) }] : []),
       {
         label: 'Sauvegarder',
         onSelect: (m) => {
@@ -1055,13 +1078,50 @@ export class AdventureScene extends Scene {
           if (this.saveGame()) (g.audio.play('save'), this.toast('Partie sauvegardée'));
         },
       },
-      { label: 'Charger', enabled: () => this.hasSave(), onSelect: (m) => (m.close(), this.loadGame()) },
+      { label: 'Revenir à ma sauvegarde', enabled: () => this.hasSave(), onSelect: (m) => (m.close(), this._confirmLoad()) },
+      ...(this.cfg.onQuit ? [{ label: 'Quitter vers l’accueil', onSelect: (m) => (m.close(), this.quit()) }] : []),
+      { label: 'Fermer', onSelect: (m) => m.close() },
     ];
-    items.push(...(this.cfg.menuItems?.(this) ?? [])); // options propres au jeu
-    items.push({ label: 'Espace parents', onSelect: (m) => (m.close(), this.openParentSpace()) });
-    if (this.cfg.allowThemeSwitch) items.push({ label: () => `Ambiance : ${g.themes.current.def.name}`, onSelect: () => (g.themes.next(), g.audio.play('switch')) });
-    items.push({ label: () => `Son : ${g.audio.muted ? 'coupé' : 'activé'}`, onSelect: () => g.audio.setMuted(!g.audio.muted) });
-    g.scenes.push(new MenuScene({ title: 'PAUSE', width: 180, items }));
+    g.scenes.push(new MenuScene({ title: 'Réglages', width: 190, items }));
+  }
+
+  /** Revenir en arrière efface ce qui a été fait depuis : on demande d'abord. */
+  _confirmLoad() {
+    this.game.scenes.push(
+      new MenuScene({
+        title: 'Revenir à ta sauvegarde ? Ce que tu as fait depuis sera perdu.',
+        width: 190,
+        items: [
+          { label: 'Non, je continue', onSelect: (m) => m.close() },
+          { label: 'Oui, revenir', onSelect: (m) => (m.close(), this.loadGame()) },
+        ],
+      }),
+    );
+  }
+
+  /** Retour à l'accueil, la partie est gardée. */
+  quit() {
+    if (!this.autosave()) return this.toast('La partie n’a pas pu être gardée : on reste ici.');
+    this.game.scenes.fade(() => this.cfg.onQuit(this));
+  }
+
+  /** Le bouton Action dit ce qu'il va faire : sur le bouton lui-même (écran tactile), ou en bas de l'écran (clavier). */
+  _showAction(r) {
+    const calm = this.game.scenes.top === this && !this.world.camera.isTransitioning && !this.hero.dead;
+    if (calm) this.nextAction = this.hero.nextAction;
+    const id = this.nextAction ?? 'strike';
+    if (this._shownAction !== id) this.cfg.onAction?.((this._shownAction = id), ACTION_WORDS[id]);
+    if (onTouch() || !calm || id === 'strike' || !this.cfg.hud.over) return;
+    const s = this.game.style;
+    const key = 'Espace';
+    const kw = Math.ceil(r.measure(key, 6, s.font, true)) + 8;
+    const w = kw + Math.ceil(r.measure(ACTION_WORDS[id], 8, s.font, true)) + 14;
+    const x = Math.round((r.width - w) / 2);
+    const y = r.height - 21;
+    roundRect(r, x, y, w, 16, 8, 'rgba(43,23,87,.85)');
+    roundRect(r, x + 3, y + 3, kw, 10, 3, '#ffffff');
+    r.text(key, x + 3 + kw / 2, y + 4.5, { color: '#35206b', size: 6, font: s.font, bold: true, align: 'center' });
+    r.text(ACTION_WORDS[id], x + kw + 8, y + 4, { color: '#ffffff', size: 8, font: s.font, bold: true });
   }
 
   /** Le monde perd ses couleurs (0 = normal, 1 = tout gris) : mélange « saturation » vers le gris. */
@@ -1175,7 +1235,7 @@ export class AdventureScene extends Scene {
     const s = this.game.style;
     const w = 70;
     const x = Math.round(vp.x + vp.w - w - 6);
-    const y = vp.y + vp.h - 12; // en bas : les messages s'affichent en haut
+    const y = vp.y + vp.h - 12 - this.insets.bottom; // en bas : les messages s'affichent en haut
     const k = this.air / this.airMax;
     const low = this.air <= 20;
     r.rect(x - 1, y - 1, w + 2, 9, '#000');
@@ -1222,7 +1282,8 @@ export class AdventureScene extends Scene {
       this._dimOtherRooms(r);
     }
     if (this._shownTool !== this.equipped) this.cfg.onTool?.((this._shownTool = this.equipped), this);
-    this._hudButtons = (this.cfg.hud.tall ? drawTallHud : drawHud)(r, this, this.cfg.hud);
+    this._hudButtons = drawHud(r, this, this.cfg.hud);
+    this._showAction(r);
     const t = this.toasts[0];
     if (t) {
       const s = this.game.style;

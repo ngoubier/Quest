@@ -1,4 +1,4 @@
-import { btn } from '../script/buttons.js';
+import { btn, help } from '../script/buttons.js';
 import { Scene, MenuScene, TextField } from '../../engine/index.js';
 import { buildReport, buildDifficulty, formatPlayTime } from '../quiz/report.js';
 import { GameState } from '../state/GameState.js';
@@ -9,7 +9,7 @@ import { PromptScene } from './PromptScene.js';
 import { openExport } from './transfer.js';
 import { MessageScene } from './message.js';
 import { backupLabel, openBackup, openRestore } from './backup.js';
-import { drawPanel } from '../../engine/index.js';
+import { drawPanel, drawButton } from '../../engine/index.js';
 
 // ESPACE PARENTS : protégé par un code à 4 chiffres choisi par le parent.
 // Pour chaque enfant (profil) : bilan (à la fin du jeu, ou toujours selon la config),
@@ -247,6 +247,7 @@ export function openParentSpace({ game, saves, profiles, questDefs = [], reportW
 export class CodeScene extends Scene {
   constructor({ mode, expected = null, onOk }) {
     super();
+    this.closable = true;
     this.transparent = true;
     this.mode = mode;
     this.expected = expected;
@@ -276,8 +277,13 @@ export class CodeScene extends Scene {
     this.onOk(code);
   }
 
+  get okButton() {
+    return { x: Math.round(this.game.width / 2 - 45), y: 137, w: 90, h: 20 };
+  }
+
   update() {
     const i = this.input;
+    if (i.takeTap(this.okButton)) return this._submit(this.field.value);
     if (i.pressed('action') && this.field.value) this._submit(this.field.value);
     if (i.pressed('secondary') || i.pressed('start')) {
       i.consume('start');
@@ -293,12 +299,13 @@ export class CodeScene extends Scene {
     const x = 12;
     const y = 36;
     const w = r.width - 24;
-    const h = 120;
+    const h = this.error ? 138 : 126;
     drawPanel(r, x, y, w, h, s);
     r.fitText('ESPACE PARENTS', r.width / 2, y + 10, w - 16, { color: s.accent, size: 9, font: s.font, bold: true, align: 'center' });
     const msg = this.mode === 'create' ? ['Choisissez un code à 4 chiffres.', 'Il protège le bilan et les réglages.'] : ['Entrez le code parent.'];
     r.textBlock(msg.join(' '), r.width / 2, y + 28, w - 16, { color: s.text, size: 7, font: s.font, align: 'center', lineHeight: 9, maxLines: 4 });
-    if (this.error) r.fitText(this.error, r.width / 2, y + 102, w - 16, { color: '#ff7a6a', size: 7, font: s.font, align: 'center' });
+    drawButton(r, this.okButton, 'Valider', { kind: 'go', size: 9, font: s.titleFont ?? s.font });
+    if (this.error) r.fitText(this.error, r.width / 2, y + 125, w - 16, { color: s.bad, size: 7, font: s.font, align: 'center' });
   }
 }
 
@@ -306,6 +313,7 @@ export class CodeScene extends Scene {
 export class DifficultyScene extends Scene {
   constructor(difficulty, name = '') {
     super();
+    this.closable = 'screen';
     this.difficulty = difficulty;
     this.name = name;
   }
@@ -326,7 +334,7 @@ export class DifficultyScene extends Scene {
     const small = W < 240 ? 7 : 8;
     const bx = Math.round(W * 0.42); // les 5 cases
     const tx = bx + 5 * 9 + 6; // le niveau, en toutes lettres
-    const row = (label, index, text, y, { color = '#5adc5a', mark = -1, dim = false } = {}) => {
+    const row = (label, index, text, y, { color = s.good, mark = -1, dim = false } = {}) => {
       r.fitText(label, 12, y, bx - 18, { color: dim ? s.dim : s.text, size: small, font: s.font });
       for (let k = 0; k < 5; k++) {
         r.rect(bx + k * 9, y + 1, 7, 6, k <= index ? (dim ? s.dim : color) : s.dim);
@@ -339,7 +347,7 @@ export class DifficultyScene extends Scene {
     r.strokeRect(2, 2, W - 4, r.height - 4, s.border);
     r.fitText(`DIFFICULTÉ${this.name ? ` · ${this.name}` : ''}`, 10, 9, W - 20, { color: s.accent, size: 9, font: s.font, bold: true });
     r.rect(8, 22, W - 16, 1, s.border);
-    row('Combats', d.combat.level + 2, d.combat.label, 28, { color: '#ffb05a', mark: COMBAT_LEVELS.findIndex((l) => l.level === 0) });
+    row('Combats', d.combat.level + 2, d.combat.label, 28, { color: '#b3560e', mark: COMBAT_LEVELS.findIndex((l) => l.level === 0) });
     r.rect(8, 41, W - 16, 1, s.border);
     r.fitText(`Questions (classe : ${CLASSES[d.age]}, soulignée)`, 12, 45, W - 24, { color: s.dim, size: 7, font: s.font });
     const step = Math.min(16, Math.floor((r.height - 16 - 57) / d.subjects.length));
@@ -347,7 +355,7 @@ export class DifficultyScene extends Scene {
       const arrow = sub.age > d.age ? ' ↑' : sub.age < d.age ? ' ↓' : '';
       row(sub.name, sub.age - 6, sub.asked ? `${CLASSES[sub.age]}${arrow}` : 'pas encore', 57 + i * step, { mark: d.age - 6, dim: !sub.asked });
     });
-    r.fitText(`${btn('action')} ou ${btn('back')} : fermer`, W / 2, r.height - 12, W - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(help('Touchez l’écran pour fermer', `${btn('action')} ou ${btn('back')} : fermer`), W / 2, r.height - 12, W - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }
 
@@ -355,6 +363,7 @@ export class DifficultyScene extends Scene {
 export class ReportScene extends Scene {
   constructor(report, name = '') {
     super();
+    this.closable = 'screen';
     this.report = report;
     this.name = name;
     this.page = 0;
@@ -404,8 +413,8 @@ export class ReportScene extends Scene {
       line(`Indices utilisés : ${rep.hintsUsed}`, (y += 16));
       line(`Erreurs corrigées ensuite : ${rep.fixed}`, (y += 16));
       line(`Questions à réviser plus tard : ${rep.reviewsPending}`, (y += 16));
-      if (rep.strongest) line(`Point fort : ${rep.strongest.name} (${pct(rep.strongest.rate)})`, (y += 22), { color: '#5adc5a' });
-      if (rep.weakest) line(`À travailler : ${rep.weakest.name} (${pct(rep.weakest.rate)})`, (y += 16), { color: '#ffb05a' });
+      if (rep.strongest) line(`Point fort : ${rep.strongest.name} (${pct(rep.strongest.rate)})`, (y += 22), { color: s.good });
+      if (rep.weakest) line(`À travailler : ${rep.weakest.name} (${pct(rep.weakest.rate)})`, (y += 16), { color: '#b3560e' });
       if (!rep.total) line('Aucune question posée pour le moment.', (y += 22), { color: s.dim });
     } else if (this.page === 1) {
       let y = 36;
@@ -417,7 +426,7 @@ export class ReportScene extends Scene {
         const bx = Math.round(r.width * 0.4);
         const bw = Math.round(r.width * 0.35);
         r.rect(bx, y + 1, bw, 7, s.dim);
-        r.rect(bx, y + 1, Math.round(bw * sub.rate), 7, sub.rate >= 0.75 ? '#5adc5a' : sub.rate >= 0.5 ? '#ffd35a' : '#ff7a6a');
+        r.rect(bx, y + 1, Math.round(bw * sub.rate), 7, sub.rate >= 0.75 ? s.good : sub.rate >= 0.5 ? '#e0a020' : s.bad);
         r.text(`${sub.ok}/${sub.total}`, W - 12, y, { color: s.text, size: 7, font: s.font, align: 'right' });
         y += 22;
       }
@@ -425,7 +434,7 @@ export class ReportScene extends Scene {
       const start = (this.page - 2) * this.perPage;
       const items = rep.missed.slice(start, start + this.perPage);
       let y = 32;
-      if (!items.length) line('Aucune erreur à retravailler. Bravo !', y + 4, { color: '#5adc5a' });
+      if (!items.length) line('Aucune erreur à retravailler. Bravo !', y + 4, { color: s.good });
       for (const m of items) {
         const q = (m.prompt ?? '').length > 46 ? `${m.prompt.slice(0, 45)}…` : m.prompt;
         r.fitText(m.prompt ?? '', 12, y, W - 24, { color: s.text, size: 7, font: s.font });
@@ -433,6 +442,6 @@ export class ReportScene extends Scene {
         y += 25;
       }
     }
-    r.fitText(`◀ ▶ : pages · ${btn('back')} : fermer`, W / 2, r.height - 12, W - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(help('Touchez à droite : page suivante · à gauche : page précédente', `◀ ▶ : pages · ${btn('back')} : fermer`), W / 2, r.height - 12, W - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }

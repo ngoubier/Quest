@@ -1,10 +1,10 @@
 // Quest Gameplay — systèmes d'aventure réutilisables, construits sur Quest Engine.
-export { AdventureScene } from './AdventureScene.js';
+export { AdventureScene, ACTION_WORDS } from './AdventureScene.js';
 export { GameState } from './state/GameState.js';
 export { check } from './script/conditions.js';
 export { runActions } from './script/actions.js';
 export { formatText } from './script/text.js';
-export { setButtons, btn, buttonText } from './script/buttons.js';
+export { setButtons, btn, help, onTouch, buttonText } from './script/buttons.js';
 export { QuestSystem } from './quests/QuestSystem.js';
 export { Actor } from './actors/Actor.js';
 export { Hero } from './actors/Hero.js';
@@ -13,6 +13,7 @@ export { Effect } from './actors/Effect.js';
 export * from './objects/objects.js';
 export { ObjectFactory, standardFactory } from './objects/ObjectFactory.js';
 export { drawHud } from './ui/Hud.js';
+export { PauseScene } from './ui/PauseScene.js';
 export { QuestLogScene, DIFFICULTY } from './ui/QuestLogScene.js';
 export { GameOverScene } from './ui/GameOverScene.js';
 export { ShopScene } from './ui/ShopScene.js';

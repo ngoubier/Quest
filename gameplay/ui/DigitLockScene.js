@@ -9,6 +9,7 @@ import { drawPanel } from '../../engine/index.js';
 export class DigitLockScene extends Scene {
   constructor({ digits = 2, title = 'Coffre à code', onOk, onCancel } = {}) {
     super();
+    this.closable = true;
     this.transparent = true;
     this.values = Array(digits).fill(0);
     this.cursor = 0;

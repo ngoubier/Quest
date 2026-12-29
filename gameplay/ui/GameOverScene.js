@@ -24,6 +24,6 @@ export class GameOverScene extends MenuScene {
     r.withAlpha(0.6, () => r.rect(0, 0, r.width, r.height, '#300'));
     super.draw(r);
     const s = this.game.style;
-    r.fitText('Tu gardes tout ce que tu as gagné.', r.width / 2, Math.round(r.height / 2) + 52, r.width - 16, { color: s.text, size: 8, font: s.font, align: 'center', shadow: '#000' });
+    r.fitText('Tu gardes tout ce que tu as gagné.', r.width / 2, Math.round(r.height / 2) + 52, r.width - 16, { color: s.onDark.text, size: 8, font: s.font, align: 'center', shadow: '#000' });
   }
 }

@@ -1,6 +1,7 @@
 import { Scene } from '../scene/Scene.js';
 import { wrapText, isTall } from './text.js';
 import { drawPanel } from './panel.js';
+import { roundRect } from './shapes.js';
 
 // Menu vertical générique (pause, choix, réglages...).
 // items : [{ label: string | () => string, onSelect: (menu) => void, enabled?: () => boolean }]
@@ -84,30 +85,35 @@ export class MenuScene extends Scene {
     drawPanel(r, x, y, width, h, s);
     let ty = y + 8;
     if (this.title) {
-      titleLines.forEach((l, i) => r.fitText(l, x + width / 2, ty + i * (s.fontSize + 3), width - 16, { color: s.accent, size: s.fontSize, font: s.font, bold: true, align: 'center' }));
+      titleLines.forEach((l, i) => r.fitText(l, x + width / 2, ty + i * (s.fontSize + 3), width - 16, { color: s.accent, size: s.fontSize + 1, font: s.titleFont ?? s.font, bold: true, align: 'center' }));
       ty += (titleLines.length - 1) * (s.fontSize + 3);
       ty += lineH + 6;
     }
-    const arrow = { color: s.dim, size: Math.max(6, s.fontSize - 2), font: s.font, align: 'right' };
+    const arrow = { color: s.accent, size: Math.max(6, s.fontSize - 2), font: s.font, align: 'right' };
     // Les flèches passent avant les lignes : elles sont posées dessus, à droite.
     const zone = { x: x + width - 26, w: 26, h: lineH };
     const top = ty - Math.round((lineH - s.fontSize) / 2);
     this.hits = [];
     if (first > 0) {
-      r.text('▲', x + width - 8, ty, arrow);
       this.hits.push({ ...zone, y: top, index: Math.max(0, this.index - rows), move: true });
     }
     if (first + rows < n) {
-      r.text('▼', x + width - 8, ty + (rows - 1) * lineH, arrow);
       this.hits.push({ ...zone, y: top + (rows - 1) * lineH, index: Math.min(n - 1, this.index + rows), move: true });
     }
     for (let k = 0; k < rows; k++) this.hits.push({ index: first + k, x, y: top + k * lineH, w: width, h: lineH });
     this.items.slice(first, first + rows).forEach((it, k) => {
       const sel = first + k === this.index;
-      const color = !this._enabled(it) ? s.dim : sel ? s.accent : s.text;
-      if (sel) r.text('▶', x + 8, ty, { color: s.accent, size: s.fontSize, font: s.font });
-      r.fitText(this._label(it), x + 20, ty, width - 36, { color, size: s.fontSize, font: s.font });
+      // la ligne choisie est une barre pleine, les autres un filet
+      const bar = { x: x + 7, y: ty - Math.round((lineH - s.fontSize) / 2) + 1, w: width - 14, h: lineH - 2 };
+      if (sel) roundRect(r, bar.x, bar.y, bar.w, bar.h, 5, s.accent);
+      else if (isTall(r)) roundRect(r, bar.x, bar.y, bar.w, bar.h, 5, s.row ?? 'rgba(128,128,128,.14)');
+      const color = !this._enabled(it) ? s.dim : sel ? s.box : s.text;
+      r.fitText(this._label(it), x + 15, ty, width - 36, { color, size: s.fontSize, font: s.font, bold: sel });
       ty += lineH;
     });
+    const y0 = ty - rows * lineH;
+    const on = (k) => (first + k === this.index ? s.box : arrow.color); // sur la barre pleine : en clair
+    if (first > 0) r.text('▲', x + width - 12, y0, { ...arrow, color: on(0) });
+    if (first + rows < n) r.text('▼', x + width - 12, y0 + (rows - 1) * lineH, { ...arrow, color: on(rows - 1) });
   }
 }

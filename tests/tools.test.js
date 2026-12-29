@@ -136,7 +136,7 @@ test('Sac : les outils et objets de quête ne prennent pas de place, la clé de 
 test('Textes : le bouton nommé est celui de l’appareil, et aucun texte du jeu ne nomme une touche en dur', () => {
   const t = 'Pose-la ({b:item}). {B:item} !';
   setButtons('touch');
-  assert.equal(formatText(t, { state: new GameState() }), 'Pose-la (bouton X). Bouton X !');
+  assert.equal(formatText(t, { state: new GameState() }), 'Pose-la (bouton de l’outil). Bouton de l’outil !');
   setButtons('keys');
   assert.equal(buttonText(t), 'Pose-la (touche E). Touche E !');
   for (const f of readdirSync(new URL('../game/data/', import.meta.url))) {

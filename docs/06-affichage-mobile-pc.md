@@ -15,14 +15,15 @@ adaptés à l'appareil**. Le jeu choisit tout seul ; on peut forcer un profil da
 
 - **Mêmes dessins fins que sur PC**, avec des **contours plus épais** (1 pixel de jeu), des couleurs un peu
   plus vives et deux fois moins de mouchetures. Les sols sont unis (`seamless` : pas de quadrillage).
-- **Téléphone tenu droit** : l'image prend toute la hauteur libre au-dessus de la manette (12 tuiles de large,
-  jusqu'à 20 de haut). Bandeau à **deux lignes** (`drawTallHud`) : cœurs et compteurs, puis le bouton Quêtes avec
-  l'objectif en cours et le bouton Sac. Questions et réponses des énigmes plus grandes.
+- **Téléphone tenu droit** : le jeu occupe tout l'écran (12 tuiles de large) ; la manette transparente et le bandeau
+  sont posés dessus (`TouchControls` avec `overlay`). La caméra tient compte de la place qu'ils prennent
+  (`camera.insets`) : le héros n'est jamais dessous. Hors du monde, la manette s'efface : tout se touche directement.
 - **Petites salles** : le mur du bord se prolonge autour de la carte, au lieu d'un vide noir.
 - **Téléphone couché** : 10 tuiles de haut au lieu de 11 (tout est plus gros), la largeur suit l'écran,
   bandeau 25 % plus grand.
-- **Manette** aux couleurs du jeu (A vert, B rouge, X bleu), qui grandit avec l'écran (croix jusqu'à 156 px,
-  A/B jusqu'à 80 px).
+- **Un seul grand bouton**, vert, qui dit ce qu'il va faire : Parler, Ouvrir, Lire, Frapper… (`hero.nextAction`,
+  `verb` des objets). L'outil équipé a son bouton, caché quand il n'y a rien à utiliser. Au clavier, la même
+  information s'affiche en bas de l'écran (« Espace · Parler »).
 
 ## PC : haute définition et vue large
 
@@ -113,8 +114,11 @@ En plus :
   tout ce qui est à ramasser brille de temps en temps.
 - **Police** : une police ronde et très lisible pour les enfants (Nunito), et Fredoka pour le nom du jeu.
   Les fichiers sont dans `game/fonts/` (licence libre OFL), le jeu marche donc sans Internet.
-- **Fenêtres** : dialogues, menus, sac, quêtes, magasin, quiz et mini-jeux sont dans un cadre en bois
-  aux coins en laiton ; le bandeau du haut et le bas de l'histoire en images aussi.
+- **Fenêtres** : dialogues, menus, sac, quêtes, magasin, quiz et mini-jeux ont le même style, crème et violet
+  (`UI_COLORS` dans `game/art/ui.js`, formes dans `engine/ui/shapes.js`). Une croix rouge ferme celles qu'on peut quitter.
+- **Menu pause** : des cases illustrées (`gameplay/ui/PauseScene.js`) ; les réglages ont leur propre page.
+- **Portraits** : celui qui parle ou qui pose une question est montré. Les images sont des photos des modèles 3D
+  (`game/img/portraits/`, liste dans `game/art/pictures.js`) ; sans image, la fenêtre reste simple.
 - **Écran titre** : une vraie illustration (le royaume d'Iris au lever du jour, son arc-en-ciel,
   Alia la licorne entourée d'étincelles) et le nom du jeu en lettres dorées.
 

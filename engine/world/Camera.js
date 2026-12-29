@@ -19,6 +19,9 @@ export class Camera {
     this.scrollDuration = scrollDuration;
     this.x = 0;
     this.y = 0;
+    // Bords de l'écran couverts par l'interface (bandeau, boutons) : le héros est centré entre eux,
+    // et le bord de la carte peut dépasser dessous.
+    this.insets = { top: 0, bottom: 0 };
     this.target = null;
     this.room = { x: 0, y: 0 };
     this.transition = null;
@@ -54,7 +57,8 @@ export class Camera {
   _inRoom(room, px, py) {
     const rr = this.roomRect(room);
     const fit = (p, size, start, len) => (size >= len ? start - Math.floor((size - len) / 2) : clamp(p - size / 2, start, start + len - size));
-    return { x: fit(px, this.width, rr.x, rr.w), y: fit(py, this.height, rr.y, rr.h) };
+    const { top, bottom } = this.insets;
+    return { x: fit(px, this.width, rr.x, rr.w), y: fit(py, this.height - top - bottom, rr.y, rr.h) - top };
   }
 
   /** Place la caméra immédiatement sur la cible, sans animation. */
@@ -70,14 +74,17 @@ export class Camera {
   }
 
   _centerOn(px, py) {
+    const { top, bottom } = this.insets;
+    const free = this.height - top - bottom;
     this.x = px - this.width / 2;
-    this.y = py - this.height / 2;
+    this.y = py - free / 2;
     if (this.bounds) {
       // Carte plus petite que l'écran : elle est centrée.
       const fit = (p, size, len) => (size >= len ? -Math.floor((size - len) / 2) : clamp(p, 0, len - size));
       this.x = fit(this.x, this.width, this.bounds.w);
-      this.y = fit(this.y, this.height, this.bounds.h);
+      this.y = fit(this.y, free, this.bounds.h);
     }
+    this.y -= top;
   }
 
   shake(intensity = 2, duration = 0.25) {

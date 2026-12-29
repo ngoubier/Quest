@@ -1,6 +1,6 @@
 import { Scene } from '../../engine/index.js';
-import { drawPanel } from '../../engine/index.js';
-import { btn, buttonText } from '../script/buttons.js';
+import { drawPanel, roundRect, drawButton } from '../../engine/index.js';
+import { btn, help, buttonText } from '../script/buttons.js';
 
 // Magasin avec panier : choisir un article (Haut/Bas), sa quantité (Gauche/Droite, à partir de 0),
 // puis « Payer » pour tout acheter d'un coup. La bourse est affichée en grand en haut,
@@ -10,7 +10,7 @@ import { btn, buttonText } from '../script/buttons.js';
 
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const ROW = 17;
-const TOO_EXPENSIVE = '#ff7466';
+const TOO_EXPENSIVE = '#c92a47';
 
 export class ShopScene extends Scene {
   constructor(adv, { id = 'shop', title = 'Magasin', offers = [], currency = 'coin' }, onClose) {
@@ -179,9 +179,9 @@ export class ShopScene extends Scene {
     const money = adv.state.count(this.currency);
     r.withAlpha(0.55, () => r.rect(0, 0, r.width, r.height, '#000'));
     const x = 10;
-    const y = 8;
+    const h = Math.min(r.height - 16, Math.max(150, this.offers.length * ROW + 100)); // pas plus haute que la liste
+    const y = Math.round((r.height - h) / 2);
     const w = r.width - 20;
-    const h = r.height - 16;
     drawPanel(r, x, y, w, h, s);
 
     // En-tête : titre, sac, et la bourse en grand.
@@ -190,11 +190,10 @@ export class ShopScene extends Scene {
     const pw = mw + 30;
     const px = x + w - 8 - pw;
     const py = y + 5;
-    r.rect(px, py, pw, 22, 'rgba(0,0,0,0.45)');
-    r.strokeRect(px, py, pw, 22, s.accent);
+    roundRect(r, px, py, pw, 22, 7, '#4c2fa6');
     th.objects.draw(r, adv.itemIcon(this.currency), px + 4, py + 3);
-    r.text('TA BOURSE', px + 23, py + 2, { color: s.dim, size: 5, font: s.font, bold: true });
-    r.text(moneyTxt, px + 23, py + 8, { color: s.accent, size: 12, font: s.font, bold: true });
+    r.text('TA BOURSE', px + 23, py + 2, { color: '#d6caf2', size: 5, font: s.font, bold: true });
+    r.text(moneyTxt, px + 23, py + 8, { color: '#ffd35a', size: 12, font: s.font, bold: true });
     r.fitText(this.title, x + 10, y + 7, px - x - 16, { color: s.accent, size: 9, font: s.font, bold: true });
     r.text(`Sac ${adv.bagItems().length}/${adv.bagCapacity()}`, x + 10, y + 18, { color: s.dim, size: 6, font: s.font });
 
@@ -266,16 +265,14 @@ export class ShopScene extends Scene {
       const bw = r.measure(label, 7, s.font, true) + 10;
       const on = this.sel === idx;
       this.hits.push({ x: bx - bw - 2, y: footY + 1, w: bw + 4, h: 20, tap: () => ((this.sel = idx), idx === this.payIndex ? this._pay() : this._leave()) });
-      if (on) r.rect(bx - bw, footY + 5, bw, 12, s.accent);
-      else r.strokeRect(bx - bw, footY + 5, bw, 12, enabled ? s.text : s.dim);
-      r.text(label, bx - bw / 2, footY + 8, { color: on ? s.box : enabled ? s.text : s.dim, size: 7, font: s.font, bold: true, align: 'center' });
+      drawButton(r, { x: bx - bw, y: footY + 3, w: bw, h: 15 }, label, { kind: !enabled ? 'off' : idx === this.payIndex ? 'go' : 'plain', focus: on, size: 7, font: s.font });
       return bx - bw - 4;
     };
     let bx = btn('Au revoir', x + w - 8, this.leaveIndex, true);
     bx = btn('Payer ✓', bx, this.payIndex, total > 0 && !over);
     const o = this.offers[this.sel];
     let line = this.msg?.text;
-    if (!line) line = o ? buttonText(adv.itemDef(o.item).description ?? '') : this.sel === this.payIndex ? (total ? `Appuie sur ${btn('action')} pour payer.` : 'Ton panier est vide.') : 'Sortir du magasin.';
+    if (!line) line = o ? buttonText(adv.itemDef(o.item).description ?? '') : this.sel === this.payIndex ? (total ? help('Touche « Payer » pour acheter.', `Appuie sur ${btn('action')} pour payer.`) : 'Ton panier est vide.') : 'Sortir du magasin.';
     const lineColor = this.msg ? (this.msg.bad ? TOO_EXPENSIVE : s.accent) : s.dim;
     r.fitText(line, x + 10, footY + 8, bx - x - 12, { color: lineColor, size: 7, font: s.font });
   }
