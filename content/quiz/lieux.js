@@ -21,10 +21,10 @@ const THEMES = {
     ['olympiques', [8, 10], 'Quels jeux sportifs sont nés dans la Grèce antique ?', ['les Jeux olympiques', 'la Coupe du monde', 'le Tour de France'], 'Ils avaient lieu à Olympie, tous les quatre ans.'],
     ['latin', [8, 10], 'Quelle langue parlaient les Romains ?', ['le latin', 'l’anglais', 'l’italien'], 'Le français vient en grande partie du latin.'],
     ['parthenon', [9, 10], 'Dans quelle ville se trouve le Parthénon, un temple de la Grèce antique ?', ['Athènes', 'Rome', 'Paris'], 'Il était dédié à la déesse Athéna, qui a donné son nom à la ville.'],
-    ['aqueduc', [9, 10], 'À quoi servait un aqueduc romain ?', ['à apporter l’eau en ville', 'à garder les lions', 'à ranger le blé'], 'Le pont du Gard, en France, faisait partie d’un aqueduc.'],
+    ['aqueduc', [8, 9], 'À quoi servait un aqueduc romain ?', ['à apporter l’eau en ville', 'à garder les lions', 'à ranger le blé'], 'Le pont du Gard, en France, faisait partie d’un aqueduc.'],
     ['chiffre-x', [9, 10], 'Quel nombre les Romains écrivaient-ils « X » ?', ['10', '5', '100'], 'En chiffres romains : I = 1, V = 5, X = 10, C = 100.'],
     ['zeus', [9, 10], 'Qui était le roi des dieux dans la Grèce antique ?', ['Zeus', 'Poséidon', 'Hercule'], 'Zeus lançait la foudre. Les Romains l’appelaient Jupiter.'],
-    ['forum', [10, 10], 'Comment s’appelait la grande place au centre d’une ville romaine ?', ['le forum', 'le donjon', 'la pyramide'], 'On venait au forum pour le marché, la politique et les discussions.'],
+    ['forum', [8, 10], 'Comment s’appelait la grande place au centre d’une ville romaine ?', ['le forum', 'le donjon', 'la pyramide'], 'On venait au forum pour le marché, la politique et les discussions.'],
   ]],
   deserts: ['geographie', [
     ['chameau', [6, 7], 'Quel animal du désert a une ou deux bosses sur le dos ?', ['le chameau', 'le cheval', 'la girafe'], 'Le chameau a deux bosses. Son cousin le dromadaire en a une seule.'],
