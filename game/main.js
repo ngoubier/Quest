@@ -187,13 +187,14 @@ setMusic(settings.load('music')?.data?.level ?? 0, false);
 
 // ------------------------------------------------------------------ ambiance
 game.themes.configure({ roles: ROLES, tileSize: TS });
-game.themes.register(THEME); // une seule ambiance : le royaume d'Iris
+// Une seule ambiance : le royaume d'Iris. Charger une partie remet l'ambiance, donc ses couleurs : celles de l'interface vont avec.
+game.themes.register({ ...THEME, ui: { ...THEME.ui, ...UI_COLORS } });
 game.themes.use(THEME.id);
 
 // ------------------------------------------------------------------ interface
 // Police ronde et lisible (Nunito), titres en Fredoka, fenêtres crème aux coins ronds (game/art/ui.js).
 loadFonts();
-Object.assign(game.style, { font: FONT, titleFont: TITLE_FONT, panel: creamPanel, ...UI_COLORS });
+Object.assign(game.style, { font: FONT, titleFont: TITLE_FONT, panel: creamPanel });
 game.pictures.preload('icons/');
 game.renderer.defaultFont = FONT;
 
