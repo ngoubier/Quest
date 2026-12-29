@@ -52,7 +52,7 @@ function quads(material, normal) {
 }
 
 /** Ce qui fabrique le décor réaliste de chaque lieu de `PLACES` (realiste/choix.js). */
-export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js'), seve: () => import('./realiste/seve.js'), aurore: () => import('./realiste/aurore.js') };
+export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js'), seve: () => import('./realiste/seve.js'), aurore: () => import('./realiste/aurore.js'), temps: () => import('./realiste/temps.js') };
 
 export class View3D {
   constructor(game, { mobile = false, realism = null } = {}) {
@@ -182,7 +182,7 @@ export class View3D {
     }
   }
 
-  // ---------------------------------------------------------------- décor réaliste (à l'essai : Prébois, Mont Givré, Forêt des Murmures, Bourg-Lanterne)
+  // ---------------------------------------------------------------- décor réaliste (à l'essai : Prébois, Mont Givré, Forêt des Murmures, Bourg-Lanterne, Labyrinthe)
   /**
    * Fabrique le décor réaliste par petits morceaux pendant qu'on joue, puis le montre à la place du décor simple.
    * Il est gardé quand on entre dans une maison ou une grotte, refait quand on change de monde. S'il échoue ou ralentit le jeu, le décor simple revient.
