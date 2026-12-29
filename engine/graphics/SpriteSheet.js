@@ -6,6 +6,9 @@ import { DISPLAY_PROFILES } from './display.js';
 // `detail` : pixels d'image par pixel de jeu (2 = haute définition). frameW/frameH
 // restent en pixels de jeu : la logique ne voit aucune différence.
 export class SpriteSheet {
+  /** Observateur des dessins (vue 3D : game/vue3d/actors.js) : (sheet, frame, x, y) => true si l'image est prise en charge. */
+  static spy = null;
+
   constructor(image, frameW, frameH, names = [], detail = 1) {
     this.image = image;
     this.frameW = frameW;
@@ -28,6 +31,7 @@ export class SpriteSheet {
 
   /** Dessine une image ; `scale` l'agrandit (ex. icônes du bandeau sur mobile). */
   draw(r, frame, x, y, { flipX = false, scale = 1 } = {}) {
+    if (SpriteSheet.spy?.(this, frame, x, y)) return;
     const i = this.index(frame);
     const k = this.detail;
     const sx = (i % this.cols) * this.frameW * k;

@@ -1,7 +1,6 @@
 // EFFETS DE JEU (« juice ») : ce qui rend chaque action agréable à voir.
 //  - étincelles et éclair blanc quand on touche un monstre, gerbe quand il disparaît ;
-//  - très court arrêt sur image sur les coups forts (boss) : on sent l'impact ;
-//  - petits nuages de poussière sous les pas du héros (couleur du sol : `props.dust` de la tuile).
+//  - très court arrêt sur image sur les coups forts (boss) : on sent l'impact.
 // Tout est coupé quand les effets sont désactivés (?fx=0, profil classique).
 import { Entity } from '../../engine/index.js';
 
@@ -10,7 +9,7 @@ const TAU = Math.PI * 2;
 /** Les effets sont-ils actifs dans ce monde ? */
 export const juiceOn = (world) => !!world?.adv?.fx;
 
-/** Gerbe de petites particules (étincelles, poussière, éclats). Disparaît toute seule. */
+/** Gerbe de petites particules (étincelles, éclats). Disparaît toute seule. */
 export class Burst extends Entity {
   /**
    * @param {number} x  centre (pixels monde)
@@ -25,13 +24,11 @@ export class Burst extends Entity {
    * @param {number} [o.drag]     freinage (0 = aucun)
    * @param {number} [o.angle]    direction moyenne (radians) ; `spread` : ouverture (TAU = tout autour)
    * @param {boolean} [o.glow]    s'additionne à l'image (étincelles lumineuses)
-   * @param {boolean} [o.fade]    s'efface (sinon rétrécit)
    */
-  constructor(x, y, { count = 8, colors = ['#ffffff'], speed = [30, 70], life = [0.2, 0.45], size = [1, 2], gravity = 0, drag = 3, angle = 0, spread = TAU, glow = false, fade = false, z = 40, rise = 0 } = {}) {
+  constructor(x, y, { count = 8, colors = ['#ffffff'], speed = [30, 70], life = [0.2, 0.45], size = [1, 2], gravity = 0, drag = 3, angle = 0, spread = TAU, glow = false, z = 40, rise = 0 } = {}) {
     super({ x: x - 1, y: y - 1, w: 2, h: 2 });
     this.z = z;
     this.glow = glow;
-    this.fade = fade;
     this.gravity = gravity;
     this.drag = drag;
     const rnd = (a, b) => a + Math.random() * (b - a);
@@ -65,8 +62,8 @@ export class Burst extends Entity {
     for (const p of this.parts) {
       if (p.life <= 0) continue;
       const k = p.life / p.max;
-      const s = this.fade ? p.size : Math.max(0.5, p.size * (0.4 + 0.6 * k));
-      c.globalAlpha = this.fade ? Math.min(0.9, k * 1.4) : Math.min(1, k * 1.6);
+      const s = Math.max(0.5, p.size * (0.4 + 0.6 * k));
+      c.globalAlpha = Math.min(1, k * 1.6);
       c.fillStyle = p.color;
       c.fillRect(p.x - s / 2, p.y - s / 2, s, s);
     }
@@ -131,15 +128,6 @@ export function defeatFx(target, colors = ['#ffffff', '#ffe066', '#ff9a40', '#9a
   if (!juiceOn(w)) return;
   w.add(new Burst(target.cx, target.cy - 2, { count: 12, colors, speed: [35, 80], life: [0.3, 0.6], size: [1.2, 2.4], gravity: 60, drag: 2.5, rise: 20 }));
   w.add(new Burst(target.cx, target.cy - 2, { count: 6, colors: ['#ffffff'], speed: [20, 40], life: [0.2, 0.35], size: [1, 1.5], glow: true }));
-}
-
-/** Petit nuage de poussière sous les pieds (x, y) ; couleur selon le sol. */
-export function dustFx(world, x, y) {
-  if (!juiceOn(world)) return;
-  const tm = world.tilemap;
-  const color = tm.propAt(Math.floor(x / tm.tileSize), Math.floor(y / tm.tileSize), 'dust');
-  if (color === false) return; // sol sans poussière (eau peu profonde, intérieur ciré...)
-  world.add(new Burst(x, y, { count: 4, colors: [color ?? 'rgba(236,226,200,1)'], speed: [8, 18], life: [0.3, 0.5], size: [2.4, 3.8], angle: -Math.PI / 2, spread: 2.6, drag: 4, fade: true, z: -20 }));
 }
 
 /** Dessine `draw()` une seconde fois en clair par-dessus : l'éclair blanc d'un coup. */

@@ -1,0 +1,258 @@
+// Le décor de Prébois en volume : fabriqué à partir de la vraie carte (mêmes tuiles, mêmes dessins).
+// Les tuiles inconnues restent à plat : ajouter une carte = compléter HEIGHT, ROOF, FACADE.
+import * as THREE from './three.js';
+import { Renderer } from '../../engine/index.js';
+
+const TS = 16;
+// ------------------------------------------------------------------ matières
+const tex = (c, smooth = false) => {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = smooth ? THREE.LinearFilter : THREE.NearestFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.anisotropy = 4;
+  return t;
+};
+const lam = (o) => new THREE.MeshLambertMaterial(o);
+const flat = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
+
+
+// Hauteur des tuiles pleines (en cases) ; [hauteur, irrégularité]
+const HEIGHT = { wall: [1.1], cliff: [1.5, 0.5], shop_wall: [1.3], shelf: [1.2], counter: [0.65] };
+const ROOF = { roof_eave: 1, awning: 1 };
+const FACADE = { shopfront: 1, shop_entrance: 1 };
+const LIQUID = new Set(['water']);
+const hash = (x, y) => { let v = Math.imul(x + 917, 0x85ebca6b) ^ Math.imul(y + 313, 0xc2b2ae35); v = Math.imul(v ^ (v >>> 13), 0x27d4eb2d); return ((v ^ (v >>> 15)) >>> 0) / 4294967296; };
+
+/** Regroupe des quads (4 coins, uv, normale) dans une seule géométrie. */
+class Quads {
+  constructor() { this.p = []; this.n = []; this.u = []; this.i = []; }
+  add(a, b, c, d, n, uv) {
+    const k = this.p.length / 3;
+    this.p.push(...a, ...b, ...c, ...d);
+    for (let j = 0; j < 4; j++) this.n.push(...n);
+    const [u0, v0, u1, v1] = uv;
+    this.u.push(u0, v0, u1, v0, u1, v1, u0, v1);
+    this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
+  mesh(mat, { cast = false, receive = true } = {}) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
+    g.setIndex(this.i);
+    const m = new THREE.Mesh(g, mat);
+    m.castShadow = cast;
+    m.receiveShadow = receive;
+    return m;
+  }
+}
+
+/** Fabrique le décor d'une carte. Renvoie { root, cut(x, y), waterMat }. */
+export function buildDecor(world, { mobile = false } = {}) {
+  const root = new THREE.Group();
+  const tm = world.tilemap;
+  const set = tm.tileset;
+  const W = tm.width;
+  const H = tm.height;
+  const data = tm.layers[0].data;
+  const nameAt = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? null : set.def(data[y * W + x]).name);
+  const defAt = (x, y) => set.def(data[y * W + x]);
+
+  // sol : la vraie carte, dessinée une fois (sans les arbres ni les buissons)
+  const count = {};
+  for (const id of data) if (!set.def(id).solid) count[id] = (count[id] || 0) + 1;
+  const common = Number(Object.entries(count).sort((a, b) => b[1] - a[1])[0]?.[0] ?? data[0]);
+  const saved = data.slice();
+  const isTree = (x, y) => set.hasCrown(saved[y * W + x]);
+  for (let i = 0; i < data.length; i++) {
+    const d = set.def(saved[i]);
+    if (set.hasCrown(saved[i]) || d.name === 'bush') data[i] = d.props.blendAs ? set.ids.get(d.props.blendAs) ?? common : common;
+  }
+  const K = mobile || W * H > 1100 ? 2 : 3;
+  const gc = document.createElement('canvas');
+  const gr = new Renderer(gc, W * TS, H * TS);
+  gr.resize(K);
+  gr.begin();
+  tm.draw(gr, { x: 0, y: 0, w: W * TS - 1, h: H * TS - 1 }, 0, { soft: false, blend: true });
+  data.set(saved);
+  const gt = tex(gc);
+  const at = tex(set.image);
+  const uvG = (x, y) => [x / W, 1 - (y + 1) / H, (x + 1) / W, 1 - y / H];
+  const aw = set.image.width;
+  const ah = set.image.height;
+  const s = TS * set.detail;
+  const uvT = (id, x = 0, y = 0) => { const d = set.def(id); const v = d.variants > 1 ? Math.floor(hash(x, y) * d.variants) : 0; const e = 0.4; return [(v * d.frames * s + e) / aw, 1 - ((id + 1) * s - e) / ah, ((v * d.frames + 1) * s - e) / aw, 1 - (id * s + e) / ah]; };
+
+  const ground = new Quads();
+  const water = new Quads();
+  const banks = new Quads();
+  const tops = new Quads();
+  const trees = [];
+  const bushes = [];
+  const housed = new Uint8Array(W * H);
+
+  // maisons : un groupe de toits + façade = une vraie maison avec un toit à deux pentes
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (housed[y * W + x] || !ROOF[nameAt(x, y)]) continue;
+    let x1 = x;
+    while (ROOF[nameAt(x1 + 1, y)]) x1++;
+    let y1 = y;
+    while (y1 + 1 < H && (ROOF[nameAt(x, y1 + 1)] || FACADE[nameAt(x, y1 + 1)] || FACADE[nameAt(x1, y1 + 1)])) y1++;
+    let fy = y1;
+    while (fy > y && !FACADE[nameAt(x, fy)] && !FACADE[nameAt(x1, fy)]) fy--;
+    let f0 = fy;
+    while (f0 - 1 > y && FACADE[nameAt(x, f0 - 1)]) f0--;
+    for (let b = y; b <= y1; b++) for (let a = x; a <= x1; a++) housed[b * W + a] = 1;
+    const h = 1.15 * (fy - f0 + 1);
+    const zb = y + 0.1;
+    const zf = fy + 0.75;
+    const wallId = data[fy * W + (FACADE[nameAt(x, fy)] ? x : x1)];
+    for (let a = x; a <= x1; a++) {
+      for (let q = f0; q <= fy; q++) {
+        const top = h - (q - f0) * 1.15;
+        const id = FACADE[nameAt(a, q)] ? data[q * W + a] : wallId;
+        tops.add([a, top - 1.15, zf], [a + 1, top - 1.15, zf], [a + 1, top, zf], [a, top, zf], [0, 0, 1], uvT(id, a, q));
+      }
+      tops.add([a + 1, 0, zb], [a, 0, zb], [a, h, zb], [a + 1, h, zb], [0, 0, -1], uvT(wallId, a, y));
+    }
+    const roofId = data[y * W + x];
+    const zm = (zb + zf) / 2;
+    const rh = Math.min(1.5, (zf - zb) * 0.5);
+    const ov = 0.22;
+    const n = 1 / Math.hypot(rh, zm - zb);
+    const run = (zm - zb) * n;
+    const rise = rh * n;
+    const steps = Math.max(1, Math.round((zf - zb) / 2));
+    for (const side of [1, -1]) {
+      const ze = side > 0 ? zf + ov : zb - ov;
+      const ye = h - ov * (rh / (zm - zb));
+      for (let k = 0; k < steps; k++) for (let a = x; a <= x1; a++) {
+        const p = (t) => [ye + (h + rh - ye) * t, ze + (zm - ze) * t];
+        const [ya, za] = p(k / steps);
+        const [yb, zc] = p((k + 1) / steps);
+        const xa = a === x ? a - ov : a;
+        const xb = a === x1 ? a + 1 + ov : a + 1;
+        const uv = uvT(roofId, a, k);
+        if (side > 0) tops.add([xa, ya, za], [xb, ya, za], [xb, yb, zc], [xa, yb, zc], [0, run, rise], uv);
+        else tops.add([xb, ya, za], [xa, ya, za], [xa, yb, zc], [xb, yb, zc], [0, run, -rise], uv);
+      }
+    }
+    // pignons
+    for (const [xx, nx] of [[x, -1], [x1 + 1, 1]]) {
+      const uv = uvT(wallId, xx, y);
+      if (nx < 0) tops.add([xx, 0, zb], [xx, 0, zf], [xx, h, zf], [xx, h, zb], [-1, 0, 0], uv), tops.add([xx, h, zb], [xx, h, zf], [xx, h + rh, zm], [xx, h + rh, zm], [-1, 0, 0], uv);
+      else tops.add([xx, 0, zf], [xx, 0, zb], [xx, h, zb], [xx, h, zf], [1, 0, 0], uv), tops.add([xx, h, zf], [xx, h, zb], [xx, h + rh, zm], [xx, h + rh, zm], [1, 0, 0], uv);
+    }
+  }
+
+  const heightOf = (x, y) => {
+    const d = x < 0 || y < 0 || x >= W || y >= H ? null : defAt(x, y);
+    if (!d || !d.solid || housed[y * W + x] || set.hasCrown(d.id) || LIQUID.has(d.name) || d.name === 'bush' || ROOF[d.name]) return 0;
+    if (FACADE[d.name]) return 1.15;
+    const h = HEIGHT[d.name] ?? (d.props.shadow ? [1.1] : [0.06]);
+    if (y === H - 1) return Math.min(h[0], 0.45); // mur du bas : bas, pour ne cacher personne
+    return h[0] + (h[1] ? h[1] * (hash(x, y) - 0.3) : 0);
+  };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const d = defAt(x, y);
+    if (LIQUID.has(d.name) || d.props.pit) {
+      const dy = d.props.pit ? -1.2 : -0.22;
+      water.add([x, dy, y + 1], [x + 1, dy, y + 1], [x + 1, dy, y], [x, dy, y], [0, 1, 0], uvG(x, y));
+      const low = (a, b) => { const n = nameAt(a, b); return n == null || LIQUID.has(n) || defAt(a, b).props.pit; };
+      const uv = [0.001, 0.001, 0.002, 0.002];
+      if (!low(x, y - 1)) banks.add([x, dy, y], [x + 1, dy, y], [x + 1, 0, y], [x, 0, y], [0, 0, 1], uv);
+      if (!low(x - 1, y)) banks.add([x, dy, y + 1], [x, dy, y], [x, 0, y], [x, 0, y + 1], [1, 0, 0], uv);
+      if (!low(x + 1, y)) banks.add([x + 1, dy, y], [x + 1, dy, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [-1, 0, 0], uv);
+      continue;
+    }
+    ground.add([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], uvG(x, y));
+    if (housed[y * W + x]) continue;
+    if (isTree(x, y)) { trees.push([x, y]); continue; }
+    if (d.name === 'bush') { bushes.push([x, y]); continue; }
+    const h = heightOf(x, y);
+    if (!h) continue;
+    const uv = uvT(d.id, x, y);
+    tops.add([x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [x, h, y], [0, 1, 0], uv);
+    const side = (o, a, b, n) => {
+      if (o >= h) return;
+      const v = [uv[0], uv[1], uv[2], uv[1] + (uv[3] - uv[1]) * Math.min(1, h - o)];
+      if (h - o > 1.4) {
+        for (let q = o; q < h; q += 1) { const t = Math.min(h, q + 1); tops.add([a[0], q, a[1]], [b[0], q, b[1]], [b[0], t, b[1]], [a[0], t, a[1]], n, uv); }
+      } else tops.add([a[0], o, a[1]], [b[0], o, b[1]], [b[0], h, b[1]], [a[0], h, a[1]], n, v);
+    };
+    side(heightOf(x, y + 1), [x, y + 1], [x + 1, y + 1], [0, 0, 1]);
+    side(heightOf(x + 1, y), [x + 1, y + 1], [x + 1, y], [1, 0, 0]);
+    side(heightOf(x - 1, y), [x, y], [x, y + 1], [-1, 0, 0]);
+    side(heightOf(x, y - 1), [x + 1, y], [x, y], [0, 0, -1]);
+  }
+  const waterMat = new THREE.MeshPhongMaterial({ map: gt, shininess: 90, specular: '#8fb8d8', side: THREE.DoubleSide });
+  root.add(ground.mesh(lam({ map: gt })), water.mesh(waterMat), banks.mesh(lam({ color: '#6e543a', side: THREE.DoubleSide })));
+  root.add(tops.mesh(lam({ map: at, side: THREE.DoubleSide, alphaTest: 0.5 }), { cast: true }));
+
+  // le sol se prolonge au-delà de la carte
+  const one = document.createElement('canvas');
+  one.width = one.height = 1;
+  const oc = one.getContext('2d', { willReadFrequently: true });
+  oc.drawImage(gc, 0, 0, gc.width, gc.height, 0, 0, 1, 1);
+  const cd = document.createElement('canvas'); cd.width = cd.height = 8;
+  cd.getContext('2d').drawImage(set.image, 0, common * s, s, s, 0, 0, 8, 8);
+  const px = cd.getContext('2d').getImageData(0, 0, 8, 8).data;
+  const av = [0, 1, 2].map((c) => { let t = 0; for (let i = c; i < px.length; i += 4) t += px[i]; return t / 64 / 255; });
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(W + 80, H + 80), lam({ color: world.adv?.mapId === 'shop' ? SKY.shop : new THREE.Color().setRGB(av[0], av[1], av[2], THREE.SRGBColorSpace) }));
+  far.rotation.x = -Math.PI / 2;
+  far.position.set(W / 2, -1.25, H / 2);
+  root.add(far);
+
+  // végétation en volume
+  const M = new THREE.Matrix4();
+  const Q = new THREE.Quaternion();
+  const UP = new THREE.Vector3(0, 1, 0);
+  const inst = (geo, mat, list) => {
+    if (!list.length) return null;
+    const m = new THREE.InstancedMesh(geo, mat, list.length);
+    list.forEach(([px, py, pz, sx, sy, rot, tint], k) => {
+      m.setMatrixAt(k, M.compose(new THREE.Vector3(px, py, pz), Q.setFromAxisAngle(UP, rot), new THREE.Vector3(sx, sy, sx)));
+      m.setColorAt(k, new THREE.Color().setHSL(0, 0, tint ?? 1));
+    });
+    m.castShadow = m.receiveShadow = true;
+    root.add(m);
+    return m;
+  };
+  const trunk = [];
+  const leaf = [];
+  const bush = [];
+  for (const [x, y] of trees) {
+    const r = hash(x, y);
+    const cx = x + 0.5;
+    const cz = y + 0.55;
+    const tint = 0.85 + r * 0.15;
+    const k = 0.92 + r * 0.25;
+    trunk.push([cx, 0.45, cz, 1, 1, 0]);
+    leaf.push([cx, 1.15 * k, cz, 0.56 * k, 0.55 * k, r * 6, tint], [cx + 0.18, 1.55 * k, cz - 0.08, 0.4 * k, 0.4 * k, r * 9, tint], [cx - 0.22, 1.42 * k, cz + 0.12, 0.36 * k, 0.34 * k, r * 3, tint]);
+  }
+  for (const [x, y] of bushes) {
+    const r = hash(x, y);
+    bush.push([x + 0.5, 0.26, y + 0.5, 0.45, 0.4, r * 6, 0.9 + r * 0.1], [x + 0.32, 0.2, y + 0.66, 0.28, 0.26, r * 4, 0.95]);
+  }
+  const ball = new THREE.IcosahedronGeometry(1, 1);
+  inst(new THREE.CylinderGeometry(0.1, 0.15, 1, 6), flat('#7a5230'), trunk);
+  inst(ball, flat('#4c9c3c'), leaf);
+  const bushMesh = inst(ball, flat('#58a83e'), bush);
+
+  /** Un buisson coupé : on le retire sans tout refaire. Renvoie false si ce n'était pas un buisson. */
+  const cut = (x, y) => {
+    const k = bushes.findIndex((b) => b[0] === x && b[1] === y);
+    if (k < 0) return false;
+    M.makeScale(0, 0, 0);
+    bushMesh.setMatrixAt(k * 2, M);
+    bushMesh.setMatrixAt(k * 2 + 1, M);
+    bushMesh.instanceMatrix.needsUpdate = true;
+    return true;
+  };
+  const dispose = () => root.traverse((o) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
+  return { root, cut, waterMat, dispose };
+}
+
+/** Couleur du ciel (au-delà de la carte). */
+export const SKY = { overworld: '#a6cfe6', shop: '#1e1408' };
