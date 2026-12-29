@@ -28,8 +28,9 @@ export class SaveStore {
     return `${this.ns}:save:${slot}`;
   }
 
-  save(slot, data, version = 1) {
-    const payload = { version, savedAt: new Date().toISOString(), data };
+  /** `savedAt` : à donner pour retoucher une sauvegarde sans changer sa date. */
+  save(slot, data, version = 1, savedAt = new Date().toISOString()) {
+    const payload = { version, savedAt, data };
     try {
       this.storage.setItem(this._key(slot), JSON.stringify(payload));
       return true;

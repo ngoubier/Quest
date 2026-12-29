@@ -128,7 +128,7 @@ test('Changer de classe en cours de partie : nouvel âge, difficulté automatiqu
   const state = new GameState();
   state.profile = { id: 'x', name: 'Léa', age: 7 };
   state.quiz.level = { maths: 1 };
-  state.quiz.recent = { maths: [true, true] };
+  state.quiz.gauge = { maths: 2 };
   const updates = [];
   const toasts = [];
   const fake = { state, profiles: { update: (id, p) => updates.push([id, p]) }, toast: (t) => toasts.push(t) };
@@ -136,7 +136,7 @@ test('Changer de classe en cours de partie : nouvel âge, difficulté automatiqu
   assert.equal(state.profile.age, 9);
   assert.equal(state.profile.name, 'Léa');
   assert.equal(state.effectiveAge('maths'), 9);
-  assert.deepEqual(state.quiz.recent, {});
+  assert.deepEqual(state.quiz.gauge, {});
   assert.deepEqual(updates, [['x', { age: 9 }]]);
   assert.deepEqual(toasts, ['Questions de CM1']);
 });

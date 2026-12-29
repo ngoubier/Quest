@@ -1,4 +1,5 @@
 import { SUBJECTS } from './QuestionBank.js';
+import { combatSettings } from '../difficulty.js';
 
 // Données du bilan pour les parents, calculées à partir de l'état sauvegardé.
 export function buildReport(state, { questDefs = [] } = {}) {
@@ -31,6 +32,17 @@ export function buildReport(state, { questDefs = [] } = {}) {
     reviewsPending: Object.keys(state.quiz?.review ?? {}).length,
     questsDone: quests.filter((q) => q.status === 'done').length,
     questsTotal: quests.length,
+  };
+}
+
+/** Niveau de difficulté atteint : combats, puis chaque matière (âge visé par les questions). */
+export function buildDifficulty(state) {
+  const age = state.profile?.age ?? 8;
+  const { level, label } = combatSettings(state.difficulty.combat);
+  return {
+    age,
+    combat: { level, label },
+    subjects: Object.entries(SUBJECTS).map(([id, name]) => ({ id, name, age: state.effectiveAge(id), asked: (state.quiz.stats[id]?.total ?? 0) > 0 })),
   };
 }
 

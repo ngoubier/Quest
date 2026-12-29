@@ -5,6 +5,7 @@ import { Effect } from './Effect.js';
 import { flashOver } from './juice.js';
 import { Projectile } from './Projectile.js';
 import { check } from '../script/conditions.js';
+import { COMBAT_GAUGE } from '../difficulty.js';
 
 // BOSS de fin de donjon : combat + questions.
 // Il est protégé par un BOUCLIER. Le frapper déclenche une question :
@@ -71,6 +72,7 @@ export class Boss extends Enemy {
     this.invulnTime = 0.6;
     this.shield = true;
     this.openTime = 0;
+    this.openMax = 6; // secondes sans bouclier après une bonne réponse
     this.hitsThisWindow = 0;
     this.asking = false;
     this.dashCooldown = 2.5;
@@ -84,6 +86,12 @@ export class Boss extends Enemy {
   get displayName() {
     const t = this.adv.format(this._name);
     return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+
+  /** Difficulté : vitesse, cadence, dégâts et durée sans bouclier. Ses points de vie ne changent pas (phases). */
+  _tuneHp(c) {
+    this.dashSpeed *= c.pace;
+    this.openMax = c.open;
   }
 
   /** Protégé (par ses tentacules, par ses sbires...) ? */
@@ -129,12 +137,12 @@ export class Boss extends Enemy {
   /** Pluie de feu : des boules tombent du ciel près du héros (leur ombre prévient). */
   _updateRain(dt) {
     if (!this.rain || this.asking) return;
-    if ((this.rainTimer -= dt) > 0) return;
+    if ((this.rainTimer -= dt * this.pace) > 0) return;
     this.rainTimer = 1.1 + this.rng() * 0.5;
     const h = this.adv.hero;
     if (!h) return;
     const slow = this.adv.power('slow');
-    this.world.add(new FireDrop(h.cx + (this.rng() - 0.5) * 28, h.cy + (this.rng() - 0.5) * 20, { delay: slow ? 1.7 : 1.05 }));
+    this.world.add(new FireDrop(h.cx + (this.rng() - 0.5) * 28, h.cy + (this.rng() - 0.5) * 20, { delay: (slow ? 1.7 : 1.05) / this.pace }));
   }
 
   _guardHint() {
@@ -161,6 +169,7 @@ export class Boss extends Enemy {
 
   update(dt) {
     if (!this.active) return;
+    if (!this.tuned) this._tune();
     const hidden = this.hidden;
     if (this.wasHidden && !hidden) {
       // il se réveille !
@@ -180,7 +189,7 @@ export class Boss extends Enemy {
           const dx = h.cx - this.cx;
           const dy = h.cy - this.cy;
           const d = Math.hypot(dx, dy) || 1;
-          this.move((dx / d) * 34 * dt, (dy / d) * 34 * dt);
+          this.move((dx / d) * 34 * this.pace * dt, (dy / d) * 34 * this.pace * dt);
         }
         if (this.under <= 0) {
           this.surfaceTime = 4.5;
@@ -209,7 +218,7 @@ export class Boss extends Enemy {
     // Ruée vers le héros de temps en temps
     const hero = this.adv.hero;
     this.hintCooldown -= dt;
-    if (this.shots && hero && !this.asking && (this.shotTimer -= dt) <= 0) {
+    if (this.shots && hero && !this.asking && (this.shotTimer -= dt * this.pace) <= 0) {
       this.shotTimer = 2.6 + this.rng() * 1.2;
       this.world.add(new Projectile({ x: this.cx, y: this.cy, dir: { x: hero.cx - this.cx, y: hero.cy - this.cy }, kind: this.shots, speed: 80, hostile: true, range: 170, owner: this }));
       this.game.audio.play('throw');
@@ -233,7 +242,7 @@ export class Boss extends Enemy {
         }
       } else if (this.dash.t <= 0) this.dash = null;
     } else {
-      this.dashCooldown -= dt;
+      this.dashCooldown -= dt * this.pace;
       if (this.dashCooldown <= 0 && hero) {
         const dx = hero.cx - this.cx;
         const dy = hero.cy - this.cy;
@@ -308,7 +317,7 @@ export class Boss extends Enemy {
             this.asking = false;
             if (res.correct > 0) {
               this.shield = false;
-              this.openTime = 6;
+              this.openTime = this.openMax;
               this.hitsThisWindow = 0;
               this.game.audio.play('boss_open');
               this.adv.toast('Le bouclier tombe : frappe vite !');
@@ -325,6 +334,7 @@ export class Boss extends Enemy {
 
   die() {
     this.kill();
+    this.adv.state.recordCombat(COMBAT_GAUGE.boss);
     this.rain = false;
     for (const m of this.minions) if (!m.dead) m.kill();
     if (this.uid) this.adv.state.setFlag(`killed:${this.uid}`);
@@ -357,7 +367,7 @@ export class Boss extends Enemy {
     if (this.shield && Math.floor(this.game.time * 6) % 3 !== 0) sheet.draw(r, shield, this.x - 4, this.y - 14);
     if (!this.shield) {
       // Jauge de la fenêtre de vulnérabilité
-      const k = Math.max(0, this.openTime / 6);
+      const k = Math.max(0, this.openTime / this.openMax);
       r.rect(this.x, this.y - 18, Math.round(24 * k), 2, '#ffd35a');
     }
     // Points de vie
@@ -372,6 +382,7 @@ export class FireDrop extends Actor {
     this.delay = delay;
     this.t = 0;
     this.damage = damage;
+    this.foe = true; // compte comme un coup d'adversaire
     this.z = -1;
   }
 

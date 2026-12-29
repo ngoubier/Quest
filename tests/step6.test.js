@@ -9,11 +9,22 @@ const res = (subject, ok, id = `${subject}-${Math.random()}`) => ({ id, subject,
 test('Difficulté automatique : monte si tout est juste, descend si trop d’erreurs', () => {
   const s = new GameState();
   s.profile = { age: 8 };
-  s.recordQuiz(Array.from({ length: 6 }, () => res('maths', true)));
+  s.recordQuiz(Array.from({ length: 2 }, () => res('maths', true)));
+  assert.equal(s.effectiveAge('maths'), 8, 'pas encore');
+  s.recordQuiz([{ ...res('maths', true), hints: 1 }]);
+  assert.equal(s.effectiveAge('maths'), 8, 'avec un indice, ça ne compte pas');
+  s.recordQuiz([res('maths', true)]);
   assert.equal(s.effectiveAge('maths'), 9);
-  s.recordQuiz(Array.from({ length: 6 }, () => res('francais', false)));
+  s.recordQuiz(Array.from({ length: 2 }, () => res('francais', false)));
   assert.equal(s.effectiveAge('francais'), 7);
   assert.equal(s.effectiveAge('histoire'), 8, 'les autres matières ne bougent pas');
+  // Deux classes d'écart au plus, puis on redescend dès les premiers échecs.
+  s.profile.age = 7;
+  s.quiz.level = {};
+  s.recordQuiz(Array.from({ length: 30 }, () => res('sciences', true)));
+  assert.equal(s.effectiveAge('sciences'), 9);
+  s.recordQuiz(Array.from({ length: 2 }, () => res('sciences', false)));
+  assert.equal(s.effectiveAge('sciences'), 8);
   // Jamais au-delà de 10 ans ni en dessous de 6.
   s.profile.age = 10;
   s.quiz.level = {};

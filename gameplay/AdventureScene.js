@@ -16,7 +16,7 @@ import { chooseSubject } from './quiz/adaptive.js';
 import { check } from './script/conditions.js';
 import { EndScene } from './ui/EndScene.js';
 import { openParentSpace, CLASSES } from './ui/parents.js';
-import { ProfileStore, parentSettings, autoSlot, latestSlot } from './profiles.js';
+import { ProfileStore, parentSettings, autoSlot, latestSlot, rememberDifficulty } from './profiles.js';
 import { WorldMapScene } from './ui/WorldMapScene.js';
 import { createMinigame } from './minigames/index.js';
 import { StoryScene } from './ui/StoryScene.js';
@@ -712,6 +712,7 @@ export class AdventureScene extends Scene {
   // ------------------------------------------------------------------ défaite, sauvegarde
   gameOver() {
     if (this.game.scenes.top instanceof GameOverScene) return;
+    rememberDifficulty(this.saves, this.slot, this.state);
     this.game.audio.play('gameover');
     this.game.scenes.push(new GameOverScene(this));
   }
@@ -719,14 +720,14 @@ export class AdventureScene extends Scene {
   /**
    * Recommencer le niveau : tout revient comme à l'entrée du niveau (monstres, coffres,
    * objets, quêtes, argent), vie pleine. On conserve seulement ce qui concerne
-   * l'apprentissage (statistiques de questions), le temps de jeu et le profil.
+   * l'apprentissage (statistiques de questions), la difficulté atteinte, le temps de jeu et le profil.
    */
   restartLevel() {
     this.game.scenes.fade(() => {
       const st = this.state;
-      const keep = { quiz: st.quiz, playTime: st.playTime, profile: st.profile, hintsUsed: st.counter('hints_used') };
+      const keep = { quiz: st.quiz, difficulty: st.difficulty, playTime: st.playTime, profile: st.profile, hintsUsed: st.counter('hints_used') };
       if (this.levelSnapshot) st.load(this.levelSnapshot);
-      Object.assign(st, { quiz: keep.quiz, playTime: keep.playTime, profile: keep.profile });
+      Object.assign(st, { quiz: keep.quiz, difficulty: keep.difficulty, playTime: keep.playTime, profile: keep.profile });
       st.counters.hints_used = keep.hintsUsed;
       st.hp = st.maxHp;
       const e = this.levelEntry;
@@ -811,6 +812,7 @@ export class AdventureScene extends Scene {
   }
 
   loadGame() {
+    rememberDifficulty(this.saves, this.slot, this.state);
     const s = this.saves.load(this.slot);
     if (!s) return;
     this.game.scenes.fade(() => this._applySave(s.data));
@@ -899,7 +901,7 @@ export class AdventureScene extends Scene {
     const st = this.state;
     st.profile = { ...(st.profile ?? {}), age };
     st.quiz.level = {};
-    st.quiz.recent = {};
+    st.quiz.gauge = {};
     if (st.profile.id) this.profiles.update(st.profile.id, { age });
     this.toast(`Questions de ${CLASSES[age]}`);
   }
