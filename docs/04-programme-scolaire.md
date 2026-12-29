@@ -1,7 +1,9 @@
 # Proposition de programme scolaire
 
-> Statut : **validé**. Notions prioritaires écrites (heure, monnaie, et la plupart des ○). Basée sur les programmes de l'Éducation nationale
-> (cycle 2 : CP–CE2, cycle 3 : CM1–CM2). Le contenu vit dans `content/quiz/` : on peut l'enrichir sans toucher au jeu.
+> Maths et français : revus le 29/12/2026 d'après les programmes en vigueur
+> ([cycle 2](https://www.education.gouv.fr/bo/2024/Hebdo41/MENE2415135A), [cycle 3](https://www.education.gouv.fr/bo/2025/Hebdo16/MENE2504620A)).
+> Histoire, géographie, sciences et anglais suivent encore les anciens programmes (les nouveaux s'appliquent au CP et au CM1
+> depuis 2026, aux autres classes en 2027). Le contenu vit dans `content/quiz/` : on peut l'enrichir sans toucher au jeu.
 
 Légende : ✓ déjà dans le jeu · ○ proposé, à écrire
 
@@ -9,21 +11,23 @@ Légende : ✓ déjà dans le jeu · ○ proposé, à écrire
 
 | Âge | Notions |
 |---|---|
-| **6 ans · CP** | ✓ additions et soustractions < 10 · ✓ compter des objets · ✓ comparer des nombres < 20 · ✓ compléments à 10 · ✓ suites de nombres · ✓ compter des pièces |
-| **7 ans · CE1** | ✓ additions/soustractions < 100 · ✓ doubles · ✓ tables de 2, 5, 10 · ✓ petits problèmes · ✓ lire l'heure (heures pleines) · ✓ monnaie (pièces) |
-| **8 ans · CE2** | ✓ nombres < 1000 · ✓ tables de 2 à 5 · ✓ moitiés · ✓ problèmes · ✓ lire l'heure (demies, quarts) · ✓ monnaie (billets) · ✓ mesures (m, cm, kg, h) |
-| **9 ans · CM1** | ✓ toutes les tables · ✓ divisions simples · ✓ problèmes multiplicatifs · ✓ fractions simples · ✓ périmètre · ✓ lire l'heure (5 min) · ✓ rendre la monnaie |
-| **10 ans · CM2** | ✓ décimaux · ✓ quarts · ✓ partages · ✓ pourcentages simples · ✓ aires · ✓ conversions · ✓ centimes |
+| **6 ans · CP** | ✓ tables d'addition jusqu'à 10 + 10, nombre manquant · ✓ ajouter des dizaines · ✓ doubles et moitiés · ✓ comparer jusqu'à 100 · ✓ compter, suites, pièces |
+| **7 ans · CE1** | ✓ nombres jusqu'à 1 000 · ✓ toutes les tables de multiplication · ✓ fractions : lire, comparer, ajouter · ✓ petits problèmes · ✓ heures pleines · ✓ monnaie |
+| **8 ans · CE2** | ✓ nombres jusqu'à 10 000 · ✓ × 10 et × 100 · ✓ division, partages · ✓ fractions égales · ✓ rendre la monnaie · ✓ demies et quarts d'heure · ✓ mesures |
+| **9 ans · CM1** | ✓ nombres jusqu'à 999 999 · ✓ décimaux jusqu'aux centièmes · ✓ division avec reste · ✓ fractions · ✓ proportionnalité · ✓ périmètre · ✓ heure à 5 min près |
+| **10 ans · CM2** | ✓ nombres jusqu'à 999 999 999 · ✓ décimaux jusqu'aux millièmes · ✓ division décimale · ✓ 2/3 d'une quantité · ✓ aire du rectangle · ✓ secondes |
+
+Les pourcentages sont au programme de 6e : ils ne sont plus demandés.
 
 ## Français
 
 | Âge | Notions |
 |---|---|
-| **6 ans** | ✓ nommer une image · ✓ alphabet · ✓ voyelles · ✓ syllabes · ✓ sons · ✓ lettres muettes |
-| **7 ans** | ✓ contraires · ✓ a / à · ✓ nom, verbe · ✓ être et avoir au présent · ✓ masculin / féminin |
-| **8 ans** | ✓ est / et, son / sont · ✓ adjectif · ✓ pluriels en -aux · ✓ présent 1er et 2e groupe · ○ ordre alphabétique avancé |
-| **9 ans** | ✓ sujet · ✓ pluriels irréguliers · ✓ futur · ✓ imparfait · ✓ synonymes, familles de mots · ○ compléments |
-| **10 ans** | ✓ passé composé · ✓ féminins particuliers · ✓ accords dans le groupe nominal · ✓ homophones ces/ses, ou/où |
+| **6 ans · CP** | ✓ alphabet, sons, syllabes, lettres muettes · ✓ masculin / féminin, singulier / pluriel · ✓ question, négation · ✓ être et avoir au présent |
+| **7 ans · CE1** | ✓ présent, imparfait, futur, passé composé (être, avoir, verbes en -er) · ✓ déterminant, nom propre, adjectif, pronom, sujet · ✓ accords |
+| **8 ans · CE2** | ✓ les mêmes temps pour faire, aller, dire, venir, pouvoir, voir, vouloir, prendre · ✓ adverbe · ✓ sens propre / figuré · ✓ préfixes, familles de mots |
+| **9 ans · CM1** | ✓ 2e groupe (finir) · ✓ nous lançons, il nettoie · ✓ accord avec être · ✓ négation au passé composé · ✓ nom noyau |
+| **10 ans · CM2** | ✓ passé simple, plus-que-parfait · ✓ COD, COI, attribut · ✓ compléments de lieu et de temps · ✓ phrase complexe |
 
 ## Questionner le monde → Histoire, Géographie, Sciences
 

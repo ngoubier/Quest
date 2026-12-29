@@ -128,7 +128,7 @@ test('Explications : chaque calcul a la sienne, et chaque texte correspond à un
       const q = g.make(rng, age);
       assert.ok(q.explain, q.prompt);
       assert.ok(q.explain.length <= 110, q.explain);
-      for (const [, left, right] of q.explain.matchAll(/(\d[\d,]*(?: [+−×÷] \d[\d,]*)+) = (\d+(?:,\d+)?)/g)) {
+      for (const [, left, right] of q.explain.replace(/(\d)\u00a0(?=\d)/g, '$1').matchAll(/(\d[\d,]*(?: [+−×÷] \d[\d,]*)+) = (\d+(?:,\d+)?)/g)) {
         assert.ok(Math.abs(calc(left) - num(right)) < 1e-9, q.explain);
         checked++;
       }

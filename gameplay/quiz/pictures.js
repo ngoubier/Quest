@@ -322,8 +322,10 @@ const PAINT = {
       path(c, [[at(v), y - (end ? 4 : 2.5)], [at(v), y + (end ? 4 : 2.5)]]);
       c.stroke();
     }
-    label(c, String(a), at(a), y + 9, 7, PAPER);
-    label(c, String(b), at(b), y + 9, 7, PAPER);
+    // 100000 -> « 100 000 »
+    const big = (n) => (n >= 10000 ? String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0') : String(n));
+    label(c, big(a), at(a), y + 9, 7, PAPER);
+    label(c, big(b), at(b), y + 9, 7, PAPER);
     question(c, at(img.ask), y - 11, 5);
     path(c, [[at(img.ask) - 2, y - 5.5], [at(img.ask) + 2, y - 5.5], [at(img.ask), y - 2]]);
     c.fillStyle = RED;
