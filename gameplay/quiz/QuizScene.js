@@ -1,4 +1,4 @@
-import { Scene, TextField, wrapText, createRng, Speech } from '../../engine/index.js';
+import { Scene, TextField, wrapText, isTall, createRng, Speech } from '../../engine/index.js';
 import { checkAnswer } from './answers.js';
 import { SUBJECTS } from './QuestionBank.js';
 import { drawPanel } from '../../engine/index.js';
@@ -25,6 +25,7 @@ export class QuizScene extends Scene {
     this.onDone = onDone;
     this.rng = createRng(Date.now() % 1e9);
     this.results = [];
+    this.optionHits = []; // zones des réponses à toucher, mises à jour par draw
   }
 
   enter() {
@@ -229,9 +230,15 @@ export class QuizScene extends Scene {
       if (this.flashT > 0) this.flashT -= dt;
       if (this.q.type === 'choice') {
         const n = this.options.length;
-        if (input.pressed('up') || input.pressed('left')) (this.sel = (this.sel - 1 + n) % n), this.game.audio.play('menu_move');
-        if (input.pressed('down') || input.pressed('right')) (this.sel = (this.sel + 1) % n), this.game.audio.play('menu_move');
-        if (input.validated() && this.t > 0.2) this._answer(this.options[this.sel]);
+        const move = (d) => ((this.sel = (this.sel + d + n) % n), this.game.audio.play('menu_move'));
+        const c = this.cols ?? 1;
+        if (input.pressed('up')) move(-c);
+        if (input.pressed('down')) move(c);
+        if (input.pressed('left')) move(-1);
+        if (input.pressed('right')) move(1);
+        const hit = this.t > 0.2 ? this.optionHits.findIndex((b) => input.tappedIn(b)) : -1;
+        if (hit >= 0) this.sel = hit;
+        if (hit >= 0 || (input.validated() && this.t > 0.2)) this._answer(this.options[this.sel]);
         if (input.pressed('hint')) this._hint();
       } else if (input.pressed('action') && this.t > 0.2) {
         // Bouton A tactile : valide ce qui est écrit.
@@ -239,7 +246,7 @@ export class QuizScene extends Scene {
       }
       if (input.pressed('secondary') && this.t > 0.2) this._answer(null); // « Je ne sais pas »
     } else if (this.phase === 'feedback') {
-      if (this.t > 0.4 && (input.pressed('action') || input.pressed('secondary') || input.pressed('start'))) {
+      if (this.t > 0.4 && this._next) {
         if (this.i + 1 < this.questions.length) this._start(this.i + 1);
         else {
           this.phase = 'summary';
@@ -248,13 +255,20 @@ export class QuizScene extends Scene {
         }
       }
     } else if (this.phase === 'summary') {
-      if (this.t > 0.4 && (input.pressed('action') || input.pressed('secondary') || input.pressed('start'))) {
+      if (this.t > 0.4 && this._next) {
         this.close();
         this.onDone?.({ correct: this.correct, total: this.questions.length, results: this.results });
       }
     }
+    input.consumeTaps();
     input.consume('action');
     input.consume('start');
+  }
+
+  /** Passer à la suite : A, B, Start, ou toucher l'écran n'importe où. */
+  get _next() {
+    const i = this.input;
+    return i.taps.length > 0 || i.pressed('action') || i.pressed('secondary') || i.pressed('start');
   }
 
   get correct() {
@@ -284,7 +298,7 @@ export class QuizScene extends Scene {
       r.fitText(stars, W / 2, y + 82, w - 16, { color: s.accent, size: 18, font: s.font, align: 'center' });
       const msg = this.correct === n ? 'Sans faute, félicitations !' : this.correct >= n / 2 ? 'Très bien, continue comme ça !' : 'Tu progresseras en t’entraînant !';
       r.fitText(msg, W / 2, y + 120, w - 16, { color: s.text, size: 8, font: s.font, align: 'center' });
-      r.fitText('Action : continuer', W / 2, y + h - 18, w - 16, { color: s.dim, size: 7, font: s.font, align: 'center' });
+      r.fitText('Touche l’écran ou A : continuer', W / 2, y + h - 18, w - 16, { color: s.dim, size: 7, font: s.font, align: 'center' });
       return;
     }
 
@@ -341,7 +355,7 @@ export class QuizScene extends Scene {
     }
     const prompt = q.type === 'dictation' ? '' : q.prompt;
     // Écran haut (téléphone tenu droit) : question et réponses plus grandes.
-    const tall = r.height > 230 && W < 240;
+    const tall = isTall(r);
     const ps = tall ? 11 : 9;
     if (tall && prompt) ty += 6;
     for (const line of prompt ? this._wrapped(r, prompt, w - 24, ps) : []) {
@@ -360,18 +374,24 @@ export class QuizScene extends Scene {
       if (q.type === 'choice') {
         if (tall) ty += 8;
         // Les réponses se resserrent si la place manque au-dessus du bouton Indice.
-        const row = Math.min(tall ? 23 : 15, ((this.hintButton?.y ?? r.height - 26) - (this.hintMsg ? 18 : 0) - 2 - ty) / this.options.length);
+        const free = (this.hintButton?.y ?? r.height - 26) - (this.hintMsg ? 18 : 0) - 2 - ty;
+        // Place trop juste (téléphone couché, avec une image) : deux colonnes, plus faciles à toucher.
+        const half = (w - 20) / 2;
+        const short = this.options.every((o) => r.measure(o, 8, s.font, true) < half - 8);
+        const cols = (this.cols = free / this.options.length < 14 && short ? 2 : 1);
+        const row = Math.min(tall ? 23 : 15, free / Math.ceil(this.options.length / cols));
         const size = tall && row > 17 ? 10 : 8;
         const barH = Math.min(row - 1, size + 7);
+        const bw = cols === 2 ? half : w - 20;
+        this.optionHits = this.options.map((o, i) => ({ x: x + 10 + (i % cols) * half, y: ty - 2 + Math.floor(i / cols) * row, w: bw, h: row }));
         this.options.forEach((o, i) => {
           const sel = i === this.sel;
-          const bx = x + 24;
-          const bw = w - 48;
-          if (sel) r.rect(bx, ty - 2, bw, barH - 1, s.accent);
-          r.fitText(o, W / 2, ty + (barH - 5 - size) / 2, w - 16, { color: sel ? s.box : s.text, size, font: s.font, align: 'center', bold: sel });
-          ty += row;
+          const b = this.optionHits[i];
+          if (sel) r.rect(b.x + 1, b.y, bw - 2, barH, s.accent);
+          else r.strokeRect(b.x + 1, b.y, bw - 2, barH, s.border);
+          r.fitText(o, b.x + bw / 2, b.y + (barH - size) / 2 - 0.5, bw - 8, { color: sel ? s.box : s.text, size, font: s.font, align: 'center', bold: sel });
         });
-        r.fitText(W < 240 ? 'Haut/Bas · A : valider · B : passer' : 'Haut/Bas : choisir · A : valider · H : indice · B : passer', W / 2, y + h - 12, w - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
+        r.fitText(W < 240 ? 'Touche ta réponse · B : passer' : 'Touche ta réponse, ou Haut/Bas puis A · H : indice · B : passer', W / 2, y + h - 12, w - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
       } else {
         this.field.place();
         const narrow = W < 240;
@@ -390,7 +410,11 @@ export class QuizScene extends Scene {
 
     // Correction.
     const res = this.results[this.results.length - 1];
-    const fy = Math.max(ty, 112);
+    // Le tout reste au-dessus de la ligne d'aide, même sur un écran bas.
+    const answerLines = res.ok ? 0 : this._wrapped(r, `La bonne réponse : ${q.answer}`, w - 20, 8).length;
+    const explainLines = q.explain ? this._wrapped(r, q.explain, w - 24, 7).length : 0;
+    const needed = 18 + answerLines * 10 + explainLines * 9;
+    const fy = Math.max(ty, Math.min(Math.max(ty, 112), y + h - 14 - needed));
     let answerH = 0;
     if (res.ok) {
       r.fitText(`✓ ${this.praise}`, W / 2, fy, w - 16, { color: '#5adc5a', size: 12, font: s.font, bold: true, align: 'center' });
@@ -401,11 +425,11 @@ export class QuizScene extends Scene {
     if (q.explain) {
       let ey = fy + (res.ok ? 18 : 18 + answerH);
       for (const line of this._wrapped(r, q.explain, w - 24, 7)) {
-        r.fitText(line, W / 2, ey, w - 16, { color: s.dim, size: 7, font: s.font, align: 'center' });
+        r.fitText(line, W / 2, ey, w - 16, { color: s.text, size: 7, font: s.font, align: 'center' });
         ey += 9;
       }
     }
-    r.fitText('Action : continuer', W / 2, y + h - 12, w - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText('Touche l’écran ou A : continuer', W / 2, y + h - 12, w - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }
 

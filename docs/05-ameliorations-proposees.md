@@ -65,10 +65,14 @@
 | 14 | Oui | ✓ compagnon (un chiot) trouvé au village : il suit le héros et trouve un indice toutes les 8 min de jeu |
 | 15, 16, 20 | Non | — |
 | 17 | Oui, PC et mobile | ✓ Espace parents : « Exporter la partie » (code à copier ou fichier) / « Importer une partie » (coller le code ou ouvrir le fichier) |
-| 18, 19 | Plus tard | — |
+| 18 | Oui | ✓ installable, fonctionne hors ligne |
+| 19 | Oui | ✓ réponses, menus, dialogues, magasin, sac et écran titre se touchent directement |
 
 ### Aussi demandé
 
+- **Confort de jeu** : après une défaite, on garde tout ce qu'on a gagné ; chaque calcul et environ la moitié des questions écrites
+  expliquent la bonne réponse (`content/quiz/explications.js`) ; le menu de l'enfant n'a plus « Débogage » ni « Classe » ;
+  en combat facile, l'épée touche même un peu à côté.
 - **Graphismes améliorés** : contour sombre autour des personnages et objets, 3 variantes de sol (herbe, plaques, trottoir) pour casser la répétition,
   ombre portée sous les murs, obstacles et buissons, écume au bord de l’eau, herbe, buissons et eau redessinés.
 - **Affichage plus grand sur mobile** :

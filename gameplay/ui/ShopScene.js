@@ -25,6 +25,7 @@ export class ShopScene extends Scene {
     this.scroll = 0;
     this.visible = 4;
     this.cart = offers.map(() => 0); // quantité choisie pour chaque article
+    this.hits = []; // zones à toucher, mises à jour par draw : [{ x, y, w, h, tap }]
     this.msg = null; // { text, bad } : réponse du marchand après une action
   }
 
@@ -109,6 +110,9 @@ export class ShopScene extends Scene {
       else if (this.sel === this.payIndex && right) move(1);
       else if (this.sel === this.leaveIndex && !right) move(-1);
     }
+    const hit = this.hits.find((b) => i.tappedIn(b));
+    i.consumeTaps();
+    if (hit) return hit.tap();
     this._keepVisible();
     if (i.validated()) {
       i.consume('action');
@@ -121,6 +125,14 @@ export class ShopScene extends Scene {
       i.consume('start');
       this._leave();
     }
+  }
+
+  /** Au doigt : choisir un article (d = 0) ou en changer la quantité avec ◀ ▶. */
+  _tapRow(k, d) {
+    this.sel = k;
+    this.msg = null;
+    if (d) this._changeQty(k, d);
+    else this.game.audio.play('menu_move');
   }
 
   _keepVisible() {
@@ -200,9 +212,16 @@ export class ShopScene extends Scene {
     this.visible = Math.max(1, Math.floor((footY - 22 - listY) / ROW));
     this._keepVisible();
     const rows = this.offers.slice(this.scroll, this.scroll + this.visible);
+    this.hits = [];
     rows.forEach((o, j) => {
       const k = this.scroll + j;
       const ty = listY + j * ROW;
+      const row = { y: ty - 1, h: ROW };
+      this.hits.push(
+        { ...row, x: colQty - 24, w: 20, tap: () => this._tapRow(k, -1) },
+        { ...row, x: colQty + 4, w: 20, tap: () => this._tapRow(k, 1) },
+        { ...row, x, w, tap: () => this._tapRow(k, 0) },
+      );
       const sel = k === this.sel;
       const out = this.soldOut(o);
       const q = this.cart[k];
@@ -226,6 +245,7 @@ export class ShopScene extends Scene {
     // Autres articles cachés au-dessus / en dessous.
     const ay = listY + this.visible * ROW;
     const below = this.scroll + this.visible < this.offers.length;
+    if (below || this.scroll > 0) this.hits.push({ x, y: ay - 1, w: 70, h: 14, tap: () => this._tapRow(below ? this.scroll + this.visible : this.scroll - 1, 0) });
     if (below || this.scroll > 0) r.text(below ? '▼ autres articles' : '▲ autres articles', x + 10, ay + 1, { color: s.dim, size: 5, font: s.font });
 
     // Total du panier, posé sous la colonne « Total ».
@@ -244,6 +264,7 @@ export class ShopScene extends Scene {
     const btn = (label, bx, idx, enabled) => {
       const bw = r.measure(label, 7, s.font, true) + 10;
       const on = this.sel === idx;
+      this.hits.push({ x: bx - bw - 2, y: footY + 1, w: bw + 4, h: 20, tap: () => ((this.sel = idx), idx === this.payIndex ? this._pay() : this._leave()) });
       if (on) r.rect(bx - bw, footY + 5, bw, 12, s.accent);
       else r.strokeRect(bx - bw, footY + 5, bw, 12, enabled ? s.text : s.dim);
       r.text(label, bx - bw / 2, footY + 8, { color: on ? s.box : enabled ? s.text : s.dim, size: 7, font: s.font, bold: true, align: 'center' });

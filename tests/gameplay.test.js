@@ -123,22 +123,15 @@ test('Essai 2 : cartes valides et quêtes cohérentes', () => {
   for (const t of THEMES) for (const r of TILE_ROLES) assert.ok(t.tiles[r], `${t.id}.${r}`);
 });
 
-test('Changer de classe en cours de partie : nouvel âge, difficulté automatique remise à zéro', async () => {
-  const { AdventureScene } = await import('../gameplay/index.js');
+test('Changer de classe (Espace parents) : nouvel âge, difficulté automatique remise à zéro', () => {
   const state = new GameState();
   state.profile = { id: 'x', name: 'Léa', age: 7 };
   state.quiz.level = { maths: 1 };
   state.quiz.gauge = { maths: 2 };
-  const updates = [];
-  const toasts = [];
-  const fake = { state, profiles: { update: (id, p) => updates.push([id, p]) }, toast: (t) => toasts.push(t) };
-  AdventureScene.prototype.setClass.call(fake, 9);
-  assert.equal(state.profile.age, 9);
-  assert.equal(state.profile.name, 'Léa');
+  state.setAge(9);
+  assert.deepEqual(state.profile, { id: 'x', name: 'Léa', age: 9 });
   assert.equal(state.effectiveAge('maths'), 9);
   assert.deepEqual(state.quiz.gauge, {});
-  assert.deepEqual(updates, [['x', { age: 9 }]]);
-  assert.deepEqual(toasts, ['Questions de CM1']);
 });
 
 test('Chargement : carte disparue, mur ou partie illisible ne bloquent pas le jeu', async () => {

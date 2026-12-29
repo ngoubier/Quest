@@ -1,10 +1,10 @@
 import { Scene } from '../scene/Scene.js';
-import { wrapText } from './text.js';
+import { wrapText, isTall } from './text.js';
 import { drawPanel } from './panel.js';
 
 // Boîte de dialogue : texte qui s'affiche lettre par lettre, plusieurs pages,
 // et éventuellement un choix à la fin (Oui / Non...).
-// Action : accélérer / page suivante / valider le choix. Le style vient de game.style (donc du thème).
+// Action (ou toucher l'écran) : accélérer / page suivante. Un choix se valide avec Action ou en le touchant. Le style vient de game.style (donc du thème).
 //
 //   game.scenes.push(new DialogScene(['Bonjour !', 'Deuxième page.'], { speaker: 'Vieil homme' }))
 //   game.scenes.push(new DialogScene('M\'aideras-tu ?', { choices: [
@@ -22,6 +22,7 @@ export class DialogScene extends Scene {
     this.sound = sound;
     this.choices = choices && choices.length ? choices : null;
     this.choice = 0;
+    this.hits = []; // zones des choix, mises à jour par draw
   }
 
   enter() {
@@ -57,6 +58,8 @@ export class DialogScene extends Scene {
 
   update(dt) {
     const input = this.input;
+    const hit = this._choosing ? this.hits.findIndex((b) => input.tappedIn(b)) : -1;
+    const tap = input.takeTap(); // n'importe où sur l'écran
     if (this.shown < this.total) {
       this.shown = Math.min(this.total, this.shown + this.speed * dt);
       const whole = Math.floor(this.shown);
@@ -64,19 +67,20 @@ export class DialogScene extends Scene {
         this._lastBlip = whole;
         this.game.audio.play(this.sound);
       }
-      if (input.validated()) this.shown = this.total;
+      if (tap || input.validated()) this.shown = this.total;
     } else if (this._choosing) {
       const n = this.choices.length;
       if (input.pressed('up')) (this.choice = (this.choice - 1 + n) % n), this.game.audio.play('menu_move');
       if (input.pressed('down')) (this.choice = (this.choice + 1) % n), this.game.audio.play('menu_move');
-      if (input.validated()) {
+      if (hit >= 0) this.choice = hit;
+      if (hit >= 0 || input.validated()) {
         input.consume('action');
         this.game.audio.play('menu_ok');
         this.close();
         this.choices[this.choice].onSelect?.();
         return;
       }
-    } else if (input.validated() || input.pressed('secondary')) {
+    } else if (tap || input.validated() || input.pressed('secondary')) {
       if (!this._isLast) {
         this.index++;
         this._startScreen();
@@ -116,7 +120,8 @@ export class DialogScene extends Scene {
       ty += s.fontSize + 4;
     }
     if (this._choosing) {
-      const lh = s.fontSize + 6;
+      const lh = s.fontSize + (isTall(r) ? 12 : 6);
+      const pad = Math.round((lh - s.fontSize - 6) / 2);
       const cw = Math.min(w, Math.max(...this.choices.map((c) => r.measure(c.label, s.fontSize, s.font))) + 28);
       const ch = this.choices.length * lh + 10;
       const cx = x + w - cw;
@@ -124,10 +129,11 @@ export class DialogScene extends Scene {
       const tabH = this.speaker ? s.fontSize + 7 : 0;
       const cy = Math.max(2, y - ch - 4 - tabH);
       drawPanel(r, cx, cy, cw, ch, s);
+      this.hits = this.choices.map((c, i) => ({ x: cx, y: cy + 4 + i * lh, w: cw, h: lh }));
       this.choices.forEach((c, i) => {
         const sel = i === this.choice;
-        if (sel) r.text('▶', cx + 6, cy + 6 + i * lh, { color: s.accent, size: s.fontSize, font: s.font });
-        r.fitText(c.label, cx + 18, cy + 6 + i * lh, cw - 24, { color: sel ? s.accent : s.text, size: s.fontSize, font: s.font });
+        if (sel) r.text('▶', cx + 6, cy + 6 + pad + i * lh, { color: s.accent, size: s.fontSize, font: s.font });
+        r.fitText(c.label, cx + 18, cy + 6 + pad + i * lh, cw - 24, { color: sel ? s.accent : s.text, size: s.fontSize, font: s.font });
       });
     } else if (this.shown >= this.total && Math.floor(this.game.time * 3) % 2 === 0) {
       r.text(this._isLast ? '■' : '▼', x + w - 12, y + h - 12, { color: s.accent, size: s.fontSize, font: s.font });

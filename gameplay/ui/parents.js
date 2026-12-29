@@ -75,7 +75,7 @@ export function openParentSpace({ game, saves, profiles, questDefs = [], reportW
               profiles.update(p.id, { age });
               const st = stateOf(p);
               if (st) {
-                st.profile.age = age;
+                st.setAge(age);
                 writeBack(p, st);
               }
             },
@@ -317,7 +317,7 @@ export class MessageScene extends Scene {
 
   update() {
     const i = this.input;
-    if (i.pressed('action') || i.pressed('secondary') || i.pressed('start')) {
+    if (i.takeTap() || i.pressed('action') || i.pressed('secondary') || i.pressed('start')) {
       i.consume('action');
       i.consume('start');
       this.close();
@@ -344,7 +344,7 @@ export class DifficultyScene extends Scene {
 
   update() {
     const i = this.input;
-    if (i.validated() || i.cancelled()) {
+    if (i.takeTap() || i.validated() || i.cancelled()) {
       i.consume('action');
       i.consume('start');
       this.close();
@@ -401,8 +401,12 @@ export class ReportScene extends Scene {
 
   update() {
     const i = this.input;
-    if (i.pressed('right') || i.pressed('down')) this.page = Math.min(this.pages - 1, this.page + 1);
-    if (i.pressed('left') || i.pressed('up')) this.page = Math.max(0, this.page - 1);
+    // Au doigt : moitié droite = page suivante (puis fermer), moitié gauche = page précédente.
+    const left = i.takeTap({ x: 0, y: 0, w: this.game.width / 2, h: this.game.height });
+    const right = !left && i.takeTap();
+    if (right && this.page === this.pages - 1) return this.close();
+    if (right || i.pressed('right') || i.pressed('down')) this.page = Math.min(this.pages - 1, this.page + 1);
+    if (left || i.pressed('left') || i.pressed('up')) this.page = Math.max(0, this.page - 1);
     if (i.cancelled() || (i.validated() && this.page === this.pages - 1)) {
       i.consume('action');
       i.consume('start');

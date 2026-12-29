@@ -5,7 +5,7 @@ import { dustFx } from './juice.js';
 import { Projectile } from './Projectile.js';
 import { Boomerang } from './Boomerang.js';
 import { Bomb } from './Bomb.js';
-import { isFoe, COMBAT_GAUGE } from '../difficulty.js';
+import { isFoe, combatSettings, COMBAT_GAUGE } from '../difficulty.js';
 
 // LE HÉROS, réutilisable d'un jeu à l'autre.
 //  - déplacement 8 directions, aide aux coins
@@ -325,7 +325,11 @@ export class Hero extends Actor {
 
   _swordHits() {
     const r = this.swordRect();
-    for (const e of this.world.query(r, (e) => e !== this && typeof e.onSwordHit === 'function')) {
+    // Combats faciles : un monstre est touché même si l'épée passe un peu à côté.
+    // Les leviers, pots et autres objets gardent la zone exacte.
+    const m = combatSettings(this.adv.state.difficulty.combat).reach;
+    const wide = { x: r.x - m, y: r.y - m, w: r.w + 2 * m, h: r.h + 2 * m };
+    for (const e of this.world.query(wide, (e) => e !== this && typeof e.onSwordHit === 'function' && (e.has('enemy') || rectsOverlap(r, e)))) {
       if (this.attack.hit.has(e)) continue;
       this.attack.hit.add(e);
       e.onSwordHit(this);
