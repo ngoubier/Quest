@@ -182,7 +182,7 @@ export class ShopScene extends Scene {
     const { state } = this.adv;
     const { pieces, all } = this.fitting;
     const worn = pieces.filter((p) => state.count(p) > 0 || state.count(all) > 0);
-    chars.draw(r, 'player_down_0', x, y, { scale: 2 });
+    chars.draw(r, this.adv.hero?.frameName?.('player_down_0') ?? 'player_down_0', x, y, { scale: 2 });
     for (const p of worn) objects.draw(r, p.replace(/^.*_/, 'wear_'), x, y, { scale: 2 });
     if (!isTall(r)) return;
     const full = worn.length === pieces.length;
