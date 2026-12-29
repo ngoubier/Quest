@@ -1,7 +1,7 @@
 // LA QUÊTE D'ALIA — le jeu. Ce fichier branche les données (data/) et l'ambiance (themes.js)
 // sur la scène d'aventure réutilisable (gameplay/AdventureScene.js).
 import { Game, TouchControls, detectDisplay, clamp, SaveStore } from '../engine/index.js';
-import { AdventureScene, ACTION_COLORS, check, setButtons } from '../gameplay/index.js';
+import { AdventureScene, ACTION_COLORS, ON_OFF, check, setButtons } from '../gameplay/index.js';
 import { THEME, ROLES } from './themes.js';
 import { MAPS, LEGEND, ITEMS, QUESTS } from './data/index.js';
 import { GOLDEN, HIDDEN } from './data/treasures.js';
@@ -135,22 +135,23 @@ for (const [k, v] of Object.entries(SONGS)) game.audio.music.define(k, v);
 
 // Volumes de la musique et des bruits (bruitages, ambiance), choisis dans les réglages et gardés sur cet appareil.
 const settings = new SaveStore('quete-alia');
-function volumeChoice(slot, name, volumes, apply) {
-  const words = ['normal', 'doux', 'coupé'];
-  const kept = settings.load(slot)?.data?.level;
-  let level = words[kept] ? kept : 0;
-  apply(volumes[level]);
+const VOLUMES = ['Coupé', 'Doux', 'Normal'];
+function volumeChoice(slot, icon, label, volumes, apply) {
+  const kept = settings.load(slot)?.data?.level; // enregistré à l'envers : 0 = normal, 2 = coupé
+  let value = VOLUMES[2 - kept] ? 2 - kept : 2;
+  apply(volumes[value]);
   return {
-    label: () => `${name} : ${words[level]}`,
-    onSelect: () => {
-      level = (level + 1) % words.length;
-      apply(volumes[level]);
-      settings.save(slot, { level });
+    group: 'Son', icon, label, choices: VOLUMES,
+    value: () => value,
+    set: (k) => {
+      value = k;
+      apply(volumes[k]);
+      settings.save(slot, { level: 2 - k });
     },
   };
 }
-const musicItem = volumeChoice('music', 'Volume musique', [0.6, 0.3, 0], (v) => (game.audio.music.volume = v));
-const effectsItem = volumeChoice('effects', 'Volume bruits', [1, 0.4, 0], (v) => game.audio.setEffects(v));
+const musicItem = volumeChoice('music', 'note', 'Musique', [0, 0.3, 0.6], (v) => (game.audio.music.volume = v));
+const effectsItem = volumeChoice('effects', 'speaker', 'Bruits', [0, 0.4, 1], (v) => game.audio.setEffects(v));
 
 // Vibration : seulement sur les appareils qui savent le faire (Android), au choix de chacun.
 const canBuzz = display.id === 'mobile' && typeof navigator.vibrate === 'function';
@@ -240,13 +241,14 @@ const config = () => ({
   menuItems: (adv) => [
     musicItem,
     effectsItem,
-    ...(canBuzz ? [{ label: () => `Vibration : ${buzzOn ? 'oui' : 'non'}`, onSelect: () => setBuzz(!buzzOn) }] : []),
-    { label: () => views.label, onSelect: () => views.toggle() },
-    { label: () => realism.label, onSelect: () => realism.toggle() },
+    ...(canBuzz ? [{ group: 'Son', icon: 'buzz', label: 'Vibration', choices: ON_OFF, value: () => Number(buzzOn), set: (k) => setBuzz(!!k) }] : []),
+    { group: 'Image', icon: 'cube', label: 'Vue', choices: ['2D', '3D'], value: () => Number(views.on), set: () => views.toggle() },
+    { group: 'Image', icon: 'tree', label: 'Décor réaliste', choices: ON_OFF, value: () => Number(realism.on), set: () => realism.toggle(), enabled: () => views.on }, // sans effet en 2D
     {
       adventure: true, // sans objet dans l'Arène
-      label: () => `Royaume terni : ${adv.state.flag('opt_dim_colors') ? 'oui' : 'non'}`,
-      onSelect: () => adv.state.setFlag('opt_dim_colors', !adv.state.flag('opt_dim_colors')),
+      group: 'Image', icon: 'drop', label: 'Royaume terni', choices: ON_OFF,
+      value: () => Number(!!adv.state.flag('opt_dim_colors')),
+      set: (k) => adv.state.setFlag('opt_dim_colors', !!k),
     },
   ],
 });

@@ -17,6 +17,7 @@ export { TreasureScene } from './ui/TreasureScene.js';
 export { ObjectFactory, standardFactory } from './objects/ObjectFactory.js';
 export { drawHud } from './ui/Hud.js';
 export { PauseScene } from './ui/PauseScene.js';
+export { SettingsScene, ON_OFF } from './ui/SettingsScene.js';
 export { QuestLogScene, DIFFICULTY } from './ui/QuestLogScene.js';
 export { GameOverScene } from './ui/GameOverScene.js';
 export { ShopScene } from './ui/ShopScene.js';
