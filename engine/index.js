@@ -23,7 +23,7 @@ export { Scene } from './scene/Scene.js';
 export { SceneManager } from './scene/SceneManager.js';
 export { AudioEngine } from './audio/Audio.js';
 export { MusicPlayer, compile as compileSong } from './audio/Music.js';
-export { Speech } from './audio/Speech.js';
+export { Speech, pickVoice } from './audio/Speech.js';
 export { SaveStore } from './storage/SaveStore.js';
 export { ThemeRegistry, buildTileset, themeForProfile } from './theme/ThemeRegistry.js';
 export { DialogScene } from './ui/DialogScene.js';
