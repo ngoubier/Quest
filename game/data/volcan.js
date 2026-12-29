@@ -14,7 +14,7 @@ export const VOLCAN_ITEMS = {
     tool: (adv, hero) => hero.shoot('iris', { speed: 200, range: 170, cooldown: 0.5, sound: 'chime', damage: 2 }),
   },
   iris_armor: { icon: 'iris_armor', name: 'Armure d’Iris', description: 'Elle protège de la chaleur du château. Les coups de Morgor font 2 fois moins mal.', bag: false, quest: true },
-  iris_helmet: { icon: 'iris_helmet', name: 'casque d’Iris', description: 'Premier des 3 morceaux de l’armure. Une plume rouge le décore.', bag: false, quest: true, max: 1 },
+  iris_helmet: { icon: 'iris_helmet', name: 'casque d’Iris', description: 'Il protège la tête. C’est un des 3 morceaux de l’armure.', bag: false, quest: true, max: 1 },
   iris_plate: { icon: 'iris_plate', name: 'plastron d’Iris', description: 'Il protège la poitrine. C’est un des 3 morceaux de l’armure.', bag: false, quest: true, max: 1 },
   iris_shield: { icon: 'iris_shield', name: 'bouclier d’Iris', description: 'Il arrête les flammes. C’est un des 3 morceaux de l’armure.', bag: false, quest: true, max: 1 },
   nugget: { icon: 'nugget', name: 'pépite', instant: (adv) => adv.state.give('coin', 10, 999), sound: 'coin' },
