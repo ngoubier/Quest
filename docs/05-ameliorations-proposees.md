@@ -1,3 +1,5 @@
+- **Anglais à écouter** : bouton « Écouter » (ou Tab) dans les questions d'anglais ; après la réponse quand le mot la donnerait
+  (`gameplay/quiz/english.js`). Rien d'autre n'est lu à voix haute.
 # Améliorations proposées
 
 > Statut : **décisions prises** — voir le tableau « Décisions » en bas de page.

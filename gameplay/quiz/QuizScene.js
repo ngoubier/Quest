@@ -1,5 +1,6 @@
 import { Scene, TextField, wrapText, isTall, createRng, Speech } from '../../engine/index.js';
 import { checkAnswer } from './answers.js';
+import { englishOf } from './english.js';
 import { SUBJECTS } from './QuestionBank.js';
 import { drawPicture, describePicture, isBig } from './pictures.js';
 import { drawPanel } from '../../engine/index.js';
@@ -34,12 +35,14 @@ export class QuizScene extends Scene {
     // Safari (iPhone, iPad) n'accepte la voix que si elle est lancée PENDANT le toucher :
     // on écoute donc le toucher directement, sans attendre la boucle de jeu.
     this._onPointer = (e) => {
-      if (this.phase !== 'ask') return;
+      if (this.phase !== 'ask' && this.phase !== 'feedback') return;
       const c = this.game.canvas.getBoundingClientRect();
       const x = ((e.clientX - c.left) * this.game.width) / c.width;
       const y = ((e.clientY - c.top) * this.game.height) / c.height;
       const inside = (b) => b && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
       // Boutons gérés ici, dans le geste (exigé pour la voix).
+      if (inside(this.sayButton)) return this._say();
+      if (this.phase !== 'ask') return;
       if (inside(this.hintButton)) return this._hint();
       if (this.q.type !== 'dictation') return;
       if (inside(this.listenButton)) this._listen();
@@ -113,6 +116,20 @@ export class QuizScene extends Scene {
     this.spoke = Speech.speak(this.q.say ?? `Écris le mot : ${this.q.answer}.`);
     this.triedVoice = true;
     if (!this.spoke) this._fallback();
+  }
+
+  /** Le mot anglais à écouter maintenant, ou null (pas d'anglais, pas de voix anglaise, ou ce serait donner la réponse). */
+  get english() {
+    const e = englishOf(this.q);
+    if (!e || !(this.phase === 'feedback' || (this.phase === 'ask' && e.now)) || !Speech.has('en-GB')) return null;
+    return e.text;
+  }
+
+  /** Prononce le mot anglais ; la musique se tait jusqu'à la question suivante. */
+  _say() {
+    if (!this.english) return;
+    this.musicLevel = 0;
+    Speech.speak(this.english, { lang: 'en-GB', rate: 0.8 });
   }
 
   /** « Pas de son ? » : image de l'objet si elle existe, sinon le mot quelques secondes. */
@@ -200,6 +217,23 @@ export class QuizScene extends Scene {
     return isTall(this.game.renderer) ? 196 : this.game.height - 44;
   }
 
+  /** Bouton « Écouter » d'une question d'anglais : au-dessus de l'indice, ou de la ligne d'aide après la réponse. */
+  get sayButton() {
+    if (!this.english) return null;
+    const w = Math.min(this.game.width - 40, 150);
+    const h = isTall(this.game.renderer) ? 20 : 15;
+    const bottom = this.phase === 'ask' ? (this.hintButton?.y ?? this.game.height - 26) - 3 : this.game.height - 25;
+    return { x: Math.round(this.mid - w / 2), y: bottom - h, w, h };
+  }
+
+  _drawSayButton(r, s) {
+    const b = this.sayButton;
+    if (!b) return;
+    r.rect(b.x, b.y, b.w, b.h, s.accent);
+    r.rect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, s.box);
+    r.fitText(`🔊 Écouter « ${this.english} »`, this.mid, b.y + (b.h - 8) / 2 - 0.5, b.w - 8, { color: s.accent, size: 8, font: s.font, bold: true, align: 'center' });
+  }
+
   get hintButton() {
     if (!this.q || !this.canHint) return null;
     const w = 112;
@@ -219,7 +253,8 @@ export class QuizScene extends Scene {
       r.fitText(`💡 Indice ${this.hintLevel + 1}/2 · il t’en reste ${left}`, mid, hb.y + 3, hb.w - 6, { color: left > 0 ? s.text : s.dim, size: 6, font: s.font, align: 'center' });
     }
     if (this.hintMsg) {
-      const y = hb ? hb.y - 18 : this.q.type === 'choice' ? this.game.height - 42 : this.fieldY - 22;
+      const top = this.sayButton ?? hb;
+      const y = top ? top.y - 18 : this.q.type === 'choice' ? this.game.height - 42 : this.fieldY - 22;
       r.textBlock(this.hintMsg, mid, y, W - 36, { color: '#ff7a6a', size: 6, font: s.font, align: 'center', lineHeight: 8, maxLines: 2 });
     }
   }
@@ -240,6 +275,8 @@ export class QuizScene extends Scene {
   update(dt) {
     this.t += dt;
     const input = this.input;
+    if (input.pressed('select')) this._say(); // touche Tab
+    if (this.sayButton && input.tappedIn(this.sayButton)) input.consumeTaps(); // prononcé dans le geste (voir enter)
     if (this.phase === 'ask') {
       if (this.q.type === 'dictation') input.consumeTaps(); // boutons gérés dans le geste (voir enter)
       if (this.flashT > 0) this.flashT -= dt;
@@ -403,13 +440,14 @@ export class QuizScene extends Scene {
       ty += 12;
     }
     if (this.phase === 'ask') this._drawHintButton(r, s);
+    this._drawSayButton(r, s);
     ty += 4;
 
     if (this.phase === 'ask') {
       if (q.type === 'choice') {
         if (tall) ty += 8;
         // Les réponses se resserrent si la place manque au-dessus du bouton Indice.
-        const free = (this.hintButton?.y ?? r.height - 26) - (this.hintMsg ? 18 : 0) - 2 - ty;
+        const free = (this.sayButton?.y ?? this.hintButton?.y ?? r.height - 26) - (this.hintMsg ? 18 : 0) - 2 - ty;
         // Place trop juste (téléphone couché, avec une image) : deux colonnes, plus faciles à toucher.
         const half = (w - 20) / 2;
         const short = this.options.every((o) => r.measure(o, 8, s.font, true) < half - 8);
@@ -449,7 +487,7 @@ export class QuizScene extends Scene {
     const answerLines = res.ok ? 0 : this._wrapped(r, `La bonne réponse : ${q.answer}`, w - 20, 8).length;
     const explainLines = q.explain ? this._wrapped(r, q.explain, w - 24, 7).length : 0;
     const needed = 18 + answerLines * 10 + explainLines * 9;
-    const fy = Math.max(ty, Math.min(Math.max(ty, 112), y + h - 14 - needed));
+    const fy = Math.max(ty, Math.min(Math.max(ty, 112), (this.sayButton?.y ?? y + h - 12) - 2 - needed));
     let answerH = 0;
     if (res.ok) {
       r.fitText(`✓ ${this.praise}`, mid, fy, w - 16, { color: '#5adc5a', size: 12, font: s.font, bold: true, align: 'center' });
