@@ -38,6 +38,8 @@ jobs:
       url: ${{ steps.deploiement.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tout l'historique : il sert à calculer le numéro de version
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -45,6 +47,7 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html manifest.webmanifest icons game gameplay engine content demos _site/
+          node tools/build-version.mjs _site
           node tools/build-sw.mjs _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
