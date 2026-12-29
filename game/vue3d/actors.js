@@ -4,11 +4,12 @@
 import * as THREE from './three.js';
 import { SpriteSheet } from '../../engine/index.js';
 import { MODELS, buildModel } from './models.js';
+import { GLIDE } from './glissade.js';
 import './models2.js';
 import { objectOf } from './objects.js';
 import { MAT, behind, instance } from './kit.js';
 import { lit } from './light.js';
-import { poseOf, raised } from '../../gameplay/actors/pose.js';
+import { gliding, poseOf, raised } from '../../gameplay/actors/pose.js';
 
 const TS = 16;
 const LEAN = -0.2; // léger recul : la caméra regarde d'en haut, on voit mieux les visages
@@ -165,8 +166,10 @@ export function place(e, heardNow, world, dt, time, covered = null) {
   n.x = e.x; n.y = e.y;
   const step = Math.hypot(dx, dy);
   const v = dt > 0 && step < 12 ? step / dt : 0;
-  n.move += ((v > 4 && !e.knock ? Math.min(1, v / 35) : 0) - n.move) * Math.min(1, dt * 12);
-  n.walk += Math.min(step, 4) * 0.36;
+  const glide = gliding(e);
+  if (glide) n.move *= 1 - glide; // sur la glace, les jambes ne courent pas
+  n.move += ((v > 4 && !e.knock && !glide ? Math.min(1, v / 35) : 0) - n.move) * Math.min(1, dt * 12);
+  if (!glide) n.walk += Math.min(step, 4) * 0.36;
   // où regarde-t-il ? héros et habitants : leur direction ; compagnon et monstres : leur marche, sinon le héros
   const h = world.adv?.hero;
   let want;
@@ -176,6 +179,8 @@ export function place(e, heardNow, world, dt, time, covered = null) {
   else if (v > 6 && !e.knock) want = Math.atan2(dx, dy);
   else if (h && e !== h && Math.hypot(h.cx - e.cx, h.cy - e.cy) < 90) want = Math.atan2(h.cx - e.cx, h.cy - e.cy);
   else want = n.a ?? 0.5;
+  const side = glide ? GLIDE.turn * (Math.sin(want) > 0.1 ? -1 : 1) * glide : 0; // de profil, le visage vers nous
+  want += side;
   n.a = n.a == null ? want : turnTo(n.a, want, Math.min(1, dt * (e.has?.('hero') ? 18 : 9)));
 
   const bottom = e.y + e.h;
@@ -198,7 +203,7 @@ export function place(e, heardNow, world, dt, time, covered = null) {
       continue;
     }
     if (!main) main = d;
-    const s = { t: time + n.t0, walk: n.walk, move: n.move, attack: e.attack ? (e.attack.spin ? 0.25 : e.attack.t / (e.attackTime || 0.24)) : null, arms: raised(e) };
+    const s = { t: time + n.t0, walk: n.walk, move: n.move, glide, side, attack: e.attack ? (e.attack.spin ? 0.25 : e.attack.t / (e.attackTime || 0.24)) : null, arms: raised(e) };
     c.anim?.(c.j, s);
     paint(c, e.hitFlash > 0 ? MAT.flash : MODELS[d.model][2]?.ghost ? MAT.ghost : null);
   }

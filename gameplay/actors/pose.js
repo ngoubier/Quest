@@ -15,6 +15,9 @@ export const LUNGE = 0.3;
 export const REEL = 0.45;
 export const JOLT = 0.5;
 export const HALT = 0.25;
+/** Glissade sur la glace : temps pour prendre la pose, temps pour se redresser à l'arrêt. */
+const GLIDE_IN = 0.14;
+const GLIDE_OUT = 0.26;
 /** Temps que prend un monstre pour se tasser avant de foncer : l'enfant le voit venir. */
 export const BRACE = 0.3;
 /** Le héros lève son trésor ce temps-là avant que le message s'affiche, puis baisse les bras. */
@@ -26,7 +29,16 @@ export function tickPose(e, dt) {
   if (e.lunge && (e.lunge.t += dt) >= LUNGE) e.lunge = null;
   if (e.react && (e.react.t += dt) >= (e.has('hero') ? REEL : JOLT)) e.react = null;
   if (e.halt > 0) e.halt -= dt;
+  const g = e.glide;
+  if (g) {
+    g.t += dt;
+    if (g.stop != null && (g.stop += dt) >= GLIDE_OUT) e.glide = null;
+  }
 }
+
+/** À quel point le héros est en pose de glissade (0 : debout, 1 : il glisse). */
+export const gliding = (e) => (e.glide ? out(part(e.glide.t, 0, GLIDE_IN)) * (1 - part(e.glide.stop ?? 0, 0, GLIDE_OUT)) : 0);
+
 
 /** Bras levés du héros (0 à 1) pendant qu'il montre un trésor. */
 export const raised = (e) => (e.show ? out(part(e.show.t, 0.05, 0.3)) * (1 - part(e.show.t, SHOW, SHOW_END)) : 0);
@@ -37,7 +49,7 @@ export const raised = (e) => (e.show ? out(part(e.show.t, 0.05, 0.3)) * (1 - par
  */
 export function poseOf(e) {
   if (e.fall) return e.fall();
-  if (!e.lunge && !e.react && !e.show && !e.brace && !e.charge && !(e.tense > 0) && !(e.halt > 0)) return null;
+  if (!e.lunge && !e.react && !e.show && !e.brace && !e.charge && !(e.tense > 0) && !(e.halt > 0) && !e.glide) return null;
   if (!juiceOn(e.world)) return null;
   const p = { x: 0, y: 0, z: 0, sx: 1, sy: 1, tx: 0, ty: 0 };
   const lean = (d, k) => ((p.tx += d.x * k), (p.ty += d.y * k));
@@ -62,6 +74,12 @@ export function poseOf(e) {
       p.sy += 0.34 * w;
       lean(e.react, 0.3 * big * bump(t, 0, 0.29));
     }
+  }
+  if (e.glide) {
+    const { t, stop, bump: hit } = e.glide;
+    lean(e.glide, -0.16 * bump(t, 0, 0.3)); // la glace part sous ses pieds : le corps reste un peu en arrière
+    if (stop != null) lean(e.glide, (hit ? 0.34 : 0.14) * bump(stop, 0, GLIDE_OUT)); // puis l'élan l'emporte
+    if (hit) p.sy -= 0.12 * bump(stop, 0, GLIDE_OUT);
   }
   if (e.show) p.sy += 0.12 * bump(e.show.t, 0.05, 0.4);
   // il se tasse (brace : avant de foncer ; tense : avant de sauter ou de lancer)
@@ -209,6 +227,30 @@ export class ChargeGlow extends Entity {
     c.beginPath();
     c.arc(this.cx, this.cy, 12, -PI / 2, -PI / 2 + 2 * PI * k);
     c.stroke();
+    c.restore();
+  }
+}
+
+/** Traces laissées sur la glace par ses deux pieds : deux traits blancs qui s'effacent. */
+export class IceMark extends Entity {
+  constructor(x, y, dir, len) {
+    super({ x: x - 1, y: y - 1, w: 2, h: 2 });
+    this.z = -900;
+    this.high = 0.3;
+    Object.assign(this, { dir, len, t: 0 });
+  }
+
+  update(dt) {
+    if ((this.t += dt) >= 1.3) this.kill();
+  }
+
+  draw(r) {
+    const c = r.ctx;
+    const { x, y } = this.dir;
+    c.save();
+    c.globalAlpha = 0.8 * (1 - part(this.t, 0.3, 1.3));
+    c.fillStyle = '#ffffff';
+    for (const s of [-2.4, 1.6]) c.fillRect(this.cx + (x ? min(0, -x * this.len) : s), this.cy + (x ? s : min(0, -y * this.len)), x ? this.len : 0.9, x ? 0.9 : this.len);
     c.restore();
   }
 }

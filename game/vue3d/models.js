@@ -1,6 +1,7 @@
 // Les habitants de tous les mondes, les monstres de Prébois et du Mont Givré (les autres : models2.js) en vrai volume. Le visage regarde vers +z ; 1 = une case.
 import { PlaneGeometry } from './three.js';
 import { Kit, tint } from './kit.js';
+import { glidePose } from './glissade.js';
 import { LOOKS } from '../../demos/02-gameplay/hd-people.js';
 import { GIVRE_PEOPLE, GIVRE_LOOKS } from '../theme-givre.js';
 import { SEVE_PEOPLE, SEVE_LOOKS } from '../theme-seve.js';
@@ -134,6 +135,7 @@ export function humanAnim(j, s) {
     const on = s.attack != null;
     j.swing.visible = on; j.armR.visible = !on; j.back.visible = !on;
     if (on) { const q = Math.min(1, s.attack * 1.5); j.swing.rotation.y = 1.5 - 2.6 * (1 - (1 - q) ** 2); j.body.rotation.y = j.swing.rotation.y * 0.3; } else j.body.rotation.y = 0;
+    glidePose(j, s);
   }
 }
 
