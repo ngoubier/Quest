@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { Realism, PLACES } from '../game/vue3d/realiste/choix.js';
+import { Realism, PLACES, OUTSIDE } from '../game/vue3d/realiste/choix.js';
 import { ViewSwitch } from '../game/vue3d/switch.js';
-import { VILLAGES } from '../game/vue3d/view.js';
+import { VILLAGES, View3D } from '../game/vue3d/view.js';
 import { REAL } from '../game/vue3d/light.js';
 import { MAPS } from '../game/data/index.js';
 
@@ -15,7 +15,7 @@ const make = (storage = memory(), search = '') => { const clock = { t: 1 }; retu
 
 test('Décor réaliste : allumé au départ, à Prébois, au Mont Givré, dans la forêt, à Bourg-Lanterne, au Labyrinthe, au Désert, aux Marées et au Volcan ; le choix est gardé', () => {
   const [r, , storage] = make();
-  assert.ok(r.wants('overworld') && r.wants('givre') && r.wants('seve') && r.wants('aurore') && r.wants('temps') && r.wants('soleil') && r.wants('marees') && r.wants('volcan') && r.wants('volcan_chateau') && !r.wants('temps_arene') && !r.wants('soleil_temple') && !r.wants('cave') && !r.wants('seve_chene') && !r.wants('aurore_egouts') && !r.wants('givre_shop') && !r.wants('marees_fond'));
+  assert.ok(r.wants('overworld') && r.wants('givre') && r.wants('seve') && r.wants('aurore') && r.wants('temps') && r.wants('soleil') && r.wants('marees') && r.wants('volcan') && r.wants('volcan_chateau') && !r.wants('temps_arene') && !r.wants('soleil_temple') && r.wants('cave') && !r.wants('seve_chene') && !r.wants('aurore_egouts') && !r.wants('givre_shop') && !r.wants('marees_fond'));
   for (const id of PLACES) assert.ok(MAPS[id] && VILLAGES[id] && REAL[id], id);
   assert.equal(r.label, 'Décor réaliste : oui');
   r.toggle();
@@ -95,4 +95,24 @@ test('Décor réaliste : matières présentes et légères (jeu hors ligne)', ()
     total += statSync(p).size;
   }
   assert.ok(total < 1_000_000, `${total} octets`);
+});
+
+test('Décor réaliste : le monde du dehors attend pendant la visite de son intérieur', () => {
+  for (const [inside, world] of Object.entries(OUTSIDE)) assert.ok(PLACES.has(inside) && PLACES.has(world), inside);
+  const gone = [];
+  const found = (mapId) => ({ mapId, ready: true, seen: 99, made: { root: {}, sync: () => true, dispose: () => gone.push(mapId) } });
+  const tilemap = { layers: [{ data: [] }] };
+  const view = Object.assign(Object.create(View3D.prototype), {
+    realism: { on: true, wants: (id) => PLACES.has(id), start() {}, watch() {} }, village: null, outside: null, next: null, scene: { remove() {} },
+    _swap(on) { this.real = on; }, _advance() {}, _found: ({ mapId }) => found(mapId),
+  });
+  const go = (mapId) => { const left = view.progress({ mapId }); view._realist({ mapId, world: { tilemap } }); return left; };
+  assert.equal(go('overworld'), 0);
+  assert.equal(go('cave'), 0);
+  assert.deepEqual([view.village.mapId, view.outside.mapId, gone], ['cave', 'overworld', []]);
+  assert.equal(go('overworld'), null, 'on ressort sans attendre');
+  assert.deepEqual([view.village.mapId, view.outside, gone], ['overworld', null, ['cave']]);
+  go('cave');
+  go('volcan');
+  assert.deepEqual([view.village.mapId, view.outside, gone.slice(1).sort()], ['volcan', null, ['cave', 'overworld']]);
 });

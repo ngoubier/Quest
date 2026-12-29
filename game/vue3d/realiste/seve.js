@@ -8,7 +8,7 @@ const { sin, cos, PI, hypot, floor, min, max, abs } = Math;
 const geometry = (P, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
 
 /** Champignon : pied renflé, collerette, lamelles, chapeau ; `warts` : verrues de l'amanite. */
-function shroom(p, x, z, s, { cap, stem = '#d9ccb0', gills = '#cdbd9c', warts = null, flat = 0.62, lean = 0, lit = null }) {
+export function shroom(p, x, z, s, { cap, stem = '#d9ccb0', gills = '#cdbd9c', warts = null, flat = 0.62, lean = 0, lit = null }) {
   const g = (pts, n = 20) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), n), rot = [lean * 0.5, x * 9, lean];
   p.as(L.uni, () => {
     p.put(g([[0, 0], [0.10, 0.01], [0.115, 0.07], [0.075, 0.18], [0.062, 0.42], [0.07, 0.56]], 12), stem, [x, -0.01, z], [s, s, s], rot);

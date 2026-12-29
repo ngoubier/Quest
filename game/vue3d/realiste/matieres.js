@@ -104,14 +104,18 @@ vec3 sN; float sMoss;
 #ifdef SABLE
   const vec3 MOSS = vec3(0.50, 0.33, 0.165);
 #elif defined(CENDRE)
-  const vec3 MOSS = vec3(0.150, 0.128, 0.122);
+  #ifdef GROTTE
+    const vec3 MOSS = vec3(0.058, 0.072, 0.056);
+  #else
+    const vec3 MOSS = vec3(0.150, 0.128, 0.122);
+  #endif
 #else
   const vec3 MOSS = vec3(0.105, 0.17, 0.035);
 #endif
 `;
-/** `snow` : la neige se pose sur tout ce qui regarde le ciel (sinon, de la mousse sur la pierre). `forest` : la mousse gagne aussi l'écorce, le bois et le chaume. `town` : éclairé par les réverbères. `dry` : du sable au lieu de mousse. `ash` : de la cendre, et la lueur de la lave. */
-export const matter = ({ snow = false, forest = false, town = false, dry = false, ash = false } = {}) => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), snow ? 'matter-snow' : forest ? 'matter-forest' : town ? 'matter-town' : dry ? 'matter-dry' : ash ? 'matter-ash' : 'matter', {
-  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: (snow ? '#define NEIGE\n' : forest ? '#define FORET\n' : town ? '#define VILLE\n' : dry ? '#define SABLE\n' : ash ? '#define CENDRE\n' : '') + SURF, swaps: { ...(town || ash ? LIT : null),
+/** `snow` : la neige se pose sur tout ce qui regarde le ciel (sinon, de la mousse sur la pierre). `forest` : la mousse gagne aussi l'écorce, le bois et le chaume. `town` : éclairé par les réverbères. `dry` : du sable au lieu de mousse. `ash` : de la cendre, et la lueur de la lave. `cave` : pierre humide, éclairée par les torches. */
+export const matter = ({ snow = false, forest = false, town = false, dry = false, ash = false, cave = false } = {}) => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), snow ? 'matter-snow' : forest ? 'matter-forest' : town ? 'matter-town' : dry ? 'matter-dry' : ash ? 'matter-ash' : cave ? 'matter-cave' : 'matter', {
+  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: (snow ? '#define NEIGE\n' : forest ? '#define FORET\n' : town ? '#define VILLE\n' : dry ? '#define SABLE\n' : ash ? '#define CENDRE\n' : cave ? '#define CENDRE\n#define GROTTE\n' : '') + SURF, swaps: { ...(town || ash || cave ? LIT : null),
     color_fragment: `#include <color_fragment>
       sN = normalize(cross(dFdx(vW), dFdy(vW))); { vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); sN = dot(nn, cameraPosition - vW) < 0.0 ? -nn : nn; }
       vec3 sc = surf(vW, sN); sc *= sc; // clair-obscur plus franc, comme une photo
@@ -326,6 +330,21 @@ export const hall = () => make(new THREE.MeshStandardMaterial({ roughness: 1, en
 
 // ------------------------------------------------------------------ neige au sol, lac gelé
 /** Zones : r chemin tassé, v eau, b glace, a hauteur de ce qui est à côté. */
+/** Sol de grotte : roche usée, fentes, graviers. Zones : r lumière du jour, b pied des murs, a hauteur de ce qui est à côté. */
+export const den = () => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.7 }), 'den', {
+  frag: CELLS + 'vec3 gSl; float gRo;\n', swaps: { opaque_fragment: 'outgoingLight += diffuseColor.rgb * (lampAt(vW) + vec3(3.4, 4.2, 5.4) * maskAt(vW.xz).r);\n#include <opaque_fragment>',
+    color_fragment: `vec2 p = vW.xz; vec4 k = maskAt(p); float under = shade(p, 0.0);
+      vec3 st = texture(tCol, vec3(p * 0.36, 3.0)).rgb * 2.0, rs = texture(tRel, vec3(p * 0.36, 3.0)).xyz, fine = texture(tCol, vec3(p * 1.1, 6.0)).rgb * 2.0, gr = texture(tCol, vec3(p * 0.8, 2.0)).rgb * 2.0, rg = texture(tRel, vec3(p * 0.8, 2.0)).xyz, pb = cells(p * 8.5);
+      float n = soft(p * 0.55) * 0.55 + soft(p * 1.7 + 3.0) * 0.3 + soft(p * 4.7) * 0.15;
+      float loose = smoothstep(0.02, 0.45, n + (gr.g - 1.0) * 0.5 + k.b * 0.7 - 0.10);
+      vec3 ck = cells(p * 0.62 + (st.rg - 1.0) * 0.18 + vec2(soft(p * 1.3), soft(p.yx * 1.3 + 5.0)) * 0.12); float crack = (1.0 - smoothstep(0.006, 0.03, ck.y)) * (1.0 - loose) * smoothstep(-0.3, 0.3, soft(p * 0.8 + 9.0));
+      vec3 rock = mix(vec3(0.092, 0.084, 0.108), vec3(0.150, 0.134, 0.146), clamp(ck.z * 0.6 + n * 0.5 + 0.2, 0.0, 1.0)) * mix(vec3(1.0), st, 0.75) * mix(vec3(1.0), fine, 0.3), gravel = vec3(0.104, 0.094, 0.098) * mix(vec3(1.0), gr, 0.8) * mix(1.0, 0.65 + pb.z * 0.8, smoothstep(0.02, 0.16, pb.y) * step(0.45, pb.z));
+      vec3 c = mix(rock * (1.0 - crack * 0.6), gravel, loose * 0.8);
+      gSl = (mix(vec3(rs.x - 0.5, 0.0, rs.y - 0.5) * 1.1, vec3(rg.x - 0.5, 0.0, rg.y - 0.5) * 1.3, loose) + vec3(ck.z - 0.5, 0.0, fract(ck.z * 7.3) - 0.5) * 0.10);
+      gRo = mix(mix(0.6, 0.85, st.g * 0.5), 1.0, loose); diffuseColor.rgb = c * mix(vec3(1.0), vec3(0.42, 0.40, 0.50), under * 1.1);`,
+    roughnessmap_fragment: `float roughnessFactor = gRo;`,
+    normal_fragment_maps: `normal = normalize((viewMatrix * vec4(normalize(vec3(0.0, 1.0, 0.0) - gSl), 0.0)).xyz);`,
+  } });
 export const snowfield = () => make(new THREE.MeshStandardMaterial({ roughness: 0.85, envMapIntensity: 0.45 }), 'snowfield', {
   frag: 'vec3 gSl; float gPath;\n', swaps: {
     color_fragment: `vec2 p = vW.xz; vec4 k = maskAt(p); float n = soft(p * 7.0) * 0.10 + soft(p.yx * 17.0) * 0.07;

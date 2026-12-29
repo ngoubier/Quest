@@ -46,7 +46,7 @@ test('Chargement : seulement là où un décor réaliste se prépare', async () 
   assert.equal(v.progress(a, realism), 0, 'la 3D elle-même se charge');
   v.prepare(); await new Promise((r) => setTimeout(r));
   assert.equal(v.progress(a, realism), 0.5);
-  assert.equal(v.progress({ ...a, mapId: 'cave' }, realism), null);
+  assert.equal(v.progress({ ...a, mapId: 'shop' }, realism), null);
   v.giveUp(a);
   assert.equal(v.progress(a, realism), null);
   assert.equal(v.progress({ ...a, world: {} }, realism), 0.5, 'le prochain niveau a de nouveau sa barre');
