@@ -155,6 +155,7 @@ const makeAdventure = () =>
     startItems: { hint: 1 },
     bagSize: 10, // places dans le sac (le grand sac du magasin passe à 20)
     quizCooldown: 600, // attente après un échec : 10 min (réglable dans l'Espace parents)
+    daily: { count: 3, perCorrect: 2, hints: 1 }, // défi du jour
     endWhen: 'alia_free', // la fin du jeu : Alia délivrée (niveau 8)
     end: { message: 'Bravo, tu as délivré Alia !', story: END_STORY },
     // Pouvoirs des pierres (dès qu'on les a) et de l'Armure d'Iris.

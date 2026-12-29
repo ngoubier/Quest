@@ -22,6 +22,7 @@ export { checkAnswer, normalize } from './quiz/answers.js';
 export { EndScene } from './ui/EndScene.js';
 export { openParentSpace, ReportScene, DifficultyScene, CodeScene, MessageScene } from './ui/parents.js';
 export { chooseSubject } from './quiz/adaptive.js';
+export { dayKey, pickDaily } from './quiz/daily.js';
 export { COMBAT_LEVELS, combatSettings } from './difficulty.js';
 export { buildReport, buildDifficulty, formatPlayTime } from './quiz/report.js';
 export { formatDuration } from './script/actions.js';

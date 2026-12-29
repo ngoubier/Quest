@@ -499,10 +499,11 @@ test('Labyrinthe : bombes, cristaux, dalles, clé de bronze, puis la porte du Mi
   const o = m.objects;
   const start = findIn(m.rows, 'P');
   // Solides : murs, murs fissurés, haies, trous, blocs, portes, objets, habitants.
-  const base = '#ykOrbcCLuvwTKZQNIW';
+  const base = '#ykOrbcCLuvwTKZQNEIW';
   const at = (st) => reach(m, start, { solid: st, ice: '' });
   // 1. sans bombes : le sac de bombes est accessible, la suite non.
   const s1 = at(base);
+  assert.ok(near(s1, findIn(m.rows, 'E')), 'Clio');
   assert.ok(near(s1, findIn(m.rows, 'T')), 'sac de bombes');
   assert.equal(o.T.item, 'bomb');
   assert.ok(!near(s1, findIn(m.rows, 'K')), 'clé de bronze pas encore');
@@ -572,7 +573,7 @@ test('Désert : statues, temple, tempête balisée, puis la grande dune', () => 
   const m = MAPS.soleil;
   const o = m.objects;
   const start = findIn(m.rows, 'P');
-  const base = '#DtT~pckrhqG1234IKoASMwFRd'; // '#' : hors de la carte
+  const base = '#DtT~pckrhqG1234IKoASMNwFRd'; // '#' : hors de la carte
   const s1 = reach(m, start, { solid: base, ice: '' });
   // statues accessibles par le bas (on les frappe), toutes au départ mal tournées
   for (const ch of '1234') {
@@ -586,7 +587,7 @@ test('Désert : statues, temple, tempête balisée, puis la grande dune', () => 
   const [dx, dy] = findIn(m.rows, 'd');
   assert.equal(m.rows[dy + 1][dx], 'G');
   // habitants accessibles
-  for (const ch of 'ASMwFIK') assert.ok(near(s1, findIn(m.rows, ch)), `on peut approcher ${ch}`);
+  for (const ch of 'ASMNwFIK') assert.ok(near(s1, findIn(m.rows, ch)), `on peut approcher ${ch}`);
   // la tempête : sans marcher dans les sables mouvants, on arrive à la grande dune par le chemin balisé
   assert.ok(s1.has(findIn(m.rows, 'Z').join()), 'la grande dune par le chemin');
   assert.ok(near(s1, findIn(m.rows, 'R')), 'Rachid au bout d’un cul-de-sac');
@@ -640,12 +641,12 @@ test('Chant des coquillages : répéter la suite, une de plus à chaque manche',
 test('Abysses : plongée, trident, coquillages, courants, puis le Kraken', () => {
   const sea = MAPS.marees;
   const start = findIn(sea.rows, 'P');
-  const s0 = reach(sea, start, { solid: '#Skbp=BMFICZ', ice: '' });
-  for (const ch of 'BFI') assert.ok(near(s0, findIn(sea.rows, ch)), `plage : ${ch}`);
+  const s0 = reach(sea, start, { solid: '#Skbp=BMFNICZ', ice: '' });
+  for (const ch of 'BFNI') assert.ok(near(s0, findIn(sea.rows, ch)), `plage : ${ch}`);
   assert.ok(near(s0, findIn(sea.rows, 'M')), 'Coralie, au bord de l’eau');
   assert.ok(near(s0, findIn(sea.rows, 'C')), 'la longue-vue dans la crique');
   // le ponton mène au point de plongée, qui demande la combinaison
-  const s1 = reach(sea, start, { solid: '#SkbpBMFIC', ice: '' });
+  const s1 = reach(sea, start, { solid: '#SkbpBMFNIC', ice: '' });
   assert.ok(s1.has(findIn(sea.rows, 'Z').join()));
   assert.deepEqual(sea.objects.Z.requires, { item: 'diving_suit' });
   // au fond : oxygène, corde de retour

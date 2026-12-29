@@ -14,6 +14,7 @@ import { check } from './conditions.js';
 //   { sound: 'nom' }  { toast: 'texte' }
 //   { if: condition, then: [...], else: [...] }
 //   { quiz: { subject?: 'maths', count?: 3, pass?: 3,        questions scolaires adaptées à l'âge
+//             theme?: 'mer',                                   d'abord les questions de ce thème (content/quiz/lieux.js)
 //             cooldown?: 600, retryPrice?: 5 },                après un échec : attendre (s de jeu) ou payer
 //                                                          (défaut : réglage des parents, 10 min)
 //     perCorrect?: { give: 'coin', count: 2 },                 récompense par bonne réponse

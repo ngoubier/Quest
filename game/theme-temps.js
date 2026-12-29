@@ -272,8 +272,9 @@ export function paintTempsObject(c, name) {
 export const TEMPS_PEOPLE = {
   chronos: { skin: '#e8b88a', hair: '#e8e8e8', eye: '#222', body: '#6a3ab0', bodyDark: '#4a2a80', legs: '#3a2a5a', hat: 'hood', hatColor: '#6a3ab0' },
   lulu: { skin: '#f2c49b', hair: '#e8742a', eye: '#222', body: '#3a9a8a', bodyDark: '#2a6a5a', legs: '#4a3a2a' },
+  clio: { skin: '#e8b88a', hair: '#4a2a1a', eye: '#222', body: '#f4f0e0', bodyDark: '#c8bfa0', legs: '#c8a060' },
 };
-const TEMPS_LOOKS = { chronos: { beard: '#f0f0f0', brows: '#e0e0e0' }, lulu: { longHair: true, apron: '#f4e8c8', freckles: true } };
+const TEMPS_LOOKS = { chronos: { beard: '#f0f0f0', brows: '#e0e0e0' }, lulu: { longHair: true, apron: '#f4e8c8', freckles: true }, clio: { longHair: true, scarf: '#4a7ad8' } };
 
 /** Gnomo, le petit gnome au bonnet rouge : 16 x 16. */
 export function paintGnome(c, dir, step) {
@@ -292,7 +293,7 @@ export function paintGnome(c, dir, step) {
   P(c, 9, 13, 2, 3 - step, '#5a3a1c');
 }
 
-export const TEMPS_CHARS = ['chronos', 'lulu', 'gnome'];
+export const TEMPS_CHARS = ['chronos', 'lulu', 'clio', 'gnome'];
 export const paintTempsPerson = (c, who, dir, step) => (who === 'gnome' ? paintGnome(c, dir, step) : humanoid(c, dir, step, TEMPS_PEOPLE[who]));
 export const paintTempsPersonHD = (c, who, dir, step) => (who === 'gnome' ? false : (characterHD(c, dir, step, TEMPS_PEOPLE[who], TEMPS_LOOKS[who]), true));
 

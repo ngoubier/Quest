@@ -348,8 +348,9 @@ export function paintMareesObject(c, name) {
 // ------------------------------------------------------------------ habitants
 export const MAREES_PEOPLE = {
   barnabe: { skin: '#e8b88a', hair: '#8a8a8a', eye: '#222', body: '#2a3a6a', bodyDark: '#1a2a4a', legs: '#2a2a3a', hat: 'cap', hatColor: '#1a1a2a', hatDark: '#e8c040' },
+  oceane: { skin: '#8a5a3a', hair: '#2a1a14', eye: '#111', body: '#2ab0c8', bodyDark: '#1a7a90', legs: '#f0f0f0' },
 };
-const MAREES_LOOKS = { barnabe: { beard: '#d8d8d8', brows: '#c8c8c8' } };
+const MAREES_LOOKS = { barnabe: { beard: '#d8d8d8', brows: '#c8c8c8' }, oceane: { longHair: true, glasses: '#e8e8e8' } };
 
 /** Coralie la sirène (assise) : 16 x 16. */
 export function paintMermaid(c, dir, step) {
@@ -419,7 +420,7 @@ export function paintDiver(c, dir, step) {
   } else P(c, 7, 3, 2, 4, BRASS_D);
 }
 
-export const MAREES_CHARS = ['barnabe', 'mermaid', 'diver'];
+export const MAREES_CHARS = ['barnabe', 'oceane', 'mermaid', 'diver'];
 export const paintMareesPerson = (c, who, dir, step) => (who === 'mermaid' ? paintMermaid(c, dir, step) : who === 'diver' ? paintDiver(c, dir, step) : humanoid(c, dir, step, MAREES_PEOPLE[who]));
 export const paintMareesPersonHD = (c, who, dir, step) => (who === 'mermaid' || who === 'diver' ? false : (characterHD(c, dir, step, MAREES_PEOPLE[who], MAREES_LOOKS[who]), true));
 

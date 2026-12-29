@@ -13,6 +13,7 @@ import { ShopScene } from './ui/ShopScene.js';
 import { InventoryScene } from './ui/InventoryScene.js';
 import { QuizScene } from './quiz/QuizScene.js';
 import { chooseSubject } from './quiz/adaptive.js';
+import { dayKey, pickDaily } from './quiz/daily.js';
 import { check } from './script/conditions.js';
 import { EndScene } from './ui/EndScene.js';
 import { openParentSpace } from './ui/parents.js';
@@ -43,6 +44,7 @@ const AUTOSAVE_EVERY = 20; // secondes de jeu entre deux sauvegardes automatique
 //   startMap: 'overworld',
 //   hud:    { height: 16, counters: ['coin', 'key'] },
 //   questionBank: frenchSchoolBank(),          // énigmes scolaires (voir content/quiz)
+//   daily: { count: 3, perCorrect: 2, hints: 1 }, // défi du jour : questions, pièces par bonne réponse, indices offerts
 //   endWhen: { quest: 'main', status: 'done' }, // fin du jeu (débloque le bilan parents)
 //   reportWhen: 'end' | 'always',
 //   saveNamespace: 'mon-jeu',
@@ -118,8 +120,10 @@ export class AdventureScene extends Scene {
     else {
       this.state.bagSize = this.cfg.bagSize ?? 10;
       for (const [item, n] of Object.entries(this.cfg.startItems ?? {})) this.state.give(item, n);
+      this.state.daily.offered = dayKey(); // premier jour : on découvre le jeu, le défi attend dans le menu
       this.loadMap(this.cfg.startMap);
     }
+    this._dailyCheck = true;
   }
 
   exit() {
@@ -217,6 +221,7 @@ export class AdventureScene extends Scene {
       this.levelKills = new Set(); // monstres vaincus depuis l'entrée : « recommencer » les fait revenir
     }
     this.warping = false;
+    if (def.worldExit) this._dailyCheck = true; // un nouveau jour a pu commencer
     this.toasts = [];
     // Sous l'eau (underwater: { air: secondes }) : la bouteille d'oxygène se vide. On la remplit en plongeant.
     if (def.underwater) {
@@ -278,7 +283,7 @@ export class AdventureScene extends Scene {
       return;
     }
 
-    if (this._playStory()) return;
+    if (this._playStory() || this._offerDaily()) return;
     this.state.playTime += dt;
     if ((this._autosaveIn -= dt) <= 0) this.autosave();
     this._updateRegen(dt);
@@ -493,9 +498,7 @@ export class AdventureScene extends Scene {
     this._lastSubject = subject;
     // Une dictée = un seul mot.
     const count = subject === 'dictee' ? 1 : spec.count ?? 3;
-    // Sans voix, une dictée n'est possible qu'avec une image de l'objet à écrire.
-    const canSpeak = Speech.available;
-    const okType = (q) => canSpeak || q.type !== 'dictation' || !!q.image || !!q.custom;
+    const okType = (q) => this._canAsk(q);
     const questions = [];
     const ids = new Set();
     const add = (q) => {
@@ -507,12 +510,28 @@ export class AdventureScene extends Scene {
       .filter((q) => !subject || q.subject === subject)
       .sort((a, b) => (seenOrder.get(a.id) ?? -1) - (seenOrder.get(b.id) ?? -1));
     if (custom.length && Math.random() < 0.7) add(custom[0]);
+    if (bank && spec.theme) {
+      // Questions du lieu, tant qu'il en reste de nouvelles ; ensuite, toute la matière.
+      const fresh = (q) => okType(q) && q.theme === spec.theme && !seenOrder.has(q.id);
+      bank.pick({ age: st.effectiveAge(subject), subject, count, accept: fresh, fixedOnly: true }).forEach(add);
+    }
     if (bank) {
       bank
         .pick({ age: st.effectiveAge(subject), subject, count: count - questions.length + 1, seen: st.quiz.seen, excludeTypes: [], accept: okType })
         .forEach(add);
     }
     if (!questions.length) return this.say('Je n’ai pas de question pour toi aujourd’hui.', { speaker, onClose: () => done({ correct: 0, total: 0, results: [] }) });
+    this._askQuestions(questions, speaker, done);
+  }
+
+  /** Sans voix, une dictée n'est possible qu'avec une image de l'objet à écrire. */
+  _canAsk(q) {
+    return Speech.available || q.type !== 'dictation' || !!q.image || !!q.custom;
+  }
+
+  /** Ouvre l'écran de questions et enregistre les réponses. */
+  _askQuestions(questions, speaker, done) {
+    const st = this.state;
     this.game.scenes.push(
       new QuizScene({
         questions,
@@ -532,6 +551,59 @@ export class AdventureScene extends Scene {
         },
       }),
     );
+  }
+
+  // ------------------------------------------------------------------ défi du jour
+  get dailyDone() {
+    return this.state.daily.done === dayKey();
+  }
+
+  /** Propose le défi, une seule fois par jour, dès que le jeu a la main. Renvoie true s'il s'affiche. */
+  _offerDaily() {
+    if (!this._dailyCheck || !this.cfg.daily || this.warping) return false;
+    this._dailyCheck = false;
+    const today = dayKey();
+    if (this.dailyDone || this.state.daily.offered === today) return false;
+    this.state.daily.offered = today;
+    this.openDaily();
+    return true;
+  }
+
+  /** Défi du jour : proposé par le jeu, ou choisi dans le menu pause. */
+  openDaily() {
+    const speaker = 'Défi du jour';
+    if (this.dailyDone) return this.say('Tu as déjà fait le défi d’aujourd’hui. Reviens demain !', { speaker });
+    const { questions, reviews } = pickDaily({
+      state: this.state,
+      bank: this.cfg.questionBank,
+      custom: this.customQuestions(),
+      count: this.cfg.daily.count ?? 3,
+      accept: (q) => this._canAsk(q),
+    });
+    if (!questions.length) return;
+    const hello = this.state.flag('pet_joined') ? 'Ouaf ! Ton chiot t’apporte' : 'Voici';
+    const n = questions.length;
+    const review = !reviews ? '' : reviews === n ? ', à revoir' : `, dont ${reviews} à revoir`;
+    this.ask(`${hello} le défi du jour : ${n} question${n > 1 ? 's' : ''}${review}. On y va ?`, {
+      speaker,
+      choices: [
+        { label: 'Oui', onSelect: () => this._askQuestions(questions, speaker, (res) => this._finishDaily(res, speaker)) },
+        { label: 'Plus tard', onSelect: () => this.toast('Le défi du jour t’attend dans le menu.') },
+      ],
+    });
+  }
+
+  _finishDaily({ correct, total }, speaker) {
+    const { perCorrect = 2, hints = 1 } = this.cfg.daily;
+    const coins = correct * perCorrect;
+    const d = this.state.daily;
+    d.done = dayKey();
+    d.count++;
+    if (coins) this.collect('coin', coins, { force: true });
+    if (hints) this.collect('hint', hints, { force: true });
+    this.autosave();
+    const won = [coins && `${coins} {ws:coin}`, hints && `${hints} indice${hints > 1 ? 's' : ''}`].filter(Boolean).join(' et ');
+    this.say(`Défi terminé : ${correct} sur ${total} ! Tu gagnes ${won}. À demain pour un nouveau défi !`, { speaker });
   }
 
   // ------------------------------------------------------------------ sac
@@ -851,6 +923,7 @@ export class AdventureScene extends Scene {
     const items = [
       { label: 'Reprendre', onSelect: (m) => m.close() },
       { label: 'Quêtes', onSelect: (m) => (m.close(), this.openQuests()) },
+      ...(this.cfg.daily ? [{ label: () => `Défi du jour${this.dailyDone ? ' (fait)' : ''}`, onSelect: (m) => (m.close(), this.openDaily()) }] : []),
       { label: () => `Utiliser un indice (${this.state.count('hint')})`, onSelect: (m) => (m.close(), this.openHints()) },
       { label: () => `Sac (${this.bagItems().length}/${this.bagCapacity()})`, onSelect: (m) => (m.close(), this.openBag()) },
       ...(this.hasWorldMap ? [{ label: 'Carte du royaume', onSelect: (m) => (m.close(), this.openWorldMap()) }] : []),
