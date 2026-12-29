@@ -203,3 +203,9 @@ export function* palms(many, mats, list, mobile) {
   yield* many(frond(), mats.leaves, leaf);
 }
 export const rowboat = (p) => { const hull = (r, y, c) => { const P = [], I = [], n = 20; for (const [i, k] of [[0, 1], [1, 0.8], [2, 0.35]]) for (let j = 0; j <= n; j++) { const a = (j / n) * 2 * PI, x = cos(a), z = sin(a); P.push(x * r * k, y - i * 0.13 + (i ? 0 : x * x * 0.12), -0.5 + Math.sign(z) * abs(z) ** 0.8 * 0.37 * k * (r / 0.88)); if (i < 2 && j < n) { const q = i * (n + 1) + j; I.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1); } } p.put(geometry(P, I), c, [0, 0, 0]); }; p.as(L.bois, () => { hull(0.88, 0.34, '#7c4a32'); hull(0.8, 0.35, '#5a3c28'); p.box('#6a4a30', 0, 0.14, -0.5, 1.1, 0.04, 0.4, undefined, 0.2); for (const x of [-0.3, 0.28]) p.box('#9a7a54', x, 0.31, -0.5, 0.16, 0.035, 0.66, undefined, 0.2); p.cyl('#94744c', 0.05, 0.42, -0.34, 0.022, 0.026, 1.35, [0, 0.35, PI / 2 - 0.1]).box('#94744c', 0.7, 0.5, -0.12, 0.26, 0.02, 0.11, [0, 0.35, 0.1]); }, 0); };
+/** Faces visibles des murs d'un intérieur, longueur par longueur : [x, z, longueur, bas, haut, côté]. `tall(x, y)` : hauteur du mur de la case, 0 sinon. Côté : ±1 pour un mur vu de profil, 0 pour une face au sud. */
+export function wallFaces(W, H, tall) {
+  const out = [], run = (x, y, dx, dy, sx, sy, h) => { const low = tall(x + dx, y + dy), like = (a, b) => tall(a, b) === h && tall(a + dx, b + dy) === low; if (low >= h - 0.1 || x + dx < 0 || x + dx >= W || like(x - sx, y - sy)) return [0]; let n = 1; while (x + n * sx < W && y + n * sy < H && like(x + n * sx, y + n * sy)) n++; return [n, low]; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const h = tall(x, y); if (!h) continue; { const [n, lo] = run(x, y, 0, 1, 1, 0, h); if (n) out.push([x, y + 1, n, lo, h, 0]); } for (const s of [-1, 1]) { const [n, lo] = run(x, y, s, 0, 0, 1, h); if (n) out.push([x + (s > 0 ? 1 : 0), y, n, lo, h, s]); } }
+  return out;
+}
