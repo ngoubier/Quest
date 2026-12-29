@@ -36,7 +36,7 @@ async function send(gl, t) {
   }
 }
 export const G = { // réglages communs, lus par toutes les matières
-  tCol: { value: null }, tRel: { value: null }, tMask: { value: null }, gSize: { value: new THREE.Vector2() }, gTime: { value: 0 }, gWind: { value: 1 }, gSnow: { value: 1 }, gSpark: { value: 1 },
+  tCol: { value: null }, tRel: { value: null }, tMask: { value: null }, tLamp: { value: null }, gSize: { value: new THREE.Vector2() }, gTime: { value: 0 }, gWind: { value: 1 }, gSnow: { value: 1 }, gSpark: { value: 1 },
   gFocus: { value: new THREE.Vector3() }, gHaze: { value: new THREE.Color('#c4d6e2') }, gExpo: { value: 0.92 }, gSun: { value: new THREE.Vector3(-0.6, 0.6, 0.3) },
 };
 const url = (f) => new URL(`../../img/matieres/${f}.webp`, import.meta.url).href;
@@ -52,12 +52,14 @@ export function loadMatter(gl) {
 
 const HEAD = `
 precision highp sampler2DArray;
-varying vec3 vW; uniform sampler2DArray tCol, tRel; uniform sampler2D tMask; uniform vec2 gSize; uniform float gTime, gExpo, gSnow, gSpark; uniform vec3 gFocus, gHaze, gSun;
+varying vec3 vW; uniform sampler2DArray tCol, tRel; uniform sampler2D tMask, tLamp; uniform vec2 gSize; uniform float gTime, gExpo, gSnow, gSpark; uniform vec3 gFocus, gHaze, gSun;
 vec4 maskAt(vec2 p) { return texture2D(tMask, p / gSize); }
 float soft(vec2 q) { return sin(q.x * 0.61 + sin(q.y * 0.43) * 1.7) * sin(q.y * 0.57 + sin(q.x * 0.39 + 1.3) * 1.5); }
 // neige : couleur, et grains qui brillent selon l'endroit d'où on regarde
 const vec3 SNOW = vec3(0.60, 0.665, 0.78);
 float spark(vec3 P, vec3 V) { vec2 c = floor(P.xz * 34.0); float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453), k = fract(h * 91.7); vec2 q = fract(P.xz * 34.0) - 0.5; float a = sin(h * 90.0 + dot(V, vec3(41.0, 13.0, 37.0)) * (0.6 + k)); return gSpark * step(0.955, h) * smoothstep(0.86, 1.0, a) * smoothstep(0.32, 0.05, length(q)); }
+// lumière chaude des réverbères et des fenêtres (voir lampMap)
+vec3 lampAt(vec3 P) { return vec3(1.0, 0.55, 0.21) * texture2D(tLamp, P.xz / gSize).r * 5.0 * (1.0 - 0.45 * clamp(P.y / 2.2, 0.0, 1.0)); }
 float shade(vec2 p, float y) { float h = maskAt(p).a * 3.0; return clamp((h - max(y, 0.0)) * 0.6, 0.0, 0.62) * (1.0 - smoothstep(0.6, 1.4, y)); }
 `;
 // brume au loin, puis courbe « photo » : les ombres gardent du détail, les blancs ne brûlent pas
@@ -82,6 +84,8 @@ function make(m, key, { vert = '', vmain = '', frag = '', swaps = {} }) {
   m.customProgramCacheKey = () => key; return m;
 }
 
+const LIT = { opaque_fragment: 'outgoingLight += diffuseColor.rgb * lampAt(vW);\n#include <opaque_fragment>' }; // ville éclairée
+
 // ------------------------------------------------------------------ bois, pierre, enduit, chaume, tuiles…
 const SURF = `
 flat varying vec2 vMat;
@@ -98,12 +102,15 @@ vec3 surf(vec3 P, vec3 n) {
 }
 vec3 sN; float sMoss;
 `;
-/** `snow` : la neige se pose sur tout ce qui regarde le ciel (sinon, de la mousse sur la pierre). `forest` : la mousse gagne aussi l'écorce, le bois et le chaume. */
-export const matter = ({ snow = false, forest = false } = {}) => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), snow ? 'matter-snow' : forest ? 'matter-forest' : 'matter', {
-  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: (snow ? '#define NEIGE\n' : forest ? '#define FORET\n' : '') + SURF, swaps: {
+/** `snow` : la neige se pose sur tout ce qui regarde le ciel (sinon, de la mousse sur la pierre). `forest` : la mousse gagne aussi l'écorce, le bois et le chaume. `town` : éclairé par les réverbères. */
+export const matter = ({ snow = false, forest = false, town = false } = {}) => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), snow ? 'matter-snow' : forest ? 'matter-forest' : town ? 'matter-town' : 'matter', {
+  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: (snow ? '#define NEIGE\n' : forest ? '#define FORET\n' : town ? '#define VILLE\n' : '') + SURF, swaps: { ...(town ? LIT : null),
     color_fragment: `#include <color_fragment>
       sN = normalize(cross(dFdx(vW), dFdy(vW))); { vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); sN = dot(nn, cameraPosition - vW) < 0.0 ? -nn : nn; }
       vec3 sc = surf(vW, sN); sc *= sc; // clair-obscur plus franc, comme une photo
+      #ifdef VILLE
+        if (vMat.x == 3.0 || vMat.x == 8.0) { sc = mix(vec3(0.85), min(sc, vec3(1.5)), 0.45); sAo = mix(1.0, sAo, 0.6); }
+      #endif
       diffuseColor.rgb *= sc; if (vMat.x < 13.5) diffuseColor.rgb *= sAo * 1.18;
       #ifdef NEIGE
         if (vMat.x == 13.0) { float vein = smoothstep(1.02, 1.5, sc.g); diffuseColor.rgb = mix(diffuseColor.rgb, SNOW, vein * 0.3); diffuseColor.rgb *= mix(vec3(0.55, 0.72, 0.85), vec3(1.1), smoothstep(-0.1, 1.1, vW.y)); }
@@ -111,7 +118,11 @@ export const matter = ({ snow = false, forest = false } = {}) => make(new THREE.
         if (vMat.x != 12.0 && vMat.x < 13.5) { float t = soft(vW.xz * 2.7) * 0.5 + soft(vW.zx * 9.0 + vW.y * 5.0) * 0.35 + sc.g * 0.2; sMoss = gSnow * smoothstep(0.62, 0.80, sN.y + t * 0.24 - (vMat.x == 0.0 ? 0.16 : vMat.x == 3.0 ? -0.10 : vMat.x == 5.0 ? 0.13 : 0.04)); }
         vec3 ns = texture(tCol, vec3(vW.xz * 0.7, 12.0)).rgb * 2.0; diffuseColor.rgb = mix(diffuseColor.rgb, SNOW * ns, sMoss);
       #else
-      if (vMat.x == 3.0 || vMat.x == 8.0) { float t = soft(vW.xz * 3.1) * 0.5 + soft(vW.zx * 9.0 + vW.y * 4.0) * 0.3 + sc.g * 0.25; sMoss = smoothstep(0.62, 0.95, sN.y + t * 0.42 - (vMat.x == 8.0 ? 0.25 : 0.12)); vec3 ms = texture(tCol, vec3(vW.xz * 1.1, 1.0)).rgb * 2.0; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.105, 0.17, 0.035) * ms, sMoss * 0.85); }
+      if (vMat.x == 3.0 || vMat.x == 8.0) { float t = soft(vW.xz * 3.1) * 0.5 + soft(vW.zx * 9.0 + vW.y * 4.0) * 0.3 + sc.g * 0.25; sMoss = smoothstep(0.62, 0.95, sN.y + t * 0.42 - (vMat.x == 8.0 ? 0.25 : 0.12)); 
+        #ifdef VILLE
+          sMoss *= 0.3 * smoothstep(0.2, 0.9, t);
+        #endif
+        vec3 ms = texture(tCol, vec3(vW.xz * 1.1, 1.0)).rgb * 2.0; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.105, 0.17, 0.035) * ms, sMoss * 0.85); }
       #ifdef FORET
       if (vMat.x == 4.0 || vMat.x == 5.0 || vMat.x == 7.0) { float t = soft(vW.xz * 1.9 + vW.y) * 0.5 + soft(vW.zx * 7.0 + vW.y * 4.0) * 0.3 + sc.g * 0.2; sMoss = smoothstep(0.55, 0.95, sN.y * 0.75 + t * 0.6 + (vMat.x == 4.0 ? smoothstep(1.4, 0.0, vW.y) * 0.45 - 0.05 : -0.12)); vec3 ms = texture(tCol, vec3(vW.xz * 1.1, 1.0)).rgb * 2.0; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.15, 0.03) * ms, sMoss * 0.85); }
       #endif
@@ -150,6 +161,35 @@ export const soil = ({ forest = false } = {}) => make(new THREE.MeshStandardMate
     normal_fragment_maps: `{ vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); normal = normalize((viewMatrix * vec4(normalize(nn - gSl * 0.8), 0.0)).xyz); }`,
   } });
 
+// ------------------------------------------------------------------ rues d'une ville : pelouse, pavés, dalles
+/** Zones : r pavés, v eau, b dalles de la place, a hauteur de ce qui est à côté. */
+export const street = () => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.7 }), 'street', {
+  frag: GREEN + `vec3 gSl; float gRo;
+// une rangée de pierres décalées : x hasard de la pierre, y distance au joint, zw pente du bord arrondi
+vec4 stones(vec2 p, vec2 s) { float row = floor(p.y / s.y), x = p.x / s.x + fract(sin(row * 12.9898) * 437.585) ; vec2 f = vec2(fract(x), fract(p.y / s.y)), c = f * 2.0 - 1.0, d = min(f, 1.0 - f) * s; float h = fract(sin(dot(vec2(floor(x), row), vec2(41.3, 289.1))) * 4375.85); return vec4(h, min(d.x, d.y), c * c * c * c * c); }
+`, swaps: { ...LIT,
+    color_fragment: `vec2 p = vW.xz; vec4 k = maskAt(p); float n = soft(p * 7.0) * 0.07 + soft(p.yx * 17.0) * 0.06, under = shade(p, 0.0);
+      vec3 a = texture(tCol, vec3(p * 0.8, 1.0)).rgb * 2.0, b = texture(tCol, vec3(p.yx * 0.31 + 0.37, 1.0)).rgb * 2.0, ra = texture(tRel, vec3(p * 0.8, 1.0)).xyz;
+      vec3 st = texture(tCol, vec3(p * 0.55, 6.0)).rgb * 2.0, rs = texture(tRel, vec3(p * 0.55, 6.0)).xyz;
+      float cob = smoothstep(0.44, 0.54, k.r + n), sq = smoothstep(0.46, 0.52, k.b + n * 0.3), hard = max(cob, sq);
+      vec2 q = p + vec2(soft(p * 3.0), soft(p.yx * 3.4)) * 0.012; vec4 c1 = stones(q, vec2(0.25, 0.166)), c2 = stones(q + 0.25, vec2(0.75, 0.5)); vec4 c = mix(c1, c2, step(0.5, sq));
+      vec3 grass = green(p) * mix(a, a * b * 1.05, 0.6);
+      vec3 pave = mix(mix(vec3(0.150, 0.140, 0.150), vec3(0.265, 0.235, 0.225), c.x), mix(vec3(0.185, 0.155, 0.130), vec3(0.325, 0.275, 0.225), c.x) * (0.9 + 0.16 * soft(p * 0.7)), step(0.5, sq)) * mix(vec3(1.0), st, 0.75);
+      float joint = 1.0 - smoothstep(0.006, 0.024, c.y); pave = mix(pave, mix(vec3(0.045, 0.04, 0.036), vec3(0.05, 0.075, 0.02), smoothstep(0.1, 0.7, soft(p * 1.7) + n * 3.0)), joint * 0.9);
+      vec3 g0 = mix(grass, pave, hard); g0 = mix(g0, vec3(0.05, 0.05, 0.055) * st, smoothstep(0.5, 0.7, k.g));
+      vec3 r = mix(ra, rs, hard); gSl = vec3((r.x * 2.0 - 1.0), 0.0, (r.y * 2.0 - 1.0)) * mix(1.0, 0.7, hard) - vec3(c.z, 0.0, c.w) * hard * -0.55; g0 *= mix(r.z * 1.18, 0.6 + r.z * 0.5, hard);
+      gRo = mix(1.0, 0.42 + c.x * 0.22 + joint * 0.3, hard);
+      diffuseColor.rgb = g0 * mix(vec3(1.0), vec3(0.46, 0.44, 0.56), under * 1.2);`,
+    roughnessmap_fragment: `float roughnessFactor = gRo;`,
+    normal_fragment_maps: `{ vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); normal = normalize((viewMatrix * vec4(normalize(nn - gSl * 0.8 * vec3(1.0, 0.0, 1.0)), 0.0)).xyz); }`,
+  } });
+/** Lumière des lampes sur la carte : `lamps` = [x, z, rayon, force]. */
+export function lampMap(W, H, lamps) {
+  const K = 4, w = W * K, h = H * K, px = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 0; const a = (x + 0.5) / K, b = (y + 0.5) / K; for (const [u, z, r, f] of lamps) { const d = Math.hypot(a - u, b - z) / r; if (d < 1) v += f * (1 - d) * (1 - d) / (1 + 5 * d * d); } px[(y * w + x) * 4] = Math.min(255, v * 255); }
+  const t = new THREE.DataTexture(px, w, h); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
+
 // ------------------------------------------------------------------ neige au sol, lac gelé
 /** Zones : r chemin tassé, v eau, b glace, a hauteur de ce qui est à côté. */
 export const snowfield = () => make(new THREE.MeshStandardMaterial({ roughness: 0.85, envMapIntensity: 0.45 }), 'snowfield', {
@@ -181,9 +221,9 @@ export const icefield = () => make(new THREE.MeshStandardMaterial({ roughness: 0
 
 // ------------------------------------------------------------------ brins d'herbe
 const SWAY = `float wv = sin(gTime * 1.5 + iw.x * 0.9 + iw.z * 0.6) * 0.6 + sin(gTime * 2.7 + iw.x * 2.3 - iw.z * 1.4) * 0.3;`;
-export const blades = ({ straw = false, forest = false } = {}) => make(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), straw ? 'blades-straw' : forest ? 'blades-forest' : 'blades', {
+export const blades = ({ straw = false, forest = false, town = false } = {}) => make(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), straw ? 'blades-straw' : forest ? 'blades-forest' : town ? 'blades-town' : 'blades', {
   vert: 'uniform float gTime, gWind; varying float vUp; varying vec3 vTint;', vmain: `vUp = position.y; vTint = instanceColor.rgb; { vec3 iw = instanceMatrix[3].xyz; ${SWAY} transformed.xz += (mat2(instanceMatrix[0].x, instanceMatrix[0].z, instanceMatrix[2].x, instanceMatrix[2].z) * vec2(1.0, 0.35)) * wv * gWind * 0.05 * position.y * position.y; }\n`,
-  frag: (straw ? '#define PAILLE\n' : forest ? '#define FORET\n' : '') + GREEN + 'varying float vUp; varying vec3 vTint;\n', swaps: {
+  frag: (straw ? '#define PAILLE\n' : forest ? '#define FORET\n' : '') + GREEN + 'varying float vUp; varying vec3 vTint;\n', swaps: { ...(town ? LIT : null),
     color_fragment: `float un = shade(vW.xz, 0.0); vec3 gg = green(vW.xz); 
       #ifdef PAILLE
         gg = vec3(0.21, 0.175, 0.105);
@@ -205,12 +245,12 @@ export function* leafImage() {
   const d = x.getImageData(0, 0, S, S); yield; for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] < 30) { d.data[i] = 62; d.data[i + 1] = 92; d.data[i + 2] = 30; }
   const t = new THREE.DataTexture(new Uint8Array(d.data.buffer), S, S); Object.assign(t, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 2, needsUpdate: true }); return t;
 }
-export const leaves = (map) => make(new THREE.MeshLambertMaterial({ map, alphaTest: 0.4, vertexColors: true, side: THREE.DoubleSide }), 'leaves', {
+export const leaves = (map, { town = false } = {}) => make(new THREE.MeshLambertMaterial({ map, alphaTest: 0.4, vertexColors: true, side: THREE.DoubleSide }), town ? 'leaves-town' : 'leaves', {
   vert: 'uniform float gTime, gWind;', vmain: `{ vec3 iw = instanceMatrix[3].xyz + position; ${SWAY} transformed += vec3(wv, 0.0, wv * 0.4) * gWind * 0.018; }\n`,
   swaps: {
     normal_fragment_begin: `vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;`,
     // la feuille laisse passer un peu de soleil
-    opaque_fragment: `{ vec3 sw = normalize(gSun); float back = pow(saturate(dot(inverseTransformDirection(normal, viewMatrix), sw) * 0.5 + 0.5), 2.0); outgoingLight += diffuseColor.rgb * vec3(0.75, 0.8, 0.4) * back * 0.3; outgoingLight *= 1.0 - shade(vW.xz, vW.y) * 0.35; }\n#include <opaque_fragment>`,
+    opaque_fragment: `{ vec3 sw = normalize(gSun); float back = pow(saturate(dot(inverseTransformDirection(normal, viewMatrix), sw) * 0.5 + 0.5), 2.0); outgoingLight += diffuseColor.rgb * vec3(0.75, 0.8, 0.4) * back * 0.3; outgoingLight *= 1.0 - shade(vW.xz, vW.y) * 0.35;${town ? ' outgoingLight += diffuseColor.rgb * lampAt(vW);' : ''} }\n#include <opaque_fragment>`,
   } });
 
 /** (Un générateur, comme `leafImage` : une branche à la fois.) Quatre branches de sapin vues de dessus, du tronc (bas) vers la pointe (haut), plus ou moins enneigées. */
@@ -239,8 +279,8 @@ export function fernImage() {
 
 // ------------------------------------------------------------------ eau
 const vec = (c) => `vec3(${c.map((v) => v.toFixed(3)).join(', ')})`;
-export const pond = ({ shallow = [0.07, 0.142, 0.134], deep = [0.011, 0.057, 0.103] } = {}) => make(new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.07, envMapIntensity: 1.25, depthWrite: false }), `pond${shallow}${deep}`, {
-  frag: 'vec2 wS;\n', swaps: {
+export const pond = ({ shallow = [0.07, 0.142, 0.134], deep = [0.011, 0.057, 0.103], town = false } = {}) => make(new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.07, envMapIntensity: 1.25, depthWrite: false }), `pond${shallow}${deep}${town}`, {
+  frag: 'vec2 wS;\n', swaps: { ...(town ? { opaque_fragment: 'outgoingLight += lampAt(vW + vec3(wS.x, 0.0, wS.y) * 1.6) * vec3(0.10, 0.10, 0.12) * (0.5 + 1.4 * smoothstep(0.05, 0.5, wS.x + wS.y));\n#include <opaque_fragment>' } : null),
     color_fragment: `float dep = smoothstep(0.42, 0.95, maskAt(vW.xz).g); vec2 q = vW.xz * 0.30; float tt = gTime * 0.012;
       wS = (texture(tRel, vec3(q + vec2(tt, tt * 0.7), 11.0)).xy + texture(tRel, vec3(q.yx * 1.9 + vec2(-tt * 1.3, tt), 11.0)).xy + texture(tRel, vec3(q * 4.3 + vec2(tt * 2.0, -tt), 11.0)).xy * 0.6) - 1.3;
       vec3 wc = mix(${vec(shallow)}, ${vec(deep)}, dep); float foam = smoothstep(0.47, 0.42, maskAt(vW.xz + wS * 0.12).g + soft(vW.xz * 11.0) * 0.02) * 0.35;
@@ -249,8 +289,8 @@ export const pond = ({ shallow = [0.07, 0.142, 0.134], deep = [0.011, 0.057, 0.1
   } });
 
 /** Le ciel, pour les reflets : dégradé bleu, soleil, quelques nuages, prairie (ou neige) en dessous. */
-export function skyEnv(gl, { near = [0.5, 0.55, 0.45], under = [0.14, 0.2, 0.07] } = {}) {
+export function skyEnv(gl, { near = [0.5, 0.55, 0.45], under = [0.14, 0.2, 0.07], low = [0.95, 1.0, 1.05], high = [0.2, 0.42, 0.9], cloud = [1.7, 1.7, 1.7] } = {}) {
   const s = new THREE.Scene(); const m = new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec3 d; void main() { vec3 n = normalize(d); float h = n.y; vec3 c = mix(vec3(0.95, 1.0, 1.05), vec3(0.2, 0.42, 0.9), pow(max(h, 0.0), 0.5)); float k = sin(n.x * 7.0 + sin(n.z * 5.0) * 1.4) * sin(n.z * 8.0 + sin(n.x * 6.0)) ; c = mix(c, vec3(1.7), smoothstep(0.25, 0.9, k) * smoothstep(0.05, 0.3, h) * 0.8); c += vec3(9.0, 7.6, 5.4) * pow(max(dot(n, normalize(vec3(-0.6, 0.6, 0.3))), 0.0), 180.0); if (h < 0.0) c = mix(${vec(near)}, ${vec(under)}, min(1.0, -h * 5.0)); gl_FragColor = vec4(c, 1.0); }` });
+    fragmentShader: `varying vec3 d; void main() { vec3 n = normalize(d); float h = n.y; vec3 c = mix(${vec(low)}, ${vec(high)}, pow(max(h, 0.0), 0.5)); float k = sin(n.x * 7.0 + sin(n.z * 5.0) * 1.4) * sin(n.z * 8.0 + sin(n.x * 6.0)) ; c = mix(c, ${vec(cloud)}, smoothstep(0.25, 0.9, k) * smoothstep(0.05, 0.3, h) * 0.8); c += vec3(9.0, 7.6, 5.4) * pow(max(dot(n, normalize(vec3(-0.6, 0.6, 0.3))), 0.0), 180.0); if (h < 0.0) c = mix(${vec(near)}, ${vec(under)}, min(1.0, -h * 5.0)); gl_FragColor = vec4(c, 1.0); }` });
   s.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), m)); const p = new THREE.PMREMGenerator(gl); const t = p.fromScene(s, 0, 0.1, 50).texture; p.dispose(); return t;
 }
