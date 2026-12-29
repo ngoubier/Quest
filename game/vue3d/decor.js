@@ -5,8 +5,10 @@ import { Renderer } from '../../engine/index.js';
 import { TILE_LIGHTS } from '../ambience.js';
 import { MAT } from './kit.js';
 import { propShape } from './props.js';
+import { halos, lit, reliefTexture } from './light.js';
 
 const TS = 16;
+export const PITCH = 0.86; // inclinaison de la caméra (radians sous l'horizon)
 // ------------------------------------------------------------------ matières
 const tex = (c, smooth = false) => {
   const t = new THREE.CanvasTexture(c);
@@ -16,8 +18,8 @@ const tex = (c, smooth = false) => {
   t.anisotropy = 4;
   return t;
 };
-const lam = (o) => new THREE.MeshLambertMaterial(o);
-const flat = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
+const lam = (o) => lit(new THREE.MeshLambertMaterial(o));
+const flat = (color) => lam({ color, flatShading: true });
 
 
 // Hauteur des tuiles pleines (en cases) ; [hauteur, irrégularité]
@@ -228,9 +230,13 @@ export function buildDecor(world, { mobile = false } = {}) {
   for (const l of Object.values(spots)) for (const [x, y] of l) top[y * W + x] = 1.2;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) top[y * W + x] = Math.max(top[y * W + x], housed[y * W + x] ? 2.6 : heightOf(x, y));
   for (const o of world.decor ?? []) if (TALL[o.kind]) for (let a = o.x; a < o.x + o.w; a++) top[(o.y + o.h - 1) * W + a] = TALL[o.kind];
+  // relief adouci : coins sombres au pied des murs, des arbres et des maisons, eau claire au bord (light.js)
+  const foot = Float32Array.from(top, (h, i) => (DOME[nameAt(i % W, Math.floor(i / W))] ? 0.5 : Math.min(1.7, h)));
+  for (const o of world.decor ?? []) if (o.solid) for (let b = o.y; b < o.y + o.h; b++) for (let a = o.x; a < o.x + o.w; a++) foot[b * W + a] = Math.max(foot[b * W + a], o.w * o.h >= 4 && /^(house|windmill)/.test(o.kind) ? 1.5 : 0.7);
+  const reliefMap = reliefTexture(W, H, (x, y) => foot[y * W + x], (x, y) => !LIQUID.has(nameAt(x, y)));
   const covered = (x, y) => { for (let k = 0; k < 3; k++) for (const a of [x - 0.3, x + 0.3]) { const i = Math.floor(a); if (i >= 0 && i < W && y + k >= 0 && y + k < H && top[(Math.floor(y) + k) * W + i] > 0.35 + k * 1.1 - 0.2) return true; } return false; };
-  const waterMat = new THREE.MeshPhongMaterial({ map: gt, shininess: 90, specular: '#8fb8d8', side: THREE.DoubleSide });
-  root.add(ground.mesh(lam({ map: gt })), water.mesh(waterMat), hot.mesh(new THREE.MeshBasicMaterial({ map: gt })), banks.mesh(lam({ color: '#6e543a', side: THREE.DoubleSide })));
+  const waterMat = lit(new THREE.MeshPhongMaterial({ map: gt, shininess: 90, specular: '#8fb8d8', side: THREE.DoubleSide }), { water: true });
+  root.add(ground.mesh(lam({ map: gt })), water.mesh(waterMat), hot.mesh(lit(new THREE.MeshBasicMaterial({ map: gt }))), banks.mesh(lam({ color: '#6e543a', side: THREE.DoubleSide })));
   root.add(tops.mesh(lam({ map: at, side: THREE.DoubleSide, alphaTest: 0.5 }), { cast: true }));
 
   // le sol se prolonge au-delà de la carte
@@ -255,7 +261,7 @@ export function buildDecor(world, { mobile = false } = {}) {
     const name = nameAt(x, y);
     if (!l || (HOT.has(name) && (x * 7 + y * 3) % 9)) continue; // une nappe de lave : quelques lumières suffisent
     const torch = name === 'cave_torch';
-    lights.push({ x: x + 0.5, y: name === 'lamp' ? 1.5 : 0.95, z: y + (torch || name === 'fireplace' ? 1.35 : 0.5), r: Math.max(l.r / TS, 3), color: l.color });
+    lights.push({ x: x + 0.5, y: name === 'lamp' ? 1.5 : 0.95, z: y + (torch || name === 'fireplace' ? 1.35 : 0.5), r: Math.max(l.r / TS, 3), color: l.color, flat: HOT.has(name) });
     if (torch) flames.push([x + 0.5, y + 1.12]);
   }
 
@@ -413,13 +419,17 @@ export function buildDecor(world, { mobile = false } = {}) {
     bushMesh.instanceMatrix.needsUpdate = true;
     return true;
   };
-  const dispose = () => root.traverse((o) => { if (o.userData.shared) return void o.dispose?.(); o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
+  const glows = lights.length ? halos(lights, PITCH) : null;
+  if (glows) root.add(glows);
+
+  const dispose = () => (reliefMap.dispose(), root.traverse((o) => { if (o.userData.shared) return void o.dispose?.(); o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }));
   root.renderOrder = -2; // le décor d'abord, puis les silhouettes, puis les personnages
-  return { root, cut, covered, waterMat, lights, dispose };
+  return { root, cut, covered, waterMat, lights, glows, reliefMap, size: [W, H], dispose };
 }
 
 const INSIDE = /_(shop|mairie|biblio|fernand|bleue|auberge|boulangerie|pelagie|bazar|chene|egouts|temple|arene|chateau)$/; // lieux fermés : rien autour
 const SKY = { overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16', givre: '#cfe0f4', givre_shop: '#1c2a48', givre_temple: '#1c2a48', seve: '#7fae72', seve_chene: '#1e1408', aurore: '#2c2448', aurore_egouts: '#0a1410', temps: '#8f86b8', temps_arene: '#2a1c34', soleil: '#f0d49a', soleil_temple: '#1e1206', marees: '#a8dcec', marees_fond: '#1c4a86', volcan: '#4a2420', volcan_chateau: '#140810' };
+export const isInside = (mapId) => mapId === 'shop' || INSIDE.test(mapId);
 /** Couleur du ciel (au-delà de la carte). */
 export const skyOf = ({ mapId, mapDef }) => SKY[mapId] ?? (INSIDE.test(mapId) ? '#1e1408' : SKY[mapDef?.level]) ?? SKY.overworld;
 const FAR = { shop: SKY.shop, cave: SKY.cave, marees: '#2f86cc', marees_fond: SKY.marees_fond };

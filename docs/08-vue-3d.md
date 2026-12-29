@@ -10,13 +10,14 @@ dialogues sont les mêmes. Elle se charge pendant l'accueil (environ 150 Ko comp
 ## Sur téléphone
 
 La 3D part d'une finesse moyenne et la baisse toute seule si l'appareil passe sous 40 images par seconde
-(dernier cran : sans ombres portées). Si la 3D ne démarre pas, ou reste sous 18 images par seconde alors qu'on ne l'a
+(premier cran : lumière simple, sans rien perdre en netteté ; dernier cran : sans ombres portées). Si la 3D ne démarre pas, ou reste sous 18 images par seconde alors qu'on ne l'a
 pas choisie, le jeu le dit et passe en 2D (`switch.js`).
 
 ## Fichiers (`game/vue3d/`)
 
 - `switch.js` : le choix 2D / 3D, le chargement.
-- `view.js` : caméra, lumière, une image ; appelé par `cfg.worldView` de `AdventureScene`.
+- `light.js` : la lumière des mondes (voir plus bas).
+- `view.js` : caméra, une image ; appelé par `cfg.worldView` de `AdventureScene`.
   Les repères, prénoms et points de vie sont dessinés par-dessus, sur le canvas du jeu, à pixels entiers : ils restent nets.
 - `decor.js` : le décor en volume, fabriqué à partir de la vraie carte (hauteurs des tuiles : `HEIGHT` ; tuiles rondes comme
   les rochers, les cactus ou les coraux : `ROUND`). Une tuile inconnue reste à plat.
@@ -29,6 +30,17 @@ pas choisie, le jeu le dit et passe en 2D (`switch.js`).
   un fichier qui réexporte ces classes (la liste est l'`export` à la fin de `three.js`), puis
   `esbuild entree.js --bundle --minify --format=esm`.
 
+## Lumière des mondes (`light.js`)
+
+`LOOKS` donne à chaque lieu son soleil, la lumière de son ciel, sa brume et ses teintes ; un lieu sans réglage prend celui de son
+niveau (`lookOf`). Pour changer une ambiance, il suffit de changer ces valeurs.
+
+- Rien n'est calculé par-dessus l'image entière : `lit(matière)` ajoute la lumière à chaque matière. **Toute nouvelle matière
+  passe par `lit`** (dans `decor.js` : `lam` et `flat` le font déjà), sinon l'objet garde des couleurs différentes du reste.
+- Coins sombres et bords d'eau clairs viennent d'une petite image des hauteurs de la carte (`reliefTexture`), faite à l'arrivée.
+- La brume ne pâlit pas les objets à ramasser, les coffres ni les portes (`misty: false`).
+- Rien ne bouge : taches de soleil et reflets sont immobiles.
+
 ## Ne jamais cacher le héros
 
 La caméra regarde depuis le sud. Ce qui borde un passage au sud reste donc bas (murs, arbres, rochers : `hides` dans
@@ -37,7 +49,7 @@ silhouette (`covered` dans `decor.js`, `showBehind` dans `actors.js`). Les boss 
 
 ## Lieux sombres
 
-Si l'ambiance de la carte est sombre (`ambient` dans `game/ambience.js`), la vue ajoute la lanterne du héros et
+Si l'ambiance de la carte est sombre (`ambient` dans `game/ambience.js`, `lamp` dans `light.js`), la vue ajoute la lanterne du héros et
 les deux torches de sa salle (`TILE_LIGHTS`). Carte à salles : la caméra reste dans la salle, et le mur du bas de
 chaque salle est abaissé pour ne cacher personne. Les murs du labyrinthe sont bas pour la même raison.
 Salle noire, eau et tempête de sable restent dessinées par le jeu (`AdventureScene.drawVeils`), centrées là où la 3D montre le héros.

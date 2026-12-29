@@ -3,13 +3,13 @@
 import * as THREE from './three.js';
 import { Renderer } from '../../engine/index.js';
 import { ambienceFor } from '../ambience.js';
-import { buildDecor, skyOf } from './decor.js';
+import { PITCH, buildDecor, isInside, skyOf } from './decor.js';
+import { lit, lookOf, setFocus, setLight } from './light.js';
 import { setRim } from './kit.js';
 import { actors, listen, place, sweep, warm } from './actors.js';
 
 const TS = 16;
 const FOV = 20; // ouverture de la caméra (degrés) pour la partie visible
-const PITCH = 0.86; // inclinaison de la caméra (radians sous l'horizon)
 
 // Petites images 2D posées dans la 3D : éclats, traces au sol. (Prénoms et repères : voir _labels.)
 const CELL = 128;
@@ -17,7 +17,6 @@ const PX = 64; // pixels de jeu par case de planche
 const COLS = 8;
 const ROWS = 3;
 const CELLS = COLS * ROWS;
-const SNOWY = new Set(['givre', 'givre_temple']); // sols très clairs : moins de lumière, sinon c'est éblouissant
 // ce qui vole dans l'air de chaque lieu ; n = quantité, vx et vy = vitesse (cases par seconde)
 const AIR = {
   snow: { color: '#ffffff', size: 0.09, n: 1, vx: 0.3, vy: -1 },
@@ -56,8 +55,9 @@ export class View3D {
     // Échoue (exception) si l'appareil n'a pas WebGL : l'appelant reste alors en 2D.
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.gl.shadowMap.enabled = true;
-    // Finesse : baisse toute seule si l'appareil peine (voir _pace). Dernier cran : sans ombres portées.
-    this.levels = mobile ? [1.5, 1.2, 0.9, 0.9] : [2, 1.4, 1, 1];
+    // Finesse : baisse toute seule si l'appareil peine (voir _pace). Premier cran : lumière simple, image aussi nette.
+    // Dernier cran : sans ombres portées.
+    this.levels = mobile ? [1.5, 1.5, 1.2, 0.9, 0.9] : [2, 2, 1.4, 1, 1];
     this.level = 0;
     this.holder = game.canvas.parentElement;
     this.holder.style.position = 'relative';
@@ -66,14 +66,15 @@ export class View3D {
 
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(FOV, 1, 1, 120);
-    this.hemi = new THREE.HemisphereLight('#ffffff', '#8a8898', 1.75);
-    const sun = (this.sun = new THREE.DirectionalLight('#fff2d8', 2.3));
+    this.hemi = new THREE.HemisphereLight();
+    const sun = (this.sun = new THREE.DirectionalLight());
     sun.castShadow = true;
     sun.shadow.mapSize.setScalar(mobile ? 1024 : 1536);
     const half = mobile ? 12 : 16;
     Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far: 60 });
     sun.shadow.bias = -0.0008;
     sun.shadow.normalBias = 0.03;
+    sun.shadow.radius = 3.4; // bord des ombres flou, comme dehors
     this.scene.add(this.hemi, sun, sun.target, actors);
 
     // lieux sombres : la lanterne du héros et les deux torches de la salle
@@ -90,8 +91,8 @@ export class View3D {
     map.generateMipmaps = false;
     map.magFilter = THREE.NearestFilter;
     map.minFilter = THREE.LinearFilter;
-    this.stand = quads(new THREE.MeshLambertMaterial({ map, alphaTest: 0.35, side: THREE.DoubleSide }), [0, 0.75, 0.66]); // debout dans le décor
-    this.lying = quads(new THREE.MeshLambertMaterial({ map, transparent: true, alphaTest: 0.02, depthWrite: false }), [0, 1, 0]); // à plat au sol
+    this.stand = quads(lit(new THREE.MeshLambertMaterial({ map, alphaTest: 0.35, side: THREE.DoubleSide })), [0, 0.75, 0.66]); // debout dans le décor
+    this.lying = quads(lit(new THREE.MeshLambertMaterial({ map, transparent: true, alphaTest: 0.02, depthWrite: false })), [0, 1, 0]); // à plat au sol
     this.scene.add(this.stand, this.lying);
     this.labels = []; // personnages qui ont aussi un dessin 2D (repère, prénom, points de vie)
     this.pt = new THREE.Vector3();
@@ -123,21 +124,23 @@ export class View3D {
     if (changedMap) { this.snap = true; sweep(null); }
     if (changedMap) this._snow((ambienceFor(adv.mapId, adv.mapDef)?.particles ?? [])[0]);
     const amb = ambienceFor(adv.mapId, adv.mapDef) ?? {};
-    const dark = new THREE.Color(amb.ambient ?? '#ffffff');
-    this.hemi.color.set(amb.sky?.[0] ?? '#ffffff').multiply(dark);
-    this.hemi.groundColor.set('#8a8898').multiply(dark);
-    this.sun.color.set(amb.tint?.[0] ?? '#fff2d8').lerp(new THREE.Color('#fff'), 0.62).multiply(dark);
-    const lum = (dark.r + dark.g + dark.b) / 3;
-    this.dim = lum < 0.32;
-    this.hemi.intensity = this.dim ? 2.6 : SNOWY.has(adv.mapId) ? 1.45 : 1.75;
-    this.sun.intensity = this.dim ? 1.2 : SNOWY.has(adv.mapId) ? 1.75 : 2.3;
-    setRim(this.dim ? 0.12 : 0.34);
+    this.style = lookOf(adv.mapId, adv.mapDef, isInside(adv.mapId));
+    this.dim = this.style.lamp > 0;
+    this._light();
+    setRim(this.style.rim);
     this.lamp.visible = this.dim;
+    this.lamp.intensity = this.style.lamp;
     if (amb.heroLightColor) this.lamp.color.set(amb.heroLightColor);
     for (const t of this.torches) t.visible = this.dim;
     const sky = new THREE.Color(skyOf(adv));
     this.scene.background = sky;
     this.scene.fog = new THREE.Fog(sky, 38, 62);
+  }
+
+  /** Règle soleil, ciel, brume et couleurs du lieu ; plus simples dès que l'appareil a peiné. */
+  _light() {
+    const { reliefMap: texture, size, glows } = this.decor;
+    setLight(this.style, this, { texture, size, glows, simple: this.level > 0 });
   }
 
   /** La carte a-t-elle changé (buisson coupé, pont réparé) ? */
@@ -297,6 +300,7 @@ export class View3D {
     if (s.t < 2000) return;
     if (s.t / s.n > 25 && this.level < this.levels.length - 1) {
       this.level++;
+      if (this.decor) this._light();
       if (this.level === this.levels.length - 1) this.sun.castShadow = false;
     }
     s.t = s.n = 0;
@@ -374,7 +378,9 @@ export class View3D {
     cam.position.set(look.x + jx, D * Math.sin(PITCH) + jy, look.z + D * Math.cos(PITCH));
     cam.lookAt(this.target.set(look.x + jx, 0.4 + jy, look.z));
     cam.updateMatrixWorld();
-    sun.position.set(look.x - 9, 17, look.z + 5);
+    const [sx, sy, sz] = this.style.from;
+    sun.position.set(look.x + sx, sy, look.z + sz);
+    setFocus(look.x, look.z, wide ? 10 : 19); // téléphone tenu droit : on voit plus loin
     sun.target.position.set(look.x, 0, look.z);
     if (this.snow) this._fall();
     if (this.dim) this._lights(hero, bx, by, bw, bh);
