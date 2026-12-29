@@ -2,7 +2,7 @@
 import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
 import { G, L, matter, rink, skyEnv } from './matieres.js';
-import { boulder, craft, geometry, hash, range, shop, tone, yard, zones } from './atelier.js';
+import { boulder, craft, geometry, hash, range, shop, tone, wallFaces, yard, zones } from './atelier.js';
 import { MINE as SNOWY, shard } from './givre.js';
 
 const { sin, cos, PI, floor, min, max, hypot } = Math;
@@ -23,9 +23,8 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   // murs : gros blocs de glace taillés, décalés d'une assise à l'autre, dalle et neige dessus
   const cubes = [], cube = (x, y, z, w, h, d, k) => cubes.push([x, y, z, w, h, d, 0, 0, 0, tone('#5a9cc4', k * (0.62 + hash(x * 3 + y, z + y * 5, 4) * 0.42))]);
   const face = (x, z, len, lo, h, side) => { const rows = max(1, Math.round((h - lo) / 0.4)), u = (h - lo) / rows; for (const j of range(rows)) { let t = -hash(j, x + z, 5) * 0.7; while (t < len - 0.01) { const w = 0.72 + hash(t, j + x + z, 6) * 0.4, a = max(0, t), b = min(len, t + w); t += w; if (b - a < 0.12) continue; const c = (a + b) / 2, y = lo + (j + 0.5) * u, o = hash(c + x, y + z, 7) * 0.05; if (side) cube(x + side * (o - 0.1), y, z + c, 0.24, u - 0.012, b - a - 0.014, 1); else cube(x + c, y, z + o - 0.1, b - a - 0.014, u - 0.012, 0.24, 1); } } };
+  for (const f of wallFaces(W, H, tall)) face(...f); yield;
   for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) { const h = tall(x, y); if (!h) continue;
-      const run = (dx, dy, sx, sy) => { const low = tall(x + dx, y + dy), like = (a, b) => tall(a, b) === h && tall(a + dx, b + dy) === low; if (low >= h - 0.1 || x + dx < 0 || x + dx >= W || like(x - sx, y - sy)) return [0]; let n = 1; while (x + n * sx < W && y + n * sy < H && like(x + n * sx, y + n * sy)) n++; return [n, low]; };
-      { const [n, lo] = run(0, 1, 1, 0); if (n) face(x, y + 1, n, lo, h, 0); } for (const s of [-1, 1]) { const [n, lo] = run(s, 0, 0, 1); if (n) face(x + (s > 0 ? 1 : 0), y, n, lo, h, s); }
       cube(x + 0.5, h / 2 + 0.02, y + 0.5, 1.03, h + 0.02 + hash(x, y, 8) * 0.03, 1.03, 0.8); } yield; }
   { const p = shop(); p.lite = true; p.as(L.glace, () => p.box('#ffffff', 0, 0, 0, 1, 1, 1, undefined, 0.07)); yield* many(p.geos().solid, mats.solid, cubes); } yield;
 

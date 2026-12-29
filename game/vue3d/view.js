@@ -55,7 +55,7 @@ function quads(material, normal) {
 }
 
 /** Ce qui fabrique le décor réaliste de chaque lieu de `PLACES` (realiste/choix.js). */
-export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js'), seve: () => import('./realiste/seve.js'), aurore: () => import('./realiste/aurore.js'), temps: () => import('./realiste/temps.js'), soleil: () => import('./realiste/soleil.js'), marees: () => import('./realiste/marees.js'), volcan: () => import('./realiste/volcan.js'), volcan_chateau: () => import('./realiste/chateau.js'), cave: () => import('./realiste/grotte.js'), givre_temple: () => import('./realiste/temple-glace.js') };
+export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js'), seve: () => import('./realiste/seve.js'), aurore: () => import('./realiste/aurore.js'), temps: () => import('./realiste/temps.js'), soleil: () => import('./realiste/soleil.js'), marees: () => import('./realiste/marees.js'), volcan: () => import('./realiste/volcan.js'), volcan_chateau: () => import('./realiste/chateau.js'), cave: () => import('./realiste/grotte.js'), givre_temple: () => import('./realiste/temple-glace.js'), soleil_temple: () => import('./realiste/temple-soleil.js') };
 
 export class View3D {
   constructor(game, { mobile = false, realism = null } = {}) {
@@ -145,7 +145,7 @@ export class View3D {
     const data = world.tilemap.layers[0].data;
     const changedMap = this.tm !== world.tilemap;
     const look = lookOf(adv.mapId, adv.mapDef, isInside(adv.mapId));
-    this.decor = buildDecor(world, { mobile: this.mobile, shine: look.glow > 0 });
+    this.decor = buildDecor(world, { mobile: this.mobile, shine: look.glow > 0, ripples: look.ripples });
     this.scene.add(this.decor.root);
     this.tm = world.tilemap;
     this.stamp = data.slice();
@@ -169,8 +169,8 @@ export class View3D {
 
   /** Règle soleil, ciel, brume et couleurs du lieu ; plus simples dès que l'appareil a peiné. */
   _light() {
-    const { reliefMap: texture, glowMap: shine, size, glows } = this.decor;
-    setLight(this.style, this, { texture, shine, size, glows, simple: this.level > 0 });
+    const { reliefMap: texture, glowMap: shine, size, glows, beams } = this.decor;
+    setLight(this.style, this, { texture, shine, size, glows, beams, simple: this.level > 0 });
     setWater(this.decor.water, { dim: this.dim, simple: this.level > 0 });
   }
 
