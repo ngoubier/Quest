@@ -89,6 +89,8 @@ avec l'intérieur où l'on se trouve (`OUTSIDE` dans `choix.js`) : on ressort d'
   trahir** (`face`) ; le mur fissuré, lui, doit se voir. Pas de torche dans l'aile sombre.
 - `grotte.js` : la grotte du Roi Gluant, même contrat. Les parois sont un relief d'une pièce par salle, qui recule dans les cases de mur sans jamais
   avancer sur le sol. `den` dessine le sol et la lumière du jour à la sortie.
+- `temple-glace.js` : le temple de glace, même contrat. `rink` dessine les dalles gelées ; ses joints suivent les cases, pour viser avec le bloc qui
+  glisse. Les piliers sont ses repères : bien visibles.
 - **Pas de `pow` d'un nombre négatif** dans une matière (mettre `max(0.0, …)`) : sur beaucoup de téléphones, cela donne des taches noires, invisibles sur
   l'ordinateur de test.
 - `prebois.js` : le village. `buildVillage` est un générateur : la vue le fait avancer par petits morceaux. `sync` suit la carte
