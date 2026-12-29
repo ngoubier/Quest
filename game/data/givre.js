@@ -375,7 +375,7 @@ export const GIVRE_MAPS = {
       L: { type: 'locked', key: 'key', tile: 'ice_floor' },
       C: { type: 'chest', item: 'key', appearWhen: { flag: 'gv_hall_cleared' }, tile: 'ice_floor' },
       // Le Yéti : carapace de glace (flammèche), question, puis coups d'épée. Il lance des boules de neige.
-      Y: { type: 'boss', name: 'le Yéti Grondeur', sprite: 'yeti', hp: 6, flag: 'yeti_defeated', meltWith: 'fire', shots: 'snowball', tile: 'ice_floor' },
+      Y: { type: 'boss', name: 'le Yéti Grondeur', sprite: 'yeti', hp: 6, flag: 'yeti_defeated', meltWith: 'fire', shots: 'snowball', moves: ['volley', 'dash', 'avalanche'], tile: 'ice_floor' },
       A: { type: 'chest', item: 'stone_givre', appearWhen: 'yeti_defeated', tile: 'ice_floor' },
       h: { type: 'pickup', item: 'heart', tile: 'ice_floor' },
       D: { type: 'warp', tile: 'temple_door', to: 'givre', at: [19, 5], facing: 'down' },

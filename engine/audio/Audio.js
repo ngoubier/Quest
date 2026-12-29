@@ -1,6 +1,9 @@
 // Audio synthétisé (Web Audio) : des bruitages "8 bits" sans aucun fichier.
 // Un bruitage est une suite de notes : { type, notes:[[freq, durée], ...], vol, slide }.
-// Plus tard : lecture de fichiers .ogg/.mp3 et musiques en boucle.
+// `solo: secondes` — la musique se tait pendant ce temps (sons à écouter : coquillages, tambours).
+// Les musiques en boucle : audio.music (Music.js).
+
+import { MusicPlayer } from './Music.js';
 
 export class AudioEngine {
   constructor() {
@@ -9,6 +12,15 @@ export class AudioEngine {
     this.sounds = new Map();
     this.volume = 0.35;
     this.muted = false;
+    this.music = new MusicPlayer();
+    this.solo = 0;
+  }
+
+  /** Appelé à chaque image. level : volume de la musique voulu par la scène affichée (1 = normal, 0 = silence). */
+  update(level = 1) {
+    if (!this.ctx) return;
+    this.music.duck = this.muted || this.ctx.currentTime < this.solo ? 0 : level;
+    this.music.update();
   }
 
   /** Les navigateurs exigent une interaction utilisateur avant de jouer du son. */
@@ -20,8 +32,17 @@ export class AudioEngine {
       this.master = this.ctx.createGain();
       this.master.gain.value = this.muted ? 0 : this.volume;
       this.master.connect(this.ctx.destination);
+      this.music.connect(this.ctx, this.master);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
+  }
+
+  pause() {
+    this.ctx?.suspend();
+  }
+
+  resume() {
+    this.ctx?.resume();
   }
 
   setMuted(muted) {
@@ -37,7 +58,8 @@ export class AudioEngine {
   play(nameOrSpec) {
     const spec = typeof nameOrSpec === 'string' ? this.sounds.get(nameOrSpec) : nameOrSpec;
     if (!spec || !this.ctx || this.muted) return;
-    const { type = 'square', notes = [[440, 0.1]], vol = 0.3, slide = 0 } = spec;
+    const { type = 'square', notes = [[440, 0.1]], vol = 0.3, slide = 0, solo = 0 } = spec;
+    if (solo) this.solo = this.ctx.currentTime + solo;
     let t = this.ctx.currentTime;
     for (const [freq, dur] of notes) {
       if (freq > 0) this._tone(type, freq, dur, vol, slide, t);

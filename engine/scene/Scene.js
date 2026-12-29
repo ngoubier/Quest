@@ -7,6 +7,7 @@ export class Scene {
     this.game = null; // renseigné par le SceneManager
     this.manager = null;
     this.transparent = false;
+    this.musicLevel = 1; // volume de la musique quand cette scène est affichée (0 = silence)
   }
 
   get input() {

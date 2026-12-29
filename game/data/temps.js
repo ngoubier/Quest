@@ -345,6 +345,7 @@ export const TEMPS_MAPS = {
         flag: 'minotaur_defeated',
         meltWith: 'wall',
         dashSpeed: 125,
+        debris: 'rock',
         shieldText: '« Meuh... ma tête tourne ! Mon bronze se fend... mais il ne cédera que si tu réponds juste ! »',
         resistText: 'Ton épée rebondit sur le bronze ! Fais-le foncer dans un mur.',
         defeatedText: 'Le Minotaure de bronze est vaincu ! La Pierre du Temps brille au fond de l’arène.',

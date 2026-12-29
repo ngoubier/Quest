@@ -66,6 +66,8 @@ export class Game {
     const unlock = () => this.audio.unlock();
     window.addEventListener('keydown', unlock);
     window.addEventListener('pointerdown', unlock);
+    // Onglet caché, téléphone en veille : silence complet ; le son reprend au retour.
+    document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? this.audio.pause() : this.audio.resume()));
 
     this.resize();
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resize()).observe(parent);
@@ -124,6 +126,7 @@ export class Game {
       this._acc -= this.step;
     }
 
+    this.audio.update(this.scenes.top?.musicLevel ?? 1);
     this.debug.measureFrame(dt);
     const r = this.renderer;
     r.begin();

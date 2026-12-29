@@ -48,7 +48,8 @@ l'empaqueter (Tauri / Electron) sans rien réécrire.
 | **Entity / World** | `world/` | Tout ce qui vit (joueur, PNJ, monstres, coffres...). Tri d'affichage par profondeur, requêtes de zone. |
 | **Collisions** | `physics/collision.js` | Déplacement pixel par pixel, glissement contre les murs, **aide aux coins**. |
 | **Scènes** | `scene/` | Pile d'écrans (titre, monde, pause, dialogue) + fondus. |
-| **Audio** | `audio/Audio.js` | Bruitages 8 bits synthétisés (aucun fichier). Musiques : étape ultérieure. |
+| **Audio** | `audio/Audio.js` | Bruitages 8 bits synthétisés (aucun fichier). |
+| **Musique** | `audio/Music.js` | Morceaux écrits en notes (accords + mélodie), joués en boucle ; baissés ou coupés par la scène affichée (`musicLevel`). |
 | **SaveStore** | `storage/SaveStore.js` | Sauvegardes par emplacement, versionnées. |
 | **Thèmes** | `theme/ThemeRegistry.js` | Ambiances interchangeables (voir §4). |
 | **UI** | `ui/` | Boîte de dialogue (texte lettre par lettre, pages) et menus génériques. |

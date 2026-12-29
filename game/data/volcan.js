@@ -400,6 +400,7 @@ export const VOLCAN_MAPS = {
             above: 8,
             meltWith: 'iris',
             shots: 'fireball',
+            moves: ['volley', 'dash'],
             shieldSprite: 'morgor_shield',
             resistText: 'Son bouclier noir arrête tout ! Seul le Cœur d’Iris peut le percer (touche E).',
             shieldText: '« Le Cœur d’Iris ?! Mon bouclier se fissure... Il ne tombera que si tu réponds juste ! »',
@@ -414,6 +415,7 @@ export const VOLCAN_MAPS = {
           {
             above: 0,
             shots: 'fireball',
+            moves: ['sweep', 'dash'],
             minions: { count: 3, enemy: minion },
             shieldSprite: 'morgor_shield2',
             text: '« Mes diablotins, à moi ! »',

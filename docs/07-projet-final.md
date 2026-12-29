@@ -139,7 +139,7 @@ TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 - **Monstres** : rats, chauves-souris, voleurs masqués.
 - **Astuces** : clés de couleur (clé rouge → toit rouge), coffres à code (code caché dans une autre maison, sous forme de calcul), objets cachés dans les maisons.
 - **Mini-jeu** : Puissance 4 avec l'aubergiste. **Quêtes** : la pierre volée (enquête), le facteur (5 lettres), le chat de Mme Pélagie, 4 pains.
-- **Boss** : **Chef des Masques** (invisible) — boomerang, question, frappes.
+- **Boss** : **Chef des Masques** (caché parmi de faux Chefs) — boomerang, question, frappes.
 
 ```
 ########################################
@@ -458,7 +458,7 @@ portes, beffroi et son horloge, lanternes, habitants humains : aussi en haute d�
   ils prennent des pièces et s’enfuient ; les vaincre les rend).
 - **Égouts** (`aurore_egouts`, 4 salles) : levier sur un îlot (boomerang) → grille, salle à vider → clé → porte,
   second levier → grille du boss, coffre de la clé bleue.
-- **Le Chef des Masques** : boss **invisible** (`invisible: true` : on ne voit que son ombre et un reflet)
+- **Le Chef des Masques** : boss **caché parmi deux faux** (coup `decoys` : seul le vrai a les yeux rouges)
   qui lance des couteaux. Un coup de boomerang (`meltWith: 'boomerang'`) le dévoile → question → coups d’épée.
 - **Mini-jeu** : *Puissance 4* contre Gaston à l’auberge (`gameplay/minigames/Connect4Scene.js`, logique dans
   `connect4.js` : recherche sur 4 ou 5 coups, plus ou moins souvent selon l’âge).

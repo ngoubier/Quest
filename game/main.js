@@ -1,6 +1,6 @@
 // LA QUÊTE D'ALIA — le jeu. Ce fichier branche les données (data/) et l'ambiance (themes.js)
 // sur la scène d'aventure réutilisable (gameplay/AdventureScene.js).
-import { Game, Scene, MenuScene, TouchControls, detectDisplay, clamp, drawPanel } from '../engine/index.js';
+import { Game, Scene, MenuScene, TouchControls, detectDisplay, clamp, drawPanel, SaveStore } from '../engine/index.js';
 import { AdventureScene, openParentSpace, PromptScene, MessageScene, StoryScene } from '../gameplay/index.js';
 import { THEME, ROLES } from './themes.js';
 import { MAPS, LEGEND, ITEMS, QUESTS } from './data/index.js';
@@ -9,6 +9,7 @@ import { ambienceFor, TILE_LIGHTS } from './ambience.js';
 import { INTRO_STORY, END_STORY } from './data/story.js';
 import { frenchSchoolBank } from '../content/quiz/index.js';
 import { FONT, TITLE_FONT, loadFonts, makeWoodPanel } from './art/ui.js';
+import { SONGS, musicFor } from './music.js';
 import { drawTitleArt } from './art/title.js';
 import { ViewSwitch } from './vue3d/switch.js';
 
@@ -107,16 +108,18 @@ const sfx = {
   quiz_ko: { type: 'triangle', notes: [[330, 0.12], [262, 0.2]], vol: 0.2 },
   boss_dash: { type: 'sawtooth', notes: [[90, 0.25]], vol: 0.2, slide: 60 },
   boss_shield: { type: 'triangle', notes: [[880, 0.05], [660, 0.08]], vol: 0.2 },
+  boss_leap: { type: 'triangle', notes: [[180, 0.3]], vol: 0.25, slide: 260 },
+  boss_smoke: { type: 'noise', notes: [[1, 0.18]], vol: 0.1 },
   boss_open: { type: 'square', notes: [[523, 0.06], [659, 0.06], [784, 0.12]], vol: 0.2 },
   fire: { type: 'sawtooth', notes: [[520, 0.04], [320, 0.08]], vol: 0.12 },
   throw: { type: 'triangle', notes: [[300, 0.05], [200, 0.06]], vol: 0.12 },
-  shell_0: { type: 'triangle', notes: [[523, 0.28]], vol: 0.25 },
-  shell_1: { type: 'triangle', notes: [[659, 0.28]], vol: 0.25 },
-  shell_2: { type: 'triangle', notes: [[784, 0.28]], vol: 0.25 },
-  shell_3: { type: 'triangle', notes: [[392, 0.28]], vol: 0.25 },
+  shell_0: { type: 'triangle', notes: [[523, 0.28]], vol: 0.25, solo: 2.5 },
+  shell_1: { type: 'triangle', notes: [[659, 0.28]], vol: 0.25, solo: 2.5 },
+  shell_2: { type: 'triangle', notes: [[784, 0.28]], vol: 0.25, solo: 2.5 },
+  shell_3: { type: 'triangle', notes: [[392, 0.28]], vol: 0.25, solo: 2.5 },
   bubble: { type: 'sine', notes: [[600, 0.05], [900, 0.08]], vol: 0.15 },
   dig: { type: 'noise', notes: [[1, 0.12]], vol: 0.12 },
-  drum: { type: 'triangle', notes: [[110, 0.12], [82, 0.2]], vol: 0.35 },
+  drum: { type: 'triangle', notes: [[110, 0.12], [82, 0.2]], vol: 0.35, solo: 1.5 },
   boom: { type: 'noise', notes: [[1, 0.35]], vol: 0.3 },
   chime: { type: 'triangle', notes: [[1047, 0.08], [784, 0.12]], vol: 0.15 },
   fall: { type: 'square', notes: [[600, 0.06], [400, 0.06], [250, 0.12]], vol: 0.18, slide: 120 },
@@ -125,6 +128,18 @@ const sfx = {
   gameover: { type: 'triangle', notes: [[392, 0.2], [330, 0.2], [262, 0.4]], vol: 0.25 },
 };
 for (const [k, v] of Object.entries(sfx)) game.audio.define(k, v);
+for (const [k, v] of Object.entries(SONGS)) game.audio.music.define(k, v);
+
+// Volume de la musique, choisi dans le menu pause et gardé sur cet appareil.
+const MUSIC_LEVELS = [{ label: 'normale', volume: 0.6 }, { label: 'douce', volume: 0.3 }, { label: 'coupée', volume: 0 }];
+const settings = new SaveStore('quete-alia');
+let musicLevel = 0;
+function setMusic(level, keep = true) {
+  musicLevel = MUSIC_LEVELS[level] ? level : 0;
+  game.audio.music.volume = MUSIC_LEVELS[musicLevel].volume;
+  if (keep) settings.save('music', { level: musicLevel });
+}
+setMusic(settings.load('music')?.data?.level ?? 0, false);
 
 // ------------------------------------------------------------------ ambiance
 game.themes.configure({ roles: ROLES, tileSize: TS });
@@ -175,10 +190,12 @@ const makeAdventure = () =>
     // Option : le royaume perd ses couleurs tant qu'Alia est prisonnière. Désactivée par défaut.
     // Lumière et atmosphère de chaque lieu (game/ambience.js) ; ?fx=0 pour comparer sans.
     ambience: ambienceFor,
+    music: (adv, boss) => musicFor(adv.mapDef, boss),
     tileLights: TILE_LIGHTS,
     colorLoss: (adv) => (adv.state.flag('opt_dim_colors') ? colorLoss(adv) : 0),
     worldView: (r, adv, saturation) => views.draw(r, adv, saturation),
     menuItems: (adv) => [
+      { label: () => `Musique : ${MUSIC_LEVELS[musicLevel].label}`, onSelect: () => setMusic((musicLevel + 1) % MUSIC_LEVELS.length) },
       { label: () => views.label, onSelect: () => views.toggle(adv) },
       {
         label: () => `Royaume terni : ${adv.state.flag('opt_dim_colors') ? 'oui' : 'non'}`,
@@ -194,6 +211,7 @@ class TitleScene extends Scene {
   enter() {
     this.adv = makeAdventure();
     this.profiles = this.adv.profiles;
+    game.audio.music.play('titre');
     this.choice = 0;
     this.hits = []; // lignes à toucher, mises à jour par draw
   }
