@@ -33,7 +33,7 @@ export class WorldMapScene extends Scene {
     let w = r.width;
     let h = Math.round(w / ASPECT);
     if (h > availH) (h = availH), (w = Math.round(h * ASPECT));
-    return { x: Math.round((r.width - w) / 2), y: 0, w, h };
+    return { x: Math.round((r.width - w) / 2), y: Math.round((availH - h) / 2), w, h };
   }
 
   pos(n) {
@@ -119,7 +119,7 @@ export class WorldMapScene extends Scene {
   draw(r) {
     const s = this.game.style;
     const t = this.game.time;
-    r.rect(0, 0, r.width, r.height, '#0b0d1c');
+    r.rect(0, 0, r.width, r.height, r.height > r.width ? '#1f5f9a' : '#0b0d1c'); // téléphone tenu droit : la mer continue
     const b = this.box;
     this.cfg.paint?.(r, b, this.cfg.state, t);
     // lieux

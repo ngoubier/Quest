@@ -69,6 +69,7 @@ export class ProfileStore {
     this.saves.save('profiles', this.list().filter((p) => p.id !== id));
     this.clear(id);
     this.saves.remove(`custom-${id}`);
+    this.saves.remove(`${this.slot(id)}-abimee`);
   }
 }
 

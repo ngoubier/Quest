@@ -140,3 +140,44 @@ test('Changer de classe en cours de partie : nouvel âge, difficulté automatiqu
   assert.deepEqual(updates, [['x', { age: 9 }]]);
   assert.deepEqual(toasts, ['Questions de CM1']);
 });
+
+test('Chargement : carte disparue, mur ou partie illisible ne bloquent pas le jeu', async () => {
+  const { AdventureScene, GameState } = await import('../gameplay/index.js');
+  const load = (d, wall = false) => {
+    const saved = {};
+    const fake = {
+      __proto__: AdventureScene.prototype,
+      cfg: { maps: { village: {}, foret: {} }, startMap: 'village', startItems: { hint: 1 } },
+      game: { themes: { themes: new Map() } },
+      state: new GameState(),
+      slot: 'p-a',
+      saves: { save: (k, v) => (saved[k] = v) },
+      profiles: { get: (id) => (id === 'a' ? { id, name: 'Léa', age: 8 } : null) },
+      say: () => (fake.said = true),
+      loadMap(id, pos) {
+        this.mapId = id;
+        this.hero = { x: pos?.x ?? 0, y: pos?.y ?? 0, w: 10, h: 10 };
+        this.world = { tilemap: { rectHitsSolid: () => wall && id === 'foret' } };
+      },
+    };
+    const err = console.error;
+    console.error = () => {};
+    AdventureScene.prototype._applySave.call(fake, d);
+    console.error = err;
+    return { fake, saved };
+  };
+  const st = new GameState();
+  st.give('coin', 12);
+  const state = st.toJSON();
+  const at = (mapId, x = 40) => ({ state, mapId, x, y: 40 });
+  assert.equal(load(at('foret')).fake.mapId, 'foret');
+  for (const [d, wall] of [[at('disparue')], [at('foret'), true], [at('foret', null)]]) {
+    const { fake } = load(d, wall);
+    assert.equal(fake.mapId, 'village');
+    assert.equal(fake.state.count('coin'), 12, 'progression gardée');
+  }
+  const { fake, saved } = load({ mapId: 'foret' });
+  assert.equal(fake.mapId, 'village');
+  assert.equal(fake.state.profile.name, 'Léa');
+  assert.ok(fake.said && saved['p-a-abimee'], 'copie gardée');
+});

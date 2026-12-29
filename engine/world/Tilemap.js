@@ -190,6 +190,12 @@ export class Tilemap {
     const x1 = Math.min(this.width - 1, Math.floor((view.x + view.w) / ts));
     const y1 = Math.min(this.height - 1, Math.floor((view.y + view.h) / ts));
     const ground = this.layers[0];
+    // Écran plus grand que la carte (petite salle sur téléphone) : le mur du coin se prolonge, au lieu d'un vide noir.
+    if (!above && this.tileset.detail > 1 && ground.data[0]) {
+      for (let ty = Math.floor(view.y / ts); ty <= Math.floor((view.y + view.h) / ts); ty++)
+        for (let tx = Math.floor(view.x / ts); tx <= Math.floor((view.x + view.w) / ts); tx++)
+          if (!this.inBounds(tx, ty)) this.tileset.draw(r, ground.data[0], tx * ts, ty * ts, time, variantAt(tx, ty));
+    }
     for (const layer of this.layers) {
       if (layer.above !== above) continue;
       for (let ty = y0; ty <= y1; ty++) {

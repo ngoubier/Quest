@@ -130,7 +130,7 @@ export function adjustColors(img, { contrast = 1, saturation = 1 } = {}) {
  * et léger assombrissement au bord des silhouettes (volume). Déterministe.
  * @param {'tile'|'sprite'} kind
  */
-export function shadeImage(img, kind = 'tile', seed = 1) {
+export function shadeImage(img, kind = 'tile', seed = 1, seamless = false) {
   const { width: w, height: h, data: d } = img;
   const alpha = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[(y * w + x) * 4 + 3]);
   const factors = new Float32Array(w * h);
@@ -140,7 +140,7 @@ export function shadeImage(img, kind = 'tile', seed = 1) {
       if (d[k + 3] < 160) continue;
       const u = (x + 0.5) / w;
       const v = (y + 0.5) / h;
-      let f = 1 + (kind === 'tile' ? 0.06 : 0.1) * (1 - u - v);
+      let f = 1 + (kind === 'tile' ? (seamless ? 0 : 0.06) : 0.1) * (1 - u - v);
       let n = Math.imul((x + 1) * 374761393 + (y + 1) * 668265263, seed | 1);
       n = Math.imul(n ^ (n >>> 13), 1274126177);
       f += (((n >>> 16) & 255) / 255 - 0.5) * (kind === 'tile' ? 0.05 : 0.025);
@@ -216,7 +216,7 @@ export function buildAtlas({ count, place, cols, rows, cellW, cellH, paint, pain
       const line = typeof outline === 'function' ? outline(i, hd) : outline;
       if (line) outlineImage(img, line, k > 1 ? (hd ? profile.outlineHD ?? profile.outline : profile.outline) : 1);
       adjustColors(img, profile);
-      if (profile.shading) shadeImage(img, kind, seed + i * 31);
+      if (profile.shading) shadeImage(img, kind, seed + i * 31, profile.seamless);
       const out = img instanceof ImageDataCtor() ? img : toImageData(ctx, img);
       ctx.putImageData(out, col * cellW * k, row * cellH * k);
     }

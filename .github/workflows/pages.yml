@@ -1,25 +1,38 @@
 # Publication du jeu sur GitHub Pages, à chaque mise à jour de main.
 # Le jeu est fait de fichiers statiques (HTML + modules JavaScript) : rien à construire.
-# On lance d'abord les tests ; s'ils échouent, rien n'est publié.
+# On lance d'abord les tests ; s'ils échouent, rien n'est publié. Sur une PR : les tests seulement.
 name: Publier le jeu
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
-  publier:
+  tests:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test tests/*.test.js
+
+  publier:
+    if: github.event_name != 'pull_request'
+    needs: tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     environment:
       name: github-pages
       url: ${{ steps.deploiement.outputs.page_url }}
@@ -28,12 +41,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Tests
-        run: node --test tests/*.test.js
       - name: Fichiers du site
         run: |
           mkdir _site
-          cp -r index.html game gameplay engine content demos _site/
+          cp -r index.html manifest.webmanifest icons game gameplay engine content demos _site/
+          node tools/build-sw.mjs _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

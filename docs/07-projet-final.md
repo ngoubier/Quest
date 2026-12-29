@@ -599,10 +599,8 @@ Le système de l'histoire d'ouverture (`StoryScene`) sert maintenant aussi dans 
   `folk.js` (Pingo, Hulotte, le chat, le gnome, le puits, la sirène, Alia).
   Les habitants humains du Mont Givré ont aussi leur version haute définition. Le même dessin sert pour le sprite
   du jeu (64 × 64 pour un boss, 32 × 32 sinon) et pour la grande image de présentation.
-- **Sur tablette** (écran tactile dont le petit côté fait au moins 600 points) : les créatures (boss, monstres,
-  habitants non humains) sont aussi en dessins détaillés, avec un contour plus fin (`art` du profil d'affichage,
-  `outlineHD`) ; les sols et les humains restent en pixel agrandi. **Sur téléphone**, les images pixel restent : les
-  traits fins s'y lisent mal. Adresse : `?art=1` / `?art=0` pour forcer, `?hd=1` pour tout en haute définition.
+- **Sur téléphone et tablette** : les mêmes dessins détaillés que sur PC, avec un contour un peu plus épais.
+  `?hd=0` (ou `?art=0`) revient aux dessins simples, en pixels agrandis.
   Même mémoire dans tous les cas (les images ont la même taille), seul le dessin change. Les scènes en images
   sont dessinées en lisse sur tous les appareils.
 - **Corrections mobiles** : la carapace du Yéti n'a plus de traits noirs (pas de contour sur les boucliers) ;

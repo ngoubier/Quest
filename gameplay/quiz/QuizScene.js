@@ -340,9 +340,13 @@ export class QuizScene extends Scene {
       }
     }
     const prompt = q.type === 'dictation' ? '' : q.prompt;
-    for (const line of prompt ? this._wrapped(r, prompt, w - 24, 9) : []) {
-      r.fitText(line, W / 2, ty, w - 16, { color: s.text, size: 9, font: s.font, align: 'center' });
-      ty += 12;
+    // Écran haut (téléphone tenu droit) : question et réponses plus grandes.
+    const tall = r.height > 230 && W < 240;
+    const ps = tall ? 11 : 9;
+    if (tall && prompt) ty += 6;
+    for (const line of prompt ? this._wrapped(r, prompt, w - 24, ps) : []) {
+      r.fitText(line, W / 2, ty, w - 16, { color: s.text, size: ps, font: s.font, align: 'center' });
+      ty += ps + 3;
     }
     if (q.type === 'text' && this.hintLevel > 0 && this.phase === 'ask') {
       ty += 2;
@@ -354,13 +358,18 @@ export class QuizScene extends Scene {
 
     if (this.phase === 'ask') {
       if (q.type === 'choice') {
+        if (tall) ty += 8;
+        // Les réponses se resserrent si la place manque au-dessus du bouton Indice.
+        const row = Math.min(tall ? 23 : 15, ((this.hintButton?.y ?? r.height - 26) - (this.hintMsg ? 18 : 0) - 2 - ty) / this.options.length);
+        const size = tall && row > 17 ? 10 : 8;
+        const barH = Math.min(row - 1, size + 7);
         this.options.forEach((o, i) => {
           const sel = i === this.sel;
           const bx = x + 24;
           const bw = w - 48;
-          if (sel) r.rect(bx, ty - 2, bw, 13, s.accent);
-          r.fitText(o, W / 2, ty, w - 16, { color: sel ? s.box : s.text, size: 8, font: s.font, align: 'center', bold: sel });
-          ty += 15;
+          if (sel) r.rect(bx, ty - 2, bw, barH - 1, s.accent);
+          r.fitText(o, W / 2, ty + (barH - 5 - size) / 2, w - 16, { color: sel ? s.box : s.text, size, font: s.font, align: 'center', bold: sel });
+          ty += row;
         });
         r.fitText(W < 240 ? 'Haut/Bas · A : valider · B : passer' : 'Haut/Bas : choisir · A : valider · H : indice · B : passer', W / 2, y + h - 12, w - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
       } else {

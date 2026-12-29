@@ -118,6 +118,12 @@ export class QuestSystem {
           const q = this.state.quests[id];
           if (!q || q.status !== 'active') continue;
           const step = d.steps[q.step];
+          if (!step) {
+            // Partie enregistrée avec une version où la quête avait plus d'étapes.
+            q.status = 'done';
+            delete q.step;
+            continue;
+          }
           if (!check(step.done, this.state)) continue;
           q.step++;
           q.hints = 0;
