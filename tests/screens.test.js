@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { Camera, Input, SceneManager, Scene } from '../engine/index.js';
 import { Hero } from '../gameplay/index.js';
 import { PauseScene } from '../gameplay/ui/PauseScene.js';
@@ -85,4 +85,9 @@ test('Menu pause : toutes les cases tiennent dans l’écran, sans se chevaucher
     menu._go(0, -1);
     assert.equal(menu.index, 0);
   }
+});
+
+test('Couleurs des fenêtres : elles suivent l’ambiance, remise à chaque partie chargée', () => {
+  const main = readFileSync(new URL('../game/main.js', import.meta.url), 'utf8');
+  assert.match(main, /themes\.register\(\{ \.\.\.THEME, ui: \{ \.\.\.THEME\.ui, \.\.\.UI_COLORS \} \}\)/);
 });
