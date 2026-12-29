@@ -59,7 +59,8 @@ s'ajoute à `WATER`, un pont ou un ponton à `DECK` : l'eau continue dessous. La
 
 Réglages → **Décor réaliste : oui / non** (`?realiste` ou `?simple` dans l'adresse pour forcer). Seul le décor change : personnages,
 objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `choix.js` (réglage),
-`VILLAGES` dans `view.js` (qui le fabrique), `REAL` dans `light.js` (sa lumière). Un seul monde est gardé en mémoire à la fois.
+`VILLAGES` dans `view.js` (qui le fabrique), `REAL` dans `light.js` (sa lumière). Un seul monde est gardé en mémoire à la fois,
+avec l'intérieur où l'on se trouve (`OUTSIDE` dans `choix.js`) : on ressort d'une grotte sans attendre.
 
 - `choix.js` : le réglage et la surveillance. Au-dessus de 28 ms par image, on allège (moitié moins de brins d'herbe, image un peu moins
   fine) ; si cela reste au-dessus de 36 ms, ou dès 60 ms, le décor est coupé, le joueur est prévenu et le réglage passe à « non ».
@@ -82,6 +83,8 @@ objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `
 - `chateau.js` : l'intérieur du château de Morgor, premier lieu fermé, même contrat. `hall` dessine les dalles, `lava({ magma: true })` les bassins que
   rien ne fige. Les murs gardent les hauteurs du décor simple (`top`). Le mur secret partage les pierres de ses voisins : **aucun joint ne doit le
   trahir** (`face`) ; le mur fissuré, lui, doit se voir. Pas de torche dans l'aile sombre.
+- `grotte.js` : la grotte du Roi Gluant, même contrat. Les parois sont un relief d'une pièce par salle, qui recule dans les cases de mur sans jamais
+  avancer sur le sol. `den` dessine le sol et la lumière du jour à la sortie.
 - **Pas de `pow` d'un nombre négatif** dans une matière (mettre `max(0.0, …)`) : sur beaucoup de téléphones, cela donne des taches noires, invisibles sur
   l'ordinateur de test.
 - `prebois.js` : le village. `buildVillage` est un générateur : la vue le fait avancer par petits morceaux. `sync` suit la carte

@@ -7,7 +7,7 @@ import { PITCH, buildDecor, isInside, skyOf } from './decor.js';
 import { REAL, lit, lookOf, setFocus, setLight } from './light.js';
 import { Mirror, flow, setWater } from './water.js';
 import { setRim } from './kit.js';
-import { STEPS } from './realiste/choix.js';
+import { STEPS, OUTSIDE } from './realiste/choix.js';
 import { actors, listen, place, sweep, warm } from './actors.js';
 
 const TS = 16;
@@ -55,13 +55,14 @@ function quads(material, normal) {
 }
 
 /** Ce qui fabrique le décor réaliste de chaque lieu de `PLACES` (realiste/choix.js). */
-export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js'), seve: () => import('./realiste/seve.js'), aurore: () => import('./realiste/aurore.js'), temps: () => import('./realiste/temps.js'), soleil: () => import('./realiste/soleil.js'), marees: () => import('./realiste/marees.js'), volcan: () => import('./realiste/volcan.js'), volcan_chateau: () => import('./realiste/chateau.js') };
+export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js'), seve: () => import('./realiste/seve.js'), aurore: () => import('./realiste/aurore.js'), temps: () => import('./realiste/temps.js'), soleil: () => import('./realiste/soleil.js'), marees: () => import('./realiste/marees.js'), volcan: () => import('./realiste/volcan.js'), volcan_chateau: () => import('./realiste/chateau.js'), cave: () => import('./realiste/grotte.js') };
 
 export class View3D {
   constructor(game, { mobile = false, realism = null } = {}) {
     this.game = game;
     this.realism = realism; // décor réaliste (realiste/) : voir _realist
     this.village = null;
+    this.outside = null; // le monde du dehors, mis de côté le temps d'une visite dans sa grotte ou son château
     this.real = false;
     this.mobile = mobile;
     const canvas = (this.canvas = document.createElement('canvas'));
@@ -188,7 +189,7 @@ export class View3D {
   // ---------------------------------------------------------------- décor réaliste (à l'essai : Prébois, Mont Givré, Forêt des Murmures, Bourg-Lanterne, Labyrinthe, Désert)
   /**
    * Fabrique le décor réaliste par petits morceaux, derrière l'écran de chargement (game/chargement.js), puis le montre.
-   * Si l'attente est trop longue, on joue dans le décor simple et il arrive ensuite. Il est gardé quand on entre dans une maison ou une grotte, refait quand on change de monde. S'il échoue ou ralentit le jeu, le décor simple revient.
+   * Si l'attente est trop longue, on joue dans le décor simple et il arrive ensuite. Il est gardé quand on entre dans une maison ou un intérieur (`OUTSIDE`), refait quand on change de monde. S'il échoue ou ralentit le jeu, le décor simple revient.
    */
   _realist(adv) {
     const R = this.realism;
@@ -199,7 +200,17 @@ export class View3D {
       return;
     }
     if (this.failed) return;
-    if (this.village && this.village.mapId !== adv.mapId) this._raze(); // un seul monde à la fois en mémoire
+    if (this.village && this.village.mapId !== adv.mapId) { // un seul monde en mémoire, avec au plus un de ses intérieurs
+      const { village, outside } = this;
+      this._swap(false);
+      if (village.ready && !this.next && OUTSIDE[adv.mapId] === village.mapId) { this.outside = village; this.village = null; } // on entre
+      else {
+        const back = outside?.mapId === adv.mapId ? outside : null; // on ressort
+        if (back) this.outside = null;
+        this._raze();
+        this.village = back;
+      }
+    }
     let v = (this.village ??= this._found(adv));
     try {
       this._advance(v);
@@ -257,8 +268,8 @@ export class View3D {
   /** Avancement du chargement de ce lieu, de 0 à 1 ; null quand il est prêt à être montré (ou s'il ne viendra pas). */
   progress({ mapId }) {
     if (this.failed) return null;
-    const v = this.village;
-    if (v?.mapId !== mapId) return 0;
+    const v = [this.village, this.outside].find((o) => o?.mapId === mapId);
+    if (!v) return 0;
     if (v.ready) return v.seen >= SEEN ? null : 1;
     return v.made ? 0.75 + 0.25 * v.sent : 0.75 * Math.min(1, v.steps / (STEPS[mapId] ?? 1000));
   }
@@ -327,8 +338,8 @@ export class View3D {
 
   _raze() {
     this._swap(false);
-    for (const v of [this.village, this.next]) if (v?.made) { this.scene.remove(v.made.root); v.made.dispose(); }
-    this.village = this.next = null;
+    for (const v of [this.village, this.next, this.outside]) if (v?.made) { this.scene.remove(v.made.root); v.made.dispose(); }
+    this.village = this.next = this.outside = null;
   }
 
   /** Montre le décor réaliste, ou le décor simple. */

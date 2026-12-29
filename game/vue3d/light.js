@@ -45,6 +45,7 @@ export const REAL = {
   soleil: { ...LOOKS.soleil, from: [-13, 9, 5], sun: '#ffe2ae', power: 4.5, sky: '#a8bcf0', ground: '#b88a58', fill: 1.45 },
   marees: { ...LOOKS.marees, from: [-11, 11, 6], sun: '#ffeccc', power: 4.3, sky: '#9cc6f4', ground: '#b09a78', fill: 1.4 },
   volcan: { ...LOOKS.volcan, from: [-13, 10, 5], sun: '#ffc09a', power: 3.3, sky: '#8c98b8', ground: '#7a3c28', fill: 1.35 },
+  cave: { ...LOOKS.souterrains, from: [-8, 13, 7], sun: '#c4c4ec', power: 1.7, sky: '#8088ae', ground: '#54463e', fill: 1.75 },
   volcan_chateau: { ...LOOKS.volcan_chateau, from: [-9, 14, 7], sun: '#ffb09a', power: 2.0, sky: '#7c84ac', ground: '#5c2c20', fill: 1.5 },
 };
 LOOKS.soleil_dune = { ...LOOKS.soleil, fill: 2.7, power: 4.8 };
