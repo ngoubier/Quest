@@ -307,8 +307,9 @@ export const SOLEIL_PEOPLE = {
   meme: { skin: '#c48a5a', hair: '#f0f0f0', eye: '#222', body: '#3a8ad8', bodyDark: '#2a5aa8', legs: '#3a3a5a', hat: 'hood', hatColor: '#3a8ad8' },
   amira: { skin: '#c48a5a', hair: '#1a1a1a', eye: '#111', body: '#ff8a1f', bodyDark: '#c85a0a', legs: '#5a3a2a', hat: 'hood', hatColor: '#ffb060' },
   rachid: { skin: '#b07a4a', hair: '#1a1a1a', eye: '#111', body: '#f4f0e0', bodyDark: '#c8c0a8', legs: '#8a6a3a', hat: 'hood', hatColor: '#f4f0e0' },
+  idris: { skin: '#a8703e', hair: '#5a5a5a', eye: '#111', body: '#2a8a7a', bodyDark: '#1a5a50', legs: '#5a3a2a', hat: 'cap', hatColor: '#f4e8c8', hatDark: '#c8a868' },
 };
-const SOLEIL_LOOKS = { amira: { longHair: true, scarf: '#ffd35a' }, sabri: { freckles: true }, meme: { longHair: true, glasses: '#8a6a3a' }, rachid: { beard: '#1a1a1a' } };
+const SOLEIL_LOOKS = { amira: { longHair: true, scarf: '#ffd35a' }, sabri: { freckles: true }, meme: { longHair: true, glasses: '#8a6a3a' }, rachid: { beard: '#1a1a1a' }, idris: { beard: '#8a8a8a', glasses: '#3a2a1a' } };
 
 /** Le puits de l'oasis (on lui « parle » pour remplir la gourde) : 16 x 16. */
 export function paintWell(c) {
@@ -323,7 +324,7 @@ export function paintWell(c) {
   P(c, 6, 6, 3, 2, '#8a5a2a');
 }
 
-export const SOLEIL_CHARS = ['amira', 'sabri', 'meme', 'rachid', 'well'];
+export const SOLEIL_CHARS = ['amira', 'sabri', 'meme', 'rachid', 'idris', 'well'];
 export const paintSoleilPerson = (c, who, dir, step) => (who === 'well' ? paintWell(c) : humanoid(c, dir, step, SOLEIL_PEOPLE[who]));
 export const paintSoleilPersonHD = (c, who, dir, step) => (who === 'well' ? false : (characterHD(c, dir, step, SOLEIL_PEOPLE[who], SOLEIL_LOOKS[who]), true));
 

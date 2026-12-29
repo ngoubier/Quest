@@ -82,6 +82,26 @@ qui pourront servir plus tard à un bilan pour les parents.
 Le contenu est **séparé du jeu** : la même banque servira à tous les jeux faits avec le moteur, et on peut l'enrichir
 sans toucher au code (un fichier de données par matière).
 
+### Questions liées aux lieux (`content/quiz/lieux.js`)
+
+Chaque monde a un habitant qui pose des questions. Trois d'entre eux ont leur propre thème, 18 questions chacun :
+
+| Monde | Habitant | Thème |
+|---|---|---|
+| Labyrinthe des Mille Portes | Clio, la conteuse | l'Antiquité (histoire) |
+| Désert des Mirages | Idris, le géographe | les déserts et les climats (géographie) |
+| Plage des Marées | Océane, la biologiste | la mer et ses animaux (sciences) |
+
+`{ quiz: { subject: 'sciences', theme: 'mer' } }` : d'abord les questions du thème jamais vues, puis toute la matière.
+
+### Défi du jour
+
+Trois questions, une fois par jour : d'abord les erreurs à revoir, puis au plus une question des parents, puis les
+matières les moins travaillées. Le jeu le propose quand on reprend sa partie (pas le tout premier jour) ;
+« Plus tard » le laisse dans le menu pause. Récompense : 2 pièces par bonne réponse et 1 indice.
+Réglage `daily` dans `game/main.js`, choix des questions dans `gameplay/quiz/daily.js`.
+Une erreur est à revoir dès le matin du jour prévu (1, 3 puis 7 jours plus tard).
+
 ### Dans le langage de quêtes
 
 Les questions sont une **action** comme les autres :

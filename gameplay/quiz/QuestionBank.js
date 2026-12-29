@@ -56,9 +56,9 @@ export class QuestionBank {
 
   /**
    * Choisit `count` questions adaptées à l'âge (repli sur l'âge inférieur si besoin),
-   * en évitant celles déjà vues (`seen`).
+   * en évitant celles déjà vues (`seen`). `fixedOnly` : sans les questions générées.
    */
-  pick({ age, subject = null, count = 3, seen = [], excludeTypes = [], accept = null, rng = createRng(Date.now() % 1e9) }) {
+  pick({ age, subject = null, count = 3, seen = [], excludeTypes = [], accept = null, fixedOnly = false, rng = createRng(Date.now() % 1e9) }) {
     const seenSet = new Set(seen);
     const out = [];
     const subj = (s) => !subject || s === subject;
@@ -77,7 +77,7 @@ export class QuestionBank {
     const fresh = (arr) => shuffle(arr.filter((q) => !seenSet.has(q.id)));
     const stale = (arr) => shuffle(arr.filter((q) => seenSet.has(q.id)));
     const pool = [...fresh(exact), ...fresh(younger), ...stale(exact), ...stale(younger)];
-    const gens = this.generators.filter((g) => subj(g.subject) && age >= g.ages[0] && age <= g.ages[1]);
+    const gens = fixedOnly ? [] : this.generators.filter((g) => subj(g.subject) && age >= g.ages[0] && age <= g.ages[1]);
 
     // Avec des générateurs disponibles, on mélange fixes et générées.
     while (out.length < count) {

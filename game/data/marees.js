@@ -190,6 +190,38 @@ const SELLER = {
   ],
 };
 
+const OCEANE = {
+  type: 'npc',
+  name: 'Océane, la biologiste',
+  role: 'quiz',
+  sprite: 'oceane',
+  tile: 'sand',
+  dialogue: [
+    {
+      do: [
+        { say: 'J’étudie les animaux de la mer, des crabes de la plage aux poissons des abysses. 2 {ws:coin} par bonne réponse.' },
+        {
+          ask: 'Trois questions sur la mer ?',
+          choices: [
+            {
+              label: 'Oui',
+              do: [
+                {
+                  quiz: { id: 'oceane', subject: 'sciences', theme: 'mer', count: 3, retryPrice: 5 },
+                  perCorrect: { give: 'coin', count: 2 },
+                  success: [{ say: 'Trois sur trois ! Tu nages dans la science comme un dauphin.' }],
+                  failure: [{ say: 'La mer garde encore ses secrets. Reviens un peu plus tard !' }],
+                },
+              ],
+            },
+            { label: 'Plus tard', do: [{ say: 'La mer sera encore là demain !' }] },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 const crab = { type: 'enemy', kind: 'crab', sprite: 'crab', hp: 2, speed: 26, behavior: 'wander' };
 const jelly = { type: 'enemy', kind: 'jelly', sprite: 'jelly', hp: 1, speed: 40, behavior: 'ghost', sight: 90 };
 const eel = { type: 'enemy', kind: 'eel', sprite: 'eel', hp: 2, speed: 22, behavior: 'charger', sight: 100 };
@@ -227,7 +259,7 @@ export const MAREES_MAPS = {
       'k......................................k',
       'k............F.........................k',
       'k...........................p..........k',
-      'k.......p..............................k',
+      'k.......p.................N............k',
       'k..h...................................k',
       'k.................I........c......p....k',
       'k....p.................................k',
@@ -241,6 +273,7 @@ export const MAREES_MAPS = {
       B: BARNABE,
       M: CORALIE,
       F: SELLER,
+      N: OCEANE,
       C: { type: 'chest', tile: 'sand', item: 'spyglass' },
       I: { type: 'sign', tile: 'sand', text: ['LA PLAGE DES MARÉES. Au bout du ponton : la plongée vers les Abysses de Corail.', 'Sous l’eau, surveille ton air !'] },
       c: on(crab, 'sand'),

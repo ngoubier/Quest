@@ -10,6 +10,7 @@ import { moveGauge, QUESTION_GAUGE, COMBAT_GAUGE } from '../difficulty.js';
 //  - profile   : le joueur    ex. { age: 8 } (adapte la difficulté des questions)
 //  - quiz      : questions déjà vues, statistiques par matière, erreurs à retravailler
 //  - difficulty : niveau des combats (-2 à +2) et sa jauge ; celui des questions est dans quiz (voir difficulty.js)
+//  - daily     : défi du jour { offered, done : derniers jours où il a été proposé / réussi, count : nombre de défis }
 //  - playTime  : temps de jeu (s) ; cooldowns : délais d'attente (en temps de jeu)
 // Chaque modification émet 'change' : les quêtes et les énigmes se réévaluent.
 
@@ -29,6 +30,7 @@ export class GameState {
     this.profile = this.profile ?? { age: 8 };
     this.quiz = { seen: [], stats: {}, missed: {}, level: {}, gauge: {}, review: {} };
     this.difficulty = { combat: 0, gauge: 0 };
+    this.daily = { offered: null, done: null, count: 0 };
     this.playTime = 0;
     this.cooldowns = {};
     this.bagSize = 10;
@@ -98,10 +100,15 @@ export class GameState {
    * - statistiques par matière, erreurs à retravailler (bilan) ;
    * - difficulté automatique : 3 bonnes réponses de suite → un niveau au-dessus,
    *   2 erreurs de suite → un niveau en dessous ;
-   * - révision : une question ratée revient après `reviewDays[0]` jours, puis de plus en plus tard.
+   * - révision : une question ratée revient après `reviewDays[0]` jours, puis de plus en plus tard
+   *   (dès le matin du jour prévu, même si l'enfant joue plus tôt que la fois d'avant).
    */
   recordQuiz(results, { now = Date.now(), reviewDays = [1, 3, 7] } = {}) {
-    const DAY = 86400000;
+    const inDays = (n) => {
+      const d = new Date(now);
+      d.setHours(0, 0, 0, 0);
+      return d.setDate(d.getDate() + n);
+    };
     const q = this.quiz;
     q.level ??= {};
     q.gauge ??= {};
@@ -113,11 +120,11 @@ export class GameState {
       const key = r.id ?? r.prompt;
       if (r.question) {
         const rv = q.review[key];
-        if (!r.ok) q.review[key] = { q: r.question, step: 0, due: now + reviewDays[0] * DAY };
+        if (!r.ok) q.review[key] = { q: r.question, step: 0, due: inDays(reviewDays[0]) };
         else if (rv && rv.due <= now) {
           rv.step++;
           if (rv.step >= reviewDays.length) delete q.review[key];
-          else rv.due = now + reviewDays[rv.step] * DAY;
+          else rv.due = inDays(reviewDays[rv.step]);
         }
       }
     }
@@ -220,7 +227,7 @@ export class GameState {
 
   // --- sauvegarde
   toJSON() {
-    return structuredClone({ flags: this.flags, counters: this.counters, items: this.items, hp: this.hp, maxHp: this.maxHp, quests: this.quests, profile: this.profile, quiz: this.quiz, playTime: this.playTime, cooldowns: this.cooldowns, bagSize: this.bagSize, petTime: this.petTime, equipped: this.equipped, difficulty: this.difficulty });
+    return structuredClone({ flags: this.flags, counters: this.counters, items: this.items, hp: this.hp, maxHp: this.maxHp, quests: this.quests, profile: this.profile, quiz: this.quiz, playTime: this.playTime, cooldowns: this.cooldowns, bagSize: this.bagSize, petTime: this.petTime, equipped: this.equipped, difficulty: this.difficulty, daily: this.daily });
   }
 
   load(data) {

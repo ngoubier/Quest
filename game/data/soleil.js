@@ -262,6 +262,38 @@ const RACHID = {
   dialogue: [{ do: [{ say: ['Enfin quelqu’un ! Je ne voyais plus les poteaux, alors je me suis arrêté ici.', 'Merci ! Je rentre au campement en suivant les lanternes. Dis à Farah que tout va bien !'] }, { setFlag: 'rachid_found' }] }],
 };
 
+const IDRIS = {
+  type: 'npc',
+  name: 'Idris, le géographe',
+  role: 'quiz',
+  sprite: 'idris',
+  tile: 'sand',
+  dialogue: [
+    {
+      do: [
+        { say: 'J’ai traversé tous les déserts du monde, des dunes de sable aux déserts de glace ! 2 {ws:coin} par bonne réponse.' },
+        {
+          ask: 'Trois questions sur les déserts et les climats ?',
+          choices: [
+            {
+              label: 'Oui',
+              do: [
+                {
+                  quiz: { id: 'idris', subject: 'geographie', theme: 'deserts', count: 3, retryPrice: 5 },
+                  perCorrect: { give: 'coin', count: 2 },
+                  success: [{ say: 'Trois sur trois ! Tu pourrais guider une caravane.' }],
+                  failure: [{ say: 'Même les grands voyageurs se perdent. Reviens un peu plus tard !' }],
+                },
+              ],
+            },
+            { label: 'Plus tard', do: [{ say: 'Bois un peu d’eau et reviens me voir !' }] },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 const snake = { type: 'enemy', kind: 'snake', sprite: 'snake', hp: 2, speed: 22, behavior: 'chase', sight: 70 };
 const scorpion = { type: 'enemy', kind: 'scorpion', sprite: 'scorpion', hp: 2, speed: 48, behavior: 'chase', sight: 80 };
 const vulture = { type: 'enemy', kind: 'vulture', sprite: 'vulture', hp: 1, speed: 36, behavior: 'ghost', sight: 100 };
@@ -304,7 +336,7 @@ export const SOLEIL_MAPS = {
       'D.hhhh.hhhh....,.........KDqoqq.qqqqqqqD',
       'D...............................qqqqqqqD',
       'D...M....S....k.......,.X.DqqqoqqqqqqqqD',
-      'D.......,........jA.......DqqqqqqqqqqqqD',
+      'D.......,....N...jA.......DqqqqqqqqqqqqD',
       'D..B...................k..DDDDDDDDDDDDDD',
       'D...................P........c......c..D',
       'DDDDDDDDDDDDDDDDDDDDVDDDDDDDDDDDDDDDDDDD',
@@ -326,6 +358,7 @@ export const SOLEIL_MAPS = {
       M: MEME,
       w: WELL,
       F: FARAH,
+      N: IDRIS,
       R: RACHID,
       E: on(snake, S),
       X: on(scorpion, S),

@@ -198,6 +198,38 @@ const GNOMO = {
   ],
 };
 
+const CLIO = {
+  type: 'npc',
+  name: 'Clio, la conteuse',
+  role: 'quiz',
+  sprite: 'clio',
+  tile: 'floor',
+  dialogue: [
+    {
+      do: [
+        { say: 'Ce labyrinthe est aussi vieux que les légendes ! Je connais les Grecs, les Romains et les pharaons. 2 {ws:coin} par bonne réponse.' },
+        {
+          ask: 'Trois questions sur l’Antiquité ?',
+          choices: [
+            {
+              label: 'Oui',
+              do: [
+                {
+                  quiz: { id: 'clio', subject: 'histoire', theme: 'antiquite', count: 3, retryPrice: 5 },
+                  perCorrect: { give: 'coin', count: 2 },
+                  success: [{ say: 'Trois sur trois ! Les pharaons seraient fiers de toi.' }],
+                  failure: [{ say: 'L’histoire s’apprend petit à petit. Reviens un peu plus tard !' }],
+                },
+              ],
+            },
+            { label: 'Plus tard', do: [{ say: 'Le passé ne s’envole pas. À bientôt !' }] },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 const drops = [['bomb', 0.25], ['heart', 0.2], ['coin', 0.3]];
 const skeleton = { type: 'enemy', kind: 'skeleton', sprite: 'skeleton', hp: 2, speed: 26, behavior: 'chase', sight: 80, drops };
 const ghost = { type: 'enemy', kind: 'ghost', sprite: 'ghost', hp: 2, speed: 22, behavior: 'ghost', sight: 100, drops };
@@ -245,7 +277,7 @@ export const TEMPS_MAPS = {
       'y,,,,,,,,,,,,,,,,,,,=,,,,,,,,,,,,,,,,,,y',
       'y,,yy,,,,,,,,,,,,,,,=,I,,,,,,,,,,,,yy,,y',
       'y,,,,,,,,,,,,,,,,Z,,=,,,,,Q,,,,,,,,,,,,y',
-      'y,,,,,,,,,,,,N,,,,,,=,,,,,,,,,,,,,,,,,,y',
+      'y,,,,,,,,,,,,N,,,,,,=,,,,,,,,,E,,,,,,,,y',
       'y,,,,,,,,,y,,,,,,,,,=,,,,,,,,y,,,,,,,,,y',
       'yy,,,,,,,,,,,,,,,,,,P,,,,,,,,,,,,,,,,,yy',
       'yyyyyyyyyyyyyyyyyyyyVyyyyyyyyyyyyyyyyyyy',
@@ -256,6 +288,7 @@ export const TEMPS_MAPS = {
       Z: CHRONOS,
       Q: LULU,
       N: GNOMO,
+      E: CLIO,
       I: { type: 'sign', tile: 'floor', text: ['LE LABYRINTHE DES MILLE PORTES. Ceux qui entrent sans plan s’y perdent...', 'Murs fissurés, cristaux, horloges : chaque porte a son secret.'] },
       T: { type: 'chest', tile: F, item: 'bomb', count: 10 },
       K: { type: 'chest', tile: F, item: 'key_bronze' },
