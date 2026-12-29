@@ -1,9 +1,11 @@
-// Décor réaliste (Prébois, à l'essai) : réglage, coupure automatique, matières. Sans carte graphique.
+// Décor réaliste (Prébois et Mont Givré, à l'essai) : réglage, coupure automatique, matières. Sans carte graphique.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { Realism, PLACES } from '../game/vue3d/realiste/choix.js';
 import { ViewSwitch } from '../game/vue3d/switch.js';
+import { VILLAGES } from '../game/vue3d/view.js';
+import { REAL } from '../game/vue3d/light.js';
 import { MAPS } from '../game/data/index.js';
 
 const memory = (o = {}) => ({ getItem: (k) => o[k] ?? null, setItem: (k, v) => (o[k] = v), o });
@@ -11,10 +13,10 @@ const memory = (o = {}) => ({ getItem: (k) => o[k] ?? null, setItem: (k, v) => (
 const play = (r, clock, ms, s) => { const out = []; for (let t = 0; t < s * 1000; t += ms) { clock.t += ms; const v = r.watch(); if (v) out.push([v, t]); if (v === 'off') break; } return out; };
 const make = (storage = memory(), search = '') => { const clock = { t: 1 }; return [new Realism({ storage, search, now: () => clock.t }), clock, storage]; };
 
-test('Décor réaliste : allumé au départ, à Prébois seulement ; le choix est gardé', () => {
+test('Décor réaliste : allumé au départ, à Prébois et au Mont Givré ; le choix est gardé', () => {
   const [r, , storage] = make();
-  assert.ok(r.wants('overworld') && !r.wants('givre') && !r.wants('cave'));
-  for (const id of PLACES) assert.ok(MAPS[id], id);
+  assert.ok(r.wants('overworld') && r.wants('givre') && !r.wants('cave') && !r.wants('givre_shop') && !r.wants('marees'));
+  for (const id of PLACES) assert.ok(MAPS[id] && VILLAGES[id] && REAL[id], id);
   assert.equal(r.label, 'Décor réaliste : oui');
   r.toggle();
   assert.equal(r.label, 'Décor réaliste : non');
@@ -65,6 +67,10 @@ test('Décor réaliste lent : la 3D n’est pas coupée à sa place', async () =
   await new Promise((r) => setTimeout(r));
   for (let i = 0; i < 900; i++) s.draw({}, adv);
   assert.equal(s.on, true);
+});
+
+test('Décor réaliste : chaque lieu a son décor', async () => {
+  for (const id of PLACES) assert.equal(typeof (await VILLAGES[id]()).buildVillage, 'function', id);
 });
 
 test('Décor réaliste : matières présentes et légères (jeu hors ligne)', () => {

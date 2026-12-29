@@ -55,20 +55,22 @@ s'ajoute à `WATER`, un pont ou un ponton à `DECK` : l'eau continue dessous. La
 - Vagues lentes (`CALM`), choix de Nicolas. Les règles ne changent pas : on marche aux mêmes endroits.
 - Appareil qui peine : sans reflets du décor ni filets de lumière au fond (`SIMPLE`).
 
-## Décor réaliste (`realiste/`), à l'essai à Prébois
+## Décor réaliste (`realiste/`), à l'essai à Prébois et au Mont Givré
 
 Réglages → **Décor réaliste : oui / non** (`?realiste` ou `?simple` dans l'adresse pour forcer). Seul le décor change : personnages,
-objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `choix.js`.
+objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `choix.js` (réglage),
+`VILLAGES` dans `view.js` (qui le fabrique), `REAL` dans `light.js` (sa lumière). Un seul monde est gardé en mémoire à la fois.
 
 - `choix.js` : le réglage et la surveillance. Au-dessus de 28 ms par image, on allège (moitié moins de brins d'herbe, image un peu moins
   fine) ; si cela reste au-dessus de 36 ms, ou dès 60 ms, le décor est coupé, le joueur est prévenu et le réglage passe à « non ».
   Tant que ce décor est affiché, les autres surveillances (`_pace`, `switch.js`) attendent.
+- `atelier.js` : ce que les lieux partagent (formes, maisons, rochers, feuillages).
+- `givre.js` : le Mont Givré, même contrat que `prebois.js`. La neige se pose seule sur ce qui regarde le ciel (`matter({ snow: true })`).
 - `prebois.js` : le village. `buildVillage` est un générateur : la vue le fait avancer de quelques millisecondes par image, le décor
   simple reste affiché pendant ce temps. `sync` suit la carte (buisson coupé, pont réparé).
 - L'étang est celui de `matieres.js` (`pond`), pas `water.js` : sans miroir, donc sans redessiner ce décor une seconde fois.
 - `matieres.js` : les matières. Les textures sont projetées selon l'orientation des faces : aucun dépliage à préparer.
 - `game/img/matieres/` : les textures, calculées par `tools/build-matieres.mjs` (aucune photo).
-- La lumière est `REAL` dans `light.js`.
 
 ## Ne jamais cacher le héros
 

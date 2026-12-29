@@ -3,7 +3,7 @@
 // Le choix est gardé sur l'appareil ; ?realiste ou ?simple dans l'adresse le force.
 
 const KEY = 'quete-alia:realiste';
-export const PLACES = new Set(['overworld']); // Prébois pour commencer
+export const PLACES = new Set(['overworld', 'givre']); // Prébois, Mont Givré
 const SETTLE = 2500; // ms laissées à l'appareil avant de mesurer
 const SAMPLE = 3000; // ms par mesure
 const HEAVY = 28; // ms par image : on allège (moins de brins d'herbe, image un peu moins fine)
