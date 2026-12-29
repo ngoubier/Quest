@@ -98,3 +98,8 @@ test('Décor : toujours le même ; une partie enregistrée sous un nouveau meubl
   assert.ok(spot && !tm.rectHitsSolid(spot.x, spot.y, 10, 8));
   assert.ok(Math.hypot(spot.x / ts - well[1], spot.y / ts - well[2]) < 3);
 });
+
+test('Décor : à Prébois, un champignon dans l’herbe est toujours à ramasser', () => {
+  const { def, tilemap, markers } = build('overworld');
+  assert.ok(!layDecor(def, DECOR_KINDS, tilemap, markers).some((o) => /shroom/.test(o.kind)));
+});

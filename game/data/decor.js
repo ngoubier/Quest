@@ -11,7 +11,8 @@ export const DECOR = {
       ['garden', 22, 10], ['garden', 25, 10], ['garden', 36, 13], ['fence', 34, 12], ['fence', 35, 12, 4], ['hay', 33, 10], ['hay', 38, 10], ['beehive', 32, 14], ['beehive', 34, 14],
       ['cart', 28, 8], ['laundry', 2, 20], ['barrels', 9, 17], ['fence', 9, 15, 4], ['crates', 31, 22], ['apple_tree', 4, 8], ['apple_tree', 2, 10], ['apple_tree', 12, 16], ['apple_tree', 19, 20], ['apple_tree', 15, 21], ['apple_tree', 22, 21], ['apple_tree', 25, 14], ['apple_tree', 28, 18], ['apple_tree', 21, 8], ['apple_tree', 33, 5], ['apple_tree', 28, 11], ['log', 26, 18], ['stump', 28, 22], ['moss_rock', 38, 4], ['rowboat', 25, 4],
     ],
-    scatter: [['flowers', 0.2], ['flowers_blue', 0.14], ['tuft', 0.16], ['pebbles', 0.04], ['shrooms', 0.03], ['apple_tree', 0.03], ['moss_rock', 0.03], ['stump', 0.03]],
+    // Pas de petits champignons : ici, un champignon dans l'herbe est à ramasser. La ligne reste, à 0 : l'enlever déplacerait tout ce qui la suit.
+    scatter: [['flowers', 0.11], ['flowers_blue', 0.075], ['tuft', 0.1], ['pebbles', 0.02], ['shrooms', 0], ['apple_tree', 0.03], ['moss_rock', 0.03], ['stump', 0.01]],
   },
   cave: { ground: ['cave_floor'], corners: ['cave_crystals', 'stalagmite', 'barrel'], scatter: [['pebbles', 0.08], ['bones', 0.03], ['shrooms_glow', 0.05], ['stalagmite', 0.12], ['cave_crystals', 0.09], ['barrel', 0.02]] },
 
