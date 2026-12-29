@@ -19,15 +19,15 @@ const CALM = 0.5; // vitesse des vagues : choix de Nicolas, une eau calme
  * quay : bord droit en pierre. sky, cloud : ce qui se reflète, sans décor. mirror : force des reflets. foam : écume.
  * wave : relief des vagues. glint : éclats du soleil.
  */
-const POND = { deep: '#1d6f8c', soak: [2.6, 0.85, 0.6], bed: '#c8b184', slope: 1, quay: false, sky: '#8fc4ee', cloud: '#ffffff', mirror: 0.3, foam: 0.5, wave: 0.8, glint: 0.8 };
+const POND = { deep: '#18649e', soak: [2.65, 1.05, 0.46], bed: '#bbb39a', slope: 1, quay: false, sky: '#7fb9f1', cloud: '#ffffff', mirror: 0.3, foam: 0.5, wave: 0.8, glint: 0.8 };
 export const WATERS = {
   overworld: POND,
-  givre: { ...POND, deep: '#1c5a86', soak: [2.4, 0.8, 0.45], bed: '#9fb6c8', sky: '#c4ddf6', foam: 0.35, wave: 0.55 },
-  seve: { ...POND, deep: '#12463c', soak: [2.2, 0.9, 1.2], bed: '#94804f', sky: '#8cc4b4', mirror: 0.22, foam: 0.4, glint: 0.5 },
-  aurore: { ...POND, deep: '#2a4a74', soak: [2, 1.1, 0.8], bed: '#7c7890', quay: true, sky: '#a48cd0', cloud: '#ffc4a8', mirror: 0.26, foam: 0, wave: 0.6, glint: 0.6 },
+  givre: { ...POND, deep: '#185695', soak: [2.49, 0.94, 0.37], bed: '#96b3cf', sky: '#b6d5f8', foam: 0.35, wave: 0.55 },
+  seve: { ...POND, deep: '#124960', soak: [2.33, 1.1, 0.91], bed: '#8d8761', sky: '#81bbca', mirror: 0.22, foam: 0.4, glint: 0.5 },
+  aurore: { ...POND, deep: '#244586', soak: [2.18, 1.21, 0.67], bed: '#737899', quay: true, sky: '#9288d5', cloud: '#ffc4a8', mirror: 0.26, foam: 0, wave: 0.6, glint: 0.6 },
   aurore_egouts: { ...POND, deep: '#1d4a34', soak: [2.2, 0.9, 1.7], bed: '#5a6048', quay: true, sky: '#2c4c40', cloud: '#3c6a54', mirror: 0.4, foam: 0, wave: 0.45, glint: 0.25 },
-  soleil: { ...POND, deep: '#0f7f8c', soak: [2.3, 0.6, 0.5], bed: '#e2c288', sky: '#9ccdf0', foam: 0.3, wave: 0.55 },
-  marees: { ...POND, deep: '#0a5f96', soak: [1.9, 0.62, 0.34], bed: '#ead8a8', slope: 0.75, sky: '#6cb8ee', cloud: '#e4f4ff', mirror: 0.2, foam: 1, wave: 1.1, glint: 0.7 },
+  soleil: { ...POND, deep: '#0e6fa0', soak: [2.34, 0.8, 0.4], bed: '#d3c195', sky: '#8ac2f3', foam: 0.3, wave: 0.55 },
+  marees: { ...POND, deep: '#0a56a4', soak: [1.99, 0.76, 0.29], bed: '#e0d6b1', slope: 0.75, sky: '#63b1f1', cloud: '#e4f4ff', mirror: 0.2, foam: 1, wave: 1.1, glint: 0.7 },
 };
 export const waterOf = (mapId) => WATERS[mapId] ?? POND;
 
