@@ -2,7 +2,7 @@
 import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
 import { G, L, blades, fernImage, leafImage, leaves, matter, pond, skyEnv, soil } from './matieres.js';
-import { OWN, PICK, boulder, craft, fbm, flower, foliage, hash, house, paint, range, shop, smooth, tuft, vnoise, weld, yard, zones } from './atelier.js';
+import { OWN, PICK, boulder, campfire, craft, fbm, flower, foliage, hash, house, paint, range, shop, smooth, tuft, vnoise, weld, yard, zones } from './atelier.js';
 
 const { sin, cos, PI, hypot, floor, min, max, abs } = Math;
 const geometry = (P, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
@@ -25,7 +25,7 @@ const MINE = {
   shrooms_glow: (p) => { for (const [x, z, s, c] of [[-0.14, -0.5, 0.78, '#46c8b8'], [0.16, -0.42, 0.6, '#6ad8a0'], [0.02, -0.25, 0.42, '#7ab4e4'], [-0.27, -0.33, 0.32, '#46c8b8'], [0.3, -0.62, 0.36, '#6ad8a0']]) shroom(p, x, z, s, { cap: c, stem: '#a9c4bc', gills: '#d8fff0', flat: 0.85, lean: (x + 0.05) * -0.5, lit: '#c8fff0' }); },
   stump: (p) => { OWN.stump(p); shroom(p, 0.36, -0.28, 0.42, { cap: '#a86a30', lean: -0.15 }); shroom(p, 0.27, -0.14, 0.3, { cap: '#b87a3a', lean: 0.12 }); },
   log: (p) => { OWN.log(p); for (const [x, z, s] of [[0.3, -0.2, 0.4], [0.42, -0.24, 0.28], [0.2, -0.17, 0.25]]) shroom(p, x, z, s, { cap: '#b87a3a', lean: (0.3 - x) }); },
-  campfire: (p) => { for (const i of range(9)) p.as(L.roche, () => p.ball(new THREE.Color('#7d776c').multiplyScalar(0.8 + hash(i, 2) * 0.4), cos(i * 0.7) * 0.34, 0.06, -0.5 + sin(i * 0.7) * 0.32, 0.11, 0.085, 0.1)); p.as(L.ecorce, () => { for (const a of [0.3, 1.4, 2.5]) p.cyl('#3a2a20', 0, 0.13, -0.5, 0.045, 0.05, 0.52, [PI / 2, 0, a]); }, 1); p.cyl('#e0641a', 0, 0.3, -0.5, 0.005, 0.14, 0.4, undefined, true).cyl('#ffb43a', 0.03, 0.26, -0.47, 0.005, 0.09, 0.28, undefined, true).cyl('#ffe9a0', -0.02, 0.2, -0.45, 0.004, 0.05, 0.16, undefined, true); },
+  campfire,
 };
 /** Fougère : des frondes qui partent du pied et retombent. */
 function fern(n, seed) {
