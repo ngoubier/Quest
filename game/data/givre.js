@@ -30,6 +30,7 @@ export const GIVRE_QUESTS = [
     difficulty: 2,
     kind: 'main',
     title: 'La Pierre de Givre',
+    won: 'Tu as vaincu le Yéti et trouvé la Pierre de Givre.',
     steps: [
       {
         goal: 'Trouver le bâton de feu, dans le coffre du lac gelé',
@@ -338,6 +339,7 @@ export const GIVRE_MAPS = {
     region: 'givre',
     camera: 'rooms',
     legend: { '#': 'ice_brick', _: 'ice_floor', o: 'ice_pillar' },
+    lightDoor: { tile: [7, 2], when: { item: 'stone_givre' }, to: 'givre', at: [19, 5] },
     rows: [
       '################################',
       '#______________##______________#',

@@ -767,9 +767,9 @@ test('Volcan : le campement, les 300 pièces, les îlots de lave et la porte du 
   const flat = (x) => JSON.stringify(x);
   assert.ok(flat(o.Y.dialogue).includes('"perCorrect":{"give":"coin","count":3}'));
   assert.ok(flat(o.G.dialogue).includes('"minigame":"plusoumoins"'));
-  // Brasier : le Cœur d'Iris, puis l'armure à 300 pièces
+  // Brasier : le Cœur d'Iris, puis l'armure en trois morceaux de 100 pièces
   assert.ok(flat(o.N.dialogue).includes('"give":"iris_heart"'));
-  assert.ok(flat(o.N.dialogue).includes('{"item":"iris_armor","price":300,"once":true}'));
+  assert.ok(flat(o.N.dialogue).includes('{"item":"iris_plate","price":100,"once":true}'));
   assert.ok(ITEMS.iris_heart.tool && ITEMS.iris_armor && ITEMS.nugget.instant);
   // la porte du château : par le pont, avec l'armure
   assert.ok(reach(v, start, { solid: base.replace('W', ''), ice: '' }).has(findIn(v.rows, 'W').join()));

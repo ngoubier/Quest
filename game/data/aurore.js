@@ -28,6 +28,7 @@ export const AURORE_QUESTS = [
     difficulty: 3,
     kind: 'main',
     title: 'La Pierre d’Aurore volée',
+    won: 'Tu as vaincu le Chef des Masques et repris la Pierre d’Aurore.',
     steps: [
       {
         goal: 'Interroger les 3 témoins : au marché, sur le quai, devant le beffroi',
@@ -679,6 +680,7 @@ export const AURORE_MAPS = {
     region: 'aurore',
     camera: 'rooms',
     legend: { '#': 'sewer_wall', _: 'sewer_floor', '~': 'sewer_water' },
+    lightDoor: { tile: [23, 14], when: { item: 'stone_aurore' }, to: 'aurore', at: [19, 5] },
     rows: [
       '################################',
       '#______________##______________#',

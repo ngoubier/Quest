@@ -61,6 +61,7 @@ export const QUESTS = [
     difficulty: 3, // 1 facile · 2 moyenne · 3 difficile
     kind: 'main',
     title: 'La carte du royaume',
+    won: 'Tu as vaincu le Roi Gluant et rapporté la carte du royaume.',
     steps: [
       {
         goal: 'Trouver un moyen d’atteindre {w:cave}',
@@ -86,6 +87,7 @@ export const QUESTS = [
     difficulty: 2, // 1 facile · 2 moyenne · 3 difficile
     kind: 'main',
     title: 'Le pont cassé',
+    won: 'Tu as fait réparer le pont de Prébois.',
     steps: [
       {
         // Embranchement : l'objectif dépend du choix fait chez le pêcheur.
@@ -649,6 +651,7 @@ export const MAPS = {
     // Grotte en pierres : murs, sol rocheux, rochers (o), torches (t).
     legend: { '#': 'cave_wall', _: 'cave_floor', o: 'cave_rock', t: 'cave_torch' },
     camera: 'rooms', // salles fixes dans le donjon
+    lightDoor: { tile: [7, 2], when: { any: [{ item: 'royal_map' }, 'world_open'] }, to: 'overworld', at: [33, 20] },
     rows: [
       '####t#####t##########t#####t####',
       '#______________##______________#',

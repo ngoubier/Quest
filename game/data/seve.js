@@ -35,6 +35,7 @@ export const SEVE_QUESTS = [
     difficulty: 2,
     kind: 'main',
     title: 'La Pierre de Sève',
+    won: 'Tu as vaincu Ronce-Noire et trouvé la Pierre de Sève.',
     steps: [
       {
         goal: 'Traverser la rivière à l’ouest, avec les rondins',
@@ -488,6 +489,7 @@ export const SEVE_MAPS = {
     region: 'seve',
     camera: 'rooms',
     legend: { '#': 'oak_wall', '%': 'leaf_wall', _: 'oak_floor', O: 'oak_hole' },
+    lightDoor: { tile: [26, 2], when: { item: 'stone_seve' }, to: 'seve', at: [19, 6] },
     rows: [
       '%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%',
       '%______________%%______________%',

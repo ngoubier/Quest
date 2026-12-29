@@ -172,6 +172,47 @@ export class Chest extends WorldObject {
   }
 }
 
+// ------------------------------------------------------------------ porte de lumière
+/**
+ * Raccourci vers la sortie, dans la salle d'un boss : il apparaît quand `when` est vrai (la pierre est prise).
+ * Il s'écrit dans la carte, pas dans ses lignes : lightDoor: { tile: [x, y], when, to, at: [x, y] }.
+ */
+export class LightDoor extends WorldObject {
+  constructor({ x, y, uid, props }) {
+    super({ x: x + 1, y: y + 4, w: 14, h: 12, uid, props, tags: ['lightdoor'] });
+    this.wasVisible = null;
+    this.away = false; // le héros a été vu à côté : la porte peut servir
+  }
+
+  added() {
+    this.update();
+  }
+
+  get light() {
+    return this.visible ? { r: 52, color: '#ffe9a0', dy: -8 } : null;
+  }
+
+  update() {
+    const hero = this.adv.hero?.world === this.world ? this.adv.hero : null;
+    if (hero?.show) return; // le trésor est encore levé au-dessus de sa tête
+    const on = check(this.props.when, this.state);
+    if (this.wasVisible === false && on) {
+      this.world.game.audio.play('secret');
+      this.world.add(new Effect(this.cx, this.cy));
+      this.adv.toast('Une porte de lumière ! Elle te ramène dehors.');
+    }
+    this.wasVisible = this.visible = on;
+    if (!on || !hero || this.adv.warping) return;
+    const inside = hero.cx >= this.x && hero.cx < this.x + this.w && hero.cy >= this.y && hero.cy < this.y + this.h;
+    if (!inside) this.away = true;
+    else if (this.away) this.adv.warp({ to: this.props.to, at: this.props.at, facing: 'down' });
+  }
+
+  draw(r) {
+    this.world.game.themes.current.sprites.boss.draw(r, 'lightdoor', this.x - 9, this.y + this.h - 32);
+  }
+}
+
 // ------------------------------------------------------------------ PNJ
 /** Repère d'un personnage selon les quêtes : '!', '?', 'quiz', 'shop' ou null (aussi utilisé par le plan). */
 export function npcMarker(props, state) {
