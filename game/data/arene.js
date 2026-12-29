@@ -1,6 +1,7 @@
 // L'ARÈNE — un seul lieu pour tout essayer : un ring de sable au milieu, un atelier par outil autour.
 // Elle n'est pas dans MAPS : elle ne fait pas partie de l'aventure (voir game/arene.js).
 import { MAPS } from './index.js';
+import { GOLDEN } from './treasures.js';
 
 const W = 'maze_floor';
 const sign = (title, text) => ({ type: 'sign', tile: W, title, text });
@@ -83,10 +84,10 @@ export const POWERS = {
 };
 
 // ----------------------------------------------------------------- adversaires, repris de l'aventure
-const placed = Object.values(MAPS).flatMap((m) => Object.values(m.objects ?? {}));
+const placed = [...Object.values(MAPS).flatMap((m) => Object.values(m.objects ?? {})), { type: 'enemy', ...GOLDEN }];
 
 const NAMES = {
-  blob: 'Gluant', flyer: 'Volant', snowman: 'Bonhomme', wolf: 'Loup', penguin: 'Pingouin', boar: 'Sanglier', wasp: 'Guêpe', squirrel: 'Écureuil', shroom: 'Champignon',
+  blob: 'Gluant', goldblob: 'Doré', flyer: 'Volant', snowman: 'Bonhomme', wolf: 'Loup', penguin: 'Pingouin', boar: 'Sanglier', wasp: 'Guêpe', squirrel: 'Écureuil', shroom: 'Champignon',
   rat: 'Rat', bat: 'Chauve-souris', thief: 'Voleur', skeleton: 'Squelette', ghost: 'Fantôme', armor: 'Armure', snake: 'Serpent', scorpion: 'Scorpion', vulture: 'Vautour', mummy: 'Momie',
   crab: 'Crabe', jelly: 'Méduse', eel: 'Anguille', lantern: 'Lanterne', firebat: 'Chauve-feu', imp: 'Diablotin', lavawolf: 'Loup de lave', golem: 'Golem',
 };

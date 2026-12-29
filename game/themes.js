@@ -10,6 +10,7 @@ import { MAREES_TILES, MAREES_OBJECT_FRAMES, paintMareesObject, MAREES_CHARS, pa
 import { SOLEIL_TILES, SOLEIL_OBJECT_FRAMES, paintSoleilObject, SOLEIL_CHARS, paintSoleilPerson, paintSoleilPersonHD, paintWorm } from './theme-soleil.js';
 import { TEMPS_TILES, TEMPS_OBJECT_FRAMES, paintTempsObject, TEMPS_CHARS, paintTempsPerson, paintTempsPersonHD, paintMinotaure } from './theme-temps.js';
 import { VOLCAN_TILES, VOLCAN_OBJECT_FRAMES, paintVolcanObject, VOLCAN_CHARS, paintVolcanPerson, paintVolcanPersonHD, paintMorgor } from './theme-volcan.js';
+import { HIDDEN_FRAMES, paintHidden } from './art/tresors.js';
 import { paintBossHD } from './art/bosses.js';
 import { paintHeroine, paintHeroineHD } from './art/heroine.js';
 import { tallTree, villageTree, forestTree, snowPine, palmTree, deadTree } from './art/trees.js';
@@ -39,9 +40,25 @@ export const STONE_COLORS = {
   marees: ['#2f7bff', '#b8d4ff', '#1a3ea8'],
 };
 
-const NEW_FRAMES = ['royal_map', ...Object.keys(STONE_COLORS).map((k) => `stone_${k}`)];
+const NEW_FRAMES = [...HIDDEN_FRAMES, 'goldblob_0', 'goldblob_1', 'royal_map', ...Object.keys(STONE_COLORS).map((k) => `stone_${k}`)];
 
 function paintNew(c, name) {
+  if (HIDDEN_FRAMES.includes(name)) return paintHidden(c, name);
+  if (name.startsWith('goldblob')) {
+    const sq = name === 'goldblob_1' ? 1 : 0;
+    P(c, 3 - sq, 7 + sq, 10 + 2 * sq, 8 - sq, '#b07a08');
+    P(c, 4 - sq, 5 + sq, 8 + 2 * sq, 3, '#ffd23f');
+    P(c, 3 - sq, 8 + sq, 10 + 2 * sq, 6 - sq, '#ffc21a');
+    P(c, 4, 6 + sq, 3, 1, '#fff6c0');
+    P(c, 5, 9, 2, 2, '#fff');
+    P(c, 9, 9, 2, 2, '#fff');
+    P(c, 6, 10, 1, 1, '#000');
+    P(c, 10, 10, 1, 1, '#000');
+    P(c, 6, 3 + sq, 1, 2, '#ffb000');
+    P(c, 8, 2 + sq, 1, 3, '#ffe066');
+    P(c, 10, 3 + sq, 1, 2, '#ffb000');
+    return;
+  }
   if (name === 'royal_map') {
     // parchemin déroulé avec un bout de carte
     P(c, 1, 3, 14, 11, '#7a5a30');

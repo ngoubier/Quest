@@ -2,7 +2,7 @@ import { Animator, DIRS, SpriteSheet, rectsOverlap } from '../../engine/index.js
 import { Actor } from './Actor.js';
 import { Effect } from './Effect.js';
 import { juiceOn } from './juice.js';
-import { SHOW, SHOW_END, Slash, raised, swingAngle, withPose } from './pose.js';
+import { SHOW, SHOW_END, Slash, raised, swingAngle, withPose, Whirl, ChargeGlow } from './pose.js';
 import { Projectile } from './Projectile.js';
 import { Boomerang } from './Boomerang.js';
 import { Bomb } from './Bomb.js';
@@ -31,6 +31,10 @@ import { isFoe, combatSettings, COMBAT_GAUGE } from '../difficulty.js';
 
 const animDir = (f) => (f === 'left' || f === 'right' ? 'side' : f);
 
+/** Coup tournoyant : secondes d'appui pour le préparer, durée du tour, portée (pixels). */
+export const CHARGE = 0.7;
+const SPIN_TIME = 0.42;
+const SPIN_REACH = 26;
 const TOOL_HOLD = 0.28; // secondes d'appui avant d'ouvrir le choix des outils
 
 export class Hero extends Actor {
@@ -75,7 +79,7 @@ export class Hero extends Actor {
 
   /** Dégâts d'un coup d'épée (épée de feu : double). */
   get swordDamage() {
-    return this.adv.power('fireSword') ? 2 : 1;
+    return (this.attack?.spin ? 2 : 1) * (this.adv.power('fireSword') ? 2 : 1);
   }
 
   /** Bulle des Marées : elle bloque un coup (pas une chute), puis se recharge. */
@@ -153,11 +157,13 @@ export class Hero extends Actor {
 
     if (this.attack) {
       this.attack.t += dt;
-      this._swordHits();
-      if (this.attack.t >= this.attackTime) this.attack = null;
+      if (this.attack.spin) this._spinHits();
+      else this._swordHits();
+      if (this.attack.t >= (this.attack.spin ? SPIN_TIME : this.attackTime)) this.attack = null;
       return;
     }
 
+    if (this._charge(input, dt)) return;
     if (this._checkPit(dt)) return;
     this._current(dt);
     this.toolCooldown -= dt;
@@ -184,7 +190,7 @@ export class Hero extends Actor {
       const keep = (this.facing === 'left' && x < 0) || (this.facing === 'right' && x > 0) || (this.facing === 'up' && y < 0) || (this.facing === 'down' && y > 0);
       if (!keep) this.facing = x < 0 ? 'left' : x > 0 ? 'right' : y < 0 ? 'up' : 'down';
       const len = Math.hypot(x, y);
-      const sp = this.speed * (this.sinking > 0 ? 0.35 : 1) * (this.adv.mapDef.underwater ? 0.85 : 1);
+      const sp = this.speed * (this.sinking > 0 ? 0.35 : 1) * (this.adv.mapDef.underwater ? 0.85 : 1) * (this.windup > 0.15 ? 0.6 : 1);
       const res = this.move((x / len) * sp * dt, (y / len) * sp * dt, { cornerAssist: 6 });
       this.anim.play(`walk_${animDir(this.facing)}`);
       this._footstep(sp * dt, res);
@@ -301,15 +307,15 @@ export class Hero extends Actor {
     const tx = Math.floor((this.cx + d.x * 12) / ts);
     const ty = Math.floor((this.cy + d.y * 12) / ts);
     const to = tm.propAt(tx, ty, 'diggable');
-    if (!to) {
+    const found = this.world.query({ x: tx * ts + 2, y: ty * ts + 2, w: ts - 4, h: ts - 4 }, (e) => typeof e.onDig === 'function');
+    if (!to && !found.length) {
       this.game.audio.play('menu_no');
       this.adv.toast('Le sol est trop dur ici. On creuse dans le sable !');
       return true;
     }
-    tm.set('ground', tx, ty, to);
+    if (to) tm.set('ground', tx, ty, to);
     this.game.audio.play('dig');
     this.world.add(new Effect(tx * ts + 8, ty * ts + 8, { duration: 0.25 }));
-    const found = this.world.query({ x: tx * ts + 2, y: ty * ts + 2, w: ts - 4, h: ts - 4 }, (e) => typeof e.onDig === 'function');
     if (found.length) found.forEach((e) => e.onDig(this));
     else if (Math.random() < 0.12) this.adv.spawnPickup('coin', tx * ts, ty * ts);
     return true;
@@ -411,8 +417,60 @@ export class Hero extends Actor {
     return { target: npc, facing: Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : y < 0 ? 'up' : 'down' };
   }
 
+  /** Bouton d'action gardé appuyé après un coup : l'épée se charge ; relâché quand elle brille, le héros tourne. */
+  _charge(input, dt) {
+    if (this.windup == null) return false;
+    if (input.down('action') && !this.react) {
+      const before = this.windup;
+      this.windup += dt;
+      if (before < 0.15 && this.windup >= 0.15) this.world.add(new ChargeGlow(this));
+      if (before < CHARGE && this.windup >= CHARGE) this.game.audio.play('chime');
+      return false;
+    }
+    const ready = this.windup >= CHARGE && !this.react;
+    this.windup = null;
+    if (!ready) return false;
+    this.attack = { t: 0, hit: new Set(), spin: true };
+    this.adv.swung?.(true);
+    this.slide = null;
+    this.world.add(new Whirl(this, SPIN_TIME, SPIN_REACH));
+    this.game.audio.play('sword');
+    return true;
+  }
+
+  /** Tour complet : 0 à 1. */
+  get spinning() {
+    return this.attack?.spin ? Math.min(1, this.attack.t / SPIN_TIME) : 0;
+  }
+
+  _spinHits() {
+    const R = SPIN_REACH;
+    for (const e of this.world.query({ x: this.cx - R, y: this.cy - R, w: 2 * R, h: 2 * R }, (e) => e !== this && typeof e.onSwordHit === 'function')) {
+      if (this.attack.hit.has(e) || Math.hypot(e.cx - this.cx, e.cy - this.cy) > R + 4) continue;
+      this.attack.hit.add(e);
+      e.onSwordHit(this);
+    }
+    const tm = this.world.tilemap;
+    const ts = tm.tileSize;
+    for (let ty = Math.floor((this.cy - 20) / ts); ty <= Math.floor((this.cy + 20) / ts); ty++) {
+      for (let tx = Math.floor((this.cx - 20) / ts); tx <= Math.floor((this.cx + 20) / ts); tx++) this._cut(tx, ty);
+    }
+  }
+
+  _cut(tx, ty) {
+    const tm = this.world.tilemap;
+    const ts = tm.tileSize;
+    if (!tm.propAt(tx, ty, 'cuttable')) return;
+    tm.set('ground', tx, ty, tm.propAt(tx, ty, 'cutTo') || 'floor');
+    this.world.add(new Effect(tx * ts + 8, ty * ts + 8));
+    this.game.audio.play('cut');
+    this.adv.onTileCut?.(tx, ty);
+  }
+
   startAttack() {
+    this.adv.swung?.();
     this.attack = { t: 0, hit: new Set() };
+    this.windup = 0;
     const { x, y } = this.aim;
     const d = Math.hypot(x, y);
     this.lunge = { t: 0, x: x / d, y: y / d };
@@ -464,12 +522,7 @@ export class Hero extends Actor {
     const ts = tm.tileSize;
     for (let ty = Math.floor(r.y / ts); ty <= Math.floor((r.y + r.h - 1) / ts); ty++) {
       for (let tx = Math.floor(r.x / ts); tx <= Math.floor((r.x + r.w - 1) / ts); tx++) {
-        if (!tm.propAt(tx, ty, 'cuttable')) continue;
-        if (!rectsOverlap(r, { x: tx * ts + 3, y: ty * ts + 3, w: ts - 6, h: ts - 6 })) continue;
-        tm.set('ground', tx, ty, tm.propAt(tx, ty, 'cutTo') || 'floor');
-        this.world.add(new Effect(tx * ts + 8, ty * ts + 8));
-        this.game.audio.play('cut');
-        this.adv.onTileCut?.(tx, ty);
+        if (rectsOverlap(r, { x: tx * ts + 3, y: ty * ts + 3, w: ts - 6, h: ts - 6 })) this._cut(tx, ty);
       }
     }
   }
@@ -512,6 +565,18 @@ export class Hero extends Actor {
     if (k > 0.05 && th.objects.has(this.show.item)) th.objects.draw(r, this.show.item, sx, sy - 14 * k);
   }
 
+  /** Il tourne sur lui-même, l'épée tendue. En 3D, c'est le modèle qui tourne. */
+  _drawSpin(r, sx, sy) {
+    const th = this.game.themes.current.sprites;
+    const a = Math.atan2(DIRS[this.facing].y, DIRS[this.facing].x) + this.spinning * Math.PI * 2;
+    const side = Math.abs(Math.cos(a)) > 0.7;
+    const dir = side ? 'side' : Math.sin(a) < 0 ? 'up' : 'down';
+    const body = () => th.chars.draw(r, this.frameName(`player_${dir}_1`), sx, sy, { flipX: side && Math.cos(a) < 0 });
+    const sword = () => th.objects.draw(r, 'sword_side', this.cx - 8 + Math.cos(a) * 12, this.cy - 11 + Math.sin(a) * 12, { angle: a });
+    if (Math.sin(a) < 0) (sword(), body());
+    else (body(), sword());
+  }
+
   _drawBody(r) {
     if (this.show) return this._drawShow(r);
     const th = this.game.themes.current.sprites;
@@ -519,6 +584,7 @@ export class Hero extends Actor {
     const dir = animDir(this.facing);
     const sx = this.x - 3;
     const sy = this.y - 8;
+    if (this.attack?.spin) return this._drawSpin(r, sx, sy);
     if (this.attack) {
       // Épée derrière le héros quand il regarde vers le haut.
       const sw = this.swordRect();

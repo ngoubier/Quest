@@ -214,6 +214,7 @@ export const spin = (v) => (j, s) => { j.orbit.rotation.y = s.t * v; };
 // ------------------------------------------------------------------ catalogue : [construction, animation, options]
 export const MODELS = {
   blob: [(k) => gel(k, '#5ac83a', '#2f8a22').eyes(0.36, 0.385, 0.145, 0.085).ball('#1f5a18', 0, 0.2, 0.44, 0.06, 0.02, 0.02), squash(8), { size: 0.92 }],
+  goldblob: [(k) => { const b = gel(k, '#ffc21a', '#b07a08').eyes(0.36, 0.385, 0.145, 0.085).ball('#7a5208', 0, 0.2, 0.44, 0.06, 0.02, 0.02); crown(b, 0.56, 0.2); }, squash(8), { size: 0.92 }],
   flyer: [(k) => batLike(k, { fur: '#6a35a0', wing: '#9a5ad8', bone: '#5a2a8a', eye: '#ffe03a', inner: '#ff9ac8' }), flap(13)],
   boss: [(k) => { const b = gel(k, '#5ac83a', '#2f8a22', 0.92).eyes(0.86, 0.8, 0.29, 0.17).brows('#1f5a18', 1.09, 0.8, 0.29, 0.34, 0.25).ball('#173f12', 0, 0.48, 0.955, 0.22, 0.06, 0.05); for (const s of TWO) b.cyl('#ffffff', s * 0.1, 0.5, 1.0, 0.035, 0.002, 0.09); crown(b, 1.24, 0.42); }, squash(4, 0.05)],
   boss_shield: [(k) => k.part('orbit', 0, 0, 0).ball('#9ad8ff', 0, 0.85, 0, 1.3, 1.2, 1.2), (j, s) => { j.orbit.rotation.y = s.t * 0.3; }, { glass: true }],

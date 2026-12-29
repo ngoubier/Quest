@@ -19,6 +19,7 @@ test('Arène : tous les outils et tous les objets à pouvoir du jeu y sont', () 
 
 test('Arène : tous les monstres et les 8 boss, sans ce qui les lie à l’aventure', () => {
   const kinds = new Set(Object.values(MAPS).flatMap((m) => Object.values(m.objects ?? {})).filter((o) => o.type === 'enemy' && !o.ofBoss).map((o) => o.kind));
+  kinds.add('goldblob'); // le monstre doré n'est posé sur aucune carte
   assert.deepEqual(new Set(MONSTERS.map((m) => m.kind)), kinds);
   for (const m of MONSTERS) assert.notEqual(m.name, m.kind, `${m.kind} : nom français`);
   assert.equal(BOSSES.length, 8);

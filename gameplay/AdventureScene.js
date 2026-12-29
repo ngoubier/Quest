@@ -25,6 +25,9 @@ import { EndScene } from './ui/EndScene.js';
 import { openParentSpace } from './ui/parents.js';
 import { RecapScene } from './ui/RecapScene.js';
 import { ProfileStore, parentSettings, autoSlot, latestSlot, rememberDifficulty } from './profiles.js';
+import { TreasureScene } from './ui/TreasureScene.js';
+import { placeHidden } from './objects/Hideout.js';
+import { Golden } from './actors/golden.js';
 import { WorldMapScene } from './ui/WorldMapScene.js';
 import { fallenMonsters, reviveMonsters } from './respawn.js';
 import { PlanScene } from './ui/PlanScene.js';
@@ -32,7 +35,9 @@ import { createMinigame } from './minigames/index.js';
 import { StoryScene } from './ui/StoryScene.js';
 import { Boss } from './actors/Boss.js';
 import { PauseScene } from './ui/PauseScene.js';
-import { onTouch } from './script/buttons.js';
+import { btn, onTouch } from './script/buttons.js';
+
+export const SPIN_TIP = () => `Garde ${btn('action')} appuyé, puis relâche : coup tournoyant !`;
 
 /** Ce que dit le bouton Action (Hero.nextAction). */
 export const ACTION_WORDS = { talk: 'Parler', open: 'Ouvrir', read: 'Lire', use: 'Utiliser', look: 'Regarder', strike: 'Frapper' };
@@ -168,7 +173,7 @@ export class AdventureScene extends Scene {
 
   /** Un dialogue, le sac... vient de se fermer : un appui commencé avant ne compte plus. */
   resume() {
-    if (this.hero) this.hero.toolHold = null;
+    if (this.hero) this.hero.toolHold = this.hero.windup = null;
   }
 
   exit() {
@@ -206,7 +211,7 @@ export class AdventureScene extends Scene {
 
     const { tilemap, markers } = Tilemap.fromAscii({ rows: def.rows, legend, tileset: this.game.themes.current.tileset });
     // Le décor se pose sur la carte d'origine : il ne bouge pas quand on ouvre un mur ou qu'on comble une case.
-    const decor = applyDecor(def, this.cfg.decor, tilemap, def.lightDoor ? [...markers, { tx: def.lightDoor.tile[0], ty: def.lightDoor.tile[1] }] : markers);
+    const decor = applyDecor(def, this.cfg.decor, tilemap, [...markers, ...(def.lightDoor ? [def.lightDoor.tile] : []).concat((this.cfg.hidden?.list ?? []).filter((t) => t.map === mapId).map((t) => t.at)).map(([tx, ty]) => ({ tx, ty }))]);
 
     // Cases changées pour toujours : eau comblée (« fill:carte:x,y », rondin coulé) et mur fissuré
     // ouvert par une bombe (« blast:carte:x,y »).
@@ -265,6 +270,7 @@ export class AdventureScene extends Scene {
       else world.add(this.cfg.factory.create({ type: m.name, x: m.x, y: m.y, tx: m.tx, ty: m.ty, uid: `${mapId}:${m.tx},${m.ty}`, props: m.props }, this));
     }
 
+    placeHidden(this, world, mapId, ts);
     if (def.lightDoor) {
       const { tile: [dx, dy], ...props } = def.lightDoor;
       world.add(this.cfg.factory.create({ type: 'lightdoor', x: dx * ts, y: dy * ts, tx: dx, ty: dy, uid: `${mapId}:lightdoor`, props }, this));
@@ -289,6 +295,7 @@ export class AdventureScene extends Scene {
       this.levelEntry = { ...this.entry };
       this.levelKills = new Set(); // monstres vaincus depuis l'entrée : « recommencer » les fait revenir
     }
+    this.golden = new Golden(this);
     this.warping = false;
     if (def.worldExit) this._dailyCheck = true; // un nouveau jour a pu commencer
     this.toasts = [];
@@ -371,6 +378,7 @@ export class AdventureScene extends Scene {
     if (this.freeze > 0) return void (this.freeze -= dt);
     this._prevHero = this.hero ? { x: this.hero.x, y: this.hero.y } : null;
     this.world.update(dt);
+    this.golden?.update(dt);
     this._checkRoomClear();
     this._checkBossIntro();
     this._updateMusic();
@@ -877,6 +885,15 @@ export class AdventureScene extends Scene {
     this.game.scenes.push(new ToolScene(this));
   }
 
+  /** Coup d'épée donné. Au bout de quelques-uns, on apprend le coup tournoyant à qui ne l'a pas trouvé tout seul. */
+  swung(spin = false) {
+    const st = this.state;
+    if (st.flag('spun')) return;
+    if (spin) return st.setFlag('spun');
+    st.addCounter('swings');
+    if (st.counter('swings') === 15) this.toasts.push({ text: SPIN_TIP(), t: 5 });
+  }
+
   /** Fait apparaître le compagnon à côté du héros. */
   spawnCompanion() {
     if (this.world.entities.some((e) => e.has('companion') && !e.dead)) return;
@@ -933,6 +950,7 @@ export class AdventureScene extends Scene {
           chars.draw(this.game.renderer, this.hero.frameName('player_down_0'), cx - size / 2, ground - size, { scale: size / chars.frameW });
         },
         format: (t) => this.format(t),
+        openTreasures: this.cfg.hidden ? (node) => this.openTreasures(node.id) : null,
         canRevive: (node) => this.canRevive(node),
         onRevive: (node) => this.reviveWorld(node, from),
         onTravel: (node) => {
@@ -1000,6 +1018,12 @@ export class AdventureScene extends Scene {
     const next = this.nextPlace;
     if (next) marks[next.id] ??= { kind: '!', text: 'Ta prochaine aventure' };
     return marks;
+  }
+
+  /** Les trésors cachés, à partir du monde choisi ou de celui où l'on est. */
+  openTreasures(world = this.cfg.worldMap?.currentNode?.(this)) {
+    this.game.audio.play('menu_ok');
+    this.game.scenes.push(new TreasureScene(this, world));
   }
 
   openQuests() {
