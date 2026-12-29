@@ -48,6 +48,9 @@ function quads(material, normal) {
   return m;
 }
 
+/** Ce qui fabrique le décor réaliste de chaque lieu de `PLACES` (realiste/choix.js). */
+export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js') };
+
 export class View3D {
   constructor(game, { mobile = false, realism = null } = {}) {
     this.game = game;
@@ -131,7 +134,8 @@ export class View3D {
     if (changedMap) this._snow((ambienceFor(adv.mapId, adv.mapDef)?.particles ?? [])[0]);
     const amb = ambienceFor(adv.mapId, adv.mapDef) ?? {};
     this.plain = lookOf(adv.mapId, adv.mapDef, isInside(adv.mapId));
-    this.style = this.real ? REAL : this.plain;
+    this.mapId = adv.mapId;
+    this.style = (this.real && REAL[adv.mapId]) || this.plain;
     this.dim = this.style.lamp > 0;
     this._light();
     setRim(this.style.rim);
@@ -163,10 +167,10 @@ export class View3D {
     }
   }
 
-  // ---------------------------------------------------------------- décor réaliste (Prébois, à l'essai)
+  // ---------------------------------------------------------------- décor réaliste (à l'essai : Prébois, Mont Givré)
   /**
    * Fabrique le décor réaliste par petits morceaux pendant qu'on joue, puis le montre à la place du décor simple.
-   * Il est gardé quand on change de lieu. S'il échoue ou ralentit le jeu, le décor simple revient.
+   * Il est gardé quand on entre dans une maison ou une grotte, refait quand on change de monde. S'il échoue ou ralentit le jeu, le décor simple revient.
    */
   _realist(adv) {
     const R = this.realism;
@@ -177,6 +181,7 @@ export class View3D {
       return;
     }
     if (this.failed) return;
+    if (this.village && this.village.mapId !== adv.mapId) this._raze(); // un seul monde à la fois en mémoire
     const v = (this.village ??= this._found(adv));
     try {
       if (v.error) throw v.error;
@@ -204,8 +209,8 @@ export class View3D {
 
   /** Charge les matières, puis prépare la construction. */
   _found(adv) {
-    const v = {};
-    Promise.all([import('./realiste/prebois.js'), import('./realiste/matieres.js').then((m) => m.loadMatter())])
+    const v = { mapId: adv.mapId };
+    Promise.all([VILLAGES[adv.mapId](), import('./realiste/matieres.js').then((m) => m.loadMatter())])
       .then(([m]) => (v.work = m.buildVillage(this, adv, { mobile: this.mobile })), (err) => (v.error = err));
     return v;
   }
@@ -229,7 +234,7 @@ export class View3D {
     if (this.real === on) return;
     this.real = on;
     if (!on && this.village?.made) this.village.made.root.visible = false;
-    this.style = on ? REAL : this.plain;
+    this.style = (on && REAL[this.mapId]) || this.plain;
     this._light();
     this.slow.at = this.slow.t = this.slow.n = 0;
   }

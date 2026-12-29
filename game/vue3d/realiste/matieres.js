@@ -1,7 +1,7 @@
 // Les matières semi-réalistes : une seule matière « à tout faire » qui lit les textures par projection (aucun dépliage à préparer),
 // plus le sol, les feuilles, l'herbe et l'eau. Couleur finale = teinte de l'objet × texture.
 import * as THREE from '../three.js';
-export const L = { uni: 0, herbe: 1, terre: 2, roche: 3, ecorce: 4, bois: 5, enduit: 6, chaume: 7, galets: 8, feuillage: 9, tuile: 10, vagues: 11, verre: 12 };
+export const L = { uni: 0, herbe: 1, terre: 2, roche: 3, ecorce: 4, bois: 5, enduit: 6, chaume: 7, galets: 8, feuillage: 9, tuile: 10, vagues: 11, neige: 12, glace: 13, verre: 14 };
 const N = 512;
 
 async function layers(url) {
@@ -12,7 +12,7 @@ async function layers(url) {
   return t;
 }
 export const G = { // réglages communs, lus par toutes les matières
-  tCol: { value: null }, tRel: { value: null }, tMask: { value: null }, gSize: { value: new THREE.Vector2() }, gTime: { value: 0 }, gWind: { value: 1 },
+  tCol: { value: null }, tRel: { value: null }, tMask: { value: null }, gSize: { value: new THREE.Vector2() }, gTime: { value: 0 }, gWind: { value: 1 }, gSnow: { value: 1 }, gSpark: { value: 1 },
   gFocus: { value: new THREE.Vector3() }, gHaze: { value: new THREE.Color('#c4d6e2') }, gExpo: { value: 0.92 }, gSun: { value: new THREE.Vector3(-0.6, 0.6, 0.3) },
 };
 const url = (f) => new URL(`../../img/matieres/${f}.webp`, import.meta.url).href;
@@ -20,9 +20,12 @@ export async function loadMatter() { if (!G.tCol.value) [G.tCol.value, G.tRel.va
 
 const HEAD = `
 precision highp sampler2DArray;
-varying vec3 vW; uniform sampler2DArray tCol, tRel; uniform sampler2D tMask; uniform vec2 gSize; uniform float gTime, gExpo; uniform vec3 gFocus, gHaze, gSun;
+varying vec3 vW; uniform sampler2DArray tCol, tRel; uniform sampler2D tMask; uniform vec2 gSize; uniform float gTime, gExpo, gSnow, gSpark; uniform vec3 gFocus, gHaze, gSun;
 vec4 maskAt(vec2 p) { return texture2D(tMask, p / gSize); }
 float soft(vec2 q) { return sin(q.x * 0.61 + sin(q.y * 0.43) * 1.7) * sin(q.y * 0.57 + sin(q.x * 0.39 + 1.3) * 1.5); }
+// neige : couleur, et grains qui brillent selon l'endroit d'où on regarde
+const vec3 SNOW = vec3(0.60, 0.665, 0.78);
+float spark(vec3 P, vec3 V) { vec2 c = floor(P.xz * 34.0); float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453), k = fract(h * 91.7); vec2 q = fract(P.xz * 34.0) - 0.5; float a = sin(h * 90.0 + dot(V, vec3(41.0, 13.0, 37.0)) * (0.6 + k)); return gSpark * step(0.955, h) * smoothstep(0.86, 1.0, a) * smoothstep(0.32, 0.05, length(q)); }
 float shade(vec2 p, float y) { float h = maskAt(p).a * 3.0; return clamp((h - max(y, 0.0)) * 0.6, 0.0, 0.62) * (1.0 - smoothstep(0.6, 1.4, y)); }
 `;
 // brume au loin, puis courbe « photo » : les ombres gardent du détail, les blancs ne brûlent pas
@@ -50,11 +53,11 @@ function make(m, key, { vert = '', vmain = '', frag = '', swaps = {} }) {
 // ------------------------------------------------------------------ bois, pierre, enduit, chaume, tuiles…
 const SURF = `
 flat varying vec2 vMat;
-const float SC[13] = float[13](1.0, 0.8, 0.6, 0.42, 1.5, 1.15, 0.45, 0.85, 0.62, 0.8, 1.6, 0.3, 1.0);
-const float RO[13] = float[13](0.62, 1.0, 1.0, 0.88, 1.0, 0.78, 0.96, 0.95, 0.82, 0.9, 0.8, 0.1, 0.06);
+const float SC[15] = float[15](1.0, 0.8, 0.6, 0.42, 1.5, 1.15, 0.45, 0.85, 0.62, 0.8, 1.6, 0.3, 0.7, 0.4, 1.0);
+const float RO[15] = float[15](0.62, 1.0, 1.0, 0.88, 1.0, 0.78, 0.96, 0.95, 0.82, 0.9, 0.8, 0.1, 0.8, 0.16, 0.06);
 vec3 sSlope; float sAo;
 vec3 surf(vec3 P, vec3 n) {
-  float l = min(vMat.x, 11.0), s = SC[int(vMat.x)]; vec3 w = pow(abs(n), vec3(5.0)); w /= w.x + w.y + w.z; w = max(w - 0.03, 0.0); w /= w.x + w.y + w.z; vec3 p = P * s, dx = dFdx(p), dy = dFdy(p), c = vec3(0.0); sSlope = vec3(0.0); sAo = 0.0;
+  float l = min(vMat.x, 13.0), s = SC[int(vMat.x)]; vec3 w = pow(abs(n), vec3(5.0)); w /= w.x + w.y + w.z; w = max(w - 0.03, 0.0); w /= w.x + w.y + w.z; vec3 p = P * s, dx = dFdx(p), dy = dFdy(p), c = vec3(0.0); sSlope = vec3(0.0); sAo = 0.0;
   bool gx = vMat.y < 0.5, gz = vMat.y > 1.5;
   if (w.x > 0.0) { vec2 u = gz ? p.yz : p.zy, a = gz ? dx.yz : dx.zy, b = gz ? dy.yz : dy.zy; c += w.x * textureGrad(tCol, vec3(u, l), a, b).rgb; vec3 r = textureGrad(tRel, vec3(u, l), a, b).xyz; r.xy = r.xy * 2.0 - 1.0; sSlope += w.x * (gz ? vec3(0.0, r.x, r.y) : vec3(0.0, r.y, r.x)); sAo += w.x * r.z; }
   if (w.y > 0.0) { vec2 u = gx ? p.zx : p.xz, a = gx ? dx.zx : dx.xz, b = gx ? dy.zx : dy.xz; c += w.y * textureGrad(tCol, vec3(u, l), a, b).rgb; vec3 r = textureGrad(tRel, vec3(u, l), a, b).xyz; r.xy = r.xy * 2.0 - 1.0; sSlope += w.y * (gx ? vec3(r.y, 0.0, r.x) : vec3(r.x, 0.0, r.y)); sAo += w.y * r.z; }
@@ -63,16 +66,27 @@ vec3 surf(vec3 P, vec3 n) {
 }
 vec3 sN; float sMoss;
 `;
-export const matter = () => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), 'matter', {
-  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: SURF, swaps: {
+/** `snow` : la neige se pose sur tout ce qui regarde le ciel (sinon, de la mousse sur la pierre). */
+export const matter = ({ snow = false } = {}) => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), snow ? 'matter-snow' : 'matter', {
+  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: (snow ? '#define NEIGE\n' : '') + SURF, swaps: {
     color_fragment: `#include <color_fragment>
       sN = normalize(cross(dFdx(vW), dFdy(vW))); { vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); sN = dot(nn, cameraPosition - vW) < 0.0 ? -nn : nn; }
       vec3 sc = surf(vW, sN); sc *= sc; // clair-obscur plus franc, comme une photo
-      diffuseColor.rgb *= sc; if (vMat.x < 11.5) diffuseColor.rgb *= sAo * 1.18;
+      diffuseColor.rgb *= sc; if (vMat.x < 13.5) diffuseColor.rgb *= sAo * 1.18;
+      #ifdef NEIGE
+        if (vMat.x == 13.0) { float vein = smoothstep(1.02, 1.5, sc.g); diffuseColor.rgb = mix(diffuseColor.rgb, SNOW, vein * 0.3); diffuseColor.rgb *= mix(vec3(0.55, 0.72, 0.85), vec3(1.1), smoothstep(-0.1, 1.1, vW.y)); }
+        if (vMat.x == 3.0) diffuseColor.rgb *= mix(vec3(1.0), 0.95 / max(sc, vec3(0.25)), 0.4);
+        if (vMat.x != 12.0 && vMat.x < 13.5) { float t = soft(vW.xz * 2.7) * 0.5 + soft(vW.zx * 9.0 + vW.y * 5.0) * 0.35 + sc.g * 0.2; sMoss = gSnow * smoothstep(0.62, 0.80, sN.y + t * 0.24 - (vMat.x == 0.0 ? 0.16 : vMat.x == 3.0 ? -0.10 : vMat.x == 5.0 ? 0.13 : 0.04)); }
+        vec3 ns = texture(tCol, vec3(vW.xz * 0.7, 12.0)).rgb * 2.0; diffuseColor.rgb = mix(diffuseColor.rgb, SNOW * ns, sMoss);
+      #else
       if (vMat.x == 3.0 || vMat.x == 8.0) { float t = soft(vW.xz * 3.1) * 0.5 + soft(vW.zx * 9.0 + vW.y * 4.0) * 0.3 + sc.g * 0.25; sMoss = smoothstep(0.62, 0.95, sN.y + t * 0.42 - (vMat.x == 8.0 ? 0.25 : 0.12)); vec3 ms = texture(tCol, vec3(vW.xz * 1.1, 1.0)).rgb * 2.0; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.105, 0.17, 0.035) * ms, sMoss * 0.85); }
+      #endif
       diffuseColor.rgb *= 1.0 - shade(vW.xz, vW.y) * 0.45;`,
-    roughnessmap_fragment: `float roughnessFactor = RO[int(vMat.x)]; if (vMat.x < 11.5) roughnessFactor = clamp(roughnessFactor + (0.5 - sc.g * 0.5) * 0.25, 0.3, 1.0);`,
-    normal_fragment_maps: `if (vMat.x < 11.5) { vec3 sl = sSlope * (1.0 - sMoss * 0.6); sl -= sN * dot(sl, sN); normal = normalize((viewMatrix * vec4(normalize(sN - sl * 1.05), 0.0)).xyz); }`,
+    roughnessmap_fragment: `float roughnessFactor = RO[int(vMat.x)]; if (vMat.x < 13.5) roughnessFactor = clamp(roughnessFactor + (0.5 - sc.g * 0.5) * 0.25, vMat.x == 13.0 ? 0.1 : 0.3, 1.0);
+      #ifdef NEIGE
+        roughnessFactor = mix(roughnessFactor, 0.85, sMoss);
+      #endif`,
+    normal_fragment_maps: `if (vMat.x < 13.5) { vec3 sl = sSlope * (1.0 - sMoss * 0.6); sl -= sN * dot(sl, sN); normal = normalize((viewMatrix * vec4(normalize(sN - sl * 1.05), 0.0)).xyz); }`,
   } });
 
 // ------------------------------------------------------------------ sol : herbe, terre, berge
@@ -94,12 +108,45 @@ export const soil = () => make(new THREE.MeshStandardMaterial({ roughness: 1, en
     normal_fragment_maps: `{ vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); normal = normalize((viewMatrix * vec4(normalize(nn - gSl * 0.8), 0.0)).xyz); }`,
   } });
 
+// ------------------------------------------------------------------ neige au sol, lac gelé
+/** Zones : r chemin tassé, v eau, b glace, a hauteur de ce qui est à côté. */
+export const snowfield = () => make(new THREE.MeshStandardMaterial({ roughness: 0.85, envMapIntensity: 0.45 }), 'snowfield', {
+  frag: 'vec3 gSl; float gPath;\n', swaps: {
+    color_fragment: `vec2 p = vW.xz; vec4 k = maskAt(p); float n = soft(p * 7.0) * 0.10 + soft(p.yx * 17.0) * 0.07;
+      vec3 a = texture(tCol, vec3(p * 0.55, 12.0)).rgb * 2.0, ra = texture(tRel, vec3(p * 0.55, 12.0)).xyz, rb = texture(tRel, vec3(p.yx * 0.17 + 0.4, 12.0)).xyz;
+      vec3 d = texture(tCol, vec3(p * 0.5, 2.0)).rgb * 2.0, rd = texture(tRel, vec3(p * 0.5, 2.0)).xyz;
+      gPath = smoothstep(0.38, 0.62, k.r + n + soft(p * 2.9) * 0.12); float rim = smoothstep(0.40, 0.50, k.g + n * 0.8), under = shade(p, 0.0);
+      vec3 c = SNOW * mix(vec3(1.0), a, 0.8) * mix(vec3(0.93, 0.96, 1.0), vec3(1.03, 1.02, 1.0), soft(p * 0.9) * 0.5 + 0.5);
+      vec3 packed = mix(vec3(0.38, 0.45, 0.57), vec3(0.33, 0.33, 0.345), smoothstep(0.1, 0.9, soft(p * 2.1) * 0.5 + d.g * 0.35)) * mix(1.0, d.g, 0.45);
+      c = mix(c, packed, gPath * 0.9); c = mix(c, mix(vec3(0.42, 0.62, 0.72), vec3(0.10, 0.27, 0.36), smoothstep(0.48, 0.66, k.g)) * a, rim);
+      vec3 r = mix(ra, rd, gPath * 0.8); gSl = vec3((r.x + rb.x * 0.8 - 0.9), 0.0, (r.y + rb.y * 0.8 - 0.9)); c *= mix(1.0, r.z * 1.15, 0.7);
+      diffuseColor.rgb = c * mix(vec3(1.0), vec3(0.55, 0.62, 0.80), under * 1.1) + spark(vW, normalize(cameraPosition - vW)) * (1.0 - gPath) * 2.2;`,
+    normal_fragment_maps: `{ vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); normal = normalize((viewMatrix * vec4(normalize(nn - gSl * 1.15), 0.0)).xyz); }`,
+  } });
+/** La glace du lac : fissures vues à deux profondeurs, reflets du ciel, neige soufflée par endroits. */
+export const icefield = () => make(new THREE.MeshStandardMaterial({ roughness: 0.1, envMapIntensity: 0.9 }), 'icefield', {
+  frag: 'vec2 iS; float iSnow;\n', swaps: {
+    color_fragment: `vec2 p = vW.xz; vec3 V = normalize(cameraPosition - vW); vec2 par = -V.xz / max(V.y, 0.3); float n = soft(p * 6.0) * 0.08 + soft(p.yx * 15.0) * 0.06;
+      vec3 up = texture(tCol, vec3(p * 0.21, 13.0)).rgb * 2.0, mid = texture(tCol, vec3((p + par * 0.25).yx * 0.16 + 0.3, 13.0)).rgb * 2.0; iS = texture(tRel, vec3(p * 0.21, 13.0)).xy * 2.0 - 1.0;
+      float edge = maskAt(p).b + soft(p * 2.3) * 0.10; if (edge < 0.33) discard; float deep = smoothstep(0.55, 1.0, edge);
+      vec3 c = mix(vec3(0.20, 0.42, 0.52), vec3(0.030, 0.150, 0.235), deep * (0.75 + 0.25 * soft(p * 0.8)));
+      c += vec3(0.16, 0.30, 0.36) * smoothstep(1.02, 1.7, mid.g) * 0.5; c = mix(c, vec3(0.62, 0.76, 0.84), smoothstep(1.05, 1.75, up.g) * 0.75);
+      vec3 sn = texture(tCol, vec3(p * 0.55, 12.0)).rgb * 2.0; iSnow = max(smoothstep(0.66, 0.50, edge + n), smoothstep(0.62, 1.05, soft(p * vec2(0.9, 1.7) + 2.0) + n * 1.6) * 0.8 * smoothstep(0.85, 1.0, edge));
+      c = mix(c, SNOW * sn, iSnow) * mix(vec3(1.0), vec3(0.55, 0.62, 0.80), shade(p, 0.0) * 0.8); diffuseColor.rgb = c + spark(vW, V) * iSnow * 2.0;`,
+    roughnessmap_fragment: `float roughnessFactor = mix(0.09, 0.85, iSnow);`,
+    normal_fragment_maps: `normal = normalize((viewMatrix * vec4(normalize(vec3(-iS.x * 0.10, 1.0, -iS.y * 0.10)), 0.0)).xyz);`,
+  } });
+
 // ------------------------------------------------------------------ brins d'herbe
 const SWAY = `float wv = sin(gTime * 1.5 + iw.x * 0.9 + iw.z * 0.6) * 0.6 + sin(gTime * 2.7 + iw.x * 2.3 - iw.z * 1.4) * 0.3;`;
-export const blades = () => make(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), 'blades', {
+export const blades = ({ straw = false } = {}) => make(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), straw ? 'blades-straw' : 'blades', {
   vert: 'uniform float gTime, gWind; varying float vUp; varying vec3 vTint;', vmain: `vUp = position.y; vTint = instanceColor.rgb; { vec3 iw = instanceMatrix[3].xyz; ${SWAY} transformed.xz += (mat2(instanceMatrix[0].x, instanceMatrix[0].z, instanceMatrix[2].x, instanceMatrix[2].z) * vec2(1.0, 0.35)) * wv * gWind * 0.05 * position.y * position.y; }\n`,
-  frag: GREEN + 'varying float vUp; varying vec3 vTint;\n', swaps: {
-    color_fragment: `float un = shade(vW.xz, 0.0); vec3 gg = green(vW.xz); diffuseColor.rgb = gg * mix(vec3(0.42, 0.46, 0.4), vec3(1.75, 1.6, 1.35), vUp) * vTint * mix(vec3(1.0), vec3(0.42, 0.42, 0.52), un * 1.1);`,
+  frag: (straw ? '#define PAILLE\n' : '') + GREEN + 'varying float vUp; varying vec3 vTint;\n', swaps: {
+    color_fragment: `float un = shade(vW.xz, 0.0); vec3 gg = green(vW.xz); 
+      #ifdef PAILLE
+        gg = vec3(0.21, 0.175, 0.105);
+      #endif
+      diffuseColor.rgb = gg * mix(vec3(0.42, 0.46, 0.4), vec3(1.75, 1.6, 1.35), vUp) * vTint * mix(vec3(1.0), vec3(0.42, 0.42, 0.52), un * 1.1);`,
     normal_fragment_begin: `vec3 normal = normalize((viewMatrix * vec4(normalize(vec3(0.0, 1.0, 0.0) + 0.45 * inverseTransformDirection(normalize(vNormal), viewMatrix)), 0.0)).xyz); vec3 nonPerturbedNormal = normal;`,
   } });
 
@@ -116,7 +163,7 @@ function leafImage() {
   const d = x.getImageData(0, 0, S, S); for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] < 30) { d.data[i] = 62; d.data[i + 1] = 92; d.data[i + 2] = 30; }
   const t = new THREE.DataTexture(new Uint8Array(d.data.buffer), S, S); Object.assign(t, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 2, needsUpdate: true }); return t;
 }
-export const leaves = () => make(new THREE.MeshLambertMaterial({ map: leafImage(), alphaTest: 0.4, vertexColors: true, side: THREE.DoubleSide }), 'leaves', {
+export const leaves = (map = leafImage()) => make(new THREE.MeshLambertMaterial({ map, alphaTest: 0.4, vertexColors: true, side: THREE.DoubleSide }), 'leaves', {
   vert: 'uniform float gTime, gWind;', vmain: `{ vec3 iw = instanceMatrix[3].xyz + position; ${SWAY} transformed += vec3(wv, 0.0, wv * 0.4) * gWind * 0.018; }\n`,
   swaps: {
     normal_fragment_begin: `vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;`,
@@ -124,19 +171,34 @@ export const leaves = () => make(new THREE.MeshLambertMaterial({ map: leafImage(
     opaque_fragment: `{ vec3 sw = normalize(gSun); float back = pow(saturate(dot(inverseTransformDirection(normal, viewMatrix), sw) * 0.5 + 0.5), 2.0); outgoingLight += diffuseColor.rgb * vec3(0.75, 0.8, 0.4) * back * 0.3; outgoingLight *= 1.0 - shade(vW.xz, vW.y) * 0.35; }\n#include <opaque_fragment>`,
   } });
 
+/** Quatre branches de sapin vues de dessus, du tronc (bas) vers la pointe (haut), plus ou moins enneigées. */
+export function firImage() {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; x.lineCap = 'round';
+  for (let q = 0; q < 4; q++) { const ox = (q % 2) * 256 + 128, oy = (q >> 1) * 256; x.save(); x.beginPath(); x.rect(ox - 127, oy + 1, 254, 254); x.clip();
+    const twigs = [[ox, oy + 254, ox + (r() - 0.5) * 16, oy + 12, 34]]; for (let i = 0; i < 9; i++) { const t = 0.1 + i * 0.088, l = 104 * Math.sin(Math.PI * Math.min(1, 0.3 + t * 0.75)) * (0.8 + r() * 0.3); for (const k of [-1, 1]) twigs.push([ox, oy + 252 - t * 236, ox + k * l, oy + 252 - t * 236 - l * (0.45 + r() * 0.25), 26]); }
+    for (const [x0, y0, x1, y1, len] of twigs) { const a = Math.atan2(y1 - y0, x1 - x0), d = Math.hypot(x1 - x0, y1 - y0); x.strokeStyle = '#3a2c1e'; x.lineWidth = 4; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke();
+      for (let t = 4; t < d; t += 2.6) for (const k of [-1, 1]) { const m = len * (0.7 + r() * 0.4) * (1 - 0.35 * t / d), b = a + k * (0.75 + r() * 0.35), v = 0.55 + r() * 0.6; x.strokeStyle = `rgb(${34 * v | 0},${72 * v | 0},${54 * v | 0})`; x.lineWidth = 2.6; const u = x0 + Math.cos(a) * t, w = y0 + Math.sin(a) * t; x.beginPath(); x.moveTo(u, w); x.lineTo(u + Math.cos(b) * m, w + Math.sin(b) * m); x.stroke(); } }
+    // neige en paquets le long des rameaux
+    const heavy = [0.9, 0.55, 0.75, 0.3][q]; for (const [x0, y0, x1, y1] of twigs) for (let t = 0.12; t < 0.97; t += 0.085) { if (r() > heavy) continue; const u = x0 + (x1 - x0) * t, w = y0 + (y1 - y0) * t, R = (9 + r() * 9) * (1.1 - t * 0.5); x.fillStyle = '#c3d0e4'; x.beginPath(); x.ellipse(u + 1.5, w + 3, R, R * 0.8, r(), 0, 7); x.fill(); x.fillStyle = '#eef3fb'; x.beginPath(); x.ellipse(u, w, R * 0.86, R * 0.66, r(), 0, 7); x.fill(); }
+    x.restore(); }
+  const d = x.getImageData(0, 0, S, S); for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] < 30) { d.data[i] = 60; d.data[i + 1] = 84; d.data[i + 2] = 74; }
+  const t = new THREE.DataTexture(new Uint8Array(d.data.buffer), S, S); Object.assign(t, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 2, needsUpdate: true }); return t;
+}
+
 // ------------------------------------------------------------------ eau
-export const pond = () => make(new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.07, envMapIntensity: 1.25, depthWrite: false }), 'pond', {
+const vec = (c) => `vec3(${c.map((v) => v.toFixed(3)).join(', ')})`;
+export const pond = ({ shallow = [0.075, 0.135, 0.09], deep = [0.012, 0.052, 0.066] } = {}) => make(new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.07, envMapIntensity: 1.25, depthWrite: false }), `pond${shallow}${deep}`, {
   frag: 'vec2 wS;\n', swaps: {
     color_fragment: `float dep = smoothstep(0.42, 0.95, maskAt(vW.xz).g); vec2 q = vW.xz * 0.30; float tt = gTime * 0.012;
       wS = (texture(tRel, vec3(q + vec2(tt, tt * 0.7), 11.0)).xy + texture(tRel, vec3(q.yx * 1.9 + vec2(-tt * 1.3, tt), 11.0)).xy + texture(tRel, vec3(q * 4.3 + vec2(tt * 2.0, -tt), 11.0)).xy * 0.6) - 1.3;
-      vec3 wc = mix(vec3(0.075, 0.135, 0.09), vec3(0.012, 0.052, 0.066), dep); float foam = smoothstep(0.47, 0.42, maskAt(vW.xz + wS * 0.12).g + soft(vW.xz * 11.0) * 0.02) * 0.35;
+      vec3 wc = mix(${vec(shallow)}, ${vec(deep)}, dep); float foam = smoothstep(0.47, 0.42, maskAt(vW.xz + wS * 0.12).g + soft(vW.xz * 11.0) * 0.02) * 0.35;
       diffuseColor = vec4(mix(wc, vec3(0.6), foam), mix(mix(0.35, 0.93, dep), 0.6, foam));`,
     normal_fragment_maps: `normal = normalize((viewMatrix * vec4(normalize(vec3(-wS.x * 0.42, 1.0, -wS.y * 0.42)), 0.0)).xyz);`,
   } });
 
-/** Le ciel, pour les reflets : dégradé bleu, soleil, quelques nuages, prairie en dessous. */
-export function skyEnv(gl) {
+/** Le ciel, pour les reflets : dégradé bleu, soleil, quelques nuages, prairie (ou neige) en dessous. */
+export function skyEnv(gl, { near = [0.5, 0.55, 0.45], under = [0.14, 0.2, 0.07] } = {}) {
   const s = new THREE.Scene(); const m = new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec3 d; void main() { vec3 n = normalize(d); float h = n.y; vec3 c = mix(vec3(0.95, 1.0, 1.05), vec3(0.2, 0.42, 0.9), pow(max(h, 0.0), 0.5)); float k = sin(n.x * 7.0 + sin(n.z * 5.0) * 1.4) * sin(n.z * 8.0 + sin(n.x * 6.0)) ; c = mix(c, vec3(1.7), smoothstep(0.25, 0.9, k) * smoothstep(0.05, 0.3, h) * 0.8); c += vec3(9.0, 7.6, 5.4) * pow(max(dot(n, normalize(vec3(-0.6, 0.6, 0.3))), 0.0), 180.0); if (h < 0.0) c = mix(vec3(0.5, 0.55, 0.45), vec3(0.14, 0.2, 0.07), min(1.0, -h * 5.0)); gl_FragColor = vec4(c, 1.0); }` });
+    fragmentShader: `varying vec3 d; void main() { vec3 n = normalize(d); float h = n.y; vec3 c = mix(vec3(0.95, 1.0, 1.05), vec3(0.2, 0.42, 0.9), pow(max(h, 0.0), 0.5)); float k = sin(n.x * 7.0 + sin(n.z * 5.0) * 1.4) * sin(n.z * 8.0 + sin(n.x * 6.0)) ; c = mix(c, vec3(1.7), smoothstep(0.25, 0.9, k) * smoothstep(0.05, 0.3, h) * 0.8); c += vec3(9.0, 7.6, 5.4) * pow(max(dot(n, normalize(vec3(-0.6, 0.6, 0.3))), 0.0), 180.0); if (h < 0.0) c = mix(${vec(near)}, ${vec(under)}, min(1.0, -h * 5.0)); gl_FragColor = vec4(c, 1.0); }` });
   s.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), m)); const p = new THREE.PMREMGenerator(gl); const t = p.fromScene(s, 0, 0.1, 50).texture; p.dispose(); return t;
 }

@@ -3,7 +3,7 @@
 // relief.webp : pente u, pente v, creux. Une bande par matière, dans l'ordre de NAMES.
 import sharp from 'sharp';
 const N = 512, OUT = process.env.OUT ?? 'game/img/matieres';
-export const NAMES = ['uni', 'herbe', 'terre', 'roche', 'ecorce', 'bois', 'enduit', 'chaume', 'galets', 'feuillage', 'tuile', 'vagues'];
+export const NAMES = ['uni', 'herbe', 'terre', 'roche', 'ecorce', 'bois', 'enduit', 'chaume', 'galets', 'feuillage', 'tuile', 'vagues', 'neige', 'glace'];
 const h2 = (x, y, s) => { let v = Math.imul(x + 917 + s * 7919, 0x85ebca6b) ^ Math.imul(y + 313 + s * 104729, 0xc2b2ae35); v = Math.imul(v ^ (v >>> 13), 0x27d4eb2d); return ((v ^ (v >>> 15)) >>> 0) / 4294967296; };
 const mod = (a, n) => ((a % n) + n) % n;
 const sm = (t) => t * t * t * (t * (t * 6 - 15) + 10);
@@ -45,6 +45,8 @@ const M = {
   galets: () => [each((u, v) => { const w = fbm(u, v, 5, 5, 91, 3) * 0.022; const [a, b, id] = cells(u + w, v + w, 6, 8, 92, 0.62); const e = b - a; const st = step(0.03, 0.2, e); const n = fbm(u, v, 14, 14, 95, 5); const dome = Math.sqrt(Math.min(1, e * 1.5)); const g = noise(u, v, 128, 128, 97) * 0.08; const k = lerp(0.50 + n * 0.2, (0.78 + id * 0.45) * (0.9 + n * 0.4), st) + g; const t = (h2(Math.floor(id * 999), 1, 98) - 0.5) * 0.1; return [st * (0.35 + dome * 0.55) + n * 0.16 + g * 0.3, k * (1 + t), k, k * (1 - t)]; }), 4.5],
   feuillage: () => [strokes(each((u, v) => [0, 0.22, 0.25, 0.2]), 2600, 101, { len: [0.035, 0.07], wide: [0.007, 0.0135], dir: 0, spread: 6.28, bend: 1, rise: 0.6, shade: (a, b) => { const k = 0.6 + a * 0.6; return [k * (0.9 + b * 0.35), k, k * 0.75]; } }), 3],
   vagues: () => [each((u, v) => { const n = fbm(u + fbm(u, v, 3, 3, 121, 2) * 0.08, v, 4, 6, 122, 4); return [n * 0.8, 1 + n * 0.2]; }), 14],
+  neige: () => [each((u, v) => { const n = fbm(u, v, 5, 5, 131, 5), g = noise(u, v, 128, 128, 134) * 0.5 + noise(u, v, 80, 80, 135) * 0.5, l = fbm(u + n * 0.05, v, 14, 14, 136, 4); return [n * 0.8 + l * 0.3 + g * 0.1, 1 + n * 0.07 + g * 0.09, 1 + n * 0.055 + g * 0.09, 1 + n * 0.03 + g * 0.07]; }), 2.6],
+  glace: () => [each((u, v) => { const w = fbm(u, v, 3, 3, 141, 4) * 0.10; const U = u + w, V = v + w * 0.8; const vein = (px, py, s, wide, j = 1) => { const [a, b] = cells(U, V, px, py, s, j); return step(wide, 0, b - a) * (0.45 + 0.55 * step(-0.3, 0.35, noise(u, v, 5, 5, s + 7))); }; const big = vein(3, 3, 142, 0.05), mid = vein(7, 6, 152, 0.045) * step(-0.1, 0.3, noise(u, v, 3, 3, 159)), haze = Math.max(0, fbm(u, v, 4, 4, 162, 5)); const [bub, , id] = cells(u, v, 34, 34, 166, 0.9), dot = id > 0.86 ? step(0.26, 0.12, bub) * step(0, 0.3, noise(u, v, 4, 4, 169)) : 0; const k = 0.80 + haze * 0.75 + big * 0.95 + mid * 0.55 + dot * 0.6; return [big * -0.35 - mid * 0.2 + haze * 0.3, k * 0.97, k, k * 1.02]; }), 2.4],
   tuile: () => [each((u, v) => { const n = fbm(u, v, 5, 5, 111, 6), p = noise(u, v, 90, 90, 114); const li = step(0.18, 0.34, fbm(u, v, 7, 7, 116, 4)); const k = 0.98 + n * 0.45 + p * 0.14; return [n * 0.3 + p * 0.14 + li * 0.1, lerp(k, 0.95, li * 0.5), lerp(k * 0.97, 1.35, li * 0.5), lerp(k * 0.95, 1.2, li * 0.5)]; }), 2],
 };
 const col = Buffer.alloc(N * N * NAMES.length * 3), rel = Buffer.alloc(N * N * NAMES.length * 3);
