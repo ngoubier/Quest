@@ -126,14 +126,15 @@ export class View3D {
     const world = adv.world;
     const data = world.tilemap.layers[0].data;
     const changedMap = this.tm !== world.tilemap;
-    this.decor = buildDecor(world, { mobile: this.mobile });
+    const look = lookOf(adv.mapId, adv.mapDef, isInside(adv.mapId));
+    this.decor = buildDecor(world, { mobile: this.mobile, shine: look.glow > 0 });
     this.scene.add(this.decor.root);
     this.tm = world.tilemap;
     this.stamp = data.slice();
     if (changedMap) { this.snap = true; sweep(null); }
     if (changedMap) this._snow((ambienceFor(adv.mapId, adv.mapDef)?.particles ?? [])[0]);
     const amb = ambienceFor(adv.mapId, adv.mapDef) ?? {};
-    this.plain = lookOf(adv.mapId, adv.mapDef, isInside(adv.mapId));
+    this.plain = look;
     this.mapId = adv.mapId;
     this.style = (this.real && REAL[adv.mapId]) || this.plain;
     this.dim = this.style.lamp > 0;
@@ -150,8 +151,8 @@ export class View3D {
 
   /** Règle soleil, ciel, brume et couleurs du lieu ; plus simples dès que l'appareil a peiné. */
   _light() {
-    const { reliefMap: texture, size, glows } = this.decor;
-    setLight(this.style, this, { texture, size, glows, simple: this.level > 0 });
+    const { reliefMap: texture, glowMap: shine, size, glows } = this.decor;
+    setLight(this.style, this, { texture, shine, size, glows, simple: this.level > 0 });
     setWater(this.decor.water, { dim: this.dim, simple: this.level > 0 });
   }
 
@@ -423,7 +424,7 @@ export class View3D {
   _lights(hero, x, y, w, h) {
     this.lamp.position.set(hero.cx / TS, 2.4, (hero.y + hero.h) / TS + 1.3);
     const far = (l) => Math.hypot(l.x - hero.cx / TS, l.z - hero.cy / TS);
-    const near = this.decor.lights.filter((l) => l.x >= x && l.x < x + w && l.z >= y && l.z < y + h);
+    const near = this.decor.lights.filter((l) => (!l.prop || !this.style.glow) && l.x >= x && l.x < x + w && l.z >= y && l.z < y + h);
     if (near.length > 2) near.sort((a, b) => far(a) - far(b));
     this.torches.forEach((t, i) => {
       const l = near[i];

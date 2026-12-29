@@ -6,7 +6,7 @@ import { TILE_LIGHTS } from '../ambience.js';
 import { MAT } from './kit.js';
 import { propShape } from './props.js';
 import { FURNITURE as SHAPED, WIDE } from './furniture.js';
-import { halos, lit, reliefTexture } from './light.js';
+import { glowTexture, halos, lit, reliefTexture } from './light.js';
 import { buildWater, isDeck, isWater, waterOf } from './water.js';
 
 const TS = 16;
@@ -67,7 +67,7 @@ class Quads {
 }
 
 /** Fabrique le décor d'une carte. Renvoie { root, cut(x, y), water... }. */
-export function buildDecor(world, { mobile = false } = {}) {
+export function buildDecor(world, { mobile = false, shine = false } = {}) {
   const root = new THREE.Group();
   const tm = world.tilemap;
   const set = tm.tileset;
@@ -299,7 +299,7 @@ export function buildDecor(world, { mobile = false } = {}) {
       root.add(m);
     }
     const l = PROP_LIGHTS[kind];
-    if (l) for (const o of list) lights.push({ x: o.x + o.w / 2, y: l.y, z: o.y + o.h - 0.5, r: l.r, color: l.color });
+    if (l) for (const o of list) lights.push({ x: o.x + o.w / 2, y: l.y, z: o.y + o.h - 0.5, r: l.r, color: l.color, prop: true });
   }
 
   // végétation en volume
@@ -435,12 +435,13 @@ export function buildDecor(world, { mobile = false } = {}) {
     bushMesh.instanceMatrix.needsUpdate = true;
     return true;
   };
+  const glowMap = shine ? glowTexture(W, H, lights) : null;
   const glows = lights.length ? halos(lights, PITCH) : null;
   if (glows) root.add(glows);
 
-  const dispose = () => (reliefMap.dispose(), water?.dispose(), root.traverse((o) => { if (o.userData.shared) return void o.dispose?.(); o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }));
+  const dispose = () => (reliefMap.dispose(), glowMap?.dispose(), water?.dispose(), root.traverse((o) => { if (o.userData.shared) return void o.dispose?.(); o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }));
   root.renderOrder = -2; // le décor d'abord, puis les silhouettes, puis les personnages
-  return { root, cut, covered, top, water, lights, glows, reliefMap, size: [W, H], dispose };
+  return { root, cut, covered, top, water, lights, glows, reliefMap, glowMap, size: [W, H], dispose };
 }
 
 const INSIDE = /_(shop|mairie|biblio|fernand|bleue|auberge|boulangerie|pelagie|bazar|chene|egouts|temple|arene|chateau)$/; // lieux fermés : rien autour

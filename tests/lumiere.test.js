@@ -11,7 +11,7 @@ test('Lumière : chaque lieu a ses réglages, complets', () => {
     const look = lookOf(id, def, isInside(id));
     if (def.level !== 'prebois') assert.notEqual(look, LOOKS.prebois, `${id} : réglage de Prébois par défaut`);
     for (const k of ['sun', 'sky', 'ground', 'haze', 'cool', 'warm']) assert.match(look[k], /^#[0-9a-f]{6}$/, `${id}.${k}`);
-    for (const k of ['power', 'fill', 'mist', 'patches', 'halo', 'rim', 'lamp']) assert.ok(Number.isFinite(look[k]), `${id}.${k}`);
+    for (const k of ['power', 'fill', 'mist', 'patches', 'halo', 'rim', 'lamp', 'glow']) assert.ok(Number.isFinite(look[k]), `${id}.${k}`);
     assert.ok(look.from[1] > 0 && look.from[2] > 0, `${id} : le soleil vient d’en haut et de devant, les visages sont éclairés`);
   }
   assert.equal(lookOf('shop', MAPS.shop, isInside('shop')), LOOKS.interieur);
@@ -24,6 +24,11 @@ test('Lumière : les lieux sombres gardent la lanterne du héros', () => {
     const dark = (channel(a.slice(1, 3)) + channel(a.slice(3, 5)) + channel(a.slice(5, 7))) / 3 < 0.32;
     assert.equal(lookOf(id, def, isInside(id)).lamp > 0, dark, id);
   }
+});
+
+test('Lumière : dans la grotte de Prébois, toutes les torches éclairent', () => {
+  const look = lookOf('cave', MAPS.cave, isInside('cave'));
+  assert.ok(look.glow > 0 && look.lamp > LOOKS.aurore_egouts.lamp);
 });
 
 test('Lumière : le relief est doux au pied d’un mur, nul au loin', () => {

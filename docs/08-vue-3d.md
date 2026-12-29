@@ -82,7 +82,8 @@ silhouette (`covered` dans `decor.js`, `showBehind` dans `actors.js`). Les boss 
 ## Lieux sombres
 
 Si l'ambiance de la carte est sombre (`ambient` dans `game/ambience.js`, `lamp` dans `light.js`), la vue ajoute la lanterne du héros et
-les deux torches de sa salle (`TILE_LIGHTS`). Carte à salles : la caméra reste dans la salle, et le mur du bas de
+les deux torches de sa salle (`TILE_LIGHTS`). Avec `glow` (grotte de Prébois), torches et champignons éclairent tous, partout : leur
+lumière est peinte une fois à l'arrivée (`glowTexture`), et les deux vraies lumières restent aux torches. Carte à salles : la caméra reste dans la salle, et le mur du bas de
 chaque salle est abaissé pour ne cacher personne. Les murs du labyrinthe sont bas pour la même raison.
 Salle noire, eau et tempête de sable restent dessinées par le jeu (`AdventureScene.drawVeils`), centrées là où la 3D montre le héros.
 
