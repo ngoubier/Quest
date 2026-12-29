@@ -17,6 +17,11 @@ Le jeu s'**installe** (« Ajouter à l'écran d'accueil ») et marche **sans int
 et `sw.js`, créé à chaque publication par `tools/build-sw.mjs`. Après une mise à jour, la nouvelle version
 s'affiche à la deuxième ouverture.
 
+Le **numéro de version** et sa date (heure de Paris) sont affichés sur l'écran titre et la page d'accueil. Le numéro suit
+MAJEUR.MINEUR.CORRECTIF : le dernier chiffre augmente tout seul à chaque mise à jour de `main`
+(`tools/build-version.mjs`). Pour une nouveauté, passer dans `package.json` au MINEUR suivant (`1.1.0`) ; pour un grand
+changement, au MAJEUR suivant (`2.0.0`).
+
 ## Lancer les essais
 
 Aucune installation nécessaire hormis [Node.js](https://nodejs.org) :

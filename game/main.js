@@ -12,6 +12,7 @@ import { FONT, TITLE_FONT, loadFonts, makeWoodPanel } from './art/ui.js';
 import { SONGS, musicFor } from './music.js';
 import { drawTitleArt } from './art/title.js';
 import { ViewSwitch } from './vue3d/switch.js';
+import { versionText } from './version.js';
 
 const TS = 16;
 // Profil d'affichage : 'mobile' (lisible) ou 'pc' (haute définition, vue large).
@@ -343,6 +344,7 @@ class TitleScene extends Scene {
     const hy = ly + Math.min(visible, opts.length) * rowH + 4;
     r.rect(x + 10, hy - 2, w - 20, 1, 'rgba(255,220,150,.18)');
     helpLines.forEach((l, i) => r.fitText(l, r.width / 2, hy + 1 + i * 8, w - 16, { color: s.dim, size: 6, font: s.font, align: 'center' }));
+    r.text(versionText(), 3, 2, { color: 'rgba(255,255,255,.9)', size: 6, font: s.font });
     r.text(`Affichage : ${display.name}`, r.width - 3, 2, { color: 'rgba(255,255,255,.7)', size: 5, font: s.font, align: 'right' });
   }
 }
