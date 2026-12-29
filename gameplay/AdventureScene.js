@@ -76,6 +76,7 @@ const longAgo = (time) => time > 0 && Date.now() - time >= RECAP_AFTER;
 //            slow (monstres rapides ralentis), fireSword (coups d'épée doubles), bubble (bloque un coup),
 //            armor (dégâts de 2 et plus divisés par 2), freeze (marcher contre la lave la fige)
 //   end: { message, story: [pages] },          // fin : histoire en images (facultative), puis félicitations
+//   scape: (adv) => ambiance,  steps: (tuile, carte) => bruitage,  cries: { image: bruitage },  // sons du lieu, pas, voix
 //   music: (adv, boss) => ['nom', { transpose, tempo }],  // musique du moment (boss : celui de la salle, ou null)
 //   ambience: (mapId, mapDef) => ({ tint, sky, ambient, particles, ... }),  // lumière et atmosphère d'un lieu
 //   tileLights: { torch: { r: 48, color: '#ffb060', flicker: 0.06 } },     // tuiles qui éclairent
@@ -454,7 +455,12 @@ export class AdventureScene extends Scene {
   /** Musique du lieu ; celle du boss quand il est là. */
   _updateMusic() {
     if (!this.cfg.music || this.world.camera.isTransitioning) return;
-    this.game.audio.music?.play(...this.cfg.music(this, this.bossHere));
+    if (this.cfg.scape) this.game.audio.scape?.play(this.cfg.scape(this));
+    const boss = this.bossHere;
+    this.game.audio.music?.play(...this.cfg.music(this, boss));
+    // le boss se fait entendre quand on entre dans sa salle
+    if (boss && boss !== this.heardBoss) this.game.audio.play(this.cfg.cries?.[boss.sprite]);
+    this.heardBoss = boss;
   }
 
   /** Boss avec `intro` : la première fois qu'on le voit (dans la même salle), une page le présente. */

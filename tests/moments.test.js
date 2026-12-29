@@ -8,6 +8,8 @@ import { AudioEngine } from '../engine/audio/Audio.js';
 import { TREASURES, BEATEN, MOMENTS } from '../game/art/pictures.js';
 import { ITEMS, MAPS } from '../game/data/index.js';
 import { STONES } from '../game/data/worldmap.js';
+import { SFX } from '../game/sounds.js';
+import { fakeAudioCtx } from './fake-audio.js';
 
 const fakeCtx = () => new Proxy({}, { get: (o, k) => o[k] ?? (k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: (o, k, v) => ((o[k] = v), true) });
 const fakeRenderer = (width, height) => ({ width, height, ctx: fakeCtx(), rect() {}, text() {}, fitText() {}, withAlpha: (a, f) => f(), measure: (t, s) => String(t).length * s * 0.52 });
@@ -119,12 +121,11 @@ test('Quête réussie : la récompense est donnée tout de suite et ses mots von
 });
 
 test('Sons : chaque moment a sa mélodie à plusieurs voix, et la musique se tait pendant ce temps', () => {
-  const main = readFileSync(new URL('../game/main.js', import.meta.url), 'utf8');
-  for (const s of ['moment_treasure', 'moment_stone', 'moment_boss', 'moment_quest', 'moment_end']) assert.match(main, new RegExp(`${s}: \\{ solo: [\\d.]+, voices:`));
+  for (const s of ['moment_treasure', 'moment_stone', 'moment_boss', 'moment_quest', 'moment_end']) assert.ok(SFX[s].solo > 0 && SFX[s].voices.length > 1, s);
   const a = new AudioEngine();
   const tones = [];
-  a.ctx = { currentTime: 10 };
-  a._tone = (type, f, d, v, s, when) => tones.push([f, when]);
+  a.ctx = fakeAudioCtx({ note: (f, when) => tones.push([f, when]) });
+  a.ctx.currentTime = 10;
   a.play({ solo: 2, voices: [{ notes: [[400, 0.5], [500, 0.5]] }, { notes: [[0, 0.5], [200, 0.5]] }] });
   assert.equal(a.solo, 12);
   assert.deepEqual(tones, [[400, 10], [500, 10.5], [200, 10.5]]);

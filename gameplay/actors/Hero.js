@@ -187,6 +187,7 @@ export class Hero extends Actor {
       const sp = this.speed * (this.sinking > 0 ? 0.35 : 1) * (this.adv.mapDef.underwater ? 0.85 : 1);
       const res = this.move((x / len) * sp * dt, (y / len) * sp * dt, { cornerAssist: 6 });
       this.anim.play(`walk_${animDir(this.facing)}`);
+      this._footstep(sp * dt, res);
       // Contre quelque chose : pousser un bloc ? ouvrir une porte verrouillée ?
       const straight = !x || !y;
       if (straight && (res.hitX || res.hitY) && !res.nudged) {
@@ -211,6 +212,17 @@ export class Hero extends Actor {
       input.consume('action');
       if (!this.interact()) this.startAttack();
     }
+  }
+
+  /** Un bruit de pas à chaque foulée, selon le sol ; rien quand on marche contre un mur. */
+  _footstep(d, res) {
+    if (res.hitX && res.hitY) return;
+    this.stride = (this.stride ?? 0) + d;
+    if (this.stride < 21) return;
+    this.stride = 0;
+    const tm = this.world.tilemap;
+    const sound = this.adv.cfg?.steps?.(tm.nameAt?.(Math.floor(this.cx / tm.tileSize), Math.floor((this.y + this.h - 1) / tm.tileSize)), this.adv.cfg.maps?.[this.adv.mapId] ?? {});
+    if (sound) this.game.audio.play(sound);
   }
 
   /** Retient la diagonale. Les deux touches ne se lâchent jamais ensemble : on la garde un court instant. */

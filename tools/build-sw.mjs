@@ -7,7 +7,7 @@ const root = process.argv[2];
 const files = readdirSync(root, { recursive: true, withFileTypes: true })
   .filter((d) => d.isFile())
   .map((d) => relative(root, join(d.parentPath, d.name)).split(sep).join('/'))
-  .filter((f) => f !== 'sw.js' && !/(^|\/)\./.test(f) && /\.(js|html|png|webp|woff2|webmanifest)$/.test(f) && !f.startsWith('tools/'))
+  .filter((f) => f !== 'sw.js' && !/(^|\/)\./.test(f) && /\.(js|html|png|webp|mp3|woff2|webmanifest)$/.test(f) && !f.startsWith('tools/'))
   .sort();
 const h = createHash('sha256');
 for (const f of files) h.update(f).update(readFileSync(join(root, f)));

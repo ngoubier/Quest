@@ -3,7 +3,7 @@
 export const SONGS = {
   // Écran titre et histoire : lumineux, un peu rêveur.
   titre: {
-    bpm: 92, form: 'A B A C', style: 'arpege', lead: 'triangle',
+    bpm: 92, form: 'A B A C', style: 'arpege', lead: 'flute',
     parts: {
       A: { chords: 'C G Am F', melody: 'e5 - g5 - c6 - b5 a5 | g5 - - d5 - - g5 - | a5 - c6 - b5 - a5 e5 | f5 - a5 - g5 f5 e5 d5' },
       B: { chords: 'F C Dm G', melody: 'a5 - - g5 f5 - c5 - | e5 - g5 - e5 - c5 - | d5 - f5 - a5 - f5 - | g5 - - - b4 - d5 -' },
@@ -12,7 +12,7 @@ export const SONGS = {
   },
   // Prébois : promenade d'été, gaie et simple.
   prebois: {
-    bpm: 112, form: 'A B A C', style: 'marche', lead: 'triangle', drums: 'k.h.k.h.',
+    bpm: 112, form: 'A B A C', style: 'marche', lead: 'flute', drums: 'k.h.k.h.',
     parts: {
       A: { chords: 'G G C D', melody: 'd5 - g5 a5 b5 - g5 - | b5 a5 g5 a5 b5 - . . | c6 - b5 a5 g5 - e5 - | f#5 g5 a5 f#5 d5 - . .' },
       B: { chords: 'Em C G D', melody: 'e5 - g5 - b5 - g5 - | c6 b5 a5 g5 e5 - . . | d5 - g5 - b5 a5 g5 - | a5 - - f#5 d5 - . .' },
@@ -21,7 +21,7 @@ export const SONGS = {
   },
   // Mont Givré : boîte à musique dans la neige.
   givre: {
-    bpm: 88, steps: 6, form: 'A B A C', style: 'valse', lead: 'sine', leadVol: 0.17, octave: 0,
+    bpm: 88, steps: 6, form: 'A B A C', style: 'valse', lead: 'flute', leadVol: 0.17, octave: 0,
     parts: {
       A: { chords: 'D A Bm G', melody: 'f#5 - a5 - d6 - | c#6 - b5 a5 e5 - | f#5 - b5 - d6 - | b5 - a5 g5 d5 -' },
       B: { chords: 'G D Em A', melody: 'b5 - g5 - d6 - | a5 - f#5 - d5 - | g5 - b5 - e5 - | a5 - - - c#6 -' },
@@ -30,7 +30,7 @@ export const SONGS = {
   },
   // Forêt des Murmures : mystérieuse mais gentille.
   seve: {
-    bpm: 96, form: 'A B A C', style: 'arpege', lead: 'triangle',
+    bpm: 96, form: 'A B A C', style: 'arpege', lead: 'flute',
     parts: {
       A: { chords: 'Dm C Dm Am', melody: 'd5 - f5 - a5 - g5 f5 | e5 - - g5 e5 - c5 - | d5 - f5 g5 a5 - d6 - | c6 - a5 - e5 - . .' },
       B: { chords: 'F C Gm Am', melody: 'a5 - c6 - a5 - f5 - | g5 - e5 - c5 - . . | bb4 - d5 - g5 - bb5 - | a5 - - g5 e5 - . .' },
@@ -39,7 +39,7 @@ export const SONGS = {
   },
   // Bourg-Lanterne : les lanternes s'allument, valse du soir.
   aurore: {
-    bpm: 104, steps: 6, form: 'A B A C', style: 'valse', lead: 'triangle',
+    bpm: 104, steps: 6, form: 'A B A C', style: 'valse', lead: 'flute',
     parts: {
       A: { chords: 'Am Dm E Am', melody: 'e5 - a5 - c6 - | b5 a5 f5 - d5 - | e5 - g#5 - b5 - | a5 - - - e5 -' },
       B: { chords: 'F C G Am', melody: 'a5 - c6 - a5 - | g5 - e5 - c5 - | d5 - g5 - b5 - | c6 - b5 a5 e5 -' },
@@ -48,7 +48,7 @@ export const SONGS = {
   },
   // Labyrinthe des Mille Portes : tic-tac d'horloge.
   temps: {
-    bpm: 100, form: 'A B A C', style: 'arpege', lead: 'square', leadVol: 0.05, drums: 'h.h.h.h.',
+    bpm: 100, form: 'A B A C', style: 'arpege', lead: 'harp', leadVol: 0.12, drums: 'h.h.h.h.',
     parts: {
       A: { chords: 'Em D C B', melody: 'e5 . g5 . b5 . g5 . | a5 . f#5 . d5 . . . | e5 . g5 . c6 . g5 . | b5 . f#5 . d#5 . . .' },
       B: { chords: 'G D Am Em', melody: 'd5 - g5 - b5 - d6 - | a5 - f#5 - d5 - . . | c5 - e5 - a5 - c6 - | b5 - g5 - e5 - . .' },
@@ -57,7 +57,7 @@ export const SONGS = {
   },
   // Désert des Mirages : caravane, gamme orientale.
   soleil: {
-    bpm: 104, form: 'A B A C', style: 'marche', lead: 'triangle', drums: 'k..hk.h.',
+    bpm: 104, form: 'A B A C', style: 'marche', lead: 'flute', drums: 'k..hk.h.',
     parts: {
       A: { chords: 'E F E E', melody: 'e5 - f5 g#5 a5 - g#5 - | f5 - a5 - c6 b5 a5 - | g#5 - b5 a5 g#5 f5 e5 - | e5 - - - . . . .' },
       B: { chords: 'Am G F E', melody: 'a5 - c6 - b5 a5 e5 - | g5 - b5 - a5 g5 d5 - | f5 - a5 - g5 f5 c5 - | e5 - g#5 - b5 - . .' },
@@ -66,7 +66,7 @@ export const SONGS = {
   },
   // Marées : les vagues vont et viennent.
   marees: {
-    bpm: 80, form: 'A B A C', style: 'vague', lead: 'sine', leadVol: 0.16,
+    bpm: 80, form: 'A B A C', style: 'vague', lead: 'flute', leadVol: 0.16,
     parts: {
       A: { chords: 'F Dm Bb C', melody: 'c5 - f5 - a5 - - - | d5 - f5 - a5 - f5 - | d5 - f5 - bb5 - - - | g5 - e5 - c5 - . .' },
       B: { chords: 'Am Dm Gm C', melody: 'e5 - a5 - c6 - - - | a5 - f5 - d5 - . . | g5 - bb5 - d6 - - - | c6 - g5 - e5 - . .' },
@@ -75,7 +75,7 @@ export const SONGS = {
   },
   // Volcan Noir : marche sombre et décidée.
   volcan: {
-    bpm: 108, form: 'A B A C', style: 'galop', lead: 'triangle', drums: 'k...k.s.',
+    bpm: 108, form: 'A B A C', style: 'galop', lead: 'flute', drums: 'k...k.s.',
     parts: {
       A: { chords: 'Cm Ab Bb Cm', melody: 'c5 - eb5 - g5 - eb5 - | ab5 - - g5 eb5 - c5 - | d5 - f5 - bb5 - f5 - | g5 - eb5 - c5 - . .' },
       B: { chords: 'Eb Bb Fm G', melody: 'g5 - bb5 - g5 - eb5 - | f5 - d5 - bb4 - . . | ab5 - c6 - ab5 - f5 - | g5 - b5 - d5 - . .' },
@@ -84,7 +84,7 @@ export const SONGS = {
   },
   // Les boss : rythme pressé, mais pas effrayant.
   boss: {
-    bpm: 140, form: 'A B A C', style: 'galop', lead: 'square', leadVol: 0.055, drums: 'k.h.s.h.',
+    bpm: 140, form: 'A B A C', style: 'galop', lead: 'horn', leadVol: 0.085, drums: 'k.h.s.h.',
     parts: {
       A: { chords: 'Am Am F E', melody: 'a5 - e5 a5 c6 - a5 - | b5 a5 e5 - c5 - e5 - | f5 - c5 f5 a5 - f5 - | g#5 - b5 - e5 - . .' },
       B: { chords: 'Dm Am E Am', melody: 'd6 - a5 - f5 - a5 - | c6 - a5 - e5 - . . | b5 - g#5 - e5 g#5 b5 - | c6 - b5 - a5 - . .' },
@@ -93,7 +93,7 @@ export const SONGS = {
   },
   // Morgor : le dernier combat, plus grave.
   morgor: {
-    bpm: 148, form: 'A A B C', style: 'galop', lead: 'square', leadVol: 0.055, drums: 'k.hks.h.',
+    bpm: 148, form: 'A A B C', style: 'galop', lead: 'horn', leadVol: 0.085, drums: 'k.hks.h.',
     parts: {
       A: { chords: 'Dm Bb Gm A', melody: 'd5 - a5 - f5 e5 d5 - | bb5 - f5 - d5 - f5 - | g5 - bb5 a5 g5 - d5 - | a5 - c#6 - e5 - . .' },
       B: { chords: 'F C Gm A', melody: 'a5 - c6 - f6 - c6 - | e6 - c6 - g5 - . . | d6 - bb5 - g5 - bb5 - | c#6 - a5 - e5 - . .' },

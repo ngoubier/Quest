@@ -54,6 +54,7 @@ export class Companion extends Entity {
       st.give('hint', 1, 99);
       this.jump = 0.6;
       this.world.game.audio.play('secret');
+      this.world.game.audio.play('bark');
       this.adv.toast('Ton compagnon a trouvé un indice !');
     }
   }

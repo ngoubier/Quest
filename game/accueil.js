@@ -21,6 +21,7 @@ export class TitleScene extends Scene {
     this.adv = this.o.makeAdventure();
     this.profiles = this.adv.profiles;
     this.game.audio.music.play('titre');
+    this.game.audio.scape?.play(null);
     this.game.pictures.preload('accueil/');
     this.backupDue = needsBackup(this.adv.saves, this.profiles);
     this.index = 0;
