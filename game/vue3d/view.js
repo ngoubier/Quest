@@ -195,7 +195,8 @@ export class View3D {
       const X0 = x0 / TS;
       const X1 = X0 + PX / TS;
       const Z = bottom / TS;
-      if (m === lying) P.set([X0, 0.03, y0 / TS + 4, X1, 0.03, y0 / TS + 4, X1, 0.03, y0 / TS, X0, 0.03, y0 / TS], k * 12);
+      const Y = 0.03 + (e.high ?? 0) / TS; // la trace de l'épée passe à hauteur de main
+      if (m === lying) P.set([X0, Y, y0 / TS + 4, X1, Y, y0 / TS + 4, X1, Y, y0 / TS, X0, Y, y0 / TS], k * 12);
       else {
         const lo = (-4 / TS) * STRETCH;
         const hi = ((PX - 4) / TS) * STRETCH;

@@ -2,6 +2,7 @@ import { Entity, Animator, createRng, rectsOverlap } from '../../engine/index.js
 import { check } from '../script/conditions.js';
 import { runActions } from '../script/actions.js';
 import { Effect } from '../actors/Effect.js';
+import { juiceOn } from '../actors/juice.js';
 import { DigitLockScene } from '../ui/DigitLockScene.js';
 import { Projectile } from '../actors/Projectile.js';
 
@@ -147,7 +148,14 @@ export class Chest extends WorldObject {
     }
     this.state.setFlag(`opened:${this.uid}`);
     this.world.game.audio.play('chest');
-    runActions([{ give: this.props.item, count: this.props.count ?? 1, announce: true }], this.adv.actionContext());
+    runActions([{ give: this.props.item, count: this.props.count ?? 1, announce: true }], this._showing(this.adv.actionContext()));
+  }
+
+  /** L'objet est déjà dans le sac ; le héros le montre, puis le message s'affiche. */
+  _showing(ctx) {
+    const { hero } = this.adv;
+    if (!juiceOn(this.world) || !hero) return ctx;
+    return { ...ctx, announce: (item, n, next) => hero.showItem(item, () => ctx.announce(item, n, next)) };
   }
 
   draw(r) {

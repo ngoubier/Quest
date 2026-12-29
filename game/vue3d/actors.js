@@ -5,6 +5,7 @@ import * as THREE from './three.js';
 import { SpriteSheet } from '../../engine/index.js';
 import { MODELS, buildModel } from './models.js';
 import { MAT, instance } from './kit.js';
+import { poseOf, raised } from '../../gameplay/actors/pose.js';
 
 const TS = 16;
 const LEAN = -0.2; // léger recul : la caméra regarde d'en haut, on voit mieux les visages
@@ -133,7 +134,7 @@ export function place(e, heardNow, world, dt, time) {
   // où regarde-t-il ? héros et habitants : leur direction ; compagnon et monstres : leur marche, sinon le héros
   const h = world.adv?.hero;
   let want;
-  if (e.has?.('hero') || e.has?.('npc')) want = headingOf(e);
+  if (e.has?.('hero') || e.has?.('npc')) want = e.show ? 0 : headingOf(e);
   else if (e.has?.('projectile')) want = 0;
   else if (h && heardNow[0].sheet.frameH === 32) want = Math.atan2(h.cx - e.cx, h.cy - e.cy); // un boss regarde toujours le héros
   else if (v > 6 && !e.knock) want = Math.atan2(dx, dy);
@@ -151,11 +152,12 @@ export function place(e, heardNow, world, dt, time) {
       const m = c.group;
       m.position.set((d.x + d.sheet.frameW / 2) / TS - e.cx / TS, -m.geometry.userData.foot, 0);
       m.rotation.set(0, 0, 0);
+      if (e.show) { m.position.y += 0.35 + 1.25 * raised(e); continue; } // un trésor levé au-dessus de la tête
       if (LAID.test(d.frame)) { m.rotation.x = -Math.PI / 2; m.position.set(0, 0.5, 0.5); if (/side$/.test(d.frame)) { const q = -Math.atan2(e.vy, e.vx); m.rotation.z = q; m.position.x = Math.sin(q) / 2; m.position.z = Math.cos(q) / 2; } } else if (TURN.test(d.frame)) { m.rotation.y = Math.sin(time * 2 + n.t0) * 0.85; m.position.y += 0.12 + Math.sin(time * 3 + n.t0) * 0.05; m.rotation.x = -0.25; } else m.rotation.x = DEEP[d.frame] || DEEP[d.frame.split('_')[0]] ? 0 : -0.3;
       continue;
     }
     if (!main) main = d;
-    const s = { t: time + n.t0, walk: n.walk, move: n.move, attack: e.attack ? e.attack.t / (e.attackTime || 0.24) : null };
+    const s = { t: time + n.t0, walk: n.walk, move: n.move, attack: e.attack ? e.attack.t / (e.attackTime || 0.24) : null, arms: raised(e) };
     c.anim?.(c.j, s);
     const mat = e.hitFlash > 0 ? MAT.flash : null;
     if (c.mat !== mat) { c.mat = mat; for (const m of c.meshes) m.material = mat ?? m.userData.mat; }
@@ -170,6 +172,15 @@ export function place(e, heardNow, world, dt, time) {
   const shiver = e.move_?.wind > 0 && main ? (main.x + main.sheet.frameW / 2 - e.cx) / TS : 0;
   const drop = e.has?.('hazard') && !main ? Math.max(0, (bottom - heardNow[0].y - heardNow[0].sheet.frameH) / TS) : 0;
   n.group.position.set(e.cx / TS + shiver, drop > 0.3 ? drop : Math.abs(lift) < 0.07 ? 0 : lift, cube ? e.cy / TS : (bottom - (main ? 3 : 4)) / TS);
+  // les gestes : il s'avance, bascule, se tasse
+  const p = poseOf(e);
+  n.group.rotation.z = p ? -p.tx : 0;
+  n.group.scale.set(p?.sx ?? 1, p?.sy ?? 1, p?.sx ?? 1);
+  if (!p) return;
+  n.group.rotation.x += p.ty;
+  n.group.position.x += p.x / TS;
+  n.group.position.y += p.z / TS;
+  n.group.position.z += p.y / TS;
 }
 /** Oublie les entités disparues (`world` null : toutes). */
 export function sweep(world) {
