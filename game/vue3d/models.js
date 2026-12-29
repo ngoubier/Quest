@@ -2,6 +2,7 @@
 import { PlaneGeometry } from './three.js';
 import { Kit, tint } from './kit.js';
 import { LOOKS } from '../../demos/02-gameplay/hd-people.js';
+import { OUTFITS } from '../outfits.js';
 
 const { sin, cos, PI, abs } = Math;
 const TWO = [-1, 1];
@@ -22,6 +23,8 @@ const PEOPLE = {
   scholar: { skin: '#e8b88a', hair: '#888888', body: '#3a2a5a', bodyDark: '#2a1a3a', legs: '#2a1a3a', hat: 'hood', hatColor: '#3a2a5a' },
   writer: { skin: '#f2c49b', hair: '#5a3a1a', body: '#2a6a5a', bodyDark: '#1a4a3a', legs: '#3a2a1a', hat: 'cap', hatColor: '#8a2a2a', hatDark: '#5a1a1a' },
 };
+const DRESS = Object.fromEntries(OUTFITS.map((o) => [o.id, o.look])); // tenues du héros
+for (const o of OUTFITS) PEOPLE[o.id] = o.col;
 const SIZE = { leon: 0.86 };
 
 function limbs(k, { skin, sleeve, legs, boot, ax = 0.25, ay = 0.62, r = 0.075, foot = 0.1 }) {
@@ -34,7 +37,7 @@ function limbs(k, { skin, sleeve, legs, boot, ax = 0.25, ay = 0.62, r = 0.075, f
 
 function human(k, who) {
   const c = PEOPLE[who];
-  const l = LOOKS[who] ?? {};
+  const l = DRESS[who] ?? LOOKS[who] ?? {};
   const hero = !!l.hero;
   const boot = hero ? '#5a3418' : tint(c.legs, -0.4);
   const b = k.part('body', 0, 0.3, 0);
@@ -82,12 +85,20 @@ function human(k, who) {
     h.ball(hc, 0, 1.03, -0.03, 0.345, 0.31, 0.315).cyl(tint(hc, -0.25), 0, 1.075, -0.02, 0.35, 0.352, 0.06).box(tint(hc, -0.15), 0, 0.98, 0.29, 0.05, 0.18, 0.05);
     for (const s of TWO) h.ball(hc, s * 0.28, 0.9, 0.06, 0.07, 0.15, 0.13);
     h.ball('#d83a3a', 0, 1.36, -0.08, 0.05, 0.11, 0.2);
+  } else if (c.hat === 'wizard') {
+    h.cyl(tint(hc, -0.15), 0, 1.13, -0.03, 0.5, 0.52, 0.045).cyl(c.hatDark, 0, 1.19, -0.03, 0.31, 0.32, 0.08);
+    h.tube(hc, [[0, 1.17, -0.03], [0, 1.42, -0.06], [0.05, 1.62, -0.16], [0.12, 1.7, -0.32]], 0.3, 0.03);
+  } else if (c.hat === 'tricorn') {
+    h.ball(hc, 0, 1.13, -0.04, 0.33, 0.24, 0.31);
+    for (const a of [0, 2.09, 4.19]) h.box(hc, sin(a + PI) * 0.27, 1.19, cos(a + PI) * 0.27 - 0.03, 0.62, 0.17, 0.06, [0, a, 0]).box(c.hatDark, sin(a + PI) * 0.28, 1.285, cos(a + PI) * 0.28 - 0.03, 0.62, 0.035, 0.075, [0, a, 0]);
+  } else if (c.hat === 'crown') {
+    crown(h, 1.17, 0.25, hc);
   }
   limbs(k, { skin: c.skin, sleeve: l.armor ? '#9a9aaa' : c.body, legs: c.legs, boot });
   if (hero) {
     // pointe du capuchon, qui retombe et se balance
-    k.part('tip', 0, 1.2, -0.2, 'head').tube(hc, [[0, 1.16, -0.14], [0.16, 1.2, -0.28], [0.36, 1.08, -0.34], [0.45, 0.86, -0.3]], 0.2, 0.05);
-    k.part('cape', 0, 0.68, -0.14).put(capeGeo(0.42, 0.52), '#a83226', [0, 0.43, -0.2], [1, 1, 1], [0.16, 0, 0]);
+    if (hood) k.part('tip', 0, 1.2, -0.2, 'head').tube(hc, [[0, 1.16, -0.14], [0.16, 1.2, -0.28], [0.36, 1.08, -0.34], [0.45, 0.86, -0.3]], 0.2, 0.05);
+    k.part('cape', 0, 0.68, -0.14).put(capeGeo(0.42, 0.52), l.cape ?? '#a83226', [0, 0.43, -0.2], [1, 1, 1], [0.16, 0, 0]);
     k.part('back', 0, 0.5, -0.2).box('#6a4220', 0.03, 0.52, -0.36, 0.09, 0.5, 0.05, [0.16, 0, -0.5]).box('#c8a040', 0.17, 0.77, -0.33, 0.17, 0.04, 0.06, [0.16, 0, -0.5]).cyl('#4a2a5a', 0.21, 0.84, -0.32, 0.025, 0.025, 0.13, [0.16, 0, -0.5]);
     k.part('swing', 0, 0.5, 0).tube(c.body, [[0.2, 0.6, 0.02], [0.12, 0.54, 0.24]], 0.075).ball(c.skin, 0.07, 0.52, 0.35, 0.075).box('#c8a040', 0.05, 0.52, 0.45, 0.24, 0.06, 0.05).box('#dfe8f4', 0.05, 0.52, 0.8, 0.09, 0.035, 0.66, undefined, 0.3).cyl('#dfe8f4', 0.05, 0.52, 1.18, 0.001, 0.045, 0.12, [PI / 2, 0, 0]);
   }

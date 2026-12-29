@@ -9,6 +9,7 @@ import { ambienceFor, TILE_LIGHTS } from './ambience.js';
 import { INTRO_STORY, END_STORY } from './data/story.js';
 import { frenchSchoolBank } from '../content/quiz/index.js';
 import { FONT, TITLE_FONT, loadFonts, makeWoodPanel } from './art/ui.js';
+import { OUTFITS } from './outfits.js';
 import { SONGS, musicFor } from './music.js';
 import { drawTitleArt } from './art/title.js';
 import { ViewSwitch } from './vue3d/switch.js';
@@ -171,6 +172,7 @@ const makeAdventure = () =>
     bagSize: 10, // places dans le sac (le grand sac du magasin passe à 20)
     quizCooldown: 600, // attente après un échec : 10 min (réglable dans l'Espace parents)
     daily: { count: 3, perCorrect: 2, hints: 1 }, // défi du jour
+    outfits: OUTFITS, // tenues à acheter, sans effet sur les combats
     endWhen: 'alia_free', // la fin du jeu : Alia délivrée (niveau 8)
     end: { message: 'Bravo, tu as délivré Alia !', story: END_STORY },
     // Pouvoirs des pierres (dès qu'on les a) et de l'Armure d'Iris.

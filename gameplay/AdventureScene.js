@@ -10,6 +10,8 @@ import { drawHud, drawTallHud } from './ui/Hud.js';
 import { QuestLogScene, DIFFICULTY } from './ui/QuestLogScene.js';
 import { GameOverScene } from './ui/GameOverScene.js';
 import { ShopScene } from './ui/ShopScene.js';
+import { OutfitScene } from './ui/OutfitScene.js';
+import { PromptScene } from './ui/PromptScene.js';
 import { InventoryScene } from './ui/InventoryScene.js';
 import { QuizScene } from './quiz/QuizScene.js';
 import { chooseSubject } from './quiz/adaptive.js';
@@ -441,7 +443,7 @@ export class AdventureScene extends Scene {
       collect: (item, n) => this.collect(item, n, { force: true }),
       quizCooldown: this.parentSettings().cooldown ?? this.cfg.quizCooldown ?? 600,
       quiz: (spec, done) => this.quiz(spec, done, speaker),
-      shop: (spec, done) => this.game.scenes.push(new ShopScene(this, spec, done)),
+      shop: (spec, done) => this.openShop(spec, done, speaker),
       minigame: (name, done) => this.minigame(name, done, speaker),
       announce: (item, n, next) => this.announce(item, n, next),
     };
@@ -626,7 +628,7 @@ export class AdventureScene extends Scene {
       accept: (q) => this._canAsk(q),
     });
     if (!questions.length) return;
-    const hello = this.state.flag('pet_joined') ? 'Ouaf ! Ton chiot t’apporte' : 'Voici';
+    const hello = this.state.flag('pet_joined') ? `Ouaf ! ${this.petName} t’apporte` : 'Voici';
     const n = questions.length;
     const review = !reviews ? '' : reviews === n ? ', à revoir' : `, dont ${reviews} à revoir`;
     this.ask(`${hello} le défi du jour : ${n} question${n > 1 ? 's' : ''}${review}. On y va ?`, {
@@ -720,6 +722,49 @@ export class AdventureScene extends Scene {
   spawnCompanion() {
     if (this.world.entities.some((e) => e.has('companion') && !e.dead)) return;
     this.world.add(new Companion(this.hero, { hintEvery: this.cfg.companionHintEvery ?? 480 }));
+  }
+
+  /** Nom du compagnon ('Ton chiot' tant qu'il n'en a pas). */
+  get petName() {
+    return this.state.petName ?? 'Ton chiot';
+  }
+
+  /** L'enfant choisit le nom de son compagnon : une idée de la liste, ou le sien. */
+  namePet() {
+    const g = this.game;
+    const set = (name) => {
+      this.state.petName = name;
+      g.audio.play('secret');
+      this.toast(`${name} est content de son nom !`);
+      this.autosave();
+    };
+    const own = () => g.scenes.push(new PromptScene({ title: 'Quel est son nom ?', message: 'Écris le nom de ton chiot puis Entrée.', placeholder: 'Nom', onOk: set }));
+    const items = [...(this.cfg.petNames ?? ['Caramel', 'Biscuit', 'Filou', 'Noisette', 'Réglisse']).map((n) => ({ label: n, onSelect: (m) => (m.close(), set(n)) })), { label: 'Un autre nom…', onSelect: (m) => (m.close(), own()) }];
+    g.scenes.push(new MenuScene({ title: 'Quel nom pour ton chiot ?', width: 176, items }));
+  }
+
+  /** Magasin : les articles, ou les tenues à essayer (cfg.outfits). */
+  openShop(spec, done, speaker) {
+    const shop = () => this.game.scenes.push(new ShopScene(this, spec, done));
+    if (!this.cfg.outfits?.length) return shop();
+    this.ask('Que veux-tu voir ?', { speaker, choices: [{ label: 'Les articles', onSelect: shop }, { label: 'Les tenues', onSelect: () => this.openOutfits({ shop: true, onClose: done }) }] });
+  }
+
+  openOutfits(opts) {
+    this.game.scenes.push(new OutfitScene(this, opts));
+  }
+
+  ownsOutfit(id) {
+    return id == null || !!this.state.flag(`outfit:${id}`);
+  }
+
+  /** Achète une tenue et la met tout de suite. Renvoie true si c'est fait. */
+  buyOutfit(o) {
+    if (this.ownsOutfit(o.id) || !this.state.take('coin', o.price)) return false;
+    this.state.setFlag(`outfit:${o.id}`);
+    this.state.outfit = o.id;
+    this.autosave();
+    return true;
   }
 
   /** Lance un mini-jeu contre un habitant. done(result) : 'win' | 'lose' | 'draw' | 'quit'. */
@@ -1013,6 +1058,8 @@ export class AdventureScene extends Scene {
       ...(this.outsideMap ? [{ label: 'Plan', onSelect: (m) => (m.close(), this.openPlan()) }] : []),
       { label: () => `Utiliser un indice (${this.state.count('hint')})`, onSelect: (m) => (m.close(), this.openHints()) },
       { label: () => `Sac (${this.bagItems().length}/${this.bagCapacity()})`, onSelect: (m) => (m.close(), this.openBag()) },
+      ...(this.cfg.outfits?.some((o) => this.ownsOutfit(o.id)) ? [{ label: 'Tenues', onSelect: (m) => (m.close(), this.openOutfits()) }] : []),
+      ...(this.state.flag('pet_joined') ? [{ label: () => (this.state.petName ? `Chiot : ${this.state.petName}` : 'Nommer ton chiot'), onSelect: (m) => (m.close(), this.namePet()) }] : []),
       ...(this.hasWorldMap ? [{ label: 'Carte du royaume', onSelect: (m) => (m.close(), this.openWorldMap()) }] : []),
       {
         label: 'Sauvegarder',
