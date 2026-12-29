@@ -3,7 +3,9 @@ import { Scene } from '../../engine/index.js';
 // TRANSFERT DE PARTIE entre appareils (PC ↔ téléphone).
 // La partie est transformée en un CODE texte (compressé si possible) qu'on peut :
 //  - copier puis coller sur l'autre appareil (par message, e-mail...),
-//  - ou télécharger / ouvrir comme fichier « .quest ».
+//  - envoyer (Drive, e-mail...) avec le partage de l'appareil,
+//  - ou télécharger / ouvrir comme fichier.
+// Une copie de sécurité (backup.js) a la même forme, avec toutes les parties : { app, v, all: [{ profile, save, custom }] }.
 
 const PREFIX_Z = 'QUEST1:'; // compressé (deflate)
 const PREFIX_RAW = 'QUEST0:'; // non compressé
@@ -35,14 +37,15 @@ export async function decodeTransfer(code) {
   else if (c.startsWith(PREFIX_RAW)) bytes = fromB64(c.slice(PREFIX_RAW.length));
   else throw new Error('Ce n’est pas un code de partie Quest.');
   const obj = JSON.parse(new TextDecoder().decode(bytes));
-  if (obj?.app !== 'quest' || !obj.profile || !obj.save) throw new Error('Code incomplet ou abîmé.');
+  const parts = obj?.all ?? [obj];
+  if (obj?.app !== 'quest' || !Array.isArray(parts) || !parts.length || parts.some((x) => !x?.profile || !x.save)) throw new Error('Code incomplet ou abîmé.');
   return obj;
 }
 
 // ------------------------------------------------------------------ fenêtre HTML
 const CSS = `
 .qt-back{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
-.qt-box{background:#1b1612;color:#f4e8c8;border:2px solid #d9b45a;border-radius:8px;max-width:520px;width:100%;padding:16px;box-sizing:border-box;font:15px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;gap:10px}
+.qt-box{background:#1b1612;color:#f4e8c8;border:2px solid #d9b45a;border-radius:8px;max-width:520px;width:100%;max-height:100%;overflow:auto;padding:16px;box-sizing:border-box;font:15px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;gap:10px}
 .qt-box h2{margin:0;font-size:18px;color:#ffd35a}
 .qt-box p{margin:0;font-size:14px;opacity:.9}
 .qt-box textarea{width:100%;min-height:110px;box-sizing:border-box;font:12px ui-monospace,monospace;background:#0e0b09;color:#f4e8c8;border:1px solid #7a6a4a;border-radius:4px;padding:8px;word-break:break-all}
@@ -90,34 +93,58 @@ const h = (tag, attrs = {}, text = '') => {
   return el;
 };
 
-/** Affiche le code d'une partie à copier, et propose un fichier à télécharger. */
-export function openExport(game, data, { name = 'partie' } = {}) {
+/**
+ * Affiche le code d'une partie à copier, et propose un fichier à envoyer ou à télécharger.
+ * showCode : montrer le code tout de suite (sinon, seulement si la copie automatique échoue) ;
+ * note : texte (promesse) affiché sous l'explication ; onDone : appelé quand la copie est vraiment partie.
+ */
+export function openExport(game, data, { name = 'partie', title = `Transférer la partie de ${name}`, text = 'Sur l’autre appareil : Espace parents → « Importer une partie », puis collez ce code ou ouvrez le fichier.', fileName = `quest-${name}.quest`, showCode = true, note = null, onDone = null } = {}) {
   game.scenes.push(
     new ModalScene(async (root, close) => {
       const box = h('div', { className: 'qt-box', role: 'dialog' });
       const ta = h('textarea', { readOnly: true, id: 'qt-export-code' }, 'Préparation du code…');
+      if (!showCode) ta.style.display = 'none';
       const msg = h('div', { className: 'qt-msg' });
       const copy = h('button', { type: 'button' }, 'Copier le code');
       const dl = h('button', { type: 'button' }, 'Télécharger le fichier');
       const ok = h('button', { type: 'button' }, 'Fermer');
       box.append(
-        h('h2', {}, `Transférer la partie de ${name}`),
-        h('p', {}, 'Sur l’autre appareil : Espace parents → « Importer une partie », puis collez ce code ou ouvrez le fichier.'),
+        h('h2', {}, title),
+        h('p', {}, text),
         ta,
         msg,
       );
       const row = h('div', { className: 'qt-row' });
-      row.append(copy, dl, ok);
+      const send = h('button', { type: 'button' }, 'Envoyer (Drive, e-mail…)');
+      send.style.display = 'none';
+      row.append(send, dl, copy, ok);
       box.append(row);
       root.append(box);
       ok.onclick = close;
+      note?.().then((t) => box.insertBefore(h('p', {}, t), ta));
       const code = await encodeTransfer(data);
       ta.value = code;
+      // Partage de l'appareil (téléphone) : il n'accepte que des types de fichiers connus, d'où « .txt ».
+      const file = typeof File === 'undefined' ? null : new File([code], fileName.replace(/\.quest$/, '.txt'), { type: 'text/plain' });
+      if (file && navigator.canShare?.({ files: [file] })) {
+        send.style.display = '';
+        send.onclick = async () => {
+          try {
+            await navigator.share({ files: [file], title });
+            msg.textContent = 'C’est envoyé.';
+            onDone?.();
+          } catch (e) {
+            if (e.name !== 'AbortError') msg.textContent = 'Envoi impossible ici : utilisez « Télécharger le fichier ».';
+          }
+        };
+      }
       copy.onclick = async () => {
         try {
           await navigator.clipboard.writeText(code);
-          msg.textContent = 'Code copié ! Collez-le sur l’autre appareil.';
+          msg.textContent = onDone ? 'Code copié ! Collez-le dans un message ou un document à garder.' : 'Code copié ! Collez-le sur l’autre appareil.';
+          onDone?.();
         } catch {
+          ta.style.display = '';
           ta.focus();
           ta.select();
           msg.textContent = 'Le code est sélectionné : copiez-le (Ctrl+C ou appui long).';
@@ -125,21 +152,22 @@ export function openExport(game, data, { name = 'partie' } = {}) {
       };
       dl.onclick = () => {
         try {
-          const a = h('a', { href: URL.createObjectURL(new Blob([code], { type: 'text/plain' })), download: `quest-${name}.quest` });
+          const a = h('a', { href: URL.createObjectURL(new Blob([code], { type: 'text/plain' })), download: fileName });
           document.body.appendChild(a);
           a.click();
           a.remove();
           msg.textContent = 'Fichier préparé. S’il ne se télécharge pas ici, utilisez « Copier le code ».';
+          onDone?.();
         } catch {
           msg.textContent = 'Téléchargement impossible ici : utilisez « Copier le code ».';
         }
       };
-      copy.focus();
+      (send.style.display ? dl : send).focus();
     }),
   );
 }
 
-/** Demande un code (collé) ou un fichier, puis appelle onImport(objet) ; renvoie un message d'erreur sinon. */
+/** Demande un code (collé) ou un fichier, puis appelle onImport(objet), qui renvoie un message d'erreur, ou la suite à faire une fois la fenêtre fermée. */
 export function openImport(game, onImport) {
   game.scenes.push(
     new ModalScene((root, close) => {
@@ -152,7 +180,7 @@ export function openImport(game, onImport) {
       file.style.display = 'none';
       fileLabel.append(file);
       const cancel = h('button', { type: 'button' }, 'Annuler');
-      box.append(h('h2', {}, 'Importer une partie'), h('p', {}, 'Collez le code reçu, ou ouvrez le fichier « .quest ».'), ta, msg);
+      box.append(h('h2', {}, 'Importer une partie'), h('p', {}, 'Collez le code reçu, ou ouvrez le fichier (« .quest » ou « .txt »).'), ta, msg);
       const row = h('div', { className: 'qt-row' });
       row.append(go, fileLabel, cancel);
       box.append(row);
@@ -161,9 +189,10 @@ export function openImport(game, onImport) {
       const run = async (code) => {
         try {
           const obj = await decodeTransfer(code);
-          const err = onImport(obj);
-          if (err) return (msg.textContent = err);
+          const res = onImport(obj);
+          if (typeof res === 'string') return (msg.textContent = res);
           close();
+          res?.();
         } catch (e) {
           msg.textContent = e.message || 'Code invalide.';
         }
