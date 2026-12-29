@@ -29,13 +29,24 @@ export class SpriteSheet {
     return this.names.has(name);
   }
 
-  /** Dessine une image ; `scale` l'agrandit (ex. icônes du bandeau sur mobile). */
-  draw(r, frame, x, y, { flipX = false, scale = 1 } = {}) {
+  /** Dessine une image ; `scale` l'agrandit (ex. icônes du bandeau sur mobile), `angle` (radians) la tourne sur son centre. */
+  draw(r, frame, x, y, { flipX = false, scale = 1, angle = 0 } = {}) {
     if (SpriteSheet.spy?.(this, frame, x, y)) return;
     const i = this.index(frame);
     const k = this.detail;
     const sx = (i % this.cols) * this.frameW * k;
     const sy = Math.floor(i / this.cols) * this.frameH * k;
+    if (angle) {
+      const c = r.ctx;
+      const w = this.frameW * scale;
+      const h = this.frameH * scale;
+      c.save();
+      c.translate(Math.round(x + w / 2), Math.round(y + h / 2));
+      c.rotate(angle);
+      r.image(this.image, sx, sy, this.frameW * k, this.frameH * k, -w / 2, -h / 2, w, h, flipX);
+      c.restore();
+      return;
+    }
     r.image(this.image, sx, sy, this.frameW * k, this.frameH * k, x, y, this.frameW * scale, this.frameH * scale, flipX);
   }
 

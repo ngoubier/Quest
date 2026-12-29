@@ -7,7 +7,8 @@ import { Bomb } from './Bomb.js';
 import { isFoe, combatSettings, COMBAT_GAUGE } from '../difficulty.js';
 
 // LE HÉROS, réutilisable d'un jeu à l'autre.
-//  - déplacement 8 directions, aide aux coins
+//  - déplacement 8 directions, aide aux coins ; `facing` = une des 4 directions (images, parler, pousser, creuser),
+//    `aim` = une des 8 (épée, projectiles, boomerang, vue 3D)
 //  - Action : parler / ouvrir si quelque chose est devant, sinon coup d'épée
 //  - pousser : marcher contre un objet "poussable" pendant un court instant
 //  - se cogner à une porte verrouillée : l'ouvre si on a la clé
@@ -122,6 +123,7 @@ export class Hero extends Actor {
     if (this.slide && !onIce) this.slide = null;
     if (!this.slide && onIce && (x || y)) {
       this.slide = Math.abs(x) >= Math.abs(y) ? { x: Math.sign(x), y: 0 } : { x: 0, y: Math.sign(y) };
+      this.diagonal = null;
       this.facing = this.slide.x < 0 ? 'left' : this.slide.x > 0 ? 'right' : this.slide.y < 0 ? 'up' : 'down';
     }
     if (this.slide) {
@@ -131,6 +133,7 @@ export class Hero extends Actor {
       this.anim.update(dt);
       return;
     }
+    this._turn(x, y, dt);
     if (x || y) {
       const keep = (this.facing === 'left' && x < 0) || (this.facing === 'right' && x > 0) || (this.facing === 'up' && y < 0) || (this.facing === 'down' && y > 0);
       if (!keep) this.facing = x < 0 ? 'left' : x > 0 ? 'right' : y < 0 ? 'up' : 'down';
@@ -162,6 +165,20 @@ export class Hero extends Actor {
       input.consume('action');
       if (!this.interact()) this.startAttack();
     }
+  }
+
+  /** Retient la diagonale. Les deux touches ne se lâchent jamais ensemble : on la garde un court instant. */
+  _turn(x, y, dt) {
+    if (x && y) (this.diagonal = { x, y }), (this.diagonalHold = 0.08);
+    else if ((x || y) && this.diagonal && (this.diagonalHold -= dt) <= 0) this.diagonal = null;
+  }
+
+  /** Où vise le héros : une des 8 directions, chaque composante valant -1, 0 ou 1. */
+  get aim() {
+    const f = DIRS[this.facing];
+    const d = this.diagonal;
+    // la diagonale ne compte que si elle va avec `facing` (une porte ou la glace a pu tourner le héros)
+    return d && (d.x === f.x || d.y === f.y) ? d : f;
   }
 
   /** Trous : mémorise le dernier endroit sûr ; tombe si le centre du héros est au-dessus d'un trou. */
@@ -260,8 +277,9 @@ export class Hero extends Actor {
   shoot(kind = 'fire', { cooldown = 0.45, speed = 150, range = 150, sound = 'fire', cuts = false, damage = 1 } = {}) {
     if (this.toolCooldown > 0) return false;
     this.toolCooldown = cooldown;
-    const d = DIRS[this.facing];
-    this.world.add(new Projectile({ x: this.cx + d.x * 9, y: this.cy - 3 + d.y * 9, dir: d, kind, speed, range, owner: this, cuts, damage }));
+    const d = this.aim;
+    const k = d.x && d.y ? 6.5 : 9;
+    this.world.add(new Projectile({ x: this.cx + d.x * k, y: this.cy - 3 + d.y * k, dir: d, kind, speed, range, owner: this, cuts, damage }));
     this.game.audio.play(sound);
     return true;
   }
@@ -269,8 +287,9 @@ export class Hero extends Actor {
   /** Lance le boomerang (un seul à la fois). */
   throwBoomerang() {
     if (this.world.entities.some((e) => e instanceof Boomerang && !e.dead)) return false;
-    const d = DIRS[this.facing];
-    this.world.add(new Boomerang({ x: this.cx + d.x * 8, y: this.cy - 3 + d.y * 8, dir: d, owner: this }));
+    const d = this.aim;
+    const k = d.x && d.y ? 5.5 : 8;
+    this.world.add(new Boomerang({ x: this.cx + d.x * k, y: this.cy - 3 + d.y * k, dir: d, owner: this }));
     this.game.audio.play('throw');
     return true;
   }
@@ -303,7 +322,7 @@ export class Hero extends Actor {
     this.game.audio.play('sword');
   }
 
-  /** Zone touchée par l'épée, selon la direction. */
+  /** Zone touchée par l'épée tout droit, selon `facing`. */
   swordRect() {
     const { x, y, w, h } = this;
     switch (this.facing) {
@@ -318,8 +337,21 @@ export class Hero extends Actor {
     }
   }
 
+  /** Coup en diagonale : la case de coin (null si le coup est droit). */
+  swordCorner() {
+    const { x, y } = this.aim;
+    if (!x || !y) return null;
+    return { x: x > 0 ? this.cx + 2 : this.cx - 15, y: y > 0 ? this.cy + 2 : this.cy - 15, w: 13, h: 13 };
+  }
+
+  /** En diagonale, la lame balaie le coin et aussi ce qui est juste devant. */
   _swordHits() {
-    const r = this.swordRect();
+    this._swordHit(this.swordRect());
+    const corner = this.swordCorner();
+    if (corner) this._swordHit(corner);
+  }
+
+  _swordHit(r) {
     // Combats faciles : un monstre est touché même si l'épée passe un peu à côté.
     // Les leviers, pots et autres objets gardent la zone exacte.
     const m = combatSettings(this.adv.state.difficulty.combat).reach;
@@ -369,18 +401,27 @@ export class Hero extends Actor {
       // Épée derrière le héros quand il regarde vers le haut.
       const sw = this.swordRect();
       const swordFrame = `sword_${dir}`;
+      const aim = this.aim;
+      const slant = aim.x && aim.y;
+      const behind = slant ? aim.y < 0 : dir === 'up';
       const drawSword = () => {
-        if (dir === 'side') th.objects.draw(r, swordFrame, flipX ? sw.x - 3 : sw.x - 3, sw.y - 5, { flipX });
+        if (slant) th.objects.draw(r, 'sword_side', this.cx - 8 + aim.x * 8, this.cy - 10 + aim.y * 8, { angle: Math.atan2(aim.y, aim.x) });
+        else if (dir === 'side') th.objects.draw(r, swordFrame, flipX ? sw.x - 3 : sw.x - 3, sw.y - 5, { flipX });
         else if (dir === 'up') th.objects.draw(r, swordFrame, sw.x - 5, sw.y);
         else th.objects.draw(r, swordFrame, sw.x - 5, sw.y - 3);
       };
-      if (dir === 'up') drawSword();
+      if (behind) drawSword();
       th.chars.draw(r, this.frameName(`player_${dir}_1`), sx, sy, { flipX });
-      if (dir !== 'up') drawSword();
+      if (!behind) drawSword();
       if (this.adv.power('fireSword')) {
         // épée de feu : des flammèches le long de la lame
         const t = this.game.time * 20;
-        for (let k = 0; k < 4; k++) r.rect(Math.round(sw.x + ((k * 5 + t) % Math.max(1, sw.w))), Math.round(sw.y + ((k * 3 + t * 0.7) % Math.max(1, sw.h))), 2, 2, k % 2 ? '#ffb03a' : '#ff5a1a');
+        for (let k = 0; k < 4; k++) {
+          const color = k % 2 ? '#ffb03a' : '#ff5a1a';
+          const far = 5 + ((k * 3 + t * 0.7) % 9);
+          if (slant) r.rect(Math.round(this.cx - 1 + aim.x * far), Math.round(this.cy - 3 + aim.y * far), 2, 2, color);
+          else r.rect(Math.round(sw.x + ((k * 5 + t) % Math.max(1, sw.w))), Math.round(sw.y + ((k * 3 + t * 0.7) % Math.max(1, sw.h))), 2, 2, color);
+        }
       }
       return this._drawBubble(r);
     }

@@ -107,6 +107,8 @@ En plus :
   partent dans le sens du coup et le monstre devient tout blanc un instant. Sur un boss, l'image
   s'arrête une fraction de seconde : on sent que le coup est fort.
 - **Monstre vaincu** : une gerbe d'éclats colorés en plus du petit nuage habituel.
+- **Diagonales** : le héros marche et attaque (épée, flèches, bâton, trident, boomerang) dans 8 directions ;
+  la croix tactile a 4 petites flèches de plus, et celle qu’on suit s’allume.
 - **Butin** : les pièces et objets qui tombent d'un monstre sautent deux fois avant de se poser ;
   tout ce qui est à ramasser brille de temps en temps.
 - **Police** : une police ronde et très lisible pour les enfants (Nunito), et Fredoka pour le nom du jeu.

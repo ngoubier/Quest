@@ -8,7 +8,7 @@ import { Effect } from './Effect.js';
 //  - `hostile` : lancé par un monstre, il blesse le héros (un coup d'épée le détruit).
 //
 // Images (planche 'objects') : {kind}_0, {kind}_1 — ou, pour un projectile orienté (flèche),
-// {kind}_side (vers la droite), {kind}_up, {kind}_down
+// {kind}_side (vers la droite, tournée pour une diagonale), {kind}_up, {kind}_down
 
 export class Projectile extends Entity {
   constructor({ x, y, dir, kind = 'fire', speed = 150, hostile = false, damage = 1, range = 150, owner = null, cuts = false }) {
@@ -18,6 +18,7 @@ export class Projectile extends Entity {
     const len = Math.hypot(dir.x, dir.y) || 1;
     this.vx = (dir.x / len) * speed;
     this.vy = (dir.y / len) * speed;
+    this.slant = Math.abs(Math.abs(this.vx) - Math.abs(this.vy)) < 0.01; // pile en diagonale
     this.kind = kind;
     this.hostile = hostile;
     this.damage = damage;
@@ -97,6 +98,7 @@ export class Projectile extends Entity {
     const sheet = this.world.game.themes.current.sprites.objects;
     // Projectile orienté (flèche) : images {kind}_side (vers la droite), {kind}_up, {kind}_down.
     if (sheet.has(`${this.kind}_side`)) {
+      if (this.slant) return sheet.draw(r, `${this.kind}_side`, this.x - 5, this.y - 5, { angle: Math.atan2(this.vy, this.vx) });
       const side = Math.abs(this.vx) >= Math.abs(this.vy);
       const frame = side ? `${this.kind}_side` : this.vy < 0 ? `${this.kind}_up` : `${this.kind}_down`;
       return sheet.draw(r, frame, this.x - 5, this.y - 5, { flipX: side && this.vx < 0 });

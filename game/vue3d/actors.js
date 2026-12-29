@@ -94,6 +94,8 @@ export function listen(draw) {
 }
 
 // ------------------------------------------------------------------ une image
+/** Où regarde le héros (une des 8 directions) ou un habitant (une des 4). */
+const headingOf = (e) => (e.aim ? Math.atan2(e.aim.x, e.aim.y) : YAW[e.facing] ?? 0);
 const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 function kid(node, d) {
   const key = d.model ?? d.frame;
@@ -131,7 +133,7 @@ export function place(e, heardNow, world, dt, time) {
   // où regarde-t-il ? héros et habitants : leur direction ; compagnon et monstres : leur marche, sinon le héros
   const h = world.adv?.hero;
   let want;
-  if (e.has?.('hero') || e.has?.('npc')) want = YAW[e.facing] ?? 0;
+  if (e.has?.('hero') || e.has?.('npc')) want = headingOf(e);
   else if (e.has?.('projectile')) want = 0;
   else if (v > 6 && !e.knock) want = Math.atan2(dx, dy);
   else if (h && e !== h && Math.hypot(h.cx - e.cx, h.cy - e.cy) < 90) want = Math.atan2(h.cx - e.cx, h.cy - e.cy);
@@ -148,7 +150,7 @@ export function place(e, heardNow, world, dt, time) {
       const m = c.group;
       m.position.set((d.x + d.sheet.frameW / 2) / TS - e.cx / TS, -m.geometry.userData.foot, 0);
       m.rotation.set(0, 0, 0);
-      if (LAID.test(d.frame)) { m.rotation.x = -Math.PI / 2; m.position.set(0, 0.5, 0.5); if (/side$/.test(d.frame) && e.vx < 0) m.rotation.z = Math.PI, (m.position.z -= 1); } else if (TURN.test(d.frame)) { m.rotation.y = Math.sin(time * 2 + n.t0) * 0.85; m.position.y += 0.12 + Math.sin(time * 3 + n.t0) * 0.05; m.rotation.x = -0.25; } else m.rotation.x = DEEP[d.frame] || DEEP[d.frame.split('_')[0]] ? 0 : -0.3;
+      if (LAID.test(d.frame)) { m.rotation.x = -Math.PI / 2; m.position.set(0, 0.5, 0.5); if (/side$/.test(d.frame)) { const q = -Math.atan2(e.vy, e.vx); m.rotation.z = q; m.position.x = Math.sin(q) / 2; m.position.z = Math.cos(q) / 2; } } else if (TURN.test(d.frame)) { m.rotation.y = Math.sin(time * 2 + n.t0) * 0.85; m.position.y += 0.12 + Math.sin(time * 3 + n.t0) * 0.05; m.rotation.x = -0.25; } else m.rotation.x = DEEP[d.frame] || DEEP[d.frame.split('_')[0]] ? 0 : -0.3;
       continue;
     }
     if (!main) main = d;

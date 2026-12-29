@@ -59,6 +59,55 @@ test('Vue 3D : si elle ne marche pas, on reste en 2D et on le dit', async () => 
   }
 });
 
+test('Héros : 8 directions, à la même vitesse', async () => {
+  const { Hero } = await import('../gameplay/actors/Hero.js');
+  for (const [x, y] of [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]]) {
+    const h = new Hero(100, 100);
+    h.world = { game: { input: { axis: () => ({ x, y }), pressed: () => false } }, adv: { mapDef: {}, power: () => false }, tilemap: { tileSize: 16, propAt: () => undefined, rectHits: () => false }, query: () => [] };
+    let went;
+    h.move = (dx, dy) => ((went = [dx, dy]), {});
+    h.update(1 / 60);
+    assert.deepEqual(went.map(Math.sign).map((v) => v + 0), [x, y]);
+    assert.ok(Math.abs(Math.hypot(...went) - h.speed / 60) < 1e-9);
+    assert.deepEqual({ ...h.aim }, { x, y });
+  }
+});
+
+test('Héros : épée, projectiles et boomerang en diagonale', async () => {
+  const { Hero } = await import('../gameplay/actors/Hero.js');
+  const added = [];
+  const h = new Hero(100, 100, 'right');
+  const pot = (x, y) => ({ x, y, w: 10, h: 10, n: 0, has: () => false, onSwordHit() { this.n++; } });
+  const corner = pot(h.cx + 6, h.cy + 6);
+  const front = pot(h.cx + 8, h.cy - 5);
+  const back = pot(h.cx - 16, h.cy - 16);
+  const all = [corner, front, back];
+  h.world = {
+    adv: { state: { difficulty: { combat: 0 } }, power: () => false }, entities: [], add: (e) => added.push(e),
+    game: { audio: { play() {} } }, tilemap: { tileSize: 16, propAt: () => undefined },
+    query: (r, f) => all.filter((e) => r.x < e.x + e.w && e.x < r.x + r.w && r.y < e.y + e.h && e.y < r.y + r.h && f(e)),
+  };
+  const strike = () => { h.startAttack(); h._swordHits(); h._swordHits(); };
+  strike();
+  assert.deepEqual([corner.n, front.n, back.n], [0, 1, 0], 'coup droit : inchangé');
+  h._turn(1, 1, 1 / 60);
+  strike();
+  assert.deepEqual([corner.n, front.n, back.n], [1, 2, 0], 'diagonale : le coin et devant, une fois par coup');
+  h.toolCooldown = 0;
+  h.shoot('arrow', { speed: 200 });
+  h.throwBoomerang();
+  for (const p of added) assert.ok(p.vx > 0 && Math.abs(p.vx - p.vy) < 1e-9 && p.slant);
+  assert.ok(Math.abs(Math.hypot(added[0].vx, added[0].vy) - 200) < 1e-9, 'même vitesse');
+  // touches lâchées l'une après l'autre : la diagonale tient ; une vraie marche droite l'oublie
+  h._turn(1, 0, 0.03);
+  assert.deepEqual({ ...h.aim }, { x: 1, y: 1 });
+  h._turn(1, 0, 0.06);
+  assert.deepEqual({ ...h.aim }, { x: 1, y: 0 });
+  h._turn(1, 1, 0.01);
+  h.facing = 'up';
+  assert.deepEqual({ ...h.aim }, { x: 0, y: -1 }, 'tourné par une porte : la diagonale ne compte plus');
+});
+
 test('SpriteSheet.spy : une image prise en charge n’est pas dessinée en 2D', () => {
   const drawn = [];
   const sheet = new SpriteSheet({ width: 16, height: 16 }, 16, 16, ['a']);
