@@ -17,6 +17,7 @@ export const TWO = [-1, 1];
 // Mêmes couleurs que les dessins 2D (demos/02-gameplay/themes.js).
 const PEOPLE = {
   player: { skin: '#f2c49b', hair: '#7a4a1a', body: '#3fa34d', bodyDark: '#2a7a36', legs: '#6b4423', hat: 'hood', hatColor: '#3fa34d' },
+  heroine: { skin: '#f2c49b', hair: '#8a4a1c', body: '#3fa34d', bodyDark: '#2a7a36', legs: '#f0e4c8', hat: 'hood', hatColor: '#3fa34d' },
   elder: { skin: '#e8b88a', hair: '#eeeeee', body: '#5a3a8a', bodyDark: '#3a2a5a', legs: '#3a2a5a', hat: 'hood', hatColor: '#5a3a8a' },
   merchant: { skin: '#f2c49b', hair: '#c4542a', body: '#d8a03a', bodyDark: '#a8701a', legs: '#5a3a1a' },
   guard: { skin: '#d9a07a', hair: '#333333', body: '#8a8a9a', bodyDark: '#5a5a6a', legs: '#4a4a5a', hat: 'helmet', hatColor: '#9a9aaa' },
@@ -30,7 +31,7 @@ const PEOPLE = {
   writer: { skin: '#f2c49b', hair: '#5a3a1a', body: '#2a6a5a', bodyDark: '#1a4a3a', legs: '#3a2a1a', hat: 'cap', hatColor: '#8a2a2a', hatDark: '#5a1a1a' },
   ...GIVRE_PEOPLE, ...SEVE_PEOPLE, ...AURORE_PEOPLE, ...TEMPS_PEOPLE, ...SOLEIL_PEOPLE, ...MAREES_PEOPLE, ...VOLCAN_PEOPLE,
 };
-const PEOPLE_LOOKS = { ...LOOKS, ...GIVRE_LOOKS, ...SEVE_LOOKS, ...AURORE_LOOKS, ...TEMPS_LOOKS, ...SOLEIL_LOOKS, ...MAREES_LOOKS, ...VOLCAN_LOOKS };
+const PEOPLE_LOOKS = { heroine: { hero: true, girl: true }, ...LOOKS, ...GIVRE_LOOKS, ...SEVE_LOOKS, ...AURORE_LOOKS, ...TEMPS_LOOKS, ...SOLEIL_LOOKS, ...MAREES_LOOKS, ...VOLCAN_LOOKS };
 const SIZE = { leon: 0.86, sabri: 0.86, lulu: 0.88, flammeche: 0.88 };
 
 export function limbs(k, { skin, sleeve, legs, boot, ax = 0.25, ay = 0.62, r = 0.075, foot = 0.1 }) {
@@ -55,6 +56,12 @@ function human(k, who) {
     for (const s of TWO) b.ball('#c4c4d4', s * 0.25, 0.65, 0, 0.12, 0.09, 0.13);
   }
   if (l.apron) b.ball(l.apron, 0, 0.43, 0.075, 0.205, 0.235, 0.17).ball(tint(l.apron, -0.2), 0, 0.35, 0.2, 0.085, 0.045, 0.05);
+  if (l.girl) {
+    // robe : la tunique s'évase, avec un ourlet clair
+    b.lathe(c.body, [[0.001, 0.235], [0.33, 0.22], [0.335, 0.245], [0.29, 0.34], [0.24, 0.43]], 0, 1, 0.86);
+    b.lathe('#e8d9a0', [[0.32, 0.21], [0.341, 0.215], [0.338, 0.247], [0.325, 0.25]], 0, 1, 0.86);
+    b.ring('#e8d9a0', 0, 0.665, 0.02, 0.155, 0.022, [PI / 2 - 0.15, 0, 0]);
+  }
   if (hero) b.ball('#8a5a2c', 0.17, 0.36, 0.17, 0.065, 0.075, 0.05);
   if (l.toolbelt) b.cyl('#8a5a2c', 0.2, 0.34, 0.15, 0.022, 0.022, 0.24).box('#a8a8b8', 0.2, 0.46, 0.15, 0.13, 0.065, 0.07);
   if (l.scarf) b.ring(l.scarf, 0, 0.69, 0, 0.15, 0.06, [PI / 2, 0, 0]).box(l.scarf, 0.09, 0.57, 0.2, 0.09, 0.22, 0.05, [-0.1, 0, 0]);
@@ -79,6 +86,14 @@ function human(k, who) {
   if (!hood) h.ball(hr, 0, 1.0, -0.055, 0.322, 0.29, 0.285);
   for (const [x, y, r] of [[-0.19, 1.1, 0.095], [-0.07, 1.135, 0.1], [0.07, 1.13, 0.1], [0.19, 1.1, 0.095]]) h.ball(hr, x, y, 0.165 - abs(x) * 0.22, r, r * 0.62, r * 0.85, [0.5, 0, -x * 2]);
   if (l.longHair) { h.ball(hr, 0, 0.8, -0.17, 0.27, 0.3, 0.13); for (const s of TWO) h.ball(hr, s * 0.265, 0.84, 0.03, 0.07, 0.21, 0.09); }
+  if (l.girl) {
+    // deux tresses qui sortent du capuchon, et des cils
+    for (const s of TWO) {
+      for (const [x, y, z, q] of [[0.255, 0.84, 0.13, 0.075], [0.265, 0.745, 0.17, 0.072], [0.262, 0.655, 0.195, 0.066], [0.255, 0.57, 0.205, 0.058]]) h.ball(hr, s * x, y, z, q, q * 0.86, q * 0.9, [0, 0, s * 0.2]);
+      h.ring('#ffd35a', s * 0.252, 0.512, 0.205, 0.036, 0.018, [PI / 2, 0, 0]).ball(tint(hr, 0.1), s * 0.25, 0.462, 0.205, 0.045, 0.058, 0.045);
+      for (const [dx, dy, a] of [[0.045, 0.03, -0.9], [0.052, 0.008, -1.25]]) h.box('#20160f', s * (0.105 + dx), 0.985 + dy, 0.263, 0.034, 0.011, 0.012, [0, s * 0.35, s * -a * 0.4]);
+    }
+  }
   // couvre-chef
   const hc = c.hatColor;
   if (hood) {
@@ -97,7 +112,7 @@ function human(k, who) {
   if (hero) {
     // pointe du capuchon, qui retombe et se balance
     k.part('tip', 0, 1.2, -0.2, 'head').tube(hc, [[0, 1.16, -0.14], [0.16, 1.2, -0.28], [0.36, 1.08, -0.34], [0.45, 0.86, -0.3]], 0.2, 0.05);
-    k.part('cape', 0, 0.68, -0.14).put(capeGeo(0.42, 0.52), '#a83226', [0, 0.43, -0.2], [1, 1, 1], [0.16, 0, 0]);
+    k.part('cape', 0, 0.68, -0.14).put(capeGeo(0.42, 0.52), '#a83226', [0, 0.43, l.girl ? -0.27 : -0.2], [1, 1, 1], [l.girl ? 0.26 : 0.16, 0, 0]);
     k.part('back', 0, 0.5, -0.2).box('#6a4220', 0.03, 0.52, -0.36, 0.09, 0.5, 0.05, [0.16, 0, -0.5]).box('#c8a040', 0.17, 0.77, -0.33, 0.17, 0.04, 0.06, [0.16, 0, -0.5]).cyl('#4a2a5a', 0.21, 0.84, -0.32, 0.025, 0.025, 0.13, [0.16, 0, -0.5]);
     k.part('swing', 0, 0.5, 0).tube(c.body, [[0.2, 0.6, 0.02], [0.12, 0.54, 0.24]], 0.075).ball(c.skin, 0.07, 0.52, 0.35, 0.075).box('#c8a040', 0.05, 0.52, 0.45, 0.24, 0.06, 0.05).box('#dfe8f4', 0.05, 0.52, 0.8, 0.09, 0.035, 0.66, undefined, 0.3).cyl('#dfe8f4', 0.05, 0.52, 1.18, 0.001, 0.045, 0.12, [PI / 2, 0, 0]);
   }

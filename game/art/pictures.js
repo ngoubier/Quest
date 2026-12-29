@@ -11,4 +11,8 @@ export const PORTRAITS = [
   'sabri', 'scholar', 'seller', 'teacher', 'woodcutter', 'worm', 'writer', 'yeti',
 ];
 
-export const makePictures = (base = new URL('../img/', import.meta.url).href) => new Pictures(base, { icons: ICONS, portraits: PORTRAITS });
+/** Le héros (g) et l'héroïne (f) vus sous 8 angles, pour les faire tourner ; et l'affiche de l'accueil (écran droit, écran large). */
+export const HEROES = ['f', 'g'].flatMap((k) => Array.from({ length: 8 }, (_, i) => `${k}${i}`));
+export const POSTERS = ['droit', 'large'];
+
+export const makePictures = (base = new URL('../img/', import.meta.url).href) => new Pictures(base, { icons: ICONS, portraits: PORTRAITS, heros: HEROES, accueil: POSTERS });

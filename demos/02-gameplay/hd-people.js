@@ -130,6 +130,14 @@ export function characterHD(c, dir, step, col, look = {}) {
   }
   if (look.scarf && !up) (R(c, 10, by - 1, 12, 3, look.scarf), down && P(c, 18, by + 1, 3, 5, look.scarf));
 
+  if (look.girl) {
+    // la tunique s'évase en robe, avec un ourlet clair
+    const w = by + 9;
+    R(c, 8, w, 16, 3 + bob, body);
+    P(c, 21, w, 2, 3 + bob, bodyDark);
+    R(c, 7, w + 3 + bob, 18, 2, '#f0e4b8');
+  }
+
   // --- bras
   if (side) {
     const a = step ? 2 : -1;
@@ -249,6 +257,18 @@ export function characterHD(c, dir, step, col, look = {}) {
     P(c, 11, hy, 5, 1, tint(hc, 0.3));
     if (down) R(c, 9, hy + 3, 14, 2, col.hatDark);
     if (side) R(c, 19, hy + 3, 7, 2, col.hatDark);
+  }
+
+  // --- tresses, nouées d'or
+  if (look.girl) {
+    const braid = (x) => {
+      for (let i = 0; i < 3; i++) (R(c, x, hy + 10 + i * 3, 4, 3, hair), P(c, x, hy + 12 + i * 3, 4, 1, hairDark), P(c, x + 1, hy + 10 + i * 3, 1, 1, hairLight));
+      P(c, x, hy + 19, 4, 1, '#ffd35a');
+      P(c, x + 1, hy + 20, 2, 2, hair);
+    };
+    if (down) (braid(7), braid(21));
+    if (side) braid(12);
+    if (down) (P(c, 10, hy + 6, 1, 1, '#20160f'), P(c, 22, hy + 6, 1, 1, '#20160f')); // cils
   }
 
   // --- épée du héros, dans le dos (vue de dos)

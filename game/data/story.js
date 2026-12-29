@@ -739,7 +739,7 @@ export const END_STORY = [
     },
   },
   {
-    text: 'À Prébois, c’est la fête ! Merci, héros du royaume d’Iris. Tu peux continuer à explorer le royaume.',
+    text: 'À Prébois, c’est la fête ! Merci, {g:héros|héroïne} du royaume d’Iris. Tu peux continuer à explorer le royaume.',
     paint(r, b, t) {
       const c = r.ctx;
       const W = b.w;

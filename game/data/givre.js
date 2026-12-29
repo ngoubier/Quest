@@ -117,7 +117,7 @@ const GRANNY = {
         {
           ask: 'Le vent a emporté mes 3 pelotes de laine ! Tu veux bien les retrouver ?\nQuête : {level:wool}',
           choices: [
-            { label: 'Oui', do: [{ startQuest: 'wool' }, { say: 'Merci mon petit ! Elles sont rouges, tu les verras bien sur la neige.' }] },
+            { label: 'Oui', do: [{ startQuest: 'wool' }, { say: 'Merci {g:mon petit|ma petite} ! Elles sont rouges, tu les verras bien sur la neige.' }] },
             { label: 'Non', do: [{ say: 'Brr... Sans laine, pas d’écharpe.' }] },
           ],
         },

@@ -1,5 +1,5 @@
-// ÉCRAN TITRE — une vraie illustration : le royaume d'Iris au lever du jour, son arc-en-ciel,
-// Alia la licorne, et le nom du jeu. Dessiné en formes lisses (outils de l'histoire en images),
+// ACCUEIL, en attendant l'affiche (game/img/accueil/) : le royaume d'Iris au lever du jour,
+// son arc-en-ciel et Alia la licorne. Dessiné en formes lisses (outils de l'histoire en images),
 // à la résolution de l'écran ; tout bouge doucement (nuages, crinière, étincelles).
 import { RAINBOW, sky, glow, hills, cloud, mountain, tree, cottage, sparkle, drawAlia, vignette } from '../data/story.js';
 
@@ -9,11 +9,9 @@ const TAU = Math.PI * 2;
  * @param {import('../../engine/index.js').Renderer} r
  * @param {number} t  temps (s)
  * @param {object} o
- * @param {string} o.titleFont  police du nom du jeu
- * @param {string} o.font       police du sous-titre
  * @param {number} o.groundY    hauteur où commence la fenêtre du bas (Alia se tient juste au-dessus)
  */
-export function drawTitleArt(r, t, { titleFont, font, groundY }) {
+export function drawTitleArt(r, t, { groundY }) {
   const c = r.ctx;
   const W = r.width;
   const H = r.height;
@@ -76,7 +74,6 @@ export function drawTitleArt(r, t, { titleFont, font, groundY }) {
     sparkle(c, ax + Math.cos(a) * as * 0.9, ay - as * 0.6 + Math.sin(a) * as * 0.45, 1.6 + tw * 1.4, RAINBOW[i], 0.4 + tw * 0.6);
   }
   c.restore();
-  logo(r, t, { titleFont, font });
 }
 
 /** Château aux toits violets, vu de loin. */
@@ -99,43 +96,4 @@ function castle(c, x, y) {
   }
   c.fillStyle = '#ffd35a';
   c.fillRect(x - 0.5, y - 29, 1, 4);
-}
-
-/** Le nom du jeu : lettres rondes dorées, contour brun, reflet ; le sous-titre en dessous. */
-function logo(r, t, { titleFont, font }) {
-  const c = r.ctx;
-  const W = r.width;
-  const text = 'La Quête d’Alia';
-  let size = 26;
-  c.font = `bold ${size}px ${titleFont}`;
-  while (size > 14 && c.measureText(text).width > W - 24) c.font = `bold ${(size -= 1)}px ${titleFont}`;
-  const y = 6 + Math.sin(t * 1.5) * 0.8;
-  c.textAlign = 'center';
-  c.textBaseline = 'top';
-  c.lineJoin = 'round';
-  // ombre portée
-  c.fillStyle = 'rgba(40,20,10,.45)';
-  c.fillText(text, W / 2 + 1.5, y + 2);
-  c.strokeStyle = '#4a2410';
-  c.lineWidth = 4;
-  c.strokeText(text, W / 2, y);
-  const g = c.createLinearGradient(0, y + 2, 0, y + size);
-  g.addColorStop(0, '#fff8c0');
-  g.addColorStop(0.45, '#ffd84a');
-  g.addColorStop(1, '#f08a20');
-  c.fillStyle = g;
-  c.fillText(text, W / 2, y);
-  // reflet qui passe sur les lettres
-  const shine = ((t * 0.35) % 1.6) - 0.3;
-  if (shine > 0 && shine < 1) {
-    const w = c.measureText(text).width;
-    sparkle(c, W / 2 - w / 2 + w * shine, y + size * 0.3, 3.5, '#ffffff', Math.sin(shine * Math.PI));
-  }
-  // sous-titre
-  c.font = `${8}px ${font}`;
-  c.lineWidth = 2.5;
-  c.strokeStyle = 'rgba(40,30,60,.7)';
-  c.strokeText('Délivre la licorne du royaume d’Iris', W / 2, y + size + 2);
-  c.fillStyle = '#ffffff';
-  c.fillText('Délivre la licorne du royaume d’Iris', W / 2, y + size + 2);
 }

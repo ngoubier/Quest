@@ -4,7 +4,7 @@ import { readdirSync } from 'node:fs';
 import { Camera, Input, SceneManager, Scene } from '../engine/index.js';
 import { Hero } from '../gameplay/index.js';
 import { PauseScene } from '../gameplay/ui/PauseScene.js';
-import { ICONS, PORTRAITS } from '../game/art/pictures.js';
+import { ICONS, PORTRAITS, HEROES, POSTERS } from '../game/art/pictures.js';
 
 const names = (dir) => readdirSync(new URL(`../game/img/${dir}/`, import.meta.url)).map((f) => f.replace(/\.webp$/, '')).sort();
 const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true });
@@ -16,6 +16,8 @@ const fakeRenderer = (width, height) => ({
 test('Images de l’interface : chaque nom de la liste a son fichier, et rien de plus', () => {
   assert.deepEqual(names('icons'), [...ICONS].sort());
   assert.deepEqual(names('portraits'), [...PORTRAITS].sort());
+  assert.deepEqual(names('heros'), [...HEROES].sort());
+  assert.deepEqual(names('accueil'), [...POSTERS].sort());
 });
 
 test('Bouton Action : il annonce ce qu’il va faire, sans tourner le héros ni parler', () => {

@@ -11,6 +11,7 @@ import { SOLEIL_TILES, SOLEIL_OBJECT_FRAMES, paintSoleilObject, SOLEIL_CHARS, pa
 import { TEMPS_TILES, TEMPS_OBJECT_FRAMES, paintTempsObject, TEMPS_CHARS, paintTempsPerson, paintTempsPersonHD, paintMinotaure } from './theme-temps.js';
 import { VOLCAN_TILES, VOLCAN_OBJECT_FRAMES, paintVolcanObject, VOLCAN_CHARS, paintVolcanPerson, paintVolcanPersonHD, paintMorgor } from './theme-volcan.js';
 import { paintBossHD } from './art/bosses.js';
+import { paintHeroine, paintHeroineHD } from './art/heroine.js';
 import { tallTree, villageTree, forestTree, snowPine, palmTree, deadTree } from './art/trees.js';
 import { paintMonsterHD } from './art/monsters.js';
 import { paintFolkHD } from './art/folk.js';
@@ -72,6 +73,7 @@ const boss = base.sprites.boss;
 const GAME_FRAMES = new Set(NEW_FRAMES);
 const objectLevel = new Map(LEVELS.flatMap((l) => l.objects.map((f) => [f, l])));
 const charLevel = new Map(LEVELS.flatMap((l) => l.chars.map((w) => [w, l])));
+charLevel.set('heroine', { paintChar: (c, who, dir, step) => paintHeroine(c, dir, step), paintCharHD: (c, who, dir, step) => paintHeroineHD(c, dir, step) });
 const bossLevel = new Map(LEVELS.flatMap((l) => l.boss.map((f) => [f, l])));
 const NEW_CHARS = [...charLevel.keys()].flatMap((who) => ['down', 'up', 'side'].flatMap((d) => [0, 1].map((st) => `${who}_${d}_${st}`)));
 

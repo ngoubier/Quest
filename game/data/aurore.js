@@ -329,7 +329,7 @@ const GASTON = {
                   win: [
                     {
                       if: { counter: 'game_puissance4_win', gte: 6 },
-                      then: [{ say: 'Encore battu ! Tu es trop fort pour moi.' }],
+                      then: [{ say: 'Encore battu ! Tu es trop {g:fort|forte} pour moi.' }],
                       else: [{ say: 'Bien joué ! Voici 5 {ws:coin}.' }, { give: 'coin', count: 5, announce: true }],
                     },
                   ],
