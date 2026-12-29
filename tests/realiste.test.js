@@ -13,9 +13,10 @@ const memory = (o = {}) => ({ getItem: (k) => o[k] ?? null, setItem: (k, v) => (
 const play = (r, clock, ms, s) => { const out = []; for (let t = 0; t < s * 1000; t += ms) { clock.t += ms; const v = r.watch(); if (v) out.push([v, t]); if (v === 'off') break; } return out; };
 const make = (storage = memory(), search = '') => { const clock = { t: 1 }; return [new Realism({ storage, search, now: () => clock.t }), clock, storage]; };
 
-test('Décor réaliste : allumé au départ, à Prébois, au Mont Givré, dans la forêt, à Bourg-Lanterne, au Labyrinthe, au Désert, aux Marées et au Volcan ; le choix est gardé', () => {
+test('Décor réaliste : allumé au départ, dans tous les lieux ; le choix est gardé', () => {
   const [r, , storage] = make();
-  assert.ok(r.wants('overworld') && r.wants('givre') && r.wants('seve') && r.wants('aurore') && r.wants('temps') && r.wants('soleil') && r.wants('marees') && r.wants('volcan') && r.wants('volcan_chateau') && !r.wants('temps_arene') && r.wants('soleil_temple') && r.wants('cave') && !r.wants('seve_chene') && !r.wants('aurore_egouts') && !r.wants('givre_shop') && !r.wants('marees_fond'));
+  for (const id of Object.keys(MAPS)) assert.ok(r.wants(id), id); // tous les lieux de l'aventure
+  assert.ok(!r.wants('arene'));
   for (const id of PLACES) assert.ok(MAPS[id] && VILLAGES[id] && REAL[id], id);
   assert.equal(r.label, 'Décor réaliste : oui');
   r.toggle();
@@ -103,7 +104,7 @@ test('Décor réaliste : le monde du dehors attend pendant la visite de son int�
   const found = (mapId) => ({ mapId, ready: true, seen: 99, made: { root: {}, sync: () => true, dispose: () => gone.push(mapId) } });
   const tilemap = { layers: [{ data: [] }] };
   const view = Object.assign(Object.create(View3D.prototype), {
-    realism: { on: true, wants: (id) => PLACES.has(id), start() {}, watch() {} }, village: null, outside: null, next: null, scene: { remove() {} },
+    realism: { on: true, wants: (id) => PLACES.has(id), start() {}, watch() {} }, village: null, outside: null, next: null, kept: [], scene: { remove() {} },
     _swap(on) { this.real = on; }, _advance() {}, _found: ({ mapId }) => found(mapId),
   });
   const go = (mapId) => { const left = view.progress({ mapId }); view._realist({ mapId, world: { tilemap } }); return left; };
@@ -111,8 +112,18 @@ test('Décor réaliste : le monde du dehors attend pendant la visite de son int�
   assert.equal(go('cave'), 0);
   assert.deepEqual([view.village.mapId, view.outside.mapId, gone], ['cave', 'overworld', []]);
   assert.equal(go('overworld'), null, 'on ressort sans attendre');
-  assert.deepEqual([view.village.mapId, view.outside, gone], ['overworld', null, ['cave']]);
-  go('cave');
+  assert.deepEqual([view.village.mapId, view.outside, gone], ['overworld', null, []]);
+  assert.equal(go('cave'), null, 'on y retourne sans attendre');
   go('volcan');
-  assert.deepEqual([view.village.mapId, view.outside, gone.slice(1).sort()], ['volcan', null, ['cave', 'overworld']]);
+  assert.deepEqual([view.village.mapId, view.outside, view.kept, gone.sort()], ['volcan', null, [], ['cave', 'overworld']]);
+  // d'une salle à l'autre, le dehors attend toujours ; seules les dernières salles sont gardées
+  gone.length = 0;
+  for (const id of ['seve', 'seve_bois1', 'seve_bois2', 'seve_bois3']) go(id);
+  assert.equal(go('seve_bois1'), null);
+  assert.deepEqual([view.village.mapId, view.outside.mapId, gone], ['seve_bois1', 'seve', ['volcan']]);
+  for (const id of ['seve_clairiere', 'seve_chene']) go(id);
+  assert.deepEqual(gone, ['volcan', 'seve_bois2']);
+  assert.equal(go('seve'), null);
+  go('overworld');
+  assert.deepEqual([view.kept, gone.length], [[], 7]);
 });

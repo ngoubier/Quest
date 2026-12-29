@@ -2,16 +2,16 @@
 import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
 import { G, L, den, lampMap, matter, skyEnv } from './matieres.js';
-import { boulder, craft, fbm, geometry, hash, paint, range, shop, smooth, tone, vnoise, yard, zones } from './atelier.js';
+import { auras, boulder, cliffs, craft, geometry, hash, range, shop, tone, yard, zones } from './atelier.js';
 import { torch } from './chateau.js';
 import { shroom } from './seve.js';
 import { MINE as BURNT, shard } from './volcan.js';
 
-const { sin, cos, PI, floor, min, max, hypot } = Math;
+const { min, max, hypot } = Math;
 const WALL = /^(cave_wall|cave_torch)$/;
 const turned = (pts) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(max(r, 0.001), y)), 14);
 const spike = (p, x, z, h, r, s, y = 0) => { const n = 9, l = []; for (const i of range(n + 1)) { const t = i / n; l.push([r * (1 - t) ** 0.75 * (0.86 + hash(i, s, 3) * 0.26) + (i === n ? 0 : 0.008), t * h]); } p.as(L.enduit, () => p.put(turned(l), tone('#7c7280', 0.8 + hash(s, 4) * 0.35), [x, y - 0.03, z], [1, 1, 1], [(hash(s, 5) - 0.5) * 0.12, s, (hash(s, 6) - 0.5) * 0.14])); };
-const MINE = {
+export const MINE = {
   bones: BURNT.bones,
   stalagmite: (p) => { spike(p, 0, -0.5, 0.86, 0.2, 1); spike(p, -0.23, -0.36, 0.42, 0.12, 2); spike(p, 0.22, -0.42, 0.55, 0.13, 3); spike(p, 0.06, -0.26, 0.2, 0.08, 4); p.as(L.roche, () => p.ball('#5c5460', 0, 0, -0.45, 0.4, 0.07, 0.28)); },
   cave_crystals: (p) => { shard(p, 0, -0.52, 0.86, 0.13, 0.04, 0.3, '#7a4ad8'); shard(p, -0.2, -0.42, 0.5, 0.095, -0.36, 0.9, '#9268e0'); shard(p, 0.21, -0.42, 0.62, 0.1, 0.32, 0.2, '#6a3cc8'); shard(p, 0.05, -0.27, 0.3, 0.07, 0.12, 1.2, '#9268e0'); for (const [x, z] of [[-0.1, -0.3], [0.15, -0.6]]) p.ball('#a070ff', x, 0.02, z, 0.05, 0.025, 0.04, undefined, true); },
@@ -32,17 +32,8 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
 
   { const p = [], idx = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ([-1, 0, 1].some((i) => [-1, 0, 1].some((j) => name(x + i, y + j) && !wall(x + i, y + j)))) { const k = p.length / 3, z = y + (y === H - 1 && wall(x, y) ? 0.5 : 1); p.push(x, 0, y, x + 1, 0, y, x + 1, 0, z, x, 0, z); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); } add(geometry(p, idx), mats.soil, { cast: false }); } yield;
 
-  // parois : un relief d'une seule pièce par salle. La roche recule dans les cases de mur, elle n'avance jamais sur le sol.
-  const N = 9, tall = (x, y) => (wall(x, y) ? top[y * W + x] : 0);
-  /** Distance au sol le plus proche (dans la roche), et au bord de la carte. */
-  const depth = (x, z) => { const a = min(W - 1, floor(x)), b = min(H - 1, floor(z)); let d = 1.4; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) if (name(a + i, b + j) && !wall(a + i, b + j)) d = min(d, hypot(max(a + i - x, 0, x - a - i - 1), max(b + j - z, 0, z - b - j - 1))); return d; };
-  const level = (x, z) => { const u = x - 0.5, v = z - 0.5, a = floor(u), b = floor(v); let s = 0, w = 0; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = min(W - 1, max(0, a + i)), Y = min(H - 1, max(0, b + j)), h = tall(X, Y); if (!h) continue; const f = (i ? u - a : 1 - u + a) * (j ? v - b : 1 - v + b) + 1e-4; s += h * f; w += f; } return w ? s / w : 0; };
-  const rise = (x, z) => { const d = depth(x, z); if (d <= 0) return -0.05; const h = level(x, z), r = fbm(x * 1.7, z * 1.7, 5), q = d - 0.02 - max(0, vnoise(x * 2.1, z * 2.1, 7) * 0.5 + 0.42) * 0.17 - max(0, vnoise(x * 6.3, z * 6.3, 9)) * 0.06, e = min(z > H - 1 ? (H - z) : 9, 1);
-    const ledge = smooth(0, 0.07, q) * 0.34 + smooth(0.07 + r * 0.05, 0.15 + r * 0.06, q) * 0.36 + smooth(0.17 + r * 0.09, 0.30 + r * 0.1, q) * 0.3; return max(-0.05, h * ledge + (r * 0.2 + vnoise(x * 5.3, z * 5.3, 8) * 0.07) * smooth(0.05, 0.4, q) * min(1, h)) - (e < 0.16 ? (0.16 - e) * 6 : 0); };
-  for (let B = 0; B < H; B += 11) for (let A = 0; A < W; A += 16) { const w = min(16, W - A) * N, h = min(11, H - B) * N, id = new Int32Array((w + 1) * (h + 1)).fill(-1), P = [], C = [], I = [], c = new THREE.Color();
-    const put = (i, j) => { const k = j * (w + 1) + i; if (id[k] < 0) { const x = A + i / N, z = B + j / N, y = rise(x, z), d = depth(x, z); id[k] = P.length / 3; P.push(x + (d > 0.02 ? vnoise(x * 4.1, z * 4.1 + y * 3, 11) * 0.05 : 0), y, z + (d > 0.02 ? vnoise(x * 4.1, z * 4.1 + y * 3, 12) * 0.05 : 0)); c.set('#6f6672').multiplyScalar((0.62 + 0.3 * min(1, max(0, y)) + fbm(x * 0.9, z * 0.9 + y, 13) * 0.4 + vnoise(y * 9, x * 0.6, 14) * 0.16) * (1 - 0.55 * smooth(0.35, 1.3, d))); C.push(c.r, c.g, c.b); } return id[k]; };
-    for (let j = 0; j < h; j++) { for (let i = 0; i < w; i++) { if (!wall(A + floor(i / N), B + floor(j / N))) continue; const a = put(i, j), b = put(i + 1, j), e = put(i, j + 1), f = put(i + 1, j + 1); I.push(a, e, b, b, e, f); } if (j % 6 === 5) yield; }
-    if (!I.length) continue; const g = geometry(P, I), col = C; paint(g, '#ffffff', L.roche, 1); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); add(g, mats.solid); yield; }
+  // parois : un relief d'une seule pièce par salle
+  yield* cliffs({ W, H, name, wall, top, add: (geo) => add(geo, mats.solid) });
 
   // éboulis au pied des parois, galets, gros rochers solides, pointes de roche sur les murs du fond
   const stones = [], kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
@@ -57,7 +48,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
 
   for (const [kind, list] of Object.entries(kinds)) { if (kind === 'pebbles') continue; const p = shop(); yield* craft(MINE[kind] ?? PROPS[kind], p); yield; const { solid, glow } = yield* p.weave(), l = list.map((o) => { const q = place(o); if (/shroom|stalag/.test(kind)) q[3] = q[4] = q[5] = 0.85 + hash(o.x, o.y, 2) * 0.25; return q; }); if (solid) yield* many(solid, mats.solid, l, { cell: 16 }); if (glow) yield* many(glow, mats.glow, l, { cast: false, cell: 16 }); }
   // lueur bleue des champignons, mauve des cristaux
-  { const P = [0, 0, 0], C = [1, 1, 1], I = [], n = 24; for (const [k, r, v] of [[1, 0.18, 0.55], [2, 0.36, 0.27], [3, 0.56, 0.1], [4, 0.78, 0.025], [5, 1, 0]]) for (const i of range(n)) { const a = (i / n) * 2 * PI, j = (i + 1) % n, o = 1 + (k - 1) * n; P.push(cos(a) * r, 0, sin(a) * r); C.push(v, v, v); if (k === 1) I.push(0, o + j, o + i); else I.push(o - n + i, o - n + j, o + i, o + i, o - n + j, o + j); } const g = geometry(P, I); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); const l = []; for (const [k, c, r] of [['shrooms_glow', '#123c3a', 1.5], ['cave_crystals', '#26164c', 1.45]]) for (const o of kinds[k] ?? []) { const [x, , z] = place(o); l.push([x, 0.05, z - 0.42, r, 1, r, 0, 0, 0, new THREE.Color(c)]); } for (const m of yield* many(g, mats.halo, l, { cast: false, cell: 16 })) m.receiveShadow = false; }
+  yield* auras(many, mats.halo, [['shrooms_glow', '#123c3a', 1.5], ['cave_crystals', '#26164c', 1.45]].flatMap(([k, c, r]) => (kinds[k] ?? []).map((o) => { const [x, , z] = place(o); return [x, z - 0.42, r, c]; })));
   const glare = yield* lampMap(W, H, lamps); yield;
 
   const stamp = data.slice();

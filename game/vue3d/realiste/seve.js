@@ -20,7 +20,7 @@ export function shroom(p, x, z, s, { cap, stem = '#d9ccb0', gills = '#cdbd9c', w
   });
 }
 const AMANITA = { cap: '#a01c12', warts: '#e4dac4' };
-const MINE = {
+export const MINE = {
   giant_shroom: (p) => { shroom(p, 0, -0.5, 1.6, { cap: '#6e3f7e', warts: '#cdbcd2', gills: '#bfa8b8', stem: '#d6cab8', flat: 0.56, lean: 0.07 }); shroom(p, 0.5, -0.24, 0.6, { cap: '#7a4c8a', gills: '#bfa8b8', flat: 0.9, lean: -0.12 }); shroom(p, -0.46, -0.42, 0.38, { cap: '#7a4c8a', gills: '#bfa8b8', flat: 1, lean: 0.16 }); },
   shrooms_glow: (p) => { for (const [x, z, s, c] of [[-0.14, -0.5, 0.78, '#46c8b8'], [0.16, -0.42, 0.6, '#6ad8a0'], [0.02, -0.25, 0.42, '#7ab4e4'], [-0.27, -0.33, 0.32, '#46c8b8'], [0.3, -0.62, 0.36, '#6ad8a0']]) shroom(p, x, z, s, { cap: c, stem: '#a9c4bc', gills: '#d8fff0', flat: 0.85, lean: (x + 0.05) * -0.5, lit: '#c8fff0' }); },
   stump: (p) => { OWN.stump(p); shroom(p, 0.36, -0.28, 0.42, { cap: '#a86a30', lean: -0.15 }); shroom(p, 0.27, -0.14, 0.3, { cap: '#b87a3a', lean: 0.12 }); },
@@ -28,7 +28,7 @@ const MINE = {
   campfire,
 };
 /** Fougère : des frondes qui partent du pied et retombent. */
-function fern(n, seed) {
+export function fern(n, seed) {
   const p = [], no = [], uv = [], col = [], idx = [];
   for (const i of range(n)) { const a = (i / n) * 2 * PI + (hash(i, seed) - 0.5) * 0.5, l = 0.50 + hash(i, seed, 2) * 0.18, up = 0.36 + hash(i, seed, 3) * 0.16, dx = cos(a), dz = sin(a), q = i % 2, k0 = p.length / 3, w = 0.125;
     for (const j of range(5)) { const t = j / 4, o = l * (t * 0.95), y = up * sin(t * PI * 0.72) * 1.05 + 0.01; for (const u of [-1, 1]) { p.push(dx * o - dz * w * u, y - 0.025 * t, dz * o + dx * w * u); no.push(dx * 0.35, 0.9, dz * 0.35); uv.push(q * 0.5 + (u + 1) * 0.25, 1 - t); const g = 0.42 + 0.68 * t; col.push(g, g, g); } if (j < 4) { const k = k0 + j * 2; idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); } } }
@@ -104,7 +104,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   const trunks = [], crown = (x, y) => set.hasCrown(data[y * W + x]), open = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const d = set.def(data[y * W + x]); return !d.solid || !!d.props.cuttable; };
   const tree = (x, y, v, far) => { const r = hash(x, y, 61), cx = x + 0.5 + (hash(x, y, 62) - 0.5) * 0.16, cz = y + 0.55 + (hash(x, y, 63) - 0.5) * 0.12, k = 0.95 + r * 0.3, t = green(x, y, r > 0.82 ? 1.22 : 1); if (r > 0.9) t.lerp(new THREE.Color(1.5, 1.05, 0.55), 0.35); trunks.push([cx, 0, cz, 0.9 + r * 0.4, v * 1.1, 0.9 + r * 0.4, r * 6.28]); leaf(cx, 1.2 * k * v, cz, 0.6 * k, 0.5 * k * v, 1, t); leaf(cx + 0.2, 1.68 * k * v, cz - 0.08, 0.45 * k, 0.42 * k * v, 1, t); leaf(cx - 0.25, 1.5 * k * v, cz + 0.1, 0.4 * k, 0.36 * k * v, 1, t); if (!far && !mobile) leaf(cx + 0.27, 1.05 * k * v, cz + 0.18, 0.34 * k, 0.28 * k * v, 1, t); };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (crown(x, y)) tree(x, y, y === H - 1 ? 0.4 : open(x, y - 1) ? 0.58 : 1.05); else if (name(x, y) === 'bush') { const t = green(x, y, 1.12), tag = y * W + x || W * H; leaf(x + 0.5, 0.27, y + 0.5, 0.46, 0.38, 1, t, tag); leaf(x + 0.3, 0.2, y + 0.68, 0.3, 0.26, 1, t, tag); } }
-  const exit = find(/^path$/).filter(([, y]) => y === H - 1).map(([x]) => x);
+  const exit = range(W).filter((x) => open(x, H - 1));
   yield;
   for (let y = -4; y < H + 7; y++) for (let x = -4; x < W + 4; x++) if ((x < 0 || y < 0 || x >= W || y >= H) && !(y >= H && exit.some((e) => abs(e - x) < 1)) && hash(x, y, 66) > (y >= H ? 0.03 : 0.14)) tree(x + (hash(x, y, 67) - 0.5) * 0.5, y + (hash(x, y, 68) - 0.5) * 0.4, y >= H ? 0.42 + min(2, y - H) * 0.12 : 1.1, true);
   { const p = shop(); p.lite = true; p.as(L.ecorce, () => { p.tube('#66492f', [[0, -0.05, 0], [0.04, 0.45, 0.02], [-0.03, 0.9, 0], [0.02, 1.35, 0]], 0.14, 0.06); for (const i of range(4)) p.tube('#5e432b', [[cos(i * 1.6) * 0.07, 0.2, sin(i * 1.6) * 0.07], [cos(i * 1.6) * 0.19, 0.05, sin(i * 1.6) * 0.19], [cos(i * 1.6) * 0.36, -0.05, sin(i * 1.6) * 0.34]], 0.075, 0.025); }, 1); yield* many(p.geos().solid, mats.solid, trunks); }

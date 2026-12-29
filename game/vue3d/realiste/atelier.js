@@ -209,3 +209,26 @@ export function wallFaces(W, H, tall) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const h = tall(x, y); if (!h) continue; { const [n, lo] = run(x, y, 0, 1, 1, 0, h); if (n) out.push([x, y + 1, n, lo, h, 0]); } for (const s of [-1, 1]) { const [n, lo] = run(x, y, s, 0, 0, 1, h); if (n) out.push([x + (s > 0 ? 1 : 0), y, n, lo, h, s]); } }
   return out;
 }
+/**
+ * Parois d'un seul tenant (roche, écorce, récif), une pièce par salle de 16 × 11. Elles reculent dans les cases de mur, elles n'avancent jamais sur le sol.
+ * `N` : points par case. `layer`, `color` : la matière. `ribs` : force des côtes verticales (écorce). `jag` : force des bosses du dessus.
+ */
+export function* cliffs({ W, H, name, wall, top, add, N = 9, layer = L.roche, color = '#6f6672', ribs = 0, jag = 1 }) {
+  const tall = (x, y) => (wall(x, y) ? top[y * W + x] : 0), base = new THREE.Color(color);
+  /** Distance au sol le plus proche (dans la roche), et au bord de la carte. */
+  const depth = (x, z) => { const a = min(W - 1, floor(x)), b = min(H - 1, floor(z)); let d = 1.4; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) if (name(a + i, b + j) && !wall(a + i, b + j)) d = min(d, hypot(max(a + i - x, 0, x - a - i - 1), max(b + j - z, 0, z - b - j - 1))); return d; };
+  const level = (x, z) => { const u = x - 0.5, v = z - 0.5, a = floor(u), b = floor(v); let s = 0, w = 0; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = min(W - 1, max(0, a + i)), Y = min(H - 1, max(0, b + j)), h = tall(X, Y); if (!h) continue; const f = (i ? u - a : 1 - u + a) * (j ? v - b : 1 - v + b) + 1e-4; s += h * f; w += f; } return w ? s / w : 0; };
+  const rise = (x, z, d) => { if (d <= 0) return -0.05; const h = level(x, z), r = fbm(x * 1.7, z * 1.7, 5) * jag, q = d - 0.02 - max(0, vnoise(x * 2.1, z * 2.1, 7) * 0.5 + 0.42) * 0.17 - max(0, vnoise(x * 6.3, z * 6.3, 9)) * 0.06 - ribs * abs(vnoise(x * 3.7, z * 3.7, 10)) * 0.22, e = min(z > H - 1 ? (H - z) : 9, 1);
+    const ledge = smooth(0, 0.07, q) * 0.34 + smooth(0.07 + r * 0.05, 0.15 + r * 0.06, q) * 0.36 + smooth(0.17 + r * 0.09, 0.30 + r * 0.1, q) * 0.3; return max(-0.05, h * ledge + (r * 0.2 + vnoise(x * 5.3, z * 5.3, 8) * 0.07) * smooth(0.05, 0.4, q) * min(1, h)) - (e < 0.16 ? (0.16 - e) * 6 : 0); };
+  for (let B = 0; B < H; B += 11) for (let A = 0; A < W; A += 16) { const w = min(16, W - A) * N, h = min(11, H - B) * N, id = new Int32Array((w + 1) * (h + 1)).fill(-1), P = [], C = [], I = [], c = new THREE.Color();
+    const put = (i, j) => { const k = j * (w + 1) + i; if (id[k] < 0) { const x = A + i / N, z = B + j / N, d = depth(x, z), y = rise(x, z, d); id[k] = P.length / 3; P.push(x + (d > 0.02 ? vnoise(x * 4.1, z * 4.1 + y * 3, 11) * 0.05 : 0), y, z + (d > 0.02 ? vnoise(x * 4.1, z * 4.1 + y * 3, 12) * 0.05 : 0)); c.copy(base).multiplyScalar((0.62 + 0.3 * min(1, max(0, y)) + fbm(x * 0.9, z * 0.9 + y, 13) * 0.4 + vnoise(y * 9, x * 0.6, 14) * 0.16) * (1 - 0.55 * smooth(0.35, 1.3, d))); C.push(c.r, c.g, c.b); } return id[k]; };
+    for (let j = 0; j < h; j++) { for (let i = 0; i < w; i++) { if (!wall(A + floor(i / N), B + floor(j / N))) continue; const a = put(i, j), b = put(i + 1, j), e = put(i, j + 1), f = put(i + 1, j + 1); I.push(a, e, b, b, e, f); } if (j % 6 === 5) yield; }
+    if (!I.length) continue; const g = geometry(P, I); paint(g, '#ffffff', layer, 1); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); add(g); yield; }
+}
+/** Lueurs au sol, additionnées : [x, z, rayon, couleur]. */
+export function* auras(many, halo, list) {
+  const P = [0, 0, 0], C = [1, 1, 1], I = [], n = 24; for (const [k, r, v] of [[1, 0.18, 0.55], [2, 0.36, 0.27], [3, 0.56, 0.1], [4, 0.78, 0.025], [5, 1, 0]]) for (const i of range(n)) { const a = (i / n) * 2 * PI, j = (i + 1) % n, o = 1 + (k - 1) * n; P.push(cos(a) * r, 0, sin(a) * r); C.push(v, v, v); if (k === 1) I.push(0, o + j, o + i); else I.push(o - n + i, o - n + j, o + i, o + i, o - n + j, o + j); }
+  const g = geometry(P, I); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); for (const m of yield* many(g, halo, list.map(([x, z, r, c]) => [x, 0.05, z, r, 1, r, 0, 0, 0, new THREE.Color(c)]), { cast: false, cell: 16 })) m.receiveShadow = false;
+}
+/** Sol plat : les cases voulues, en un seul morceau. */
+export const flatFloor = (W, H, want) => { const p = [], idx = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (want(x, y)) { const k = p.length / 3; p.push(x, 0, y, x + 1, 0, y, x + 1, 0, y + 1, x, 0, y + 1); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); } return geometry(p, idx); };

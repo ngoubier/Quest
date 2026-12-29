@@ -86,6 +86,10 @@ function make(m, key, { vert = '', vmain = '', frag = '', swaps = {} }) {
 
 const LIT = { opaque_fragment: 'outgoingLight += diffuseColor.rgb * lampAt(vW);\n#include <opaque_fragment>' }; // ville éclairée
 
+// sous l'eau : le soleil dessine un filet de lumière sur tout ce qui regarde la surface
+const WEB = `float web(vec2 p) { vec2 c = p * 0.95 + vec2(soft(p * 1.3 + gTime * 0.12), soft(p.yx * 1.1 - gTime * 0.10)) * 0.5; float a = 1.0 - abs(soft(c * 2.3 + gTime * 0.16) + soft(c.yx * 3.0 - gTime * 0.13) * 0.55); return pow(max(0.0, a), 7.0); }\n`;
+const SUNLIT = { opaque_fragment: 'outgoingLight += diffuseColor.rgb * vec3(0.55, 1.15, 1.10) * web(vW.xz + vW.y * 0.35) * smoothstep(0.1, 0.8, sN.y) * 1.5;\n#include <opaque_fragment>' };
+
 // ------------------------------------------------------------------ bois, pierre, enduit, chaume, tuiles…
 const SURF = `
 flat varying vec2 vMat;
@@ -106,6 +110,8 @@ vec3 sN; float sMoss;
 #elif defined(CENDRE)
   #ifdef GROTTE
     const vec3 MOSS = vec3(0.058, 0.072, 0.056);
+  #elif defined(MARIN)
+    const vec3 MOSS = vec3(0.062, 0.105, 0.088);
   #else
     const vec3 MOSS = vec3(0.150, 0.128, 0.122);
   #endif
@@ -113,9 +119,9 @@ vec3 sN; float sMoss;
   const vec3 MOSS = vec3(0.105, 0.17, 0.035);
 #endif
 `;
-/** `snow` : la neige se pose sur tout ce qui regarde le ciel (sinon, de la mousse sur la pierre). `forest` : la mousse gagne aussi l'écorce, le bois et le chaume. `town` : éclairé par les réverbères. `dry` : du sable au lieu de mousse. `ash` : de la cendre, et la lueur de la lave. `cave` : pierre humide, éclairée par les torches. `tomb` : du sable, et la lueur des torches. */
-export const matter = ({ snow = false, forest = false, town = false, dry = false, ash = false, cave = false, tomb = false } = {}) => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), snow ? 'matter-snow' : forest ? 'matter-forest' : town ? 'matter-town' : dry ? 'matter-dry' : ash ? 'matter-ash' : cave ? 'matter-cave' : tomb ? 'matter-tomb' : 'matter', {
-  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: (snow ? '#define NEIGE\n' : forest ? '#define FORET\n' : town ? '#define VILLE\n' : dry ? '#define SABLE\n' : ash ? '#define CENDRE\n' : cave ? '#define CENDRE\n#define GROTTE\n' : tomb ? '#define SABLE\n' : '') + SURF, swaps: { ...(town || ash || cave || tomb ? LIT : null),
+/** `snow` : la neige se pose sur tout ce qui regarde le ciel (sinon, de la mousse sur la pierre). `forest` : la mousse gagne aussi l'écorce, le bois et le chaume. `town` : éclairé par les réverbères. `dry` : du sable au lieu de mousse. `ash` : de la cendre, et la lueur de la lave. `cave` : pierre humide, éclairée par les torches. `tomb` : du sable, et la lueur des torches. `marine` : sous l'eau. */
+export const matter = ({ snow = false, forest = false, town = false, dry = false, ash = false, cave = false, tomb = false, marine = false } = {}) => make(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.55 }), snow ? 'matter-snow' : forest ? 'matter-forest' : town ? 'matter-town' : dry ? 'matter-dry' : ash ? 'matter-ash' : cave ? 'matter-cave' : tomb ? 'matter-tomb' : marine ? 'matter-marine' : 'matter', {
+  vert: 'attribute vec2 mat; flat varying vec2 vMat;', vmain: 'vMat = mat;\n', frag: (snow ? '#define NEIGE\n' : forest ? '#define FORET\n' : town ? '#define VILLE\n' : dry ? '#define SABLE\n' : ash ? '#define CENDRE\n' : cave ? '#define CENDRE\n#define GROTTE\n' : tomb ? '#define SABLE\n' : marine ? '#define CENDRE\n#define MARIN\n' + WEB : '') + SURF, swaps: { ...(town || ash || cave || tomb ? LIT : marine ? SUNLIT : null),
     color_fragment: `#include <color_fragment>
       sN = normalize(cross(dFdx(vW), dFdy(vW))); { vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); sN = dot(nn, cameraPosition - vW) < 0.0 ? -nn : nn; }
       vec3 sc = surf(vW, sN); sc *= sc; // clair-obscur plus franc, comme une photo
@@ -174,8 +180,8 @@ export const soil = ({ forest = false } = {}) => make(new THREE.MeshStandardMate
 
 // ------------------------------------------------------------------ rues d'une ville : pelouse, pavés, dalles
 /** Zones : r pavés, v eau, b dalles de la place, a hauteur de ce qui est à côté. */
-export const street = ({ maze = false } = {}) => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.7 }), maze ? 'street-maze' : 'street', { // `maze` : pierre claire, trous
-  frag: (maze ? '#define DEDALE\n' : '') + GREEN + `vec3 gSl; float gRo;
+export const street = ({ maze = false, damp = false } = {}) => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.7 }), maze ? 'street-maze' : damp ? 'street-damp' : 'street', { // `maze` : pierre claire, trous ; `damp` : dalles d'égout, sombres et mouillées
+  frag: (maze ? '#define DEDALE\n' : damp ? '#define EGOUT\n' : '') + GREEN + `vec3 gSl; float gRo;
 // une rangée de pierres décalées : x hasard de la pierre, y distance au joint, zw pente du bord arrondi
 vec4 stones(vec2 p, vec2 s) { float row = floor(p.y / s.y), x = p.x / s.x + fract(sin(row * 12.9898) * 437.585) ; vec2 f = vec2(fract(x), fract(p.y / s.y)), c = f * 2.0 - 1.0, d = min(f, 1.0 - f) * s; float h = fract(sin(dot(vec2(floor(x), row), vec2(41.3, 289.1))) * 4375.85); return vec4(h, min(d.x, d.y), c * c * c * c * c); }
 `, swaps: { ...LIT,
@@ -197,6 +203,9 @@ vec4 stones(vec2 p, vec2 s) { float row = floor(p.y / s.y), x = p.x / s.x + frac
       vec3 g0 = mix(grass, pave, hard); g0 = mix(g0, vec3(0.05, 0.05, 0.055) * st, smoothstep(0.5, 0.7, k.g));
       vec3 r = mix(ra, rs, hard); gSl = vec3((r.x * 2.0 - 1.0), 0.0, (r.y * 2.0 - 1.0)) * mix(1.0, 0.7, hard) - vec3(c.z, 0.0, c.w) * hard * -0.55; g0 *= mix(r.z * 1.18, 0.6 + r.z * 0.5, hard);
       gRo = mix(1.0, 0.42 + c.x * 0.22 + joint * 0.3, hard);
+      #ifdef EGOUT
+        { float slime = smoothstep(0.1, 0.9, soft(p * 0.9 + 2.0) + n * 3.0 + (st.g - 1.0) * 0.6 + smoothstep(0.0, 0.3, k.g)), pool = smoothstep(0.45, 0.75, soft(p * 0.7 + 6.0) + n); g0 *= mix(vec3(0.40, 0.42, 0.36), vec3(0.20, 0.27, 0.13), slime * 0.8) * mix(1.0, 0.7, pool); gRo = mix(gRo, 0.16, pool * 0.9); gSl *= 1.0 - pool * 0.6; }
+      #endif
       diffuseColor.rgb = g0 * mix(vec3(1.0), vec3(0.46, 0.44, 0.56), under * 1.2);`,
     roughnessmap_fragment: `float roughnessFactor = gRo;`,
     normal_fragment_maps: `{ vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); normal = normalize((viewMatrix * vec4(normalize(nn - gSl * 0.8 * vec3(1.0, 0.0, 1.0)), 0.0)).xyz); }`,
@@ -485,3 +494,42 @@ export function skyEnv(gl, { near = [0.5, 0.55, 0.45], under = [0.14, 0.2, 0.07]
     fragmentShader: `varying vec3 d; void main() { vec3 n = normalize(d); float h = n.y; vec3 c = mix(${vec(low)}, ${vec(high)}, pow(max(h, 0.0), 0.5)); float k = sin(n.x * 7.0 + sin(n.z * 5.0) * 1.4) * sin(n.z * 8.0 + sin(n.x * 6.0)) ; c = mix(c, ${vec(cloud)}, smoothstep(0.25, 0.9, k) * smoothstep(0.05, 0.3, h) * 0.8); c += vec3(9.0, 7.6, 5.4) * pow(max(dot(n, normalize(vec3(-0.6, 0.6, 0.3))), 0.0), 180.0); if (h < 0.0) c = mix(${vec(near)}, ${vec(under)}, min(1.0, -h * 5.0)); gl_FragColor = vec4(c, 1.0); }` });
   s.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), m)); const p = new THREE.PMREMGenerator(gl); const t = p.fromScene(s, 0, 0.1, 50).texture; p.dispose(); return t;
 }
+
+// ------------------------------------------------------------------ cœur du Grand Chêne : bois à cernes ; fond de la mer : sable, courants
+/** Sol de bois vivant, une grande souche par salle. Zones : b pied des murs, a hauteur de ce qui est à côté. */
+export const heartwood = () => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.45 }), 'heartwood', {
+  frag: 'vec3 gSl; float gRo;\n', swaps: { ...LIT,
+    color_fragment: `vec2 p = vW.xz, room = vec2(16.0, 11.0); vec4 k = maskAt(p); float n = soft(p * 7.0) * 0.08 + soft(p.yx * 17.0) * 0.05, under = shade(p, 0.0);
+      vec2 s = floor(p / room), q = p - (s + vec2(0.42 + 0.16 * fract(s.y * 0.37), 0.44)) * room; float an = atan(q.y, q.x), r = length(q * vec2(0.8, 1.0)) + soft(q * 0.55) * 0.34 + soft(q.yx * 1.9 + 4.0) * 0.07;
+      float ph = r * 9.0 + sin(r * 1.7) * 2.2, fade = 1.0 - smoothstep(1.4, 3.2, fwidth(ph)), ring = (0.5 + 0.5 * sin(ph)) * fade + 0.5 * (1.0 - fade); ring *= ring; float ph2 = r * 46.0 + soft(q * 3.0) * 1.4, fib = sin(ph2) * (1.0 - smoothstep(1.2, 2.8, fwidth(ph2)));
+      vec3 w1 = texture(tCol, vec3(vec2(r * 1.3, an * 2.0), 5.0)).rgb * 2.0, fine = texture(tCol, vec3(p * 1.5, 2.0)).rgb * 2.0, rs = texture(tRel, vec3(p * 0.5, 6.0)).xyz;
+      vec3 c = mix(vec3(0.270, 0.138, 0.064), vec3(0.135, 0.060, 0.027), ring * 0.8) * (1.0 + fib * 0.17) * mix(vec3(1.0), w1, 0.7) * mix(vec3(1.0), fine, 0.2) * (0.88 + 0.2 * soft(p * 0.8));
+      c = mix(c, vec3(0.150, 0.080, 0.036), smoothstep(0.0, 2.2, 1.6 - r) * 0.5);
+      // fentes de séchage : elles partent du cœur
+      float ray = an * 6.0 + soft(vec2(r * 1.6, an * 3.0)) * 0.7, id = floor(ray), crack = (1.0 - smoothstep(0.006, 0.022, abs(fract(ray) - 0.5) * r / 6.0)) * step(0.45, fract(sin(id * 12.99 + s.x * 5.0 + s.y * 9.0) * 4375.85)) * smoothstep(0.5, 1.6, r) * smoothstep(6.0, 3.0, r + fract(id * 0.37) * 3.0);
+      c *= 1.0 - crack * 0.72;
+      float moss = smoothstep(0.42, 0.85, k.b * 0.9 + soft(p * 1.1 + 2.0) * 0.28 + n * 1.8 + fine.g * 0.12); vec3 ms = texture(tCol, vec3(p * 0.9, 1.0)).rgb * 2.0; c = mix(c, vec3(0.085, 0.135, 0.030) * ms, moss * 0.9);
+      gSl = vec3(q.x, 0.0, q.y) / max(length(q), 0.1) * cos(ph) * 0.10 * fade * (1.0 - moss) + vec3(rs.x - 0.5, 0.0, rs.y - 0.5) * 0.5; gRo = mix(0.66 + ring * 0.12, 1.0, moss);
+      diffuseColor.rgb = c * mix(vec3(1.0), vec3(0.44, 0.40, 0.42), under * 1.15);`,
+    roughnessmap_fragment: `float roughnessFactor = gRo;`,
+    normal_fragment_maps: `normal = normalize((viewMatrix * vec4(normalize(vec3(0.0, 1.0, 0.0) - gSl), 0.0)).xyz);`,
+  } });
+/** Fond de la mer : sable ridé, filets de lumière. Zones : r courant, b pied des récifs, a hauteur de ce qui est à côté. */
+export const seabed = () => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.3 }), 'seabed', {
+  frag: WEB + 'vec3 gSl;\n', swaps: { opaque_fragment: 'outgoingLight += diffuseColor.rgb * vec3(0.55, 1.15, 1.10) * web(vW.xz) * 1.5;\n#include <opaque_fragment>',
+    color_fragment: `vec2 p = vW.xz; vec4 k = maskAt(p); float n = soft(p * 7.0) * 0.06 + soft(p.yx * 17.0) * 0.04, under = shade(p, 0.0);
+      vec3 d = texture(tCol, vec3(p * 0.55, 2.0)).rgb * 2.0, rd = texture(tRel, vec3(p * 0.55, 2.0)).xyz, fine = texture(tCol, vec3(p * 1.9, 2.0)).rgb * 2.0;
+      float ph = dot(p, vec2(6.0, 17.0)) + soft(p * 0.9) * 3.6 + soft(p.yx * 2.3 + 3.0) * 1.2, amp = smoothstep(-0.5, 0.4, soft(p * 0.6 + 5.0)) * (1.0 - smoothstep(1.2, 2.8, fwidth(ph))) * (1.0 - smoothstep(0.2, 0.7, k.r));
+      vec3 c = mix(vec3(0.120, 0.190, 0.200), vec3(0.215, 0.285, 0.265), soft(p * 0.6) * 0.5 + 0.5) * mix(vec3(1.0), d, 0.35) * mix(vec3(1.0), fine, 0.45) * (1.0 + sin(ph) * 0.10 * amp);
+      float grit = smoothstep(0.25, 0.8, k.b + n * 2.0 + (d.g - 1.0) * 0.5); c = mix(c, vec3(0.060, 0.095, 0.100) * d * mix(vec3(1.0), fine, 0.6), grit * 0.75);
+      gSl = vec3(rd.x - 0.5, 0.0, rd.y - 0.5) * 0.7 - vec3(0.33, 0.0, 0.94) * cos(ph) * amp * 0.34; diffuseColor.rgb = c * mix(vec3(1.0), vec3(0.36, 0.46, 0.62), under * 1.1);`,
+    normal_fragment_maps: `normal = normalize((viewMatrix * vec4(normalize(vec3(0.0, 1.0, 0.0) - gSl), 0.0)).xyz);`,
+  } });
+/** Courant marin : des filets d'eau claire qui filent, et des chevrons qui montrent le sens. Attribut `way` : la direction. */
+export const stream = () => make(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), 'stream', {
+  vert: 'attribute vec2 way; varying vec2 vWay;', vmain: 'vWay = way;\n', frag: 'varying vec2 vWay;\n', swaps: {
+    color_fragment: `vec2 p = vW.xz, w = normalize(vWay), side = vec2(-w.y, w.x); float a = dot(p, w) - gTime * 1.5, b = dot(p, side);
+      float f = abs(fract(b) - 0.5), v = fract((a + f * 0.9) * 0.5), chev = smoothstep(0.0, 0.05, v) * smoothstep(0.17, 0.11, v) * smoothstep(0.42, 0.30, f);
+      float fil = smoothstep(0.55, 1.0, soft(vec2(a * 1.1, b * 13.0)) + soft(vec2(a * 0.7 + 3.0, b * 29.0)) * 0.4);
+      diffuseColor = vec4(mix(vec3(0.20, 0.62, 0.78), vec3(0.75, 0.97, 1.0), max(chev, fil)), 0.16 + 0.62 * chev + 0.32 * fil);`,
+  } });

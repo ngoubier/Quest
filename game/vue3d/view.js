@@ -7,7 +7,7 @@ import { PITCH, buildDecor, isInside, skyOf } from './decor.js';
 import { REAL, lit, lookOf, setFocus, setLight } from './light.js';
 import { Mirror, flow, setWater } from './water.js';
 import { setRim } from './kit.js';
-import { STEPS, OUTSIDE } from './realiste/choix.js';
+import { STEPS, OUTSIDE, PLACES } from './realiste/choix.js';
 import { actors, listen, place, sweep, warm } from './actors.js';
 
 const TS = 16;
@@ -55,13 +55,16 @@ function quads(material, normal) {
 }
 
 /** Ce qui fabrique le décor réaliste de chaque lieu de `PLACES` (realiste/choix.js). */
-export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js'), seve: () => import('./realiste/seve.js'), aurore: () => import('./realiste/aurore.js'), temps: () => import('./realiste/temps.js'), soleil: () => import('./realiste/soleil.js'), marees: () => import('./realiste/marees.js'), volcan: () => import('./realiste/volcan.js'), volcan_chateau: () => import('./realiste/chateau.js'), cave: () => import('./realiste/grotte.js'), givre_temple: () => import('./realiste/temple-glace.js'), soleil_temple: () => import('./realiste/temple-soleil.js') };
+const KEPT = 3; // intérieurs gardés en mémoire, en plus de celui où l'on est
+export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js'), seve: () => import('./realiste/seve.js'), aurore: () => import('./realiste/aurore.js'), temps: () => import('./realiste/temps.js'), soleil: () => import('./realiste/soleil.js'), marees: () => import('./realiste/marees.js'), volcan: () => import('./realiste/volcan.js'), volcan_chateau: () => import('./realiste/chateau.js'), cave: () => import('./realiste/grotte.js'), givre_temple: () => import('./realiste/temple-glace.js'), soleil_temple: () => import('./realiste/temple-soleil.js'), seve_chene: () => import('./realiste/chene.js'), aurore_egouts: () => import('./realiste/egouts.js'), temps_arene: () => import('./realiste/temps.js'), soleil_dune: () => import('./realiste/soleil.js'), marees_fond: () => import('./realiste/abysses.js'), marees_kraken: () => import('./realiste/abysses.js') };
+for (const id of PLACES) VILLAGES[id] ??= id.startsWith('seve_') && id !== 'seve_shop' ? VILLAGES.seve : () => import('./realiste/maison.js'); // les bois et la clairière ; les maisons et les boutiques
 
 export class View3D {
   constructor(game, { mobile = false, realism = null } = {}) {
     this.game = game;
     this.realism = realism; // décor réaliste (realiste/) : voir _realist
     this.village = null;
+    this.kept = []; // ses derniers intérieurs visités
     this.outside = null; // le monde du dehors, mis de côté le temps d'une visite dans sa grotte ou son château
     this.real = false;
     this.mobile = mobile;
@@ -200,17 +203,7 @@ export class View3D {
       return;
     }
     if (this.failed) return;
-    if (this.village && this.village.mapId !== adv.mapId) { // un seul monde en mémoire, avec au plus un de ses intérieurs
-      const { village, outside } = this;
-      this._swap(false);
-      if (village.ready && !this.next && OUTSIDE[adv.mapId] === village.mapId) { this.outside = village; this.village = null; } // on entre
-      else {
-        const back = outside?.mapId === adv.mapId ? outside : null; // on ressort
-        if (back) this.outside = null;
-        this._raze();
-        this.village = back;
-      }
-    }
+    if (this.village && this.village.mapId !== adv.mapId) this._move(adv.mapId);
     let v = (this.village ??= this._found(adv));
     try {
       this._advance(v);
@@ -245,6 +238,29 @@ export class View3D {
     }
   }
 
+  /**
+   * On change de lieu. Restent en mémoire un seul monde et ses derniers intérieurs (`KEPT`) : on ressort, et on repasse d'une salle à l'autre
+   * (le bois qui tourne en rond), sans attendre. Tout s'en va quand on change de monde.
+   */
+  _move(mapId) {
+    const { village, outside } = this;
+    const world = OUTSIDE[mapId];
+    const whole = village.ready && !this.next;
+    this._swap(false);
+    if (whole && world === village.mapId) this.outside = village; // on entre
+    else if (whole && outside && (mapId === outside.mapId || world === outside.mapId)) { // on ressort, ou d'un intérieur à l'autre
+      this.kept.push(village);
+      if (this.kept.length > KEPT) this._drop(this.kept.shift());
+      if (mapId === outside.mapId) { this.village = outside; this.outside = null; return; }
+    } else return void this._raze();
+    const i = this.kept.findIndex((v) => v.mapId === mapId);
+    this.village = i < 0 ? null : this.kept.splice(i, 1)[0];
+  }
+
+  _drop(v) {
+    if (v?.made) { this.scene.remove(v.made.root); v.made.dispose(); }
+  }
+
   /** Avance la fabrication, sans prendre plus que sa part de l'image. */
   _advance(v) {
     if (v.error) throw v.error;
@@ -268,7 +284,7 @@ export class View3D {
   /** Avancement du chargement de ce lieu, de 0 à 1 ; null quand il est prêt à être montré (ou s'il ne viendra pas). */
   progress({ mapId }) {
     if (this.failed) return null;
-    const v = [this.village, this.outside].find((o) => o?.mapId === mapId);
+    const v = [this.village, this.outside, ...this.kept].find((o) => o?.mapId === mapId);
     if (!v) return 0;
     if (v.ready) return v.seen >= SEEN ? null : 1;
     return v.made ? 0.75 + 0.25 * v.sent : 0.75 * Math.min(1, v.steps / (STEPS[mapId] ?? 1000));
@@ -338,8 +354,9 @@ export class View3D {
 
   _raze() {
     this._swap(false);
-    for (const v of [this.village, this.next, this.outside]) if (v?.made) { this.scene.remove(v.made.root); v.made.dispose(); }
+    for (const v of [this.village, this.next, this.outside, ...this.kept]) this._drop(v);
     this.village = this.next = this.outside = null;
+    this.kept = [];
   }
 
   /** Montre le décor réaliste, ou le décor simple. */
