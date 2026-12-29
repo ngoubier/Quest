@@ -1,7 +1,7 @@
 // LA QUÊTE D'ALIA — le jeu. Ce fichier branche les données (data/) et l'ambiance (themes.js)
 // sur la scène d'aventure réutilisable (gameplay/AdventureScene.js).
 import { Game, TouchControls, detectDisplay, clamp, SaveStore } from '../engine/index.js';
-import { AdventureScene, setButtons } from '../gameplay/index.js';
+import { AdventureScene, ACTION_COLORS, setButtons } from '../gameplay/index.js';
 import { THEME, ROLES } from './themes.js';
 import { MAPS, LEGEND, ITEMS, QUESTS } from './data/index.js';
 import { WORLD_MAP, STONES, colorLoss } from './data/worldmap.js';
@@ -91,17 +91,17 @@ if (touch) {
     const pad = !!top?.usesPad;
     controls.show(pad);
     if (pad) showAction(...lastAction);
-    else controls.setAction('action', 'OK');
+    else controls.setAction('action', 'OK', null, { color: ACTION_COLORS.strike });
   });
 }
 relayout();
 addEventListener('resize', relayout);
 
-/** Le grand bouton montre l'action qui va se passer. */
-function showAction(id, word) {
+/** Le grand bouton montre l'action qui va se passer ; `changed` : elle vient de changer, le bouton le signale (sauf retour à l'épée). */
+function showAction(id, word, changed = false) {
   lastAction = [id, word];
   const icon = { talk: 'talk', open: 'chest', read: 'scroll', use: 'gear', look: 'bulb', strike: 'sword' }[id];
-  controls?.setAction('action', word, game.pictures.url(`icons/${icon}`));
+  controls?.setAction('action', word, game.pictures.url(`icons/${icon}`), { color: ACTION_COLORS[id], signal: changed && id !== 'strike' });
 }
 
 /** Le bouton de l'outil montre l'outil équipé (null : pas de bouton). */
@@ -181,7 +181,7 @@ const makeAdventure = () =>
     startItems: { hint: 1 },
     bagSize: 10, // places dans le sac (outils et objets de quête sont rangés à part)
     onTool: showTool, // l'outil tenu s'affiche sur son bouton
-    onAction: showAction, // le grand bouton dit ce qu'il va faire
+    onAction: (id, word) => showAction(id, word, true), // le grand bouton dit ce qu'il va faire
     onQuit: () => (views.hide(), game.scenes.replace(title())),
     quizCooldown: 600, // attente après un échec : 10 min (réglable dans l'Espace parents)
     daily: { count: 3, perCorrect: 2, hints: 1 }, // défi du jour

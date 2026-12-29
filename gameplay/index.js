@@ -1,5 +1,5 @@
 // Quest Gameplay — systèmes d'aventure réutilisables, construits sur Quest Engine.
-export { AdventureScene, ACTION_WORDS } from './AdventureScene.js';
+export { AdventureScene, ACTION_WORDS, ACTION_COLORS } from './AdventureScene.js';
 export { GameState } from './state/GameState.js';
 export { check } from './script/conditions.js';
 export { runActions } from './script/actions.js';

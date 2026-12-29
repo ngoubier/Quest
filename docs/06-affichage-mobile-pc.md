@@ -21,7 +21,9 @@ adaptés à l'appareil**. Le jeu choisit tout seul ; on peut forcer un profil da
 - **Petites salles** : le mur du bord se prolonge autour de la carte, au lieu d'un vide noir.
 - **Téléphone couché** : 10 tuiles de haut au lieu de 11 (tout est plus gros), la largeur suit l'écran,
   bandeau 25 % plus grand.
-- **Un seul grand bouton**, vert, qui dit ce qu'il va faire : Parler, Ouvrir, Lire, Frapper… (`hero.nextAction`,
+- **Le changement se voit** : chaque action a sa couleur (`ACTION_COLORS`), et le bouton fait un seul petit bond avec un anneau quand
+  une action devient possible (`TouchControls.setAction`, `signal`). Aucun mouvement ensuite, ni au retour à l’épée.
+- **Un seul grand bouton**, qui dit ce qu'il va faire : Parler, Ouvrir, Lire, Frapper… (`hero.nextAction`,
   `verb` des objets). L'outil équipé a son bouton, caché quand il n'y a rien à utiliser. Au clavier, la même
   information s'affiche en bas de l'écran (« Espace · Parler »).
 

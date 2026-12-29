@@ -179,12 +179,16 @@ export class TouchControls {
     el.append(image);
   }
 
-  /** Le bouton dit ce qu'il va faire : une image (adresse) et un mot dessous. */
-  setAction(action, word, src = null) {
+  /**
+   * Le bouton dit ce qu'il va faire : une image (adresse), un mot dessous et une couleur.
+   * signal : un seul petit bond avec un anneau, pour qu'on voie le changement ; ensuite il ne bouge plus.
+   */
+  setAction(action, word, src = null, { color = null, signal = false } = {}) {
     const b = this.buttons.get(action);
     if (b.word === word) return;
     b.word = word;
     const { el } = b;
+    if (color) el.style.backgroundColor = color;
     el.textContent = '';
     if (src) {
       const img = document.createElement('img');
@@ -198,6 +202,20 @@ export class TouchControls {
     t.textContent = word;
     t.style.cssText = 'pointer-events:none;line-height:1.1;';
     el.append(t);
+    if (signal) this._signal(b, word);
+  }
+
+  /** Un bond et un anneau. Au bord d'une personne, l'action va et vient : la même n'est pas signalée deux fois de suite. */
+  _signal(b, word) {
+    const now = performance.now();
+    const again = b.signaled === word && now - b.signaledAt < 2000;
+    [b.signaled, b.signaledAt] = [word, now];
+    if (again || !b.el.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    b.el.animate([{ transform: 'scale(.8)' }, { transform: 'scale(1.17)', offset: 0.45 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+    const ring = document.createElement('span');
+    ring.style.cssText = `position:absolute;inset:-3px;border-radius:50%;border:6px solid ${b.el.style.backgroundColor};outline:3px solid #fff;pointer-events:none;`;
+    b.el.append(ring);
+    ring.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.7)', opacity: 0 }], { duration: 550, easing: 'ease-out' }).onfinish = () => ring.remove();
   }
 
   _dpad() {

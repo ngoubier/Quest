@@ -35,6 +35,8 @@ import { onTouch } from './script/buttons.js';
 
 /** Ce que dit le bouton Action (Hero.nextAction). */
 export const ACTION_WORDS = { talk: 'Parler', open: 'Ouvrir', read: 'Lire', use: 'Utiliser', look: 'Regarder', strike: 'Frapper' };
+/** Sa couleur : vert pour l'épée, rose pour les gens, orange pour ce qu'on ouvre ou utilise, bleu canard pour ce qu'on regarde. */
+export const ACTION_COLORS = { talk: '#d2397f', open: '#c96a00', use: '#c96a00', read: '#0c8796', look: '#0c8796', strike: '#36b35a' };
 
 const AUTOSAVE_EVERY = 20; // secondes de jeu entre deux sauvegardes automatiques
 const RECAP_AFTER = 3 * 3600 * 1000; // absence (ms) après laquelle on rappelle où on en était
@@ -1229,7 +1231,7 @@ export class AdventureScene extends Scene {
     const w = kw + Math.ceil(r.measure(ACTION_WORDS[id], 8, s.font, true)) + 14;
     const x = Math.round((r.width - w) / 2);
     const y = r.height - 21;
-    roundRect(r, x, y, w, 16, 8, 'rgba(43,23,87,.85)');
+    roundRect(r, x, y, w, 16, 8, ACTION_COLORS[id]);
     roundRect(r, x + 3, y + 3, kw, 10, 3, '#ffffff');
     r.text(key, x + 3 + kw / 2, y + 4.5, { color: '#35206b', size: 6, font: s.font, bold: true, align: 'center' });
     r.text(ACTION_WORDS[id], x + kw + 8, y + 4, { color: '#ffffff', size: 8, font: s.font, bold: true });
