@@ -71,7 +71,7 @@ flag('l’Irlande', [9, 10], ['l’Italie', 'les Pays-Bas'], 'Vert, blanc, orang
 const PERIODS = [['🦣', 'Préhistoire'], ['🏛️', 'Antiquité'], ['🏰', 'Moyen Âge'], ['⛵', 'Temps modernes'], ['🚂', 'Notre époque']];
 const NAMES = ['la Préhistoire', 'l’Antiquité', 'le Moyen Âge', 'les Temps modernes', 'l’Époque contemporaine'];
 const WHEN = ['La Préhistoire vient en premier : on ne savait pas encore écrire.', 'L’Antiquité commence avec l’écriture : Égyptiens, Grecs, Romains.', 'Le Moyen Âge suit l’Antiquité : châteaux forts et chevaliers.', 'Les Temps modernes : les grands voyages, puis les rois comme Louis XIV.', 'L’Époque contemporaine commence avec la Révolution de 1789. Nous y sommes !'];
-NAMES.forEach((name, i) => add(`frise-${slug(name)}`, 'histoire', i < 3 ? [8, 10] : [9, 10], { timeline: PERIODS, ask: i }, 'Quelle période manque sur la frise ?', [name, ...NAMES.filter((_, k) => k !== i).slice(0, 3)], WHEN[i]));
+NAMES.forEach((name, i) => add(`frise-${slug(name)}`, 'histoire', [7, 9], { timeline: PERIODS, ask: i }, 'Quelle période manque sur la frise ?', [name, ...NAMES.filter((_, k) => k !== i).slice(0, 3)], WHEN[i]));
 const life = (id, row, ask, answer, others, explain) => add(`avant-${id}`, 'histoire', [6, 8], { timeline: row, ask }, 'Du plus ancien au plus récent : que faut-il mettre ?', [answer, ...others], explain);
 life('eclairage', [['🔥', 'le feu'], ['🕯️', 'la bougie'], ['💡', 'l’ampoule']], 1, 'la bougie', ['le téléphone', 'la fusée'], 'On s’est éclairé avec le feu, puis la bougie, puis l’électricité.');
 life('transport', [['🐎', 'le cheval'], ['🚂', 'le train à vapeur'], ['✈️', 'l’avion']], 2, 'l’avion', ['le cheval', 'la charrette'], 'L’avion est le plus récent : il a un peu plus de 100 ans.');

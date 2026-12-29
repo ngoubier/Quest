@@ -2,7 +2,8 @@
 
 > Maths et français : revus le 29/12/2026 d'après les programmes en vigueur
 > ([cycle 2](https://www.education.gouv.fr/bo/2024/Hebdo41/MENE2415135A), [cycle 3](https://www.education.gouv.fr/bo/2025/Hebdo16/MENE2504620A)).
-> Histoire, géographie, sciences et anglais suivent encore les anciens programmes (les nouveaux s'appliquent au CP et au CM1
+> Histoire : revue le 29/12/2026 d'après le [programme 2026](https://www.education.gouv.fr/bo/2026/Hebdo22/MENE2608631A), déjà en vigueur au CP et au CM1.
+> Géographie, sciences et anglais suivent encore les anciens programmes (les nouveaux s'appliquent au CP et au CM1
 > depuis 2026, aux autres classes en 2027). Le contenu vit dans `content/quiz/` : on peut l'enrichir sans toucher au jeu.
 
 Légende : ✓ déjà dans le jeu · ○ proposé, à écrire
@@ -29,14 +30,26 @@ Les pourcentages sont au programme de 6e : ils ne sont plus demandés.
 | **9 ans · CM1** | ✓ 2e groupe (finir) · ✓ nous lançons, il nettoie · ✓ accord avec être · ✓ négation au passé composé · ✓ nom noyau |
 | **10 ans · CM2** | ✓ passé simple, plus-que-parfait · ✓ COD, COI, attribut · ✓ compléments de lieu et de temps · ✓ phrase complexe |
 
-## Questionner le monde → Histoire, Géographie, Sciences
+## Histoire
 
-| Âge | Histoire | Géographie | Sciences |
-|---|---|---|---|
-| **6–7 ans** | ✓ jours, mois, saisons | ✓ Paris, drapeau | ✓ cycle de vie (chenille, têtard) · ✓ besoins des plantes |
-| **8 ans** | ✓ siècle · ✓ Préhistoire · ✓ Moyen Âge | ✓ Europe · ✓ points cardinaux | ✓ insectes · ✓ Terre / Soleil |
-| **9 ans** | ✓ Gaulois, Romains · ✓ Égypte · ✓ Charlemagne | ✓ fleuves · ✓ montagnes · ✓ océans, mers | ✓ mammifères · ✓ corps humain · ✓ états de l'eau |
-| **10 ans** | ✓ Louis XIV · ✓ 1789 · ✓ Gutenberg · ✓ 1969 · ✓ République, symboles | ✓ capitales européennes · ✓ régions de France | ✓ système solaire · ✓ énergie, électricité |
+| Âge | Notions |
+|---|---|
+| **6 ans · CP** | ✓ générations · ✓ avant / après · ✓ autrefois et aujourd'hui (jours, mois, saisons : en Vie quotidienne) |
+| **7 ans · CE1** | ✓ décennie, siècle, millénaire · ✓ frise des cinq périodes · ✓ traces du passé |
+| **8 ans · CE2** | ✓ Paléolithique, Néolithique · ✓ Gaulois et Romains · ✓ Hugues Capet, Philippe Auguste, Aliénor, Blanche de Castille · ✓ guerre de Cent Ans |
+| **9 ans · CM1** | ✓ seigneurs, paysans, cathédrales · ✓ François Ier, grands voyages, traite · ✓ Henri IV, Louis XIV · ✓ 1789 |
+| **10 ans · CM2** | ✓ 1792, Napoléon, 1848 · ✓ Jules Ferry, 1905, symboles · ✓ locomotive, Pasteur · ✓ 14-18, 39-45 · ✓ Europe, Ve République |
+
+Hors programme de l'école, gardés comme culture générale : Égypte, Grèce, Clovis, Charlemagne, Vikings, Lune (1969).
+
+## Géographie, sciences
+
+| Âge | Géographie | Sciences |
+|---|---|---|
+| **6–7 ans** | ✓ Paris, drapeau | ✓ cycle de vie (chenille, têtard) · ✓ besoins des plantes |
+| **8 ans** | ✓ Europe · ✓ points cardinaux | ✓ insectes · ✓ Terre / Soleil |
+| **9 ans** | ✓ fleuves · ✓ montagnes · ✓ océans, mers | ✓ mammifères · ✓ corps humain · ✓ états de l'eau |
+| **10 ans** | ✓ capitales européennes · ✓ régions de France | ✓ système solaire · ✓ énergie, électricité |
 
 ## Vie quotidienne (nouveau)
 

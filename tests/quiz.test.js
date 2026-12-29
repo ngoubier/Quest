@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkAnswer, normalize, parseNumber, QuestionBank, GameState, runActions, createRngForTests } from './helpers.js';
-import { frenchSchoolBank, QUESTIONS_FR, QUESTIONS_FRANCAIS_PROGRAMME, MATHS_GENERATOR } from '../content/quiz/index.js';
+import { frenchSchoolBank, QUESTIONS_FR, QUESTIONS_FRANCAIS_PROGRAMME, QUESTIONS_HISTOIRE_PROGRAMME, MATHS_GENERATOR } from '../content/quiz/index.js';
 
 test('Réponses : tolérance sur la forme, pas sur le fond', () => {
   const img = { type: 'text', answer: 'éléphant', image: '🐘' };
@@ -148,6 +148,13 @@ test('Français : chaque temps commence dans la bonne classe', () => {
     if (/\((faire|aller|dire|venir|pouvoir|voir|vouloir|prendre)\)/.test(q.prompt)) assert.ok(q.ages[0] >= 8, q.prompt);
   }
   for (const q of QUESTIONS_FRANCAIS_PROGRAMME) assert.ok(q.explain.length <= 110, `${q.id} : ${q.explain.length}`);
+});
+
+test('Histoire : chaque période est posée dans la classe qui l’étudie', () => {
+  const byId = new Map(frenchSchoolBank().questions.map((q) => [q.id, q]));
+  const starts = { 'hist-siecle': 7, 'img-frise-l-antiquite': 7, 'hist-alesia': 8, 'hist-jeanne': 8, 'hist-prog-hugues-capet': 8, 'hist-paysans': 9, 'hist-ddhc': 9, 'hist-prog-edit-nantes': 9, 'hist-napoleon': 10, 'hist-prog-18-juin': 10 };
+  for (const [id, age] of Object.entries(starts)) assert.equal(byId.get(id)?.ages[0], age, id);
+  for (const q of QUESTIONS_HISTOIRE_PROGRAMME) assert.ok(q.explain.length <= 110, `${q.id} : ${q.explain.length}`);
 });
 
 test('Action quiz : récompense par bonne réponse puis succès / échec', () => {

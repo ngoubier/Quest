@@ -79,18 +79,18 @@ export const QUESTIONS_FR = [
 
   // ------------------------------------------------------------ HISTOIRE
   // (Les jours, les mois et les saisons sont dans « Vie quotidienne » : voir quotidien.js et bank-plus.js.)
-  C('hist-siecle', 'histoire', [8, 9], 'Un siècle, c’est combien d’années ?', ['10 ans', '100 ans', '1000 ans'], '100 ans'),
+  C('hist-siecle', 'histoire', [7, 8], 'Un siècle, c’est combien d’années ?', ['10 ans', '100 ans', '1000 ans'], '100 ans'),
   // ------------------------------------------------------------ HISTOIRE — périodes et personnages
   C('hist-grottes', 'histoire', [8, 9], 'Comment appelle-t-on les peintures préhistoriques sur les murs des grottes ?', ['des peintures rupestres', 'des vitraux', 'des fresques romaines'], 'des peintures rupestres', { explain: 'Par exemple dans la grotte de Lascaux.' }),
   C('hist-feu', 'histoire', [7, 8], 'À la Préhistoire, quelle grande découverte a permis de se chauffer et de cuire les aliments ?', ['le feu', 'l’électricité', 'le gaz'], 'le feu'),
   C('hist-chateau', 'histoire', [7, 9], 'Au Moyen Âge, où vivait le seigneur pour se protéger ?', ['dans un château fort', 'dans une pyramide', 'dans un gratte-ciel'], 'dans un château fort'),
-  C('hist-gaulois', 'histoire', [8, 10], 'Vercingétorix était le chef des…', ['Gaulois', 'Romains', 'Vikings'], 'Gaulois'),
-  C('hist-romains', 'histoire', [9, 10], 'Quel peuple a construit le Colisée ?', ['les Romains', 'les Égyptiens', 'les Gaulois'], 'les Romains'),
+  C('hist-gaulois', 'histoire', [8, 9], 'Vercingétorix était le chef des…', ['Gaulois', 'Romains', 'Vikings'], 'Gaulois'),
+  C('hist-romains', 'histoire', [8, 9], 'Quel peuple a construit le Colisée ?', ['les Romains', 'les Égyptiens', 'les Gaulois'], 'les Romains'),
   T('hist-pyramides', 'histoire', [8, 10], 'Dans quel pays se trouvent les pyramides de Gizeh ?', 'Égypte'),
   C('hist-charlemagne', 'histoire', [9, 10], 'Qui était Charlemagne ?', ['un empereur', 'un pharaon', 'un explorateur'], 'un empereur'),
   C('hist-roi-soleil', 'histoire', [9, 10], 'Quel roi était surnommé le « Roi-Soleil » ?', ['Louis XIV', 'Henri IV', 'Clovis'], 'Louis XIV', { explain: 'Il a fait construire le château de Versailles.' }),
   T('hist-bastille', 'histoire', [9, 10], 'En quelle année a eu lieu la prise de la Bastille ?', '1789'),
-  C('hist-jeanne', 'histoire', [9, 10], 'Pendant quelle guerre Jeanne d’Arc a-t-elle combattu ?', ['la guerre de Cent Ans', 'la Première Guerre mondiale', 'la guerre des Gaules'], 'la guerre de Cent Ans'),
+  C('hist-jeanne', 'histoire', [8, 9], 'Pendant quelle guerre Jeanne d’Arc a-t-elle combattu ?', ['la guerre de Cent Ans', 'la Première Guerre mondiale', 'la guerre des Gaules'], 'la guerre de Cent Ans'),
   C('hist-imprimerie', 'histoire', [10, 10], 'Qu’a inventé Gutenberg vers 1450 ?', ['l’imprimerie', 'le téléphone', 'la boussole'], 'l’imprimerie'),
   C('hist-lune', 'histoire', [10, 10], 'Qui a marché le premier sur la Lune, en 1969 ?', ['Neil Armstrong', 'Thomas Pesquet', 'Christophe Colomb'], 'Neil Armstrong'),
 
@@ -146,9 +146,9 @@ QUESTIONS_FR.push(
   C2('fr-accord-2', 'francais', [7, 9], 'Des fleurs …', ['rouges', 'rouge', 'rougent'], 'rouges'),
   // Histoire — la République
   T2('hist-marianne', 'histoire', [10, 10], 'Comment s’appelle la femme qui représente la République française ?', 'Marianne'),
-  C2('hist-devise', 'histoire', [9, 10], 'Quelle est la devise de la France ?', ['Liberté, Égalité, Fraternité', 'Un pour tous, tous pour un', 'Paix et Travail'], 'Liberté, Égalité, Fraternité'),
+  C2('hist-devise', 'histoire', [7, 10], 'Quelle est la devise de la France ?', ['Liberté, Égalité, Fraternité', 'Un pour tous, tous pour un', 'Paix et Travail'], 'Liberté, Égalité, Fraternité'),
   C2('hist-14-juillet', 'histoire', [8, 10], 'Quel jour est la fête nationale française ?', ['le 14 juillet', 'le 1er mai', 'le 25 décembre'], 'le 14 juillet'),
-  C2('hist-hymne', 'histoire', [9, 10], 'Comment s’appelle l’hymne national français ?', ['La Marseillaise', 'Frère Jacques', 'Au clair de la lune'], 'La Marseillaise'),
+  C2('hist-hymne', 'histoire', [7, 10], 'Comment s’appelle l’hymne national français ?', ['La Marseillaise', 'Frère Jacques', 'Au clair de la lune'], 'La Marseillaise'),
   // Géographie — régions
   C2('geo-regions', 'geographie', [10, 10], 'Combien de régions compte la France métropolitaine ?', ['13', '22', '101'], '13'),
   C2('geo-rennes', 'geographie', [10, 10], 'Rennes est la grande ville de quelle région ?', ['la Bretagne', 'la Normandie', 'la Corse'], 'la Bretagne'),
