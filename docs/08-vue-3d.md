@@ -74,6 +74,10 @@ objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `
   tombent : `sync` cache ou remontre seulement leurs pierres. Les murs restent bas et les fissures bien noires : ce sont des indices.
 - `soleil.js` : le Désert des Mirages, même contrat. Les dunes sont le sol lui-même, relevé (`level`) ; `desert` dessine les rides du sable et les
   sables mouvants. Un trou creusé à la pelle s'ajoute tout seul (`dig`). Le soleil d'or du temple est l'indice des statues.
+- `marees.js` : la Plage des Marées, même contrat. Le sable descend sous l'eau (`level`) ; `beach` dessine la vague qui monte et mouille le
+  sable, `sea` la couleur selon la profondeur, les rouleaux et l'écume. Hors de la carte, la mer continue (`COAST`). Rien n'y change en cours de partie.
+- **Pas de `pow` d'un nombre négatif** dans une matière (mettre `max(0.0, …)`) : sur beaucoup de téléphones, cela donne des taches noires, invisibles sur
+  l'ordinateur de test.
 - `prebois.js` : le village. `buildVillage` est un générateur : la vue le fait avancer par petits morceaux. `sync` suit la carte
   (buisson coupé) ; s'il ne sait pas suivre (pont réparé), un nouveau décor se prépare et remplace l'ancien, qui reste affiché en attendant.
 - **Écran de chargement** (`game/chargement.js`) : à l'arrivée, il cache toute la préparation et l'aventure attend (`cfg.loading`). `progress`

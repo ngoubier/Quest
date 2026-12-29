@@ -224,6 +224,46 @@ export const desert = () => make(new THREE.MeshStandardMaterial({ roughness: 1, 
     normal_fragment_maps: `{ vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); normal = normalize((viewMatrix * vec4(normalize(nn - gSl), 0.0)).xyz); }`,
   } });
 
+// ------------------------------------------------------------------ bord de mer : sable, vagues qui lèchent la plage, large
+/** Zones : r large (dégradé long), v eau (bord net), a hauteur de ce qui est à côté. Au sud et sur les côtés, la mer continue hors de la carte. */
+const COAST = `vec2 coast(vec2 p) { vec4 k = maskAt(p); float o = max(max(-p.x, p.x - gSize.x), p.y - gSize.y) + soft(p * 1.3) * 0.18; return 1.0 - (1.0 - k.rg) * (1.0 - vec2(smoothstep(-0.9, 3.0, o), smoothstep(-0.25, 1.1, o))); }
+float lap(vec2 p) { float a = p.x + p.y * 0.6; return (0.5 + 0.5 * sin(gTime * 0.75 + sin(a * 0.55) * 1.1)) * 0.13 + soft(vec2(a * 2.6, gTime * 0.3)) * 0.018 + soft(p * 9.0) * 0.008; }
+`;
+export const beach = () => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.35 }), 'beach', {
+  frag: COAST + 'vec3 gSl; float gRo;\n', swaps: {
+    color_fragment: `vec2 p = vW.xz; vec2 k = coast(p); float n = soft(p * 7.0) * 0.05 + soft(p.yx * 17.0) * 0.03, under = shade(p, 0.0);
+      vec3 d = texture(tCol, vec3(p * 0.55, 2.0)).rgb * 2.0, rd = texture(tRel, vec3(p * 0.55, 2.0)).xyz, fine = texture(tCol, vec3(p * 1.9, 2.0)).rgb * 2.0;
+      float reach = 0.47 - lap(p), film = smoothstep(reach - 0.012, reach + 0.02, k.y), damp = smoothstep(0.24, 0.36, k.y + n * 0.6);
+      float ph = dot(p, vec2(5.0, 21.0)) + soft(p * 0.9) * 3.4 + soft(p.yx * 2.3 + 3.0) * 1.1, amp = smoothstep(-0.1, 0.7, soft(p * 0.7 + 5.0)) * (1.0 - damp) * (1.0 - smoothstep(1.2, 2.8, fwidth(ph)));
+      vec3 sand = mix(vec3(0.47, 0.305, 0.130), vec3(0.61, 0.425, 0.200), soft(p * 0.6) * 0.5 + 0.5) * mix(vec3(1.0), d, 0.30) * mix(vec3(1.0), fine, 0.45) * (1.0 + sin(ph) * 0.06 * amp);
+      // laisse de mer : un liseré d'algues sèches et de débris, à la limite des plus hautes vagues
+      float line = 1.0 - smoothstep(0.0, 0.030, abs(k.y + soft(p * 2.1) * 0.025 - 0.215)); sand *= 1.0 - 0.45 * line * smoothstep(0.9, 1.25, fine.g + soft(p * 13.0) * 0.25);
+      vec3 g0 = mix(sand, sand * vec3(0.50, 0.47, 0.47), damp); g0 = mix(g0, g0 * vec3(0.72, 0.90, 0.95) + vec3(0.0, 0.012, 0.015), film);
+      float edge = (1.0 - smoothstep(0.0, 0.028, abs(k.y - reach - 0.008))) + film * (1.0 - smoothstep(reach, reach + 0.16, k.y)) * smoothstep(0.35, 0.9, soft(p * 9.0 + soft(p * 4.0) * 2.0)) * 0.55;
+      g0 = mix(g0, vec3(0.80, 0.82, 0.80), clamp(edge, 0.0, 1.0) * 0.85 * smoothstep(0.2, 0.3, k.y));
+      gSl = vec3(rd.x - 0.5, 0.0, rd.y - 0.5) * 0.6 * (1.0 - film * 0.8) - vec3(0.23, 0.0, 0.97) * cos(ph) * amp * 0.28;
+      gRo = mix(mix(1.0, 0.42, damp), 0.12, film); diffuseColor.rgb = g0 * mix(vec3(1.0), vec3(0.50, 0.47, 0.54), under * 1.1);`,
+    roughnessmap_fragment: `float roughnessFactor = gRo;`,
+    normal_fragment_maps: `{ vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); normal = normalize((viewMatrix * vec4(normalize(nn - gSl), 0.0)).xyz); }`,
+  } });
+export const sea = () => make(new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.12, envMapIntensity: 0.9, depthWrite: false }), 'sea', {
+  frag: COAST + 'vec2 wS; float wF;\n', swaps: {
+    color_fragment: `vec2 p = vW.xz; vec2 k = coast(p); float tt = gTime * 0.016, far = 1.0 - smoothstep(0.35, 1.6, fwidth(p.y) * 14.0);
+      vec3 r0 = texture(tRel, vec3(p * 0.11 + vec2(tt * 0.5, -tt), 11.0)).xyz, r1 = texture(tRel, vec3(p.yx * 0.31 + vec2(-tt * 1.4, tt), 11.0)).xyz, r2 = texture(tRel, vec3(p * 0.9 + vec2(tt * 2.0, -tt * 2.4), 11.0)).xyz;
+      float w0 = p.y * 2.3 + p.x * 0.5 - gTime * 0.9 + soft(p * 0.8) * 1.6, w1 = p.y * 3.7 - p.x * 1.3 - gTime * 1.2 + soft(p.yx * 1.1) * 1.4;
+      wS = (r0.xy - 0.5) * 1.5 + (r1.xy - 0.5) * 1.3 + (r2.xy - 0.5) * 0.55 * far + vec2(0.05, 0.30) * cos(w0) + vec2(-0.10, 0.20) * cos(w1);
+      // du sable clair au bleu profond ; un réseau de lumière danse sur les hauts-fonds
+      float dep = smoothstep(0.42, 0.98, k.x); vec3 wc = mix(vec3(0.060, 0.315, 0.335), vec3(0.014, 0.140, 0.240), smoothstep(0.0, 0.5, dep)); wc = mix(wc, vec3(0.006, 0.052, 0.125), smoothstep(0.35, 1.0, dep)); wc *= 1.0 + sin(w0) * 0.10 + soft(p * 0.45) * 0.14;
+      vec2 c = p * 1.7 + wS * 0.7; float web = pow(max(0.0, 1.0 - abs(soft(c * 2.2 + gTime * 0.3) + soft(c.yx * 3.1 - gTime * 0.25) * 0.6)), 7.0); wc += vec3(0.10, 0.19, 0.16) * web * (1.0 - smoothstep(0.05, 0.55, dep));
+      // rouleaux : ils avancent vers la plage et se cassent en écume
+      float roll = sin(k.x * 30.0 + gTime * 0.75 + soft(p * vec2(1.3, 0.5)) * 1.9), broke = smoothstep(0.78, 1.0, roll) * smoothstep(0.86, 0.66, k.x) * smoothstep(-0.5, 0.35, soft(p * vec2(1.1, 0.8) + 4.0) + (r1.z - 0.5));
+      float lace = 0.45 + 0.55 * smoothstep(-0.2, 0.5, soft(p * 9.0 + wS * 5.0) + soft(p.yx * 15.0) * 0.6);
+      wF = clamp(broke * 0.9 * lace, 0.0, 1.0); wc *= mix(vec3(1.0), vec3(0.55), shade(p, 0.0) * 0.9);
+      diffuseColor = vec4(mix(wc, vec3(0.78, 0.82, 0.82), wF), max(mix(smoothstep(0.44, 0.62, k.y) * 0.55, 0.985, smoothstep(0.02, 0.45, dep)), wF * smoothstep(0.42, 0.55, k.y)));`,
+    roughnessmap_fragment: `float roughnessFactor = mix(0.2, 0.9, wF);`,
+    normal_fragment_maps: `normal = normalize((viewMatrix * vec4(normalize(vec3(-wS.x * 0.42, 1.0, -wS.y * 0.42)), 0.0)).xyz);`,
+  } });
+
 // ------------------------------------------------------------------ neige au sol, lac gelé
 /** Zones : r chemin tassé, v eau, b glace, a hauteur de ce qui est à côté. */
 export const snowfield = () => make(new THREE.MeshStandardMaterial({ roughness: 0.85, envMapIntensity: 0.45 }), 'snowfield', {
