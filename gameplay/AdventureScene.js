@@ -1081,7 +1081,7 @@ export class AdventureScene extends Scene {
    * Tempête de sable (carte avec storm: { area: [x0, y0, x1, y1] en tuiles, when?: condition }) :
    * quand le héros est dans la zone, on ne voit presque rien, sauf autour de lui et des poteaux ('beacon').
    */
-  _drawStorm(r) {
+  _drawStorm(r, at) {
     const st = this.mapDef.storm;
     if (!st || !check(st.when, this.state)) return;
     const ts = this.cfg.tileSize;
@@ -1108,9 +1108,11 @@ export class AdventureScene extends Scene {
     f.fillStyle = 'rgba(250,226,170,0.5)';
     for (let k = 0; k < 24; k++) f.fillRect(((k * 53 + t * 220) % (W + 40)) - 40, (k * 37) % Hh, 18 * scale, scale);
     f.globalCompositeOperation = 'destination-out';
-    const hole = (wx, wy, rad) => {
-      const sx = (wx - cam.x) * scale;
-      const sy = (wy - cam.y) * scale;
+    const hole = (wx, wy, size) => {
+      const p = at ? at(wx, wy) : { x: wx - cam.x, y: wy - cam.y, k: 1 };
+      const rad = size * p.k;
+      const sx = p.x * scale;
+      const sy = p.y * scale;
       const g = f.createRadialGradient(sx, sy, rad * 0.3 * scale, sx, sy, rad * scale);
       g.addColorStop(0, 'rgba(0,0,0,1)');
       g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1149,17 +1151,18 @@ export class AdventureScene extends Scene {
   }
 
   /** Salle sombre (darkRooms) : on ne voit qu'autour du héros (beaucoup plus loin avec le pouvoir light). */
-  _drawDark(r) {
+  _drawDark(r, at) {
     const rooms = this.mapDef.darkRooms;
     const cam = this.world.camera;
     if (!rooms || cam.mode !== 'rooms') return;
     if (!rooms.some(([x, y]) => cam.room.x === x && cam.room.y === y)) return;
     const vp = this.viewport;
     const h = this.hero;
-    const rad = this.power('light') ? 120 : 30;
+    const p = at ? at(h.cx, h.cy - 4) : { x: h.cx - cam.x, y: h.cy - 4 - cam.y, k: 1 };
+    const rad = (this.power('light') ? 120 : 30) * p.k;
     const c = r.ctx;
-    const sx = vp.x + h.cx - cam.x;
-    const sy = vp.y + h.cy - 4 - cam.y;
+    const sx = vp.x + p.x;
+    const sy = vp.y + p.y;
     const g = c.createRadialGradient(sx, sy, rad * 0.35, sx, sy, rad);
     g.addColorStop(0, 'rgba(4,2,8,0)');
     g.addColorStop(1, 'rgba(4,2,8,0.96)');
@@ -1169,14 +1172,19 @@ export class AdventureScene extends Scene {
     c.restore();
   }
 
+  /** Ce qui cache la vue : obscurité, eau, tempête. `at(x, y)` : où la vue 3D montre un point du monde ({ x, y, k = agrandissement }). */
+  drawVeils(r, at) {
+    this._drawDark(r, at);
+    this._drawUnderwater(r);
+    this._drawStorm(r, at);
+  }
+
   draw(r) {
     const loss = Math.max(0, Math.min(1, this.cfg.colorLoss?.(this) ?? 0));
     if (!this.cfg.worldView?.(r, this, 1 - loss)) {
       this.world.draw(r);
       this.ambience.draw(r, this.world, { hero: this.hero });
-      this._drawDark(r);
-      this._drawUnderwater(r);
-      this._drawStorm(r);
+      this.drawVeils(r);
       this._drawColorLoss(r, loss);
       this._dimOtherRooms(r);
     }

@@ -3,9 +3,9 @@
 import * as THREE from './three.js';
 import { Renderer } from '../../engine/index.js';
 import { ambienceFor } from '../ambience.js';
-import { buildDecor, SKY } from './decor.js';
+import { buildDecor, skyOf } from './decor.js';
 import { setRim } from './kit.js';
-import { actors, listen, place, prepare, sweep } from './actors.js';
+import { actors, listen, place, sweep, warm } from './actors.js';
 
 const TS = 16;
 const PITCH = 0.86; // inclinaison de la caméra (radians sous l'horizon)
@@ -17,6 +17,14 @@ const COLS = 8;
 const ROWS = 3;
 const CELLS = COLS * ROWS;
 const SNOWY = new Set(['givre', 'givre_temple']); // sols très clairs : moins de lumière, sinon c'est éblouissant
+// ce qui vole dans l'air de chaque lieu ; n = quantité, vx et vy = vitesse (cases par seconde)
+const AIR = {
+  snow: { color: '#ffffff', size: 0.09, n: 1, vx: 0.3, vy: -1 },
+  leaf: { color: '#d8c050', size: 0.1, n: 0.3, vx: 0.4, vy: -0.6 },
+  ash: { color: '#a89890', size: 0.07, n: 0.6, vx: 0.2, vy: -0.4 },
+  ember: { color: '#ff9040', size: 0.08, n: 0.3, vx: 0.1, vy: 0.6 },
+  sand: { color: '#ffe8b0', size: 0.06, n: 0.6, vx: 2.4, vy: -0.05 },
+};
 const HEAD = 20; // hauteur (pixels de jeu) où l'on accroche repères et prénoms
 const STRETCH = 0.86 / Math.cos(PITCH);
 
@@ -92,7 +100,7 @@ export class View3D {
     this.decor = null;
     this.last = 0;
     this.slow = { t: 0, n: 0, at: 0 };
-    prepare();
+    this.cold = true; // modèles à préparer (warm)
   }
 
   show(on) {
@@ -112,7 +120,7 @@ export class View3D {
     this.tm = world.tilemap;
     this.stamp = data.slice();
     if (changedMap) { this.snap = true; sweep(null); }
-    this._snow((ambienceFor(adv.mapId, adv.mapDef)?.particles ?? [])[0] === 'snow');
+    if (changedMap) this._snow((ambienceFor(adv.mapId, adv.mapDef)?.particles ?? [])[0]);
     const amb = ambienceFor(adv.mapId, adv.mapDef) ?? {};
     const dark = new THREE.Color(amb.ambient ?? '#ffffff');
     this.hemi.color.set(amb.sky?.[0] ?? '#ffffff').multiply(dark);
@@ -126,7 +134,7 @@ export class View3D {
     this.lamp.visible = this.dim;
     if (amb.heroLightColor) this.lamp.color.set(amb.heroLightColor);
     for (const t of this.torches) t.visible = this.dim;
-    const sky = new THREE.Color(SKY[adv.mapId] ?? SKY.overworld);
+    const sky = new THREE.Color(skyOf(adv));
     this.scene.background = sky;
     this.scene.fog = new THREE.Fog(sky, 38, 62);
   }
@@ -167,7 +175,7 @@ export class View3D {
       const c = full ? COLS : cell % COLS; // planche pleine : dessin hors de la planche
       const r = full ? 0 : Math.floor(cell / COLS);
       const bottom = e.y + e.h;
-      const isFlat = e.z < 0 && !e.solid;
+      let isFlat = e.z < 0 && !e.solid;
       const x0 = Math.round(e.cx) - PX / 2;
       const y0 = Math.round(bottom) - PX + (isFlat ? PX / 2 : 4);
       sr.begin();
@@ -180,6 +188,7 @@ export class View3D {
       sr.touched = false;
       const solid = listen(() => e.draw(sr));
       ctx.restore();
+      if (solid.lies) isFlat = true; // y0 ne change pas : la case est posée à plat là où elle a été dessinée
       if (!e.mark) place(e, solid, world, dt, time);
       if (!sr.touched) continue;
       if (solid.length && !isFlat) {
@@ -286,29 +295,31 @@ export class View3D {
     s.t = s.n = 0;
   }
 
-  /** La neige qui tombe, comme en 2D. */
-  _snow(on) {
-    if (on && !this.snow) {
-      const n = this.mobile ? 90 : 180;
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-      this.flakes = Float32Array.from({ length: n * 3 }, () => Math.random());
-      this.snow = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 0.09, transparent: true, opacity: 0.85, depthWrite: false }));
-      this.snow.frustumCulled = false;
-      this.scene.add(this.snow);
-    }
-    if (this.snow) this.snow.visible = on;
+  /** Ce qui vole dans l'air, comme en 2D : neige, feuilles, cendres, braises, sable. */
+  _snow(kind) {
+    const look = AIR[kind];
+    if (this.snow) { this.scene.remove(this.snow); this.snow.geometry.dispose(); this.snow.material.dispose(); this.snow = null; }
+    if (!look) return;
+    const n = Math.round((this.mobile ? 90 : 180) * look.n);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    this.flakes = Float32Array.from({ length: n * 3 }, () => Math.random());
+    this.air = look;
+    this.snow = new THREE.Points(g, new THREE.PointsMaterial({ color: look.color, size: look.size, transparent: true, opacity: 0.85, depthWrite: false }));
+    this.snow.frustumCulled = false;
+    this.scene.add(this.snow);
   }
 
   _fall() {
     const a = this.snow.geometry.attributes.position;
     const f = this.flakes;
+    const { vx, vy } = this.air;
     const t = this.game.time;
     const wrap = (v, m) => ((v % m) + m) % m;
     const { x, z } = this.look;
     for (let i = 0; i < a.count; i++) {
-      const px = f[i * 3] * 26 + 0.3 * t;
-      a.setXYZ(i, x - 13 + wrap(px - x, 26), wrap(f[i * 3 + 1] * 7 - t * (0.7 + (i % 5) * 0.12), 7), z - 12 + wrap(f[i * 3 + 2] * 22 - z, 22));
+      const px = f[i * 3] * 26 + vx * t;
+      a.setXYZ(i, x - 13 + wrap(px - x, 26), wrap(f[i * 3 + 1] * 7 + vy * t * (0.7 + (i % 5) * 0.12), 7), z - 12 + wrap(f[i * 3 + 2] * 22 - z, 22));
     }
     a.needsUpdate = true;
   }
@@ -316,7 +327,9 @@ export class View3D {
   /** Lanterne du héros, et torches de sa salle qui tremblent un peu. */
   _lights(hero, x, y, w, h) {
     this.lamp.position.set(hero.cx / TS, 2.4, (hero.y + hero.h) / TS + 1.3);
+    const far = (l) => Math.hypot(l.x - hero.cx / TS, l.z - hero.cy / TS);
     const near = this.decor.lights.filter((l) => l.x >= x && l.x < x + w && l.z >= y && l.z < y + h);
+    if (near.length > 2) near.sort((a, b) => far(a) - far(b));
     this.torches.forEach((t, i) => {
       const l = near[i];
       t.intensity = l ? 7 * (0.94 + 0.06 * Math.sin(this.game.time * 9 + i * 2)) : 0;
@@ -357,15 +370,23 @@ export class View3D {
     cam.updateMatrixWorld();
     sun.position.set(look.x - 9, 17, look.z + 5);
     sun.target.position.set(look.x, 0, look.z);
-    if (this.snow?.visible) this._fall();
+    if (this.snow) this._fall();
     if (this.dim) this._lights(hero, bx, by, bw, bh);
     this.decor.waterMat.color.setScalar(0.96 + 0.05 * Math.sin(this.game.time * 1.4));
     this._entities(adv.world);
+    if (this.cold) this.cold = warm();
     const filter = saturation < 1 ? `saturate(${saturation.toFixed(2)})` : '';
     if (this.filter !== filter) this.canvas.style.filter = this.filter = filter;
     this.gl.render(this.scene, cam);
     // fenêtre transparente dans le canvas du jeu
     r.ctx.clearRect(0, hud, r.width, r.height - hud);
     this._labels(r, hud);
+    // obscurité, eau, tempête : centrées là où la 3D montre le héros
+    const h = r.height - hud;
+    const size = h / (2 * Math.tan((cam.fov * Math.PI) / 360) * cam.position.distanceTo(this.target) * TS);
+    adv.drawVeils?.(r, (x, y) => {
+      const p = this.pt.set(x / TS, 0.5, y / TS).project(cam);
+      return { x: ((p.x + 1) / 2) * r.width, y: ((1 - p.y) / 2) * h, k: size };
+    });
   }
 }

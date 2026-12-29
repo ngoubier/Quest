@@ -73,6 +73,7 @@ export const MAT = {
   solid: withRim(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })),
   glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
   glass: new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 0.38, shininess: 90, specular: '#ffffff', depthWrite: false }),
+  ghost: withRim(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.72 })),
   flash: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
 };
 

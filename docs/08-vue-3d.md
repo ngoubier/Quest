@@ -1,7 +1,7 @@
-# Vue 3D (essai, à Prébois et au Mont Givré)
+# Vue 3D
 
-Menu pause → **Vue : 2D / 3D**. Le choix est gardé sur l'appareil. La 3D existe seulement à
-Prébois (le village, son magasin et la grotte du Roi Gluant) et au Mont Givré (la montagne, son magasin et le temple de glace) ; partout ailleurs, le jeu reste en 2D.
+Menu pause → **Vue : 2D / 3D**. Le choix est gardé sur l'appareil. La 3D couvre
+tous les mondes et tous leurs lieux.
 Pour forcer : `?3d` ou `?2d` dans l'adresse.
 
 Les règles ne changent pas : la 3D remplace seulement le dessin du monde. Le bandeau, les menus et les
@@ -14,11 +14,12 @@ La 3D part d'une finesse moyenne et la baisse toute seule si l'appareil passe so
 
 ## Fichiers (`game/vue3d/`)
 
-- `switch.js` : le choix 2D / 3D, les cartes concernées (`MAPS_3D`), le chargement.
+- `switch.js` : le choix 2D / 3D, le chargement.
 - `view.js` : caméra, lumière, une image ; appelé par `cfg.worldView` de `AdventureScene`.
   Les repères, prénoms et points de vie sont dessinés par-dessus, sur le canvas du jeu, à pixels entiers : ils restent nets.
-- `decor.js` : le décor en volume, fabriqué à partir de la vraie carte (hauteurs des tuiles : `HEIGHT`).
-- `models.js`, `kit.js` : les personnages, assemblés avec des formes rondes.
+- `decor.js` : le décor en volume, fabriqué à partir de la vraie carte (hauteurs des tuiles : `HEIGHT` ; tuiles rondes comme
+  les rochers, les cactus ou les coraux : `ROUND`). Une tuile inconnue reste à plat.
+- `models.js` (habitants, Prébois, Mont Givré), `models2.js` (autres mondes), `kit.js` : les personnages, assemblés avec des formes rondes.
 - `actors.js` : pose les personnages. Il écoute les images que le jeu veut dessiner (`SpriteSheet.spy`) ;
   une image sans modèle (objet) est simplement épaissie.
 - `three.js` : la bibliothèque three.js r188 (licence MIT), réduite aux classes utilisées. Pour la refaire :
@@ -29,7 +30,8 @@ La 3D part d'une finesse moyenne et la baisse toute seule si l'appareil passe so
 
 Si l'ambiance de la carte est sombre (`ambient` dans `game/ambience.js`), la vue ajoute la lanterne du héros et
 les deux torches de sa salle (`TILE_LIGHTS`). Carte à salles : la caméra reste dans la salle, et le mur du bas de
-chaque salle est abaissé pour ne cacher personne.
+chaque salle est abaissé pour ne cacher personne. Les murs du labyrinthe sont bas pour la même raison.
+Salle noire, eau et tempête de sable restent dessinées par le jeu (`AdventureScene.drawVeils`), centrées là où la 3D montre le héros.
 
 ## Gestes
 

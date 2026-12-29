@@ -4,6 +4,7 @@
 import * as THREE from './three.js';
 import { SpriteSheet } from '../../engine/index.js';
 import { MODELS, buildModel } from './models.js';
+import './models2.js';
 import { MAT, instance } from './kit.js';
 import { poseOf, raised } from '../../gameplay/actors/pose.js';
 
@@ -13,8 +14,10 @@ const YAW = { down: 0, right: Math.PI / 2, up: Math.PI, left: -Math.PI / 2 };
 
 // Objets : l'image est épaissie (profondeur en cases). LAID : posés à plat dans l'air (flèches...). Le reste reste une image.
 const SPRITE = /^(plate|poof|glint|bubble|iris_\d)/;
+const FLAT = /^(crumble|crumble_crack|spikes_down|block_\w+_down|geyser|geyser_warn)$/; // dessins au sol
 const LAID = /^(arrow|knife|trident_|thorn|boomerang)/;
-const DEEP = { chest: 0.62, chest_open: 0.62, block: 0.95, locked: 0.4, gate: 0.2, ice_block: 0.95, icewall: 0.95, brazier: 0.5, bomb_0: 0.4, bomb_1: 0.4, lever_on: 0.35, lever_off: 0.35, sign: 0.14 };
+const DEEP = { chest: 0.62, chest_open: 0.62, block: 0.95, block_red: 0.95, block_blue: 0.95, trap: 0.95, statue: 0.6, log: 0.7, cage_gate: 0.2, lava_gate: 0.25, coral_gate: 0.3, clockgate: 0.4, bramble: 0.5, drum: 0.6, seal: 0.4, crystal: 0.35, shell: 0.35, target: 0.2, spikes_up: 0.8, well: 0.8, post: 0.2, locked: 0.4, gate: 0.2, ice_block: 0.95, icewall: 0.95, brazier: 0.5, bomb_0: 0.4, bomb_1: 0.4, lever_on: 0.35, lever_off: 0.35, sign: 0.14 };
+const CUBE = /^(block|block_red|block_blue|ice_block|icewall|trap_\w+)$/; // remplit sa case
 const TURN = /^(coin|key|key_red|key_blue|heart|heart_container|stone_\w+|amulet|potion|iris_heart|pearl|nugget|hint)$/;
 
 export const actors = new THREE.Group();
@@ -22,8 +25,12 @@ const nodes = new Map(); // entité → { group, kids, ... }
 const cache = new Map();
 const parts = (name) => { let p = cache.get(name); if (!p) cache.set(name, (p = buildModel(name))); return p; };
 const modelOf = (f) => { const n = f.replace(/_(?:(?:down|up|side)_)?\d$/, ''); return MODELS[n] ? n : null; };
-/** Prépare tous les modèles d'un coup, pendant le chargement (pas de saccade ensuite). */
-export const prepare = () => Object.keys(MODELS).forEach(parts);
+/** Prépare un modèle d'avance à chaque image : rien à fabriquer quand un monstre apparaît, et un chargement court. */
+export function warm() {
+  const name = Object.keys(MODELS).find((n) => !cache.has(n));
+  if (name) parts(name);
+  return !!name;
+}
 
 // ------------------------------------------------------------------ image épaissie
 const slabMats = new Map();
@@ -85,7 +92,7 @@ export function listen(draw) {
     if (typeof frame !== 'string') return false;
     if (/^sword_/.test(frame)) return true; // l'épée fait partie du modèle du héros
     const model = modelOf(frame);
-    if (!model && SPRITE.test(frame)) return false;
+    if (!model && (SPRITE.test(frame) || FLAT.test(frame))) { list.lies ||= FLAT.test(frame); return false; }
     // la même image deux fois : l'éclair d'un coup (voir hitFlash)
     if (!list.some((d) => d.frame === frame)) list.push({ sheet, frame, model, x, y });
     return true;
@@ -109,7 +116,7 @@ function kid(node, d) {
     c.group.traverse((o) => o.isMesh && c.meshes.push(o));
   } else c = { group: slab(d.sheet, d.frame, DEEP[d.frame] ?? DEEP[d.frame.split('_')[0]] ?? 0.14), slab: true };
   node.kids.set(key, c);
-  (d.model && !/_shield$/.test(d.model) ? node.yaw : node.group).add(c.group);
+  (d.model && !/_shield2?$/.test(d.model) ? node.yaw : node.group).add(c.group);
   return c;
 }
 
@@ -135,7 +142,7 @@ export function place(e, heardNow, world, dt, time) {
   const h = world.adv?.hero;
   let want;
   if (e.has?.('hero') || e.has?.('npc')) want = e.show ? 0 : headingOf(e);
-  else if (e.has?.('projectile')) want = 0;
+  else if (e.has?.('projectile') || MODELS[heardNow[0].model]?.[2]?.fixed) want = 0;
   else if (h && heardNow[0].sheet.frameH === 32) want = Math.atan2(h.cx - e.cx, h.cy - e.cy); // un boss regarde toujours le héros
   else if (v > 6 && !e.knock) want = Math.atan2(dx, dy);
   else if (h && e !== h && Math.hypot(h.cx - e.cx, h.cy - e.cy) < 90) want = Math.atan2(h.cx - e.cx, h.cy - e.cy);
@@ -159,15 +166,15 @@ export function place(e, heardNow, world, dt, time) {
     if (!main) main = d;
     const s = { t: time + n.t0, walk: n.walk, move: n.move, attack: e.attack ? e.attack.t / (e.attackTime || 0.24) : null, arms: raised(e) };
     c.anim?.(c.j, s);
-    const mat = e.hitFlash > 0 ? MAT.flash : null;
+    const mat = e.hitFlash > 0 ? MAT.flash : MODELS[d.model][2]?.ghost ? MAT.ghost : null;
     if (c.mat !== mat) { c.mat = mat; for (const m of c.meshes) m.material = mat ?? m.userData.mat; }
   }
   // saut, enfoncement : l'écart entre l'image et la case de collision
   const flying = e.has?.('projectile');
-  const lift = main && !flying && !/_shield$/.test(main.model) ? (bottom - main.y - main.sheet.frameH) / TS : 0;
+  const lift = main && !flying && !/_(shield2?|under)$/.test(main.model) ? (bottom - main.y - main.sheet.frameH) / TS : 0;
   n.yaw.rotation.y = n.a;
   n.group.rotation.x = main && !flying ? LEAN * (main.sheet.frameH === 32 ? 0.6 : 1) : 0;
-  const cube = heardNow.some((d) => d.frame === 'block' || d.frame === 'ice_block' || d.frame === 'icewall'); // un bloc remplit sa case
+  const cube = heardNow.some((d) => CUBE.test(d.frame)); // un bloc remplit sa case
   // un boss qui prépare un coup tremble ; un bloc qui tombe du ciel a sa hauteur
   const shiver = e.move_?.wind > 0 && main ? (main.x + main.sheet.frameW / 2 - e.cx) / TS : 0;
   const drop = e.has?.('hazard') && !main ? Math.max(0, (bottom - heardNow[0].y - heardNow[0].sheet.frameH) / TS) : 0;
