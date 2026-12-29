@@ -2,12 +2,14 @@
 //
 // Un morceau :
 //   { bpm, form: 'A B A C',                  // ordre des parties, puis on recommence
-//     lead: 'triangle', leadVol, octave,     // voix de la mélodie
+//     lead: 'flute', leadVol, octave,        // instrument de la mélodie (instruments.js) : flute, horn, harp
 //     style: 'arpege' | 'valse' | 'marche' | 'nappe' | 'galop' | 'vague',   // accompagnement
 //     drums: 'k.h.s.h.',                     // k grosse caisse, s caisse claire, h charleston (une croche par signe)
 //     parts: { A: { chords: 'C Am F G', melody: 'e5 - g5 . | ...' } } }
 //   Une mesure = un accord = le même nombre de croches partout : 8 (4/4) ou 6 (3/4 ou 6/8).
 //   Mélodie : une croche par signe ; « - » tient la note, « . » silence, « | » sépare les mesures.
+
+import { waveOf } from './instruments.js';
 
 const SEMI = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 
@@ -85,7 +87,7 @@ export function compile(song) {
 
 const VOICES = {
   bass: { wave: 'triangle', vol: 0.2, attack: 0.01 },
-  pluck: { wave: 'triangle', vol: 0.055, attack: 0.005 },
+  pluck: { wave: 'harp', vol: 0.055, attack: 0.005 },
   pad: { wave: 'sine', vol: 0.06, attack: 0.25 },
 };
 
@@ -161,7 +163,7 @@ export class MusicPlayer {
   _note({ note, len, voice }, when, beat) {
     if (voice === 'k' || voice === 's' || voice === 'h') return this._drum(voice, when);
     const song = this.now.song;
-    const v = voice === 'lead' ? { wave: song.lead ?? 'triangle', vol: song.leadVol ?? 0.13, attack: 0.015 } : VOICES[voice];
+    const v = voice === 'lead' ? { wave: song.lead ?? 'flute', vol: song.leadVol ?? 0.13, attack: 0.015 } : VOICES[voice];
     const ctx = this.ctx;
     const f = freqOf(note + this.now.transpose);
     const dur = Math.max(0.08, len * beat * (voice === 'lead' ? 0.95 : 1));
@@ -175,7 +177,9 @@ export class MusicPlayer {
     }
     g.connect(this.bus);
     const osc = ctx.createOscillator();
-    osc.type = v.wave;
+    const wave = v.wave === 'sine' || v.wave === 'triangle' ? null : waveOf(ctx, v.wave);
+    if (wave) osc.setPeriodicWave(wave);
+    else osc.type = v.wave === 'sine' ? 'sine' : 'triangle';
     osc.frequency.setValueAtTime(f, when);
     osc.connect(g);
     osc.start(when);

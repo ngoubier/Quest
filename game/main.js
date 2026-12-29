@@ -12,6 +12,7 @@ import { FONT, TITLE_FONT, loadFonts, UI_COLORS, creamPanel } from './art/ui.js'
 import { makePictures, TREASURES } from './art/pictures.js';
 import { DECOR_KINDS } from './art/decor.js';
 import { SONGS, musicFor } from './music.js';
+import { SFX, cryOf, scapeFor, stepOf } from './sounds.js';
 import { ViewSwitch } from './vue3d/switch.js';
 import { TitleScene } from './accueil.js';
 
@@ -122,87 +123,9 @@ function showTool(id, adv) {
 }
 
 // ------------------------------------------------------------------ bruitages
-const sfx = {
-  menu_move: { type: 'square', notes: [[660, 0.04]], vol: 0.12 },
-  menu_ok: { type: 'square', notes: [[660, 0.05], [990, 0.08]], vol: 0.15 },
-  menu_no: { type: 'square', notes: [[200, 0.1]], vol: 0.15 },
-  door: { type: 'triangle', notes: [[330, 0.08], [247, 0.08], [196, 0.14]], vol: 0.25 },
-  switch: { type: 'square', notes: [[523, 0.06], [659, 0.06], [784, 0.06], [1047, 0.12]], vol: 0.15 },
-  save: { type: 'triangle', notes: [[784, 0.08], [988, 0.08], [1175, 0.16]], vol: 0.25 },
-  sword: { type: 'noise', notes: [[1, 0.08]], vol: 0.12 },
-  hit: { type: 'square', notes: [[220, 0.05], [160, 0.06]], vol: 0.2 },
-  kill: { type: 'square', notes: [[400, 0.05], [200, 0.05], [100, 0.1]], vol: 0.2 },
-  hurt: { type: 'sawtooth', notes: [[300, 0.06], [150, 0.12]], vol: 0.2 },
-  cut: { type: 'noise', notes: [[1, 0.06]], vol: 0.15 },
-  pickup: { type: 'square', notes: [[880, 0.05], [1320, 0.08]], vol: 0.15 },
-  coin: { type: 'square', notes: [[988, 0.05], [1319, 0.1]], vol: 0.12 },
-  heal: { type: 'triangle', notes: [[660, 0.06], [880, 0.06], [1100, 0.1]], vol: 0.2 },
-  chest: { type: 'triangle', notes: [[392, 0.1], [494, 0.1], [587, 0.1], [784, 0.25]], vol: 0.25 },
-  // « Un secret ! » : cinq notes de clochette qui montent en sautillant (mélodie du jeu)
-  secret: { type: 'triangle', notes: [[587, 0.09], [880, 0.09], [740, 0.09], [1109, 0.09], [988, 0.09], [1480, 0.3]], vol: 0.24 },
-  push: { type: 'noise', notes: [[1, 0.2]], vol: 0.08 },
-  plate_on: { type: 'square', notes: [[200, 0.05], [300, 0.08]], vol: 0.15 },
-  plate_off: { type: 'square', notes: [[300, 0.05], [200, 0.08]], vol: 0.15 },
-  gate_open: { type: 'sawtooth', notes: [[110, 0.15], [165, 0.15]], vol: 0.15 },
-  gate_close: { type: 'sawtooth', notes: [[165, 0.15], [110, 0.15]], vol: 0.15 },
-  unlock: { type: 'triangle', notes: [[523, 0.08], [784, 0.15]], vol: 0.25 },
-  lever: { type: 'square', notes: [[330, 0.04], [440, 0.06]], vol: 0.15 },
-  quest: { type: 'triangle', notes: [[523, 0.1], [659, 0.1], [784, 0.2]], vol: 0.25 },
-  quest_done: { type: 'triangle', notes: [[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.3]], vol: 0.25 },
-  quiz_ok: { type: 'square', notes: [[784, 0.08], [1047, 0.16]], vol: 0.18 },
-  quiz_ko: { type: 'triangle', notes: [[330, 0.12], [262, 0.2]], vol: 0.2 },
-  boss_dash: { type: 'sawtooth', notes: [[90, 0.25]], vol: 0.2, slide: 60 },
-  boss_shield: { type: 'triangle', notes: [[880, 0.05], [660, 0.08]], vol: 0.2 },
-  boss_leap: { type: 'triangle', notes: [[180, 0.3]], vol: 0.25, slide: 260 },
-  boss_smoke: { type: 'noise', notes: [[1, 0.18]], vol: 0.1 },
-  boss_open: { type: 'square', notes: [[523, 0.06], [659, 0.06], [784, 0.12]], vol: 0.2 },
-  fire: { type: 'sawtooth', notes: [[520, 0.04], [320, 0.08]], vol: 0.12 },
-  throw: { type: 'triangle', notes: [[300, 0.05], [200, 0.06]], vol: 0.12 },
-  shell_0: { type: 'triangle', notes: [[523, 0.28]], vol: 0.25, solo: 2.5 },
-  shell_1: { type: 'triangle', notes: [[659, 0.28]], vol: 0.25, solo: 2.5 },
-  shell_2: { type: 'triangle', notes: [[784, 0.28]], vol: 0.25, solo: 2.5 },
-  shell_3: { type: 'triangle', notes: [[392, 0.28]], vol: 0.25, solo: 2.5 },
-  bubble: { type: 'sine', notes: [[600, 0.05], [900, 0.08]], vol: 0.15 },
-  dig: { type: 'noise', notes: [[1, 0.12]], vol: 0.12 },
-  drum: { type: 'triangle', notes: [[110, 0.12], [82, 0.2]], vol: 0.35, solo: 1.5 },
-  boom: { type: 'noise', notes: [[1, 0.35]], vol: 0.3 },
-  chime: { type: 'triangle', notes: [[1047, 0.08], [784, 0.12]], vol: 0.15 },
-  fall: { type: 'square', notes: [[600, 0.06], [400, 0.06], [250, 0.12]], vol: 0.18, slide: 120 },
-  crack: { type: 'noise', notes: [[1, 0.1]], vol: 0.1 },
-  arrow: { type: 'triangle', notes: [[900, 0.03], [500, 0.06]], vol: 0.14, slide: 300 },
-  boss_down: { type: 'sawtooth', notes: [[150, 0.5]], vol: 0.22, slide: -110 },
-  // Grands moments : une petite mélodie à plusieurs voix pour chacun.
-  moment_treasure: { solo: 2, voices: [
-    { type: 'triangle', notes: [[392, 0.12], [523, 0.12], [659, 0.12], [784, 0.24], [659, 0.12], [880, 0.12], [1047, 0.7]], vol: 0.3 },
-    { type: 'triangle', notes: [[196, 0.36], [262, 0.24], [349, 0.24], [262, 0.7]], vol: 0.24 },
-    { type: 'sine', notes: [[0, 0.84], [1319, 0.7]], vol: 0.14 },
-  ] },
-  moment_stone: { solo: 2.8, voices: [
-    { type: 'sine', notes: [[523, 0.14], [659, 0.14], [784, 0.14], [988, 0.14], [1175, 0.14], [1319, 0.14], [1568, 1.4]], vol: 0.26 },
-    { type: 'triangle', notes: [[262, 0.42], [330, 0.42], [392, 1.4]], vol: 0.2 },
-    { type: 'sine', notes: [[0, 0.98], [1976, 0.12], [2349, 0.12], [1976, 0.12], [2349, 0.9]], vol: 0.09 },
-  ] },
-  moment_boss: { solo: 2.6, voices: [
-    { type: 'square', notes: [[392, 0.13], [523, 0.13], [587, 0.13], [659, 0.36], [0, 0.04], [523, 0.13], [659, 0.13], [784, 1.1]], vol: 0.13 },
-    { type: 'triangle', notes: [[330, 0.39], [392, 0.4], [440, 0.26], [523, 1.1]], vol: 0.22 },
-    { type: 'triangle', notes: [[131, 0.39], [165, 0.4], [175, 0.26], [131, 1.1]], vol: 0.3 },
-  ] },
-  moment_quest: { solo: 1.6, voices: [
-    { type: 'triangle', notes: [[523, 0.11], [659, 0.11], [784, 0.2], [698, 0.11], [880, 0.11], [1047, 0.6]], vol: 0.28 },
-    { type: 'triangle', notes: [[262, 0.42], [349, 0.22], [262, 0.6]], vol: 0.2 },
-  ] },
-  moment_end: { solo: 6, voices: [
-    { type: 'triangle', notes: [[523, 0.3], [659, 0.3], [784, 0.5], [880, 0.2], [784, 0.3], [659, 0.3], [698, 0.5], [587, 0.2], [659, 0.3], [784, 0.3], [1047, 0.5], [988, 0.2], [1047, 1.6]], vol: 0.28 },
-    { type: 'sine', notes: [[330, 0.6], [392, 0.7], [330, 0.6], [349, 0.7], [392, 0.6], [440, 0.7], [523, 1.6]], vol: 0.2 },
-    { type: 'triangle', notes: [[131, 0.6], [165, 0.7], [131, 0.6], [175, 0.7], [196, 0.6], [196, 0.7], [131, 1.6]], vol: 0.28 },
-  ] },
-  // Défaite : douce, elle ne gronde pas ; la dernière note remonte.
-  gameover: { voices: [
-    { type: 'triangle', notes: [[392, 0.25], [349, 0.25], [330, 0.25], [262, 0.5], [294, 0.2], [330, 0.7]], vol: 0.24 },
-    { type: 'sine', notes: [[196, 0.5], [165, 0.75], [131, 0.9]], vol: 0.2 },
-  ] },
-};
-for (const [k, v] of Object.entries(sfx)) game.audio.define(k, v);
+// Enregistrements et mélodies : game/sounds.js. Le téléphone vibre un peu sur les moments forts (réglable).
+game.audio.samples.url = (name) => new URL(`./sons/${name}.mp3`, import.meta.url).href;
+for (const [k, v] of Object.entries(SFX)) game.audio.define(k, v);
 for (const [k, v] of Object.entries(SONGS)) game.audio.music.define(k, v);
 
 // Volume de la musique, choisi dans le menu pause et gardé sur cet appareil.
@@ -215,6 +138,16 @@ function setMusic(level, keep = true) {
   if (keep) settings.save('music', { level: musicLevel });
 }
 setMusic(settings.load('music')?.data?.level ?? 0, false);
+
+// Vibration : seulement sur les appareils qui savent le faire (Android), au choix de chacun.
+const canBuzz = display.id === 'mobile' && typeof navigator.vibrate === 'function';
+let buzzOn = settings.load('buzz')?.data?.on ?? true;
+game.audio.onBuzz = (pattern) => { if (canBuzz && buzzOn) navigator.vibrate(pattern); };
+function setBuzz(on) {
+  buzzOn = on;
+  settings.save('buzz', { on });
+  if (on) navigator.vibrate(40);
+}
 
 // ------------------------------------------------------------------ ambiance
 game.themes.configure({ roles: ROLES, tileSize: TS });
@@ -273,11 +206,15 @@ const makeAdventure = () =>
     // Lumière et atmosphère de chaque lieu (game/ambience.js) ; ?fx=0 pour comparer sans.
     ambience: ambienceFor,
     music: (adv, boss) => musicFor(adv.mapDef, boss),
+    scape: (adv) => scapeFor(adv.mapId, adv.cfg.maps[adv.mapId]), // vent, oiseaux, mer…
+    steps: stepOf, // bruit de pas selon le sol
+    cries: cryOf, // voix d'un monstre battu, d'un boss qui apparaît
     tileLights: TILE_LIGHTS,
     colorLoss: (adv) => (adv.state.flag('opt_dim_colors') ? colorLoss(adv) : 0),
     worldView: (r, adv, saturation) => views.draw(r, adv, saturation),
     menuItems: (adv) => [
       { label: () => `Musique : ${MUSIC_LEVELS[musicLevel].label}`, onSelect: () => setMusic((musicLevel + 1) % MUSIC_LEVELS.length) },
+      ...(canBuzz ? [{ label: () => `Vibration : ${buzzOn ? 'oui' : 'non'}`, onSelect: () => setBuzz(!buzzOn) }] : []),
       { label: () => views.label, onSelect: () => views.toggle() },
       {
         label: () => `Royaume terni : ${adv.state.flag('opt_dim_colors') ? 'oui' : 'non'}`,

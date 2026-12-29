@@ -1,9 +1,14 @@
-// Audio synthétisé (Web Audio) : des bruitages "8 bits" sans aucun fichier.
-// Un bruitage est une suite de notes : { type, notes:[[freq, durée], ...], vol, slide }.
-// `voices: [bruitage, ...]` — plusieurs suites de notes jouées ensemble (petite mélodie à plusieurs voix).
+// Audio (Web Audio). Un bruitage, au choix :
+//   { files: ['pas_0', 'pas_1'], vol, rate: [0.95, 1.05] }   — un enregistrement au hasard, jamais deux fois le même de suite ;
+//   { type: 'harp', notes: [[freq, durée], ...], vol }       — des notes d'instrument (instruments.js) ;
+//   { voices: [bruitage, ...] }                              — plusieurs ensemble (`at` : départ en secondes).
 // `solo: secondes` — la musique se tait pendant ce temps (sons à écouter : coquillages, tambours).
-// Les musiques en boucle : audio.music (Music.js).
+// `buzz: durée ou [vibre, pause, ...]` en ms — légère vibration du téléphone, même son coupé (audio.onBuzz).
+// Les musiques en boucle : audio.music (Music.js). L'ambiance d'un lieu : audio.scape (Soundscape.js).
 
+import { INSTRUMENTS, playNote } from './instruments.js';
+import { Samples } from './Samples.js';
+import { Soundscape } from './Soundscape.js';
 import { MusicPlayer } from './Music.js';
 
 export class AudioEngine {
@@ -15,6 +20,10 @@ export class AudioEngine {
     this.muted = false;
     this.music = new MusicPlayer();
     this.solo = 0;
+    this.samples = new Samples();
+    this.scape = new Soundscape(this.samples);
+    this.last = new Map(); // dernier enregistrement joué de chaque série
+    this.onBuzz = null; // (motif) => vibration
   }
 
   /** Appelé à chaque image. level : volume de la musique voulu par la scène affichée (1 = normal, 0 = silence). */
@@ -22,6 +31,8 @@ export class AudioEngine {
     if (!this.ctx) return;
     this.music.duck = this.muted || this.ctx.currentTime < this.solo ? 0 : level;
     this.music.update();
+    this.scape.duck = this.muted || this.ctx.currentTime < this.solo ? 0 : 0.35 + 0.65 * Math.min(1, level);
+    this.scape.update();
   }
 
   /** Les navigateurs exigent une interaction utilisateur avant de jouer du son. */
@@ -34,6 +45,9 @@ export class AudioEngine {
       this.master.gain.value = this.muted ? 0 : this.volume;
       this.master.connect(this.ctx.destination);
       this.music.connect(this.ctx, this.master);
+      this.samples.connect(this.ctx);
+      this.scape.connect(this.ctx, this.master);
+      for (const spec of this.sounds.values()) this._preload(spec);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
   }
@@ -56,42 +70,48 @@ export class AudioEngine {
     this.sounds.set(name, spec);
   }
 
+  _preload(spec) {
+    for (const f of spec.files ?? []) this.samples.load(f);
+    for (const v of spec.voices ?? []) this._preload(v);
+  }
+
+  has(name) {
+    return this.sounds.has(name);
+  }
+
   play(nameOrSpec) {
     const spec = typeof nameOrSpec === 'string' ? this.sounds.get(nameOrSpec) : nameOrSpec;
+    if (spec?.buzz) this.onBuzz?.(spec.buzz);
     if (!spec || !this.ctx || this.muted) return;
     if (spec.solo) this.solo = this.ctx.currentTime + spec.solo;
-    if (spec.voices) return void spec.voices.forEach((v) => this.play(v));
-    const { type = 'square', notes = [[440, 0.1]], vol = 0.3, slide = 0 } = spec;
-    let t = this.ctx.currentTime;
+    this._play(spec, this.ctx.currentTime);
+  }
+
+  _play(spec, when) {
+    let t = when + (spec.at ?? 0);
+    if (spec.voices) return void spec.voices.forEach((v) => this._play(v, t));
+    if (spec.files) return this._sample(spec, t);
+    const { type = 'harp', notes = [[440, 0.1]], vol = 0.3 } = spec;
     for (const [freq, dur] of notes) {
-      if (freq > 0) this._tone(type, freq, dur, vol, slide, t);
+      if (freq > 0) playNote(this.ctx, this.master, INSTRUMENTS[type] ? type : 'harp', freq, t, dur, vol);
       t += dur;
     }
   }
 
-  _tone(type, freq, dur, vol, slide, when) {
-    const ctx = this.ctx;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(vol, when);
-    g.gain.exponentialRampToValueAtTime(0.001, when + dur);
+  _sample({ files, vol = 0.5, rate = null }, when) {
+    const key = files[0];
+    let i = Math.floor(Math.random() * files.length);
+    if (files.length > 1 && i === this.last.get(key)) i = (i + 1) % files.length;
+    this.last.set(key, i);
+    const buf = this.samples.get(files[i]);
+    if (!buf) return; // pas encore chargé
+    const g = this.ctx.createGain();
+    g.gain.value = vol;
     g.connect(this.master);
-    if (type === 'noise') {
-      const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.connect(g);
-      src.start(when);
-      return;
-    }
-    const osc = ctx.createOscillator();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, when);
-    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), when + dur);
-    osc.connect(g);
-    osc.start(when);
-    osc.stop(when + dur + 0.02);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    if (rate) src.playbackRate.value = rate[0] + Math.random() * (rate[1] - rate[0]);
+    src.connect(g);
+    src.start(when);
   }
 }

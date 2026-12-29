@@ -226,3 +226,9 @@ case) dans `game/img/decor/`.
 
 Images : `game/img/moments/` (liste dans `game/art/pictures.js`). Pendant un combat, le nom et la vie du boss
 s'affichent en grand sous le bandeau (`drawBossBar`, `gameplay/ui/Hud.js`).
+
+## Sons
+
+Tout est dans `game/sounds.js` : les bruitages, les pas selon le sol (`stepOf`), la voix de chaque monstre et de chaque boss (`cryOf`), l'ambiance de chaque lieu (`SCAPES`, par niveau), et les moments qui font vibrer le téléphone (`buzz`, réglage « Vibration » du menu Réglages).
+
+Les enregistrements sont dans `game/sons/`, tous libres de droits (CC0, origine dans `game/sons/CREDITS.md`). Pour en ajouter un : une ligne dans `tools/build-sounds.mjs` (extrait, durée), relancer l'outil, puis utiliser son nom dans `game/sounds.js`. `tests/sounds.test.js` vérifie que chaque fichier existe et sert, que chaque carte a une ambiance et que chaque sol a un bruit de pas.

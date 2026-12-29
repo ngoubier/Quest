@@ -237,6 +237,8 @@ export class Enemy extends Actor {
   die() {
     super.die();
     this.game.audio.play('kill');
+    const cry = this.adv?.cfg?.cries?.[this.sprite];
+    if (cry) this.game.audio.play(cry);
     if (juiceOn(this.world)) this.world.add(new Fallen(this, this.react ?? { x: 1, y: 0 }));
     else this.world.add(new Effect(this.cx, this.cy - 2));
     if (this.uid) {

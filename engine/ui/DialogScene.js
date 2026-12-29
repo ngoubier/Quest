@@ -14,7 +14,7 @@ import { drawPic } from './Pictures.js';
 //     { label: 'Oui', onSelect: () => ... }, { label: 'Non', onSelect: () => ... } ] }))
 
 export class DialogScene extends Scene {
-  constructor(pages, { speaker = null, portrait = null, speed = 45, lines = 3, onClose = null, sound = 'blip', choices = null } = {}) {
+  constructor(pages, { speaker = null, portrait = null, speed = 45, lines = 3, onClose = null, sound = null, choices = null } = {}) {
     super();
     this.transparent = true;
     this.pages = Array.isArray(pages) ? pages : [pages];
