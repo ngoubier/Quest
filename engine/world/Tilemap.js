@@ -144,7 +144,14 @@ export class Tilemap {
 
   _updateSolidCell(tx, ty) {
     const i = ty * this.width + tx;
-    this.solid[i] = this.layers.some((l) => this.tileset.isSolid(l.data[i])) ? 1 : 0;
+    this.solid[i] = this.blocked?.has(i) || this.layers.some((l) => this.tileset.isSolid(l.data[i])) ? 1 : 0;
+  }
+
+  /** Bloque une case sans changer son dessin (un meuble est posé dessus). */
+  block(tx, ty) {
+    if (!this.inBounds(tx, ty)) return;
+    (this.blocked ??= new Set()).add(ty * this.width + tx);
+    this._updateSolidCell(tx, ty);
   }
 
   /** Les bords de la carte comptent comme des murs. */

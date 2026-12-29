@@ -18,6 +18,7 @@ export class World {
     this.camera = camera;
     this.viewport = viewport || { x: 0, y: 0, w: camera.width, h: camera.height };
     this.entities = [];
+    this.scenery = []; // mobilier immobile : { sortY, draw(r), box } ; dessiné à sa place parmi les entités
     this.time = 0;
     this.softShadows = false; // ombres douces : sous les entités (getter `shadow`) et au pied des murs
     this.blend = false; // transitions arrondies entre terrains (herbe, chemin, sable, eau...)
@@ -81,9 +82,8 @@ export class World {
     const view = cam.view;
     r.pushWorld(cam, this.viewport);
     this.tilemap.draw(r, view, this.time, { soft: this.softShadows, blend: this.blend, life: this.life });
-    const visible = this.entities
-      .filter((e) => e.visible && !e.dead)
-      .sort((a, b) => a.sortY - b.sortY);
+    const near = this.scenery.filter(({ box: b }) => b.x < view.x + view.w && b.x + b.w > view.x && b.y < view.y + view.h && b.y + b.h > view.y);
+    const visible = [...near, ...this.entities.filter((e) => e.visible && !e.dead)].sort((a, b) => a.sortY - b.sortY);
     if (this.softShadows) for (const e of visible) this._drawShadow(r, e);
     for (const e of visible) e.draw(r);
     // Cimes des arbres : transparentes devant les personnages et objets (ceux qui ont une ombre).

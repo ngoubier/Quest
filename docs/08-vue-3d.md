@@ -20,6 +20,8 @@ pas choisie, le jeu le dit et passe en 2D (`switch.js`).
   Les repères, prénoms et points de vie sont dessinés par-dessus, sur le canvas du jeu, à pixels entiers : ils restent nets.
 - `decor.js` : le décor en volume, fabriqué à partir de la vraie carte (hauteurs des tuiles : `HEIGHT` ; tuiles rondes comme
   les rochers, les cactus ou les coraux : `ROUND`). Une tuile inconnue reste à plat.
+- `props.js` : le mobilier des mondes (maisons, puits, fleurs…), en formes à peu de facettes (`new Kit({ lite: true })`) : il y en a
+  plus de cent par carte. Un seul envoi à la carte graphique par sorte d'objet. Voir « Décors » dans `02-gameplay.md`.
 - `models.js` (habitants, Prébois, Mont Givré), `models2.js` (autres mondes), `kit.js` : les personnages, assemblés avec des formes rondes.
 - `actors.js` : pose les personnages. Il écoute les images que le jeu veut dessiner (`SpriteSheet.spy`) ;
   une image sans modèle (objet) est simplement épaissie.

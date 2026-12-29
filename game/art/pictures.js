@@ -1,5 +1,6 @@
 // Images de l'interface : game/img/icons/ et game/img/portraits/ (photos des personnages 3D du jeu).
 import { Pictures } from '../../engine/index.js';
+import { DECOR_KINDS } from './decor.js';
 
 export const ICONS = ['album', 'bag', 'bulb', 'castle', 'chest', 'coin', 'gear', 'heart', 'map', 'parents', 'scroll', 'star', 'sword', 'talk'];
 
@@ -23,4 +24,4 @@ export const TREASURES = [
 export const BEATEN = ['boss', 'yeti', 'ronce', 'masque', 'minotaure', 'worm', 'kraken', 'morgor'];
 export const MOMENTS = [...TREASURES, ...BEATEN.map((b) => `b_${b}`), 'f_win', 'f_ko', 'g_win', 'g_ko', 'alia'];
 
-export const makePictures = (base = new URL('../img/', import.meta.url).href) => new Pictures(base, { icons: ICONS, portraits: PORTRAITS, heros: HEROES, accueil: POSTERS, moments: MOMENTS });
+export const makePictures = (base = new URL('../img/', import.meta.url).href) => new Pictures(base, { icons: ICONS, portraits: PORTRAITS, heros: HEROES, accueil: POSTERS, moments: MOMENTS, decor: Object.keys(DECOR_KINDS) });

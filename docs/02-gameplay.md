@@ -195,6 +195,20 @@ Lancer : `npm start` puis `http://localhost:8080/demos/02-gameplay/`.
 5. **Énigmes** : quelles briques prioriser parmi celles du §10 ?
 6. **Défaite** : reprise à l'entrée de la carte (actuel) ou au dernier point de sauvegarde ?
 
+## Décors (maisons, arbres, fleurs…)
+
+`game/data/decor.js` dit ce qui habille chaque carte : `place` (posé à la main), `scatter` (semé, toujours aux mêmes cases),
+`corners` (dans les coins des salles). `gameplay/decor.js` pose le tout sans toucher aux lignes de la carte : les identifiants
+des coffres et des portes, donc les sauvegardes, ne changent pas. Un objet solide bloque sa case (`tilemap.block`).
+
+- Rien n'est semé sur un repère (coffre, porte, habitant, monstre), et un objet solide semé a ses 8 voisines libres.
+- `clear` : zone sans objet solide (tir, blocs à pousser) ; `empty` : zone sans rien.
+- `tests/decor.test.js` vérifie que tout ce qui était accessible l'est toujours.
+- Partie enregistrée là où il y a maintenant un meuble : le héros reprend juste à côté.
+
+Nouvel objet : sa taille dans `game/art/decor.js`, son modèle dans `game/vue3d/props.js`, son image 2D (photo du modèle, 64 px par
+case) dans `game/img/decor/`.
+
 ## Grands moments (écrans de victoire)
 
 `gameplay/ui/MomentScene.js` : un plein écran avec un titre, une grande image, le personnage du joueur et ce qu'il a gagné.
