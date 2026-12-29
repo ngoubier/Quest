@@ -467,7 +467,7 @@ export const AURORE_PEOPLE = {
   innkeeper: { skin: '#e8b88a', hair: '#5a2a1a', eye: '#111', body: '#5a8a3a', bodyDark: '#3a6a2a', legs: '#3a2a1a' },
   fernand: { skin: '#e8b88a', hair: '#d8d8d8', eye: '#222', body: '#8a6a3a', bodyDark: '#5a4a2a', legs: '#4a3a2a', hat: 'cap', hatColor: '#3a6a3a', hatDark: '#2a4a2a' },
 };
-const AURORE_LOOKS = {
+export const AURORE_LOOKS = {
   mayor: { longHair: true, scarf: '#ffd35a' },
   baker: { apron: '#ffffff', mustache: '#d8d8d8' },
   postman: { toolbelt: true },

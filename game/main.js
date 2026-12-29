@@ -153,7 +153,7 @@ loadFonts();
 Object.assign(game.style, { font: FONT, titleFont: TITLE_FONT, panel: makeWoodPanel(display.detail || 1) });
 game.renderer.defaultFont = FONT;
 
-// Vue 3D (essai, Prébois seulement) : game/vue3d/, chargée seulement si on la choisit dans le menu pause.
+// Vue 3D : game/vue3d/, chargée seulement si on la choisit dans le menu pause.
 const views = new ViewSwitch({
   search: location.search,
   load: async () => new (await import('./vue3d/view.js')).View3D(game, { mobile: display.id === 'mobile' }),

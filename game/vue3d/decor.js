@@ -1,4 +1,4 @@
-// Le décor de Prébois en volume : fabriqué à partir de la vraie carte (mêmes tuiles, mêmes dessins).
+// Le décor des mondes en volume : fabriqué à partir de la vraie carte (mêmes tuiles, mêmes dessins).
 // Les tuiles inconnues restent à plat : ajouter une carte = compléter HEIGHT, ROOF, FACADE.
 import * as THREE from './three.js';
 import { Renderer } from '../../engine/index.js';
@@ -19,12 +19,17 @@ const flat = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true
 
 
 // Hauteur des tuiles pleines (en cases) ; [hauteur, irrégularité]
-const HEIGHT = { wall: [1.1], cliff: [1.5, 0.5], shop_wall: [1.3], shelf: [1.2], cave_wall: [1.2], cave_torch: [1.2], ice_brick: [1.2], igloo_inwall: [1.3], counter: [0.65] };
-const ROOF = { roof_eave: 1, awning: 1 };
+const HEIGHT = { wall: [1.1], cliff: [1.5, 0.5], shop_wall: [1.3], shelf: [1.2], cave_wall: [1.2], cave_torch: [1.2], ice_brick: [1.2], igloo_inwall: [1.3], counter: [0.65],
+  // forêt, Bourg-Lanterne
+  oak_bark: [2], oak_wall: [1.2], oak_hole: [0], leaf_wall: [1.1, 0.3], house_inwall: [1.3], bookshelf: [1.3], fireplace: [1.2], table: [0.5], bed: [0.35], stall: [0.8], crate: [0.7], fountain: [0.45], flowerbed: [0.2], sewer_wall: [1.1], tower_wall: [2.6], tower_clock: [2.6],
+  // labyrinthe (murs bas : on voit toujours où l'on est), désert, Marées, Volcan Noir
+  maze_wall: [0.45], cracked_wall: [0.45], hedge: [0.45], temple_wall: [1.2], temple_top: [1.7], boat: [0.4], reef: [1, 0.5], castle_wall: [1.8], castle_block: [1.2], secret_wall: [1.2], cracked_block: [1.2], cracked_rock: [0.9], forge: [0.8], anvil: [0.4] };
+const ROOF = { roof_eave: 1, awning: 1, roof_brown: 1, roof_green: 1, roof_red: 1, roof_blue: 1, hut_roof: 1 };
 const DOME = { igloo_roof: 1, igloo: 1, igloo_door: 1 }; // un groupe = un igloo rond
-const FACADE = { shopfront: 1, shop_entrance: 1 };
-const ROUND = new Set(['cave_rock', 'pine', 'peak', 'ice_pillar']); // en volume rond, pas en cube
-const LIQUID = new Set(['water', 'ice_water']);
+const FACADE = { shopfront: 1, shop_entrance: 1, cabin_wall: 1, door: 1, house_wall: 1, house_door: 1, door_blue: 1, door_red: 1, hut_wall: 1 };
+const ROUND = new Set(['cave_rock', 'pine', 'peak', 'ice_pillar', 'lamp', 'pot', 'cactus', 'palm', 'dune', 'desert_rock', 'sea_rock', 'coral', 'algae', 'volcanic_rock', 'dead_tree', 'tent']); // en volume rond, pas en cube
+const LIQUID = new Set(['water', 'ice_water', 'river', 'canal', 'sea', 'sewer_water', 'lava', 'magma']);
+const HOT = new Set(['lava', 'magma']); // brille tout seul
 const hash = (x, y) => { let v = Math.imul(x + 917, 0x85ebca6b) ^ Math.imul(y + 313, 0xc2b2ae35); v = Math.imul(v ^ (v >>> 13), 0x27d4eb2d); return ((v ^ (v >>> 15)) >>> 0) / 4294967296; };
 
 /** Regroupe des quads (4 coins, uv, normale) dans une seule géométrie. */
@@ -89,14 +94,12 @@ export function buildDecor(world, { mobile = false } = {}) {
 
   const ground = new Quads();
   const water = new Quads();
+  const hot = new Quads();
   const banks = new Quads();
   const tops = new Quads();
   const trees = [];
   const bushes = [];
-  const rocks = [];
-  const pines = [];
-  const peaks = [];
-  const pillars = [];
+  const spots = {}; // tuiles rondes : nom → cases
   const domes = [];
   const housed = new Uint8Array(W * H);
 
@@ -179,7 +182,7 @@ export function buildDecor(world, { mobile = false } = {}) {
     const d = defAt(x, y);
     if (LIQUID.has(d.name) || d.props.pit) {
       const dy = d.props.pit ? -1.2 : -0.22;
-      water.add([x, dy, y + 1], [x + 1, dy, y + 1], [x + 1, dy, y], [x, dy, y], [0, 1, 0], uvG(x, y));
+      (HOT.has(d.name) ? hot : water).add([x, dy, y + 1], [x + 1, dy, y + 1], [x + 1, dy, y], [x, dy, y], [0, 1, 0], uvG(x, y));
       const low = (a, b) => { const n = nameAt(a, b); return n == null || LIQUID.has(n) || defAt(a, b).props.pit; };
       const uv = [0.001, 0.001, 0.002, 0.002];
       if (!low(x, y - 1)) banks.add([x, dy, y], [x + 1, dy, y], [x + 1, 0, y], [x, 0, y], [0, 0, 1], uv);
@@ -189,11 +192,8 @@ export function buildDecor(world, { mobile = false } = {}) {
     }
     ground.add([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], uvG(x, y));
     if (housed[y * W + x]) continue;
-    if (d.name === 'pine') { pines.push([x, y]); continue; }
-    if (d.name === 'peak') { peaks.push([x, y]); continue; }
-    if (d.name === 'ice_pillar') { pillars.push([x, y]); continue; }
+    if (ROUND.has(d.name)) { (spots[d.name] ??= []).push([x, y]); continue; }
     if (isTree(x, y)) { trees.push([x, y]); continue; }
-    if (d.name === 'cave_rock') { rocks.push([x, y]); continue; }
     if (d.name === 'bush') { bushes.push([x, y]); continue; }
     const h = heightOf(x, y);
     if (!h) continue;
@@ -214,7 +214,7 @@ export function buildDecor(world, { mobile = false } = {}) {
     side(heightOf(x, y - 1), [x + 1, y], [x, y], [0, 0, -1]);
   }
   const waterMat = new THREE.MeshPhongMaterial({ map: gt, shininess: 90, specular: '#8fb8d8', side: THREE.DoubleSide });
-  root.add(ground.mesh(lam({ map: gt })), water.mesh(waterMat), banks.mesh(lam({ color: '#6e543a', side: THREE.DoubleSide })));
+  root.add(ground.mesh(lam({ map: gt })), water.mesh(waterMat), hot.mesh(new THREE.MeshBasicMaterial({ map: gt })), banks.mesh(lam({ color: '#6e543a', side: THREE.DoubleSide })));
   root.add(tops.mesh(lam({ map: at, side: THREE.DoubleSide, alphaTest: 0.5 }), { cast: true }));
 
   // le sol se prolonge au-delà de la carte
@@ -226,7 +226,7 @@ export function buildDecor(world, { mobile = false } = {}) {
   cd.getContext('2d').drawImage(set.image, 0, common * s, s, s, 0, 0, 8, 8);
   const px = cd.getContext('2d').getImageData(0, 0, 8, 8).data;
   const av = [0, 1, 2].map((c) => { let t = 0; for (let i = c; i < px.length; i += 4) t += px[i]; return t / 64 / 255; });
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(W + 80, H + 80), lam({ color: FAR[world.adv?.mapId] ?? new THREE.Color().setRGB(av[0], av[1], av[2], THREE.SRGBColorSpace) }));
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(W + 80, H + 80), lam({ color: FAR[world.adv?.mapId] ?? (world.adv && INSIDE.test(world.adv.mapId) ? skyOf(world.adv) : null) ?? new THREE.Color().setRGB(av[0], av[1], av[2], THREE.SRGBColorSpace) }));
   far.rotation.x = -Math.PI / 2;
   far.position.set(W / 2, -1.25, H / 2);
   root.add(far);
@@ -236,9 +236,11 @@ export function buildDecor(world, { mobile = false } = {}) {
   const flames = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const l = TILE_LIGHTS[nameAt(x, y)];
-    if (!l) continue;
-    lights.push({ x: x + 0.5, y: 0.95, z: y + 1.35, r: l.r / TS, color: l.color });
-    flames.push([x + 0.5, y + 1.12]);
+    const name = nameAt(x, y);
+    if (!l || (HOT.has(name) && (x * 7 + y * 3) % 9)) continue; // une nappe de lave : quelques lumières suffisent
+    const torch = name === 'cave_torch';
+    lights.push({ x: x + 0.5, y: name === 'lamp' ? 1.5 : 0.95, z: y + (torch || name === 'fireplace' ? 1.35 : 0.5), r: Math.max(l.r / TS, 3), color: l.color });
+    if (torch) flames.push([x + 0.5, y + 1.12]);
   }
 
   // végétation en volume
@@ -275,21 +277,67 @@ export function buildDecor(world, { mobile = false } = {}) {
   const ball = new THREE.IcosahedronGeometry(1, 1);
   inst(new THREE.CylinderGeometry(0.1, 0.15, 1, 6), flat('#7a5230'), trunk);
   inst(ball, flat('#4c9c3c'), leaf);
-  inst(ball, flat('#8d8598'), rocks.flatMap(([x, y]) => { const r = hash(x, y); return [[x + 0.5, 0.3, y + 0.52, 0.47, 0.5, r * 6, 0.95], [x + 0.26, 0.16, y + 0.78, 0.22, 0.22, r * 9, 0.85], [x + 0.66, 0.55, y + 0.4, 0.27, 0.3, r * 4, 1]]; }));
+  inst(ball, flat('#8d8598'), (spots.cave_rock ?? []).flatMap(([x, y]) => { const r = hash(x, y); return [[x + 0.5, 0.3, y + 0.52, 0.47, 0.5, r * 6, 0.95], [x + 0.26, 0.16, y + 0.78, 0.22, 0.22, r * 9, 0.85], [x + 0.66, 0.55, y + 0.4, 0.27, 0.3, r * 4, 1]]; }));
   const bushMesh = inst(ball, flat('#58a83e'), bush);
 
   // Mont Givré : sapins, pics enneigés, colonnes de glace, igloos
   const cone = (n) => new THREE.ConeGeometry(1, 1, n);
-  const pick = (list, f) => list.flatMap(([x, y]) => f(x, y, hash(x, y)));
-  inst(new THREE.CylinderGeometry(0.08, 0.12, 0.5, 6), flat('#7a5230'), pick(pines, (x, y) => [[x + 0.5, 0.2, y + 0.55, 1, 1, 0]]));
-  inst(cone(7), flat('#3f8f78'), pick(pines, (x, y, r) => [0, 1, 2].map((k) => [x + 0.5, 0.65 + k * 0.48, y + 0.55, 0.62 - k * 0.15, 0.75, r * 6 + k, 0.85 + r * 0.15])));
-  inst(cone(7), flat('#f6faff'), pick(pines, (x, y, r) => [[x + 0.5, 1.86, y + 0.55, 0.17, 0.4, r * 6 + 2]]));
+  const pick = (list, f) => (list ?? []).flatMap(([x, y]) => f(x, y, hash(x, y)));
+  inst(new THREE.CylinderGeometry(0.08, 0.12, 0.5, 6), flat('#7a5230'), pick(spots.pine, (x, y) => [[x + 0.5, 0.2, y + 0.55, 1, 1, 0]]));
+  inst(cone(7), flat('#3f8f78'), pick(spots.pine, (x, y, r) => [0, 1, 2].map((k) => [x + 0.5, 0.65 + k * 0.48, y + 0.55, 0.62 - k * 0.15, 0.75, r * 6 + k, 0.85 + r * 0.15])));
+  inst(cone(7), flat('#f6faff'), pick(spots.pine, (x, y, r) => [[x + 0.5, 1.86, y + 0.55, 0.17, 0.4, r * 6 + 2]]));
   // la dernière rangée de pics reste basse : elle ne cache personne
   const tall = (y, r) => (y === H - 1 ? 0.6 : 1.3 + r * 1.1);
-  inst(cone(6), flat('#7f8cab'), pick(peaks, (x, y, r) => [[x + 0.5, tall(y, r) / 2, y + 0.5, 0.86, tall(y, r), r * 6, 0.85 + r * 0.15]]));
-  inst(cone(6), flat('#f6faff'), pick(peaks, (x, y, r) => [[x + 0.5, tall(y, r) * 0.79 + 0.02, y + 0.5, 0.385, tall(y, r) * 0.44, r * 6]]));
-  inst(new THREE.CylinderGeometry(0.3, 0.42, 1, 6), flat('#8fd0f4'), pick(pillars, (x, y) => [[x + 0.5, 0.55, y + 0.5, 1, 1.1, 0]]));
-  inst(cone(6), flat('#e2f6ff'), pick(pillars, (x, y) => [[x + 0.5, 1.2, y + 0.5, 0.3, 0.25, 0]]));
+  inst(cone(6), flat('#7f8cab'), pick(spots.peak, (x, y, r) => [[x + 0.5, tall(y, r) / 2, y + 0.5, 0.86, tall(y, r), r * 6, 0.85 + r * 0.15]]));
+  inst(cone(6), flat('#f6faff'), pick(spots.peak, (x, y, r) => [[x + 0.5, tall(y, r) * 0.79 + 0.02, y + 0.5, 0.385, tall(y, r) * 0.44, r * 6]]));
+  inst(new THREE.CylinderGeometry(0.3, 0.42, 1, 6), flat('#8fd0f4'), pick(spots.ice_pillar, (x, y) => [[x + 0.5, 0.55, y + 0.5, 1, 1.1, 0]]));
+  inst(cone(6), flat('#e2f6ff'), pick(spots.ice_pillar, (x, y) => [[x + 0.5, 1.2, y + 0.5, 0.3, 0.25, 0]]));
+  // Bourg-Lanterne : réverbères (avec leur halo au sol), pots
+  const glow = (color, k = 1) => new THREE.MeshBasicMaterial({ color, transparent: k < 1, opacity: k, depthWrite: k === 1 });
+  const post = new THREE.CylinderGeometry(0.04, 0.07, 1, 6);
+  inst(post, flat('#3a3444'), pick(spots.lamp, (x, y) => [[x + 0.5, 0.7, y + 0.5, 1, 1.4, 0]]));
+  const bulbs = inst(new THREE.SphereGeometry(0.17, 10, 8), glow('#ffe0a0'), pick(spots.lamp, (x, y) => [[x + 0.5, 1.5, y + 0.5, 1, 1, 0]]));
+  if (bulbs) {
+    bulbs.castShadow = false;
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const ray = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    ray.addColorStop(0, 'rgba(255,208,120,0.75)');
+    ray.addColorStop(1, 'rgba(255,208,120,0)');
+    g.fillStyle = ray;
+    g.fillRect(0, 0, 64, 64);
+    const halo = inst(new THREE.PlaneGeometry(5, 5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex(c, true), transparent: true, depthWrite: false }), pick(spots.lamp, (x, y) => [[x + 0.5, 0.04, y + 0.5, 1, 1, 0]]));
+    halo.castShadow = false;
+  }
+  inst(new THREE.LatheGeometry([[0.001, 0], [0.2, 0.02], [0.32, 0.25], [0.24, 0.46], [0.27, 0.54], [0.2, 0.54], [0.001, 0.4]].map(([a, b]) => new THREE.Vector2(a, b)), 12), lam({ color: '#b8683a', side: THREE.DoubleSide }), pick(spots.pot, (x, y, r) => [[x + 0.5, 0, y + 0.55, 1, 1, r * 6, 0.9 + r * 0.1]]));
+
+  // désert : dunes, cactus, palmiers, rochers
+  inst(ball, flat('#e6c078'), pick(spots.dune, (x, y, r) => [[x + 0.5, 0.04, y + 0.5, 0.86, y === H - 1 ? 0.35 : 0.6 + r * 0.4, r * 6, 0.92 + r * 0.08]]));
+  const rock = (list, color) => inst(ball, flat(color), pick(list, (x, y, r) => [[x + 0.5, 0.25, y + 0.52, 0.52, 0.5 + r * 0.25, r * 6, 0.88 + r * 0.12], [x + 0.25, 0.12, y + 0.75, 0.26, 0.26, r * 9, 0.95]]));
+  rock(spots.desert_rock, '#c08a58');
+  rock(spots.sea_rock, '#8a94a4');
+  const stem = new THREE.CylinderGeometry(1, 1, 1, 8);
+  inst(stem, flat('#4fa04a'), pick(spots.cactus, (x, y) => [[x + 0.5, 0.5, y + 0.55, 0.17, 1, 0], [x + 0.2, 0.62, y + 0.55, 0.09, 0.4, 0], [x + 0.8, 0.75, y + 0.55, 0.09, 0.4, 0]]));
+  inst(ball, flat('#5cb054'), pick(spots.cactus, (x, y) => [[x + 0.5, 1, y + 0.55, 0.17, 0.17, 0], [x + 0.2, 0.82, y + 0.55, 0.09, 0.09, 0], [x + 0.8, 0.95, y + 0.55, 0.09, 0.09, 0], [x + 0.3, 0.45, y + 0.55, 0.13, 0.08, 0], [x + 0.7, 0.58, y + 0.55, 0.13, 0.08, 0]]));
+  inst(new THREE.CylinderGeometry(0.07, 0.12, 1, 6), flat('#a8783c'), pick(spots.palm, (x, y, r) => [[x + 0.5, 0.8, y + 0.55, 1, 1.7, r * 6]]));
+  const frond = new THREE.BoxGeometry(0.85, 0.04, 0.24).rotateZ(-0.35);
+  inst(frond, flat('#4fae4a'), pick(spots.palm, (x, y, r) => Array.from({ length: 7 }, (_, k) => { const a = r * 6 + (k / 7) * Math.PI * 2; return [x + 0.5 + Math.cos(a) * 0.42, 1.62, y + 0.55 - Math.sin(a) * 0.42, 1, 1, a, 0.85 + r * 0.15]; })));
+
+  // fond marin : coraux et algues
+  for (const [q, color] of ['#ff7a8a', '#ffa04a', '#c878e8'].entries()) {
+    const some = (spots.coral ?? []).filter(([x, y]) => Math.floor(hash(x, y) * 3) === q);
+    inst(new THREE.CylinderGeometry(0.09, 0.05, 1, 6), flat(color), pick(some, (x, y, r) => [0, 1, 2, 3, 4].map((k) => [x + 0.5 + Math.cos(k * 1.26 + r * 6) * 0.22, 0.28 + (k % 3) * 0.08, y + 0.55 + Math.sin(k * 1.26 + r * 6) * 0.2, 1, 0.56 + (k % 3) * 0.16, 0])));
+    inst(ball, flat(color), pick(some, (x, y, r) => [0, 1, 2, 3, 4].map((k) => [x + 0.5 + Math.cos(k * 1.26 + r * 6) * 0.22, 0.58 + (k % 3) * 0.16, y + 0.55 + Math.sin(k * 1.26 + r * 6) * 0.2, 0.12, 0.12, 0, 1])));
+  }
+  inst(cone(5), flat('#3fa05a'), pick(spots.algae, (x, y, r) => [0, 1, 2, 3].map((k) => [x + 0.25 + k * 0.17, 0.5 + (k % 2) * 0.12, y + 0.45 + (k % 2) * 0.2, 0.1, 1 + (k % 2) * 0.25, r * 6 + k, 0.85 + (k % 2) * 0.15])));
+
+  // Volcan Noir : pointes de roche, arbres morts, tentes
+  inst(cone(6), flat('#5a464c'), pick(spots.volcanic_rock, (x, y, r) => { const h = y === H - 1 ? 0.6 : 1.1 + r * 0.8; return [[x + 0.5, h / 2, y + 0.5, 0.82, h, r * 6, 0.8 + r * 0.2]]; }));
+  inst(new THREE.CylinderGeometry(0.03, 0.12, 1, 5), flat('#4a3632'), pick(spots.dead_tree, (x, y, r) => [[x + 0.5, 0.75, y + 0.55, 1, 1.5, r * 6]]));
+  inst(new THREE.CylinderGeometry(0.02, 0.05, 0.8, 5).rotateZ(0.9), flat('#4a3632'), pick(spots.dead_tree, (x, y, r) => [0, 1, 2].map((k) => { const a = r * 6 + k * 2.1; return [x + 0.5 - Math.cos(a) * 0.28, 0.85 + k * 0.2, y + 0.55 + Math.sin(a) * 0.28, 0.9, 0.9, a]; })));
+  inst(new THREE.ConeGeometry(0.62, 0.95, 4).rotateY(Math.PI / 4), flat('#c8583a'), pick(spots.tent, (x, y) => [[x + 0.5, 0.47, y + 0.5, 1, 1, 0]]));
+
   if (domes.length) {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 64;
@@ -331,6 +379,8 @@ export function buildDecor(world, { mobile = false } = {}) {
   return { root, cut, waterMat, lights, dispose };
 }
 
+const INSIDE = /_(shop|mairie|biblio|fernand|bleue|auberge|boulangerie|pelagie|bazar|chene|egouts|temple|arene|chateau)$/; // lieux fermés : rien autour
+const SKY = { overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16', givre: '#cfe0f4', givre_shop: '#1c2a48', givre_temple: '#1c2a48', seve: '#7fae72', seve_chene: '#1e1408', aurore: '#2c2448', aurore_egouts: '#0a1410', temps: '#8f86b8', temps_arene: '#2a1c34', soleil: '#f0d49a', soleil_temple: '#1e1206', marees: '#a8dcec', marees_fond: '#1c4a86', volcan: '#4a2420', volcan_chateau: '#140810' };
 /** Couleur du ciel (au-delà de la carte). */
-export const SKY = { overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16', givre: '#cfe0f4', givre_shop: '#1c2a48', givre_temple: '#1c2a48' };
-const FAR = { shop: SKY.shop, cave: SKY.cave, givre_shop: SKY.givre_shop, givre_temple: SKY.givre_temple };
+export const skyOf = ({ mapId, mapDef }) => SKY[mapId] ?? (INSIDE.test(mapId) ? '#1e1408' : SKY[mapDef?.level]) ?? SKY.overworld;
+const FAR = { shop: SKY.shop, cave: SKY.cave, marees: '#2f86cc', marees_fond: SKY.marees_fond };

@@ -274,7 +274,7 @@ export const TEMPS_PEOPLE = {
   lulu: { skin: '#f2c49b', hair: '#e8742a', eye: '#222', body: '#3a9a8a', bodyDark: '#2a6a5a', legs: '#4a3a2a' },
   clio: { skin: '#e8b88a', hair: '#4a2a1a', eye: '#222', body: '#f4f0e0', bodyDark: '#c8bfa0', legs: '#c8a060' },
 };
-const TEMPS_LOOKS = { chronos: { beard: '#f0f0f0', brows: '#e0e0e0' }, lulu: { longHair: true, apron: '#f4e8c8', freckles: true }, clio: { longHair: true, scarf: '#4a7ad8' } };
+export const TEMPS_LOOKS = { chronos: { beard: '#f0f0f0', brows: '#e0e0e0' }, lulu: { longHair: true, apron: '#f4e8c8', freckles: true }, clio: { longHair: true, scarf: '#4a7ad8' } };
 
 /** Gnomo, le petit gnome au bonnet rouge : 16 x 16. */
 export function paintGnome(c, dir, step) {

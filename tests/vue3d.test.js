@@ -1,7 +1,7 @@
 // Vue 3D (essai) : le choix 2D / 3D, sans carte graphique (view.js n'est pas chargé ici).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ViewSwitch, MAPS_3D } from '../game/vue3d/switch.js';
+import { ViewSwitch } from '../game/vue3d/switch.js';
 import { MAPS } from '../game/data/index.js';
 import { SpriteSheet } from '../engine/index.js';
 
@@ -31,17 +31,34 @@ test('Vue 3D : 2D par défaut, rien n’est chargé ; le choix est gardé sur l�
   assert.equal(view.on, false, 'canvas 3D caché');
 });
 
-test('Vue 3D : seulement dans les deux premiers mondes', async () => {
-  for (const id of MAPS_3D) assert.ok(['prebois', 'givre'].includes(MAPS[id].region ?? MAPS[id].level), id);
+test('Vue 3D : dans tous les lieux du jeu', async () => {
   const view = fakeView();
   const s = new ViewSwitch({ storage: memory(), search: '?3d', load: async () => view });
   s.draw({}, scene('overworld'));
   await later();
-  assert.equal(s.draw({}, scene('overworld')), true);
-  assert.equal(s.draw({}, scene('volcan')), false);
-  assert.equal(view.on, false);
-  assert.equal(s.draw({}, scene('shop')), true);
-  assert.equal(s.draw({}, scene('cave')), true);
+  for (const id of Object.keys(MAPS)) assert.equal(s.draw({}, scene(id)), true, id);
+});
+
+test('Vue 3D : tous les habitants et monstres ont un modèle, qui se construit et s’anime', async () => {
+  await import('../game/vue3d/models2.js');
+  const { MODELS, buildModel } = await import('../game/vue3d/models.js');
+  const { instance } = await import('../game/vue3d/kit.js');
+  const { LEGEND } = await import('../game/data/index.js');
+  const wanted = new Set();
+  const visit = (o) => {
+    if (!o || typeof o !== 'object') return;
+    const sprite = o.props?.sprite ?? o.sprite;
+    if (sprite && ['npc', 'enemy', 'boss'].includes(o.type)) wanted.add(sprite);
+    Object.values(o).forEach(visit);
+  };
+  visit(MAPS);
+  visit(LEGEND);
+  assert.ok(wanted.size > 40, `${wanted.size} trouvés`);
+  for (const name of wanted) if (name !== 'well') assert.ok(MODELS[name], `modèle manquant : ${name}`);
+  for (const [name, [, anim, opt]] of Object.entries(MODELS)) {
+    const { j } = instance(buildModel(name), opt);
+    assert.doesNotThrow(() => anim(j, { t: 1, walk: 1, move: 1, attack: 0.5, arms: 0 }), name);
+  }
 });
 
 test('Vue 3D : si elle ne marche pas, on reste en 2D et on le dit', async () => {

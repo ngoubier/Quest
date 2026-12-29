@@ -394,7 +394,7 @@ export const SEVE_PEOPLE = {
   woodcutter: { skin: '#d9a07a', hair: '#6a3a1a', eye: '#111', body: '#c83a3a', bodyDark: '#8a2a2a', legs: '#3a3a5a', hat: 'cap', hatColor: '#4a6a2a', hatDark: '#2a4a1a' },
   druid: { skin: '#f2c49b', hair: '#e8e8e8', eye: '#222', body: '#2e7a34', bodyDark: '#1f5a2a', legs: '#4a3a2a', hat: 'hood', hatColor: '#3c8a3a' },
 };
-const SEVE_LOOKS = {
+export const SEVE_LOOKS = {
   woodcutter: { beard: '#6a3a1a', toolbelt: true, brows: '#4a2410' },
   druid: { longHair: true },
 };

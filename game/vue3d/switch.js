@@ -1,8 +1,6 @@
-// Choix 2D / 3D (menu pause). La 3D est un ESSAI, pour les deux premiers mondes (Prébois et le Mont Givré) :
-// ailleurs, le jeu reste en 2D. Rien n'est chargé tant qu'on ne la choisit pas.
+// Choix 2D / 3D (menu pause), pour tous les mondes. Rien n'est chargé tant qu'on ne choisit pas la 3D.
 // Le choix est gardé sur l'appareil (pas dans la partie) ; ?3d ou ?2d dans l'adresse le force.
 
-export const MAPS_3D = new Set(['overworld', 'shop', 'cave', 'givre', 'givre_shop', 'givre_temple']);
 const KEY = 'quete-alia:vue3d';
 
 /** localStorage, ou null s'il est interdit (navigation privée...). */
@@ -36,16 +34,15 @@ export class ViewSwitch {
     this.on = !this.on;
     if (this.state === 'failed') this.state = 'off'; // on peut réessayer
     try { this.storage?.setItem(KEY, this.on ? '1' : '0'); } catch { /* stockage indisponible : choix gardé jusqu'à la fermeture */ }
-    if (this.on && !MAPS_3D.has(adv.mapId)) adv.toast('La 3D est un essai : tu la verras à Prébois et au Mont Givré.');
   }
 
   get label() {
-    return `Vue : ${this.on ? '3D (essai, 2 mondes)' : '2D'}`;
+    return `Vue : ${this.on ? '3D' : '2D'}`;
   }
 
   /** La vue à utiliser pour ce lieu, ou null : dessin 2D habituel (aussi pendant le chargement). */
   viewFor(adv) {
-    const wanted = this.on && MAPS_3D.has(adv.mapId);
+    const wanted = this.on;
     if (wanted && this.state === 'off') {
       this.state = 'loading';
       this.load().then(

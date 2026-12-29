@@ -410,7 +410,7 @@ export const VOLCAN_PEOPLE = {
   obsidien: { skin: '#e8b88a', hair: '#e8e8e8', eye: '#222', body: '#2a2a3a', bodyDark: '#1a1a26', legs: '#1a1a26', hat: 'hood', hatColor: '#3a3a52' },
   flammeche: { skin: '#f2c49b', hair: '#e8401a', eye: '#222', body: '#e8a020', bodyDark: '#b87010', legs: '#5a3a2a' },
 };
-const VOLCAN_LOOKS = { brasier: { beard: '#3a1a0a', apron: '#2a2a2a' }, obsidien: { beard: '#f0f0f0', brows: '#e0e0e0' }, flammeche: { longHair: true, freckles: true } };
+export const VOLCAN_LOOKS = { brasier: { beard: '#3a1a0a', apron: '#2a2a2a' }, obsidien: { beard: '#f0f0f0', brows: '#e0e0e0' }, flammeche: { longHair: true, freckles: true } };
 
 /** Alia, la licorne arc-en-ciel (16 x 16), tournée vers la droite (ou la gauche). */
 export function paintAlia(c, dir, step) {
