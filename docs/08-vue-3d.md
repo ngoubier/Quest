@@ -43,6 +43,20 @@ niveau (`lookOf`). Pour changer une ambiance, il suffit de changer ces valeurs.
 - La brume ne pâlit pas les objets à ramasser, les coffres ni les portes (`misty: false`).
 - Rien ne bouge : taches de soleil et reflets sont immobiles.
 
+## Décor réaliste (`realiste/`), à l'essai à Prébois
+
+Réglages → **Décor réaliste : oui / non** (`?realiste` ou `?simple` dans l'adresse pour forcer). Seul le décor change : personnages,
+objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `choix.js`.
+
+- `choix.js` : le réglage et la surveillance. Au-dessus de 28 ms par image, on allège (moitié moins de brins d'herbe, image un peu moins
+  fine) ; si cela reste au-dessus de 36 ms, ou dès 60 ms, le décor est coupé, le joueur est prévenu et le réglage passe à « non ».
+  Tant que ce décor est affiché, les autres surveillances (`_pace`, `switch.js`) attendent.
+- `prebois.js` : le village. `buildVillage` est un générateur : la vue le fait avancer de quelques millisecondes par image, le décor
+  simple reste affiché pendant ce temps. `sync` suit la carte (buisson coupé, pont réparé).
+- `matieres.js` : les matières. Les textures sont projetées selon l'orientation des faces : aucun dépliage à préparer.
+- `game/img/matieres/` : les textures, calculées par `tools/build-matieres.mjs` (aucune photo).
+- La lumière est `REAL` dans `light.js`.
+
 ## Ne jamais cacher le héros
 
 La caméra regarde depuis le sud. Ce qui borde un passage au sud reste donc bas (murs, arbres, rochers : `hides` dans

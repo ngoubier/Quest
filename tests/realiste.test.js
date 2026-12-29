@@ -1,0 +1,78 @@
+// Décor réaliste (Prébois, à l'essai) : réglage, coupure automatique, matières. Sans carte graphique.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, statSync } from 'node:fs';
+import { Realism, PLACES } from '../game/vue3d/realiste/choix.js';
+import { ViewSwitch } from '../game/vue3d/switch.js';
+import { MAPS } from '../game/data/index.js';
+
+const memory = (o = {}) => ({ getItem: (k) => o[k] ?? null, setItem: (k, v) => (o[k] = v), o });
+/** Joue `s` secondes à `ms` par image ; renvoie ce que la surveillance a décidé, avec l'heure. */
+const play = (r, clock, ms, s) => { const out = []; for (let t = 0; t < s * 1000; t += ms) { clock.t += ms; const v = r.watch(); if (v) out.push([v, t]); if (v === 'off') break; } return out; };
+const make = (storage = memory(), search = '') => { const clock = { t: 1 }; return [new Realism({ storage, search, now: () => clock.t }), clock, storage]; };
+
+test('Décor réaliste : allumé au départ, à Prébois seulement ; le choix est gardé', () => {
+  const [r, , storage] = make();
+  assert.ok(r.wants('overworld') && !r.wants('givre') && !r.wants('cave'));
+  for (const id of PLACES) assert.ok(MAPS[id], id);
+  assert.equal(r.label, 'Décor réaliste : oui');
+  r.toggle();
+  assert.equal(r.label, 'Décor réaliste : non');
+  assert.equal(make(storage)[0].on, false);
+  assert.equal(make(storage, '?realiste')[0].on, true);
+  assert.equal(make(memory(), '?simple')[0].on, false);
+});
+
+test('Décor réaliste : reste allumé si le jeu est fluide, malgré quelques à-coups', () => {
+  const [r, clock] = make();
+  assert.deepEqual(play(r, clock, 17, 30), []);
+  clock.t += 400; r.watch();
+  clock.t += 90000; r.watch(); // téléphone rangé
+  assert.deepEqual(play(r, clock, 17, 30), []);
+  assert.equal(r.on, true);
+});
+
+test('Décor réaliste : allégé, puis coupé si ça rame, et cela reste noté dans les réglages', () => {
+  const [r, clock, storage] = make();
+  const seen = play(r, clock, 45, 60);
+  assert.deepEqual(seen.map((s) => s[0]), ['lighten', 'off']);
+  assert.ok(r.spent < 15000);
+  assert.equal(r.label, 'Décor réaliste : non');
+  assert.equal(make(storage)[0].on, false);
+  // rallumé à la main sur le même appareil : il est surveillé, et coupé à nouveau
+  r.toggle();
+  assert.equal(r.on, true);
+  assert.equal(play(r, clock, 45, 60).at(-1)[0], 'off');
+});
+
+test('Décor réaliste : allégé et redevenu fluide, il reste ; très lent, il est coupé tout de suite', () => {
+  const [r, clock] = make();
+  assert.deepEqual(play(r, clock, 32, 6).map((s) => s[0]), ['lighten']);
+  assert.deepEqual(play(r, clock, 20, 30), []);
+  assert.equal(r.on, true);
+  const [s, c2] = make();
+  const [[v, t]] = play(s, c2, 200, 60);
+  assert.equal(v, 'off');
+  assert.ok(t < 7000, `${t} ms`);
+});
+
+test('Décor réaliste lent : la 3D n’est pas coupée à sa place', async () => {
+  let t = 0;
+  const view = { real: true, show() {}, draw() {} };
+  const s = new ViewSwitch({ storage: memory(), load: async () => view, now: () => (t += 90) });
+  const adv = { mapId: 'overworld', toast() {} };
+  s.draw({}, adv);
+  await new Promise((r) => setTimeout(r));
+  for (let i = 0; i < 900; i++) s.draw({}, adv);
+  assert.equal(s.on, true);
+});
+
+test('Décor réaliste : matières présentes et légères (jeu hors ligne)', () => {
+  let total = 0;
+  for (const f of ['couleur', 'relief']) {
+    const p = new URL(`../game/img/matieres/${f}.webp`, import.meta.url);
+    assert.equal(readFileSync(p).subarray(8, 12).toString(), 'WEBP');
+    total += statSync(p).size;
+  }
+  assert.ok(total < 1_000_000, `${total} octets`);
+});

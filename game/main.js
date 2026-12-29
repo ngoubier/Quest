@@ -14,6 +14,7 @@ import { DECOR_KINDS } from './art/decor.js';
 import { SONGS, musicFor } from './music.js';
 import { SFX, cryOf, scapeFor, stepOf } from './sounds.js';
 import { ViewSwitch } from './vue3d/switch.js';
+import { Realism } from './vue3d/realiste/choix.js';
 import { TitleScene } from './accueil.js';
 
 const TS = 16;
@@ -163,9 +164,10 @@ game.pictures.preload('icons/');
 game.renderer.defaultFont = FONT;
 
 // Vue 3D : game/vue3d/. C'est la vue de départ ; la 2D la remplace si l'appareil ne suit pas, ou au choix.
+const realism = new Realism({ search: location.search }); // décor réaliste, à l'essai à Prébois
 const views = new ViewSwitch({
   search: location.search,
-  load: async () => new (await import('./vue3d/view.js')).View3D(game, { mobile: display.id === 'mobile' }),
+  load: async () => new (await import('./vue3d/view.js')).View3D(game, { mobile: display.id === 'mobile', realism }),
 });
 
 const makeAdventure = () =>
@@ -216,6 +218,7 @@ const makeAdventure = () =>
       { label: () => `Musique : ${MUSIC_LEVELS[musicLevel].label}`, onSelect: () => setMusic((musicLevel + 1) % MUSIC_LEVELS.length) },
       ...(canBuzz ? [{ label: () => `Vibration : ${buzzOn ? 'oui' : 'non'}`, onSelect: () => setBuzz(!buzzOn) }] : []),
       { label: () => views.label, onSelect: () => views.toggle() },
+      { label: () => realism.label, onSelect: () => realism.toggle() },
       {
         label: () => `Royaume terni : ${adv.state.flag('opt_dim_colors') ? 'oui' : 'non'}`,
         onSelect: () => adv.state.setFlag('opt_dim_colors', !adv.state.flag('opt_dim_colors')),

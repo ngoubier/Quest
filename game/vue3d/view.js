@@ -4,7 +4,7 @@ import * as THREE from './three.js';
 import { Renderer } from '../../engine/index.js';
 import { ambienceFor } from '../ambience.js';
 import { PITCH, buildDecor, isInside, skyOf } from './decor.js';
-import { lit, lookOf, setFocus, setLight } from './light.js';
+import { REAL, lit, lookOf, setFocus, setLight } from './light.js';
 import { setRim } from './kit.js';
 import { actors, listen, place, sweep, warm } from './actors.js';
 
@@ -26,6 +26,7 @@ const AIR = {
   sand: { color: '#ffe8b0', size: 0.06, n: 0.6, vx: 2.4, vy: -0.05 },
 };
 const HEAD = 20; // hauteur (pixels de jeu) où l'on accroche repères et prénoms
+const STEP = 5; // ms par image données à la construction du décor réaliste
 const STRETCH = 0.86 / Math.cos(PITCH);
 
 /** Renderer qui sait si on a vraiment dessiné quelque chose (sinon, pas de case de planche à envoyer). */
@@ -47,8 +48,11 @@ function quads(material, normal) {
 }
 
 export class View3D {
-  constructor(game, { mobile = false } = {}) {
+  constructor(game, { mobile = false, realism = null } = {}) {
     this.game = game;
+    this.realism = realism; // décor réaliste (realiste/) : voir _realist
+    this.village = null;
+    this.real = false;
     this.mobile = mobile;
     const canvas = (this.canvas = document.createElement('canvas'));
     canvas.style.cssText = 'position:absolute;z-index:0;display:block;visibility:hidden';
@@ -124,7 +128,8 @@ export class View3D {
     if (changedMap) { this.snap = true; sweep(null); }
     if (changedMap) this._snow((ambienceFor(adv.mapId, adv.mapDef)?.particles ?? [])[0]);
     const amb = ambienceFor(adv.mapId, adv.mapDef) ?? {};
-    this.style = lookOf(adv.mapId, adv.mapDef, isInside(adv.mapId));
+    this.plain = lookOf(adv.mapId, adv.mapDef, isInside(adv.mapId));
+    this.style = this.real ? REAL : this.plain;
     this.dim = this.style.lamp > 0;
     this._light();
     setRim(this.style.rim);
@@ -153,6 +158,77 @@ export class View3D {
       if (!this.decor.cut(i % tm.width, Math.floor(i / tm.width))) return this._build(adv);
       this.stamp[i] = data[i];
     }
+  }
+
+  // ---------------------------------------------------------------- décor réaliste (Prébois, à l'essai)
+  /**
+   * Fabrique le décor réaliste par petits morceaux pendant qu'on joue, puis le montre à la place du décor simple.
+   * Il est gardé quand on change de lieu. S'il échoue ou ralentit le jeu, le décor simple revient.
+   */
+  _realist(adv) {
+    const R = this.realism;
+    const want = !!R?.wants(adv.mapId);
+    if (!want) {
+      this._swap(false);
+      if (R && !R.on) this._raze();
+      return;
+    }
+    if (this.failed) return;
+    const v = (this.village ??= this._found(adv));
+    try {
+      if (v.error) throw v.error;
+      if (v.work) {
+        const t = performance.now();
+        do { const { done, value } = v.work.next(); if (done) { v.made = value; v.work = null; this._warm(v); } } while (v.work && performance.now() - t < STEP);
+      }
+    } catch (err) {
+      console.warn('Décor réaliste indisponible :', err);
+      this._raze();
+      this.failed = true; // on ne réessaie pas avant la prochaine ouverture du jeu
+      return;
+    }
+    if (!v.ready) return;
+    if (!v.made.sync(adv.world.tilemap.layers[0].data)) return void this._raze();
+    const fresh = !this.real;
+    this._swap(true); // à chaque image : le décor simple peut avoir été refait
+    if (fresh) R.start(v.light);
+    else {
+      const verdict = R.watch();
+      if (verdict === 'lighten') { v.light = true; v.made.lighten(); }
+      if (verdict === 'off') { this._swap(false); this._raze(); adv.toast('Le jeu ralentissait : le décor réaliste est coupé. Il reste dans les réglages.'); }
+    }
+  }
+
+  /** Charge les matières, puis prépare la construction. */
+  _found(adv) {
+    const v = {};
+    Promise.all([import('./realiste/prebois.js'), import('./realiste/matieres.js').then((m) => m.loadMatter())])
+      .then(([m]) => (v.work = m.buildVillage(this, adv, { mobile: this.mobile })), (err) => (v.error = err));
+    return v;
+  }
+
+  /** Prépare les programmes de la carte graphique sans bloquer le jeu. */
+  _warm(v) {
+    this.gl.compileAsync(v.made.root, this.cam, this.scene).then(() => (v.ready = true), (err) => (v.error = err));
+  }
+
+  _raze() {
+    const made = this.village?.made;
+    this._swap(false);
+    if (made) { this.scene.remove(made.root); made.dispose(); }
+    this.village = null;
+  }
+
+  /** Montre le décor réaliste, ou le décor simple. */
+  _swap(on) {
+    if (on) { if (!this.village.made.root.parent) this.scene.add(this.village.made.root); this.village.made.root.visible = true; }
+    this.decor.root.visible = !on;
+    if (this.real === on) return;
+    this.real = on;
+    if (!on && this.village?.made) this.village.made.root.visible = false;
+    this.style = on ? REAL : this.plain;
+    this._light();
+    this.slow.at = this.slow.t = this.slow.n = 0;
   }
 
   // ---------------------------------------------------------------- personnages, objets, petites images
@@ -272,7 +348,7 @@ export class View3D {
     const hr = this.holder.getBoundingClientRect();
     const w = Math.max(1, Math.round(rect.width));
     const h = Math.max(1, Math.round(rect.height));
-    const ratio = Math.min(devicePixelRatio || 1, this.levels[this.level]);
+    const ratio = Math.min(devicePixelRatio || 1, this.levels[this.level], this.real && this.village.light ? 1.2 : 9);
     const key = [w, h, ratio, rect.left - hr.left, rect.top - hr.top, top, bottom].join();
     if (key === this.key) return;
     this.key = key;
@@ -354,8 +430,10 @@ export class View3D {
   /** Dessine le monde. `saturation` : 1 = couleurs normales (option « Royaume terni »). */
   draw(r, adv, saturation = 1) {
     this._watchTiles(adv);
+    this._realist(adv);
     this._layout(adv.insets);
-    this._pace();
+    if (!this.real && !this.village?.work) this._pace(); // en réaliste, realiste/choix.js surveille la vitesse
+
     const { cam, look, tm, sun } = this;
     const wide = this.wide;
     const half = wide ? 7.5 : 4.6;
@@ -380,6 +458,7 @@ export class View3D {
     cam.updateMatrixWorld();
     const [sx, sy, sz] = this.style.from;
     sun.position.set(look.x + sx, sy, look.z + sz);
+    if (this.real) this.village.made.frame(this.game.time, look, wide ? 10 : 19, this.style.from);
     setFocus(look.x, look.z, wide ? 10 : 19); // téléphone tenu droit : on voit plus loin
     sun.target.position.set(look.x, 0, look.z);
     if (this.snow) this._fall();

@@ -34,6 +34,8 @@ export const LOOKS = {
   marees_fond: { ...DAY, from: [-7, 15, 5], sun: '#a8e8ff', power: 2.5, sky: '#5890e0', ground: '#2c5898', fill: 2.6, haze: '#3078c0', mist: 0.4, cool: '#d4e4ff', warm: '#ecfcff' },
   volcan_chateau: { ...DARK, sun: '#ff9880', power: 1.6, sky: '#806090', ground: '#702c20', fill: 3.1, haze: '#401418' },
 };
+/** Prébois quand le décor réaliste est affiché (realiste/). */
+export const REAL = { ...LOOKS.prebois, from: [-12, 11, 4.5], sun: '#ffe9c8', power: 4.4, sky: '#b8cdf0', ground: '#8a8a62', fill: 1.9 };
 LOOKS.soleil_dune = { ...LOOKS.soleil, fill: 2.7, power: 4.8 };
 /** Les réglages d'un lieu : le sien, celui des intérieurs, sinon celui de son niveau. */
 export const lookOf = (mapId, def, inside = false) => LOOKS[mapId] ?? (inside ? LOOKS.interieur : LOOKS[def?.level]) ?? LOOKS.prebois;
