@@ -28,6 +28,7 @@ export const MAREES_QUESTS = [
     difficulty: 3,
     kind: 'main',
     title: 'La Pierre des Marées',
+    won: 'Tu as vaincu le Kraken et trouvé la Pierre des Marées.',
     steps: [
       { goal: 'Retrouver la longue-vue du capitaine Barnabé', done: { item: 'spyglass' }, hints: ['Elle est tombée dans la crique aux rochers, à l’est de la plage. Attention aux crabes !'] },
       { goal: 'L’échanger contre la combinaison de plongée', done: { item: 'diving_suit' }, hints: ['Barnabé t’attend au pied du ponton.'] },
@@ -341,6 +342,7 @@ export const MAREES_MAPS = {
     camera: 'rooms',
     underwater: AIR,
     legend: { '.': B, R: 'reef' },
+    lightDoor: { tile: [7, 3], when: { item: 'stone_marees' }, to: 'marees', at: [20, 3] },
     rows: [
       'RRRRRRRRRRRRRRRR',
       'R..............R',

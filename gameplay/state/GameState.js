@@ -37,6 +37,7 @@ export class GameState {
     this.cooldowns = {};
     this.bagSize = 10;
     this.petTime = 0;
+    this.lastQuest = null; // dernière quête terminée (rappel « La dernière fois »)
     this.equipped = null; // objet utilisé avec le bouton Objet
   }
 
@@ -229,7 +230,7 @@ export class GameState {
 
   // --- sauvegarde
   toJSON() {
-    return structuredClone({ flags: this.flags, counters: this.counters, items: this.items, hp: this.hp, maxHp: this.maxHp, quests: this.quests, profile: this.profile, quiz: this.quiz, playTime: this.playTime, cooldowns: this.cooldowns, bagSize: this.bagSize, petTime: this.petTime, equipped: this.equipped, difficulty: this.difficulty, daily: this.daily, album: this.album });
+    return structuredClone({ flags: this.flags, counters: this.counters, items: this.items, hp: this.hp, maxHp: this.maxHp, quests: this.quests, profile: this.profile, quiz: this.quiz, playTime: this.playTime, cooldowns: this.cooldowns, bagSize: this.bagSize, petTime: this.petTime, equipped: this.equipped, difficulty: this.difficulty, daily: this.daily, album: this.album, lastQuest: this.lastQuest });
   }
 
   load(data) {

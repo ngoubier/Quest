@@ -35,6 +35,7 @@ export const SOLEIL_QUESTS = [
     difficulty: 3,
     kind: 'main',
     title: 'La Pierre du Soleil',
+    won: 'Tu as vaincu le Ver des Dunes et trouvé la Pierre du Soleil.',
     steps: [
       {
         goal: 'Tourner les 4 statues vers le soleil pour ouvrir le temple',
@@ -409,6 +410,7 @@ export const SOLEIL_MAPS = {
     region: 'soleil',
     camera: 'rooms',
     legend: { '.': S, D: 'dune', c: 'cactus' },
+    lightDoor: { tile: [11, 1], when: { item: 'stone_soleil' }, to: 'soleil', at: [25, 18] },
     rows: [
       'DDDDDDDDDDDDDDDD',
       'D.......A......D',

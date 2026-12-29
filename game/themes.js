@@ -60,6 +60,24 @@ function paintNew(c, name) {
   P(c, 6, 5, 2, 1, '#ffffff');
 }
 
+/** Porte de lumière (32 x 32) : une arche de pierre claire, pleine d'or et de blanc. Voir LightDoor. */
+function paintLightDoor(c) {
+  const arch = (x, y, w, h, col) => {
+    P(c, x + 3, y, w - 6, 1, col);
+    P(c, x + 1, y + 1, w - 2, 2, col);
+    P(c, x, y + 3, w, h - 3, col);
+  };
+  arch(5, 2, 22, 29, '#8a6a3a');
+  arch(6, 3, 20, 28, '#e8c878');
+  arch(8, 5, 16, 26, '#ffb84a');
+  arch(9, 6, 14, 25, '#ffe066');
+  arch(11, 8, 10, 23, '#fff4b0');
+  arch(13, 11, 6, 20, '#ffffff');
+  P(c, 14, 3, 4, 2, '#fff4b0'); // clé de voûte
+  for (const y of [12, 18, 24]) (P(c, 6, y, 2, 1, '#b08a48'), P(c, 24, y, 2, 1, '#b08a48'));
+  P(c, 4, 30, 24, 2, '#b08a48');
+}
+
 // Profil « art » (essai sur mobile) : seules les créatures dessinées en lisse (game/art/) sont détaillées ;
 // les humains et les objets du thème de base gardent leur image agrandie.
 const fullHD = () => paintContext.profile.hd;
@@ -149,10 +167,10 @@ export const THEME = {
       // La carapace de glace et les boucliers dessinés en détail sont translucides : pas de contour
       // (il ferait des traits noirs par-dessus le boss).
       outline: (name, hd) => (name === 'yeti_shield' || (hd && /_(shield2?|under)$/.test(name)) ? null : boss.outline),
-      frames: [...boss.frames, ...bossLevel.keys()],
-      paint: (c, name) => (bossLevel.has(name) ? bossLevel.get(name).paintBoss(c, name) : boss.paint(c, name)),
+      frames: [...boss.frames, ...bossLevel.keys(), 'lightdoor'],
+      paint: (c, name) => (name === 'lightdoor' ? paintLightDoor(c) : bossLevel.has(name) ? bossLevel.get(name).paintBoss(c, name) : boss.paint(c, name)),
       // PC : les boss des niveaux en dessins lisses (game/art/bosses.js).
-      paintHD: (c, name, i, k) => (bossLevel.has(name) ? k === 2 && paintBossHD(c, name) : boss.paintHD && fullHD() ? boss.paintHD(c, name, i, k) : false),
+      paintHD: (c, name, i, k) => (name === 'lightdoor' ? false : bossLevel.has(name) ? k === 2 && paintBossHD(c, name) : boss.paintHD && fullHD() ? boss.paintHD(c, name, i, k) : false),
     },
   },
 };

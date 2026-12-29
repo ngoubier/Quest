@@ -36,6 +36,7 @@ export const TEMPS_QUESTS = [
     difficulty: 3,
     kind: 'main',
     title: 'La Pierre du Temps',
+    won: 'Tu as vaincu le Minotaure et trouvé la Pierre du Temps.',
     steps: [
       {
         goal: 'Trouver le sac de bombes, dans la première galerie (à gauche)',
@@ -322,6 +323,7 @@ export const TEMPS_MAPS = {
     region: 'temps',
     camera: 'rooms',
     legend: { '#': 'maze_wall', _: F },
+    lightDoor: { tile: [10, 1], when: { item: 'stone_temps' }, to: 'temps', at: [20, 27] },
     rows: [
       '################',
       '#______A_______#',

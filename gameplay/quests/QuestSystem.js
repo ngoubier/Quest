@@ -132,6 +132,7 @@ export class QuestSystem {
           if (q.step >= d.steps.length) {
             q.status = 'done';
             delete q.step;
+            this.state.lastQuest = id;
             this.ctx.toast?.(`Quête terminée : ${d.title}`);
             this.ctx.game?.audio.play('quest_done');
             runActions(d.rewards, this.ctx);

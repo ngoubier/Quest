@@ -19,6 +19,7 @@ export { GameOverScene } from './ui/GameOverScene.js';
 export { ShopScene } from './ui/ShopScene.js';
 export { InventoryScene } from './ui/InventoryScene.js';
 export { ToolScene } from './ui/ToolScene.js';
+export { RecapScene } from './ui/RecapScene.js';
 export { QuizScene } from './quiz/QuizScene.js';
 export { QuestionBank, SUBJECTS } from './quiz/QuestionBank.js';
 export { checkAnswer, normalize } from './quiz/answers.js';

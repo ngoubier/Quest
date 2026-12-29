@@ -16,7 +16,7 @@ const YAW = { down: 0, right: Math.PI / 2, up: Math.PI, left: -Math.PI / 2 };
 const SPRITE = /^(plate|poof|glint|bubble|iris_\d)/;
 const FLAT = /^(crumble|crumble_crack|spikes_down|block_\w+_down|geyser|geyser_warn)$/; // dessins au sol
 const LAID = /^(arrow|knife|trident_|thorn|boomerang)/;
-const DEEP = { chest: 0.62, chest_open: 0.62, block: 0.95, block_red: 0.95, block_blue: 0.95, trap: 0.95, statue: 0.6, log: 0.7, cage_gate: 0.2, lava_gate: 0.25, coral_gate: 0.3, clockgate: 0.4, bramble: 0.5, drum: 0.6, seal: 0.4, crystal: 0.35, shell: 0.35, target: 0.2, spikes_up: 0.8, well: 0.8, post: 0.2, locked: 0.4, gate: 0.2, ice_block: 0.95, icewall: 0.95, brazier: 0.5, bomb_0: 0.4, bomb_1: 0.4, lever_on: 0.35, lever_off: 0.35, sign: 0.14 };
+const DEEP = { chest: 0.62, chest_open: 0.62, block: 0.95, block_red: 0.95, block_blue: 0.95, trap: 0.95, statue: 0.6, log: 0.7, cage_gate: 0.2, lava_gate: 0.25, coral_gate: 0.3, clockgate: 0.4, bramble: 0.5, drum: 0.6, seal: 0.4, crystal: 0.35, shell: 0.35, target: 0.2, spikes_up: 0.8, well: 0.8, post: 0.2, locked: 0.4, gate: 0.2, ice_block: 0.95, icewall: 0.95, brazier: 0.5, bomb_0: 0.4, bomb_1: 0.4, lever_on: 0.35, lever_off: 0.35, sign: 0.14, lightdoor: 0.3 };
 const CUBE = /^(block|block_red|block_blue|ice_block|icewall|trap_\w+)$/; // remplit sa case
 const TURN = /^(coin|key|key_red|key_blue|heart|heart_container|stone_\w+|amulet|potion|iris_heart|pearl|nugget|hint)$/;
 
@@ -34,6 +34,7 @@ export function warm() {
 
 // ------------------------------------------------------------------ image épaissie
 const slabMats = new Map();
+const GLOW = /^lightdoor$/; // brille de lui-même, même dans une salle sombre
 function slab(sheet, frame, depth) {
   const id = `${sheet.image.width}x${sheet.image.height}:${frame}`;
   let g = cache.get(id);
@@ -71,13 +72,15 @@ function slab(sheet, frame, depth) {
     g.userData.foot = Y(low);
     cache.set(id, g);
   }
-  let m = slabMats.get(sheet.image);
+  const glow = GLOW.test(frame);
+  const key = glow ? `${id}:glow` : sheet.image;
+  let m = slabMats.get(key);
   if (!m) {
     const t = new THREE.CanvasTexture(sheet.image);
     t.colorSpace = THREE.SRGBColorSpace;
     t.magFilter = t.minFilter = THREE.NearestFilter;
     t.generateMipmaps = false;
-    slabMats.set(sheet.image, (m = new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.55, side: THREE.DoubleSide })));
+    slabMats.set(key, (m = new THREE[glow ? 'MeshBasicMaterial' : 'MeshLambertMaterial']({ map: t, alphaTest: 0.55, side: THREE.DoubleSide })));
   }
   const mesh = new THREE.Mesh(g, m);
   mesh.castShadow = mesh.receiveShadow = true;

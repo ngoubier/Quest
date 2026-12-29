@@ -273,7 +273,7 @@ TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 ### Niveau 8 — Le Volcan Noir (final)
 - **Accès** : les 6 pierres forment le Cœur d'Iris, la porte du volcan s'ouvre.
 - **Ambiance** : sol très sombre, lave, geysers, arbres morts ; campement de la forge.
-- **Objectif** : réunir **300 pièces** pour l'**Armure d'Iris** (Brasier le forgeron). Monstres plus généreux, coffres, pépites, questions du sage (3 pièces), mini-jeu *Plus ou moins*.
+- **Objectif** : réunir **300 pièces** pour l'**Armure d'Iris** (Brasier le forgeron), en trois morceaux à 100 pièces : casque, plastron, bouclier. Monstres plus généreux, coffres, pépites, questions du sage (3 pièces), mini-jeu *Plus ou moins*.
 - **Monstres rapides** : chauves-souris de feu, diablotins, loups de lave, golems. **Pièges** : lave (gelée par la Pierre de Givre), geysers, rochers, dalles.
 - **Château** : 4 à 6 salles qui demandent tous les objets.
 - **Morgor, 3 phases** : bouclier noir (rayon du Cœur d'Iris) → pluie de feu (armure, bulle, ralentissement) → questions et sbires → frappes finales.
