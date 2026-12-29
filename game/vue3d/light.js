@@ -33,7 +33,8 @@ export const LOOKS = {
   aurore_egouts: { ...DARK, sun: '#90d0c0', power: 1.3, sky: '#4c9088', ground: '#34483c', fill: 3.0, haze: '#143830', cool: '#d8f0ea' },
   temps_arene: { ...DAY, from: [-11, 13, 6], sun: '#ffe0b8', power: 3.5, sky: '#b0a0e0', ground: '#a88868', fill: 2.1, haze: '#d8c0b0', mist: 0.18, cool: '#ece2ff', warm: '#fff6e4' },
   soleil_temple: { ...DARK, sun: '#ffc888', power: 1.5, sky: '#907898', ground: '#6c4c2c', fill: 2.8, haze: '#3c2414' },
-  marees_fond: { ...DAY, from: [-7, 15, 5], sun: '#fff2cc', power: 6.2, sky: '#a8dcf4', ground: '#5c90a8', fill: 5.2, haze: '#58b4dc', mist: 0.3, cool: '#dcf2ff', warm: '#fffcf0', ripples: true, glow: 1.6, beams: 0.2 },
+  // choix de Nicolas : le « grand fond éclairé », bleu profond mais où l'on voit tout
+  marees_fond: { ...DAY, from: [-7, 15, 5], sun: '#d8f0ec', power: 4.0, sky: '#7cb8ec', ground: '#407098', fill: 3.7, haze: '#3c8cc4', mist: 0.36, cool: '#dcf2ff', warm: '#fffcf0', ripples: true, glow: 1.0, beams: 0.14 },
   volcan_chateau: { ...DARK, sun: '#ff9880', power: 1.6, sky: '#806090', ground: '#702c20', fill: 3.1, haze: '#401418' },
 };
 /** La lumière de chaque lieu quand son décor réaliste est affiché (realiste/). */
@@ -178,9 +179,12 @@ export function glowTexture(W, H, lights, ripples = false) {
   return t;
 }
 
+const RIPPLES = new Map(); // gardés : le décor est refait en pleine partie quand une porte s'ouvre
 /** Sous l'eau : les filets de soleil que les vagues dessinent sur le fond. Immobiles, peints une fois. */
 function rippleTexture(W, H) {
-  const N = 14; // points par case
+  const known = RIPPLES.get(`${W},${H}`);
+  if (known) return known;
+  const N = 10; // points par case
   const size = 1.15; // largeur d'une maille, en cases
   const c = document.createElement('canvas');
   const [w, h] = [(c.width = W * N), (c.height = H * N)];
@@ -206,6 +210,7 @@ function rippleTexture(W, H) {
   const t = new THREE.CanvasTexture(c);
   t.generateMipmaps = false;
   t.minFilter = THREE.LinearFilter;
+  RIPPLES.set(`${W},${H}`, t);
   return t;
 }
 

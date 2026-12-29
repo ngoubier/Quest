@@ -230,7 +230,7 @@ const lantern = { type: 'enemy', kind: 'lantern', sprite: 'lantern', hp: 2, spee
 const tentacle = { type: 'enemy', kind: 'tentacle', sprite: 'tentacle', hp: 2, speed: 0, behavior: 'sway', drops: [], ofBoss: true };
 const on = (o, tile) => ({ ...o, tile });
 const B = 'seabed';
-const AIR = { air: 180, veil: 0.04 }; // secondes d'oxygène au début de la plongée, force de la teinte bleue
+const AIR = { air: 180, veil: 0.1 }; // secondes d'oxygène au début de la plongée, force de la teinte bleue
 
 // ----------------------------------------------------------------- cartes
 export const MAREES_MAPS = {
