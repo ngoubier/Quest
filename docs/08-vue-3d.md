@@ -16,6 +16,7 @@ La 3D part d'une finesse moyenne et la baisse toute seule si l'appareil passe so
 
 - `switch.js` : le choix 2D / 3D, les cartes concernées (`MAPS_3D`), le chargement.
 - `view.js` : caméra, lumière, une image ; appelé par `cfg.worldView` de `AdventureScene`.
+  Les repères, prénoms et points de vie sont dessinés par-dessus, sur le canvas du jeu, à pixels entiers : ils restent nets.
 - `decor.js` : le décor en volume, fabriqué à partir de la vraie carte (hauteurs des tuiles : `HEIGHT`).
 - `models.js`, `kit.js` : les personnages, assemblés avec des formes rondes.
 - `actors.js` : pose les personnages. Il écoute les images que le jeu veut dessiner (`SpriteSheet.spy`) ;

@@ -9,12 +9,13 @@ import { actors, listen, place, prepare, sweep } from './actors.js';
 const TS = 16;
 const PITCH = 0.86; // inclinaison de la caméra (radians sous l'horizon)
 
-// Petites images 2D posées dans la 3D : prénoms, repères, éclats.
+// Petites images 2D posées dans la 3D : éclats, traces au sol. (Prénoms et repères : voir _labels.)
 const CELL = 128;
 const PX = 64; // pixels de jeu par case de planche
 const COLS = 8;
 const ROWS = 3;
 const CELLS = COLS * ROWS;
+const HEAD = 20; // hauteur (pixels de jeu) où l'on accroche repères et prénoms
 const STRETCH = 0.86 / Math.cos(PITCH);
 
 /** Renderer qui sait si on a vraiment dessiné quelque chose (sinon, pas de case de planche à envoyer). */
@@ -74,8 +75,10 @@ export class View3D {
     map.minFilter = THREE.LinearFilter;
     this.stand = quads(new THREE.MeshLambertMaterial({ map, alphaTest: 0.35, side: THREE.DoubleSide }), [0, 0.75, 0.66]); // debout dans le décor
     this.lying = quads(new THREE.MeshLambertMaterial({ map, transparent: true, alphaTest: 0.02, depthWrite: false }), [0, 1, 0]); // à plat au sol
-    this.over = quads(new THREE.MeshBasicMaterial({ map, alphaTest: 0.35 }), [0, 1, 0]); // devant les personnages, sans lumière
-    this.scene.add(this.stand, this.lying, this.over);
+    this.scene.add(this.stand, this.lying);
+    this.labels = []; // personnages qui ont aussi un dessin 2D (repère, prénom, points de vie)
+    this.pt = new THREE.Vector3();
+    this.target = new THREE.Vector3();
 
     this.look = { x: 0, z: 0 };
     this.decor = null;
@@ -129,12 +132,13 @@ export class View3D {
     const time = this.game.time;
     const dt = Math.min(0.1, Math.max(0, time - this.last));
     this.last = time;
-    const { sr, cam, stand, lying, over } = this;
+    const { sr, stand, lying } = this;
+    this.labels.length = 0;
     sr.raw.setTransform(1, 0, 0, 1, 0, 0);
     sr.raw.clearRect(0, 0, sr.canvas.width, sr.canvas.height);
     const near = (e) => Math.hypot(e.cx / TS - fx, e.cy / TS - fz);
     const list = world.entities.filter((e) => e.visible && !e.dead && Math.abs(e.cx / TS - fx) < 14 && Math.abs(e.cy / TS - fz) < 15).sort((a, b) => near(a) - near(b));
-    for (const m of [stand, lying, over]) m.count = 0;
+    for (const m of [stand, lying]) m.count = 0;
     let cell = 0;
     for (const e of list) {
       const full = cell >= CELLS;
@@ -155,23 +159,21 @@ export class View3D {
       const solid = listen(() => e.draw(sr));
       ctx.restore();
       place(e, solid, world, dt, time);
-      if (!sr.touched || full) continue;
+      if (!sr.touched) continue;
+      if (solid.length) {
+        this.labels.push(e); // redessiné net par-dessus la 3D : la case de planche est rendue
+        ctx.clearRect(c * PX, r * PX, PX, PX);
+        continue;
+      }
+      if (full) continue;
       cell++;
-      const m = solid.length ? over : isFlat ? lying : stand;
+      const m = isFlat ? lying : stand;
       const P = m.geometry.attributes.position.array;
       const k = m.count++;
       const X0 = x0 / TS;
       const X1 = X0 + PX / TS;
       const Z = bottom / TS;
-      if (m === over) {
-        // face à la caméra, avancé vers elle sur la même ligne de vue : même place à l'écran, devant le modèle
-        const { x: ax, y: ay, z: az } = cam.position;
-        const f = 1 - 2.2 / Math.hypot(ax - e.cx / TS, ay, az - Z);
-        const pt = (x, v) => [ax + (x - ax) * f, ay + (v * Math.cos(PITCH) - ay) * f, az + (Z - v * Math.sin(PITCH) - az) * f];
-        const lo = -4 / TS + 0.1;
-        const hi = (PX - 4) / TS + 0.1;
-        P.set([...pt(X0, lo), ...pt(X1, lo), ...pt(X1, hi), ...pt(X0, hi)], k * 12);
-      } else if (m === lying) P.set([X0, 0.03, y0 / TS + 4, X1, 0.03, y0 / TS + 4, X1, 0.03, y0 / TS, X0, 0.03, y0 / TS], k * 12);
+      if (m === lying) P.set([X0, 0.03, y0 / TS + 4, X1, 0.03, y0 / TS + 4, X1, 0.03, y0 / TS, X0, 0.03, y0 / TS], k * 12);
       else {
         const lo = (-4 / TS) * STRETCH;
         const hi = ((PX - 4) / TS) * STRETCH;
@@ -181,13 +183,44 @@ export class View3D {
       const v1 = 1 - r / ROWS;
       m.geometry.attributes.uv.array.set([u0, v1 - 1 / ROWS, u0 + 1 / COLS, v1 - 1 / ROWS, u0 + 1 / COLS, v1, u0, v1], k * 8);
     }
-    for (const m of [stand, lying, over]) {
+    for (const m of [stand, lying]) {
       m.visible = m.count > 0;
       m.geometry.setDrawRange(0, m.count * 6);
       m.geometry.attributes.position.needsUpdate = m.geometry.attributes.uv.needsUpdate = true;
     }
     if (cell) this.sheetTex.needsUpdate = true;
     sweep(world);
+  }
+
+  /**
+   * Repères, prénoms, points de vie : dessinés sur le canvas du jeu, à la place exacte du personnage,
+   * avec un nombre entier de pixels d'écran par pixel de jeu. Nets, et tous de la même taille.
+   */
+  _labels(r, hud) {
+    if (!this.labels.length) return;
+    const { cam, pt } = this;
+    const S = r.scale;
+    const h = r.height - hud;
+    const size = h / (2 * Math.tan((cam.fov * Math.PI) / 360) * cam.position.distanceTo(this.target) * TS);
+    const k = Math.max(1, Math.round(size * S));
+    const c = r.ctx;
+    c.save();
+    c.beginPath();
+    c.rect(0, hud, r.width, h);
+    c.clip();
+    for (const e of this.labels.sort((a, b) => a.y - b.y)) {
+      const bottom = Math.round(e.y + e.h);
+      // point de la tête, dans le plan de l'écran
+      const v = (HEAD + 1.6) / TS;
+      pt.set(e.cx / TS, v * Math.cos(PITCH), bottom / TS - v * Math.sin(PITCH)).project(cam);
+      const x = Math.round(((pt.x + 1) / 2) * r.width * S);
+      const y = Math.round((hud + ((1 - pt.y) / 2) * h) * S);
+      c.save();
+      c.setTransform(k, 0, 0, k, x - Math.round(e.cx) * k, y - (bottom - HEAD) * k);
+      listen(() => e.draw(r));
+      c.restore();
+    }
+    c.restore();
   }
 
   // ---------------------------------------------------------------- une image
@@ -250,7 +283,8 @@ export class View3D {
     const jx = (adv.world.camera.shakeX || 0) / TS;
     const jy = (adv.world.camera.shakeY || 0) / TS;
     cam.position.set(look.x + jx, D * Math.sin(PITCH) + jy, look.z + D * Math.cos(PITCH));
-    cam.lookAt(look.x + jx, 0.4 + jy, look.z);
+    cam.lookAt(this.target.set(look.x + jx, 0.4 + jy, look.z));
+    cam.updateMatrixWorld();
     sun.position.set(look.x - 9, 17, look.z + 5);
     sun.target.position.set(look.x, 0, look.z);
     this.decor.waterMat.color.setScalar(0.96 + 0.05 * Math.sin(this.game.time * 1.4));
@@ -260,5 +294,6 @@ export class View3D {
     this.gl.render(this.scene, cam);
     // fenêtre transparente dans le canvas du jeu
     r.ctx.clearRect(0, hud, r.width, r.height - hud);
+    this._labels(r, hud);
   }
 }
