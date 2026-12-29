@@ -134,7 +134,7 @@ class TitleScene extends Scene {
   }
 
   start(p, load) {
-    if (!load) this.adv.saves.remove(this.profiles.slot(p.id)); // nouvelle partie : l'ancienne est effacée
+    if (!load) this.profiles.clear(p.id); // nouvelle partie : l'ancienne est effacée
     game.scenes.fade(() =>
       game.scenes.replace(this.adv, load ? { load: true, slot: this.profiles.slot(p.id) } : { profile: { id: p.id, name: p.name, age: p.age } }),
     );

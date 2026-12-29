@@ -16,12 +16,14 @@ import { chooseSubject } from './quiz/adaptive.js';
 import { check } from './script/conditions.js';
 import { EndScene } from './ui/EndScene.js';
 import { openParentSpace, CLASSES } from './ui/parents.js';
-import { ProfileStore, parentSettings } from './profiles.js';
+import { ProfileStore, parentSettings, autoSlot, latestSlot } from './profiles.js';
 import { WorldMapScene } from './ui/WorldMapScene.js';
 import { createMinigame } from './minigames/index.js';
 import { StoryScene } from './ui/StoryScene.js';
 import { Boss } from './actors/Boss.js';
 import { drawPanel } from '../engine/index.js';
+
+const AUTOSAVE_EVERY = 20; // secondes de jeu entre deux sauvegardes automatiques
 
 // LA SCÈNE D'AVENTURE — le "squelette" réutilisable d'un jeu type Zelda.
 // Un jeu lui fournit uniquement des DONNÉES :
@@ -105,7 +107,13 @@ export class AdventureScene extends Scene {
     // Ambiance (lumière, ombres douces, particules) selon le profil d'affichage : complète sur PC, légère sur mobile.
     this.fx = g.themes.profile?.fx ?? false;
     this.ambience = new Ambience({ tileLights: this.cfg.tileLights, level: this.fx });
-    if (load && this.hasSave()) this._applySave(this.saves.load(this.slot).data);
+    // Onglet fermé, téléphone mis en veille : on garde la partie (pas pendant un dialogue ou une
+    // énigme : la suite de l'action serait perdue ; la dernière sauvegarde automatique sert alors).
+    const onHide = () => (document.visibilityState === 'hidden' && this.manager?.top === this ? this.autosave() : null);
+    document.addEventListener('visibilitychange', onHide);
+    this.offHide = () => document.removeEventListener('visibilitychange', onHide);
+    const latest = load ? latestSlot(this.saves, this.slot) : null; // menu pause ou automatique
+    if (latest) this._applySave(this.saves.load(latest).data);
     else {
       this.state.bagSize = this.cfg.bagSize ?? 10;
       for (const [item, n] of Object.entries(this.cfg.startItems ?? {})) this.state.give(item, n);
@@ -117,6 +125,7 @@ export class AdventureScene extends Scene {
     this.offTheme();
     this.offDebug();
     this.offResize();
+    this.offHide();
     this.quests.dispose();
   }
 
@@ -198,6 +207,7 @@ export class AdventureScene extends Scene {
     camera.follow(this.hero);
     camera.onRoomChange = (room) => this.game.events.emit('room:enter', { mapId, room });
     this.entry = { mapId, x: px, y: py, facing };
+    this.checkpoint = { x: px, y: py, facing }; // où reprendre après une sauvegarde automatique
     // Niveau = groupe de cartes (par défaut : la carte seule). On mémorise son point de départ.
     const level = def.level ?? mapId;
     if (level !== this.level) {
@@ -215,6 +225,7 @@ export class AdventureScene extends Scene {
     } else this.air = null;
     this.toast(def.name);
     this.game.events.emit('map:enter', { mapId });
+    this.autosave();
   }
 
   warp(w) {
@@ -269,6 +280,7 @@ export class AdventureScene extends Scene {
 
     if (this._playStory()) return;
     this.state.playTime += dt;
+    if ((this._autosaveIn -= dt) <= 0) this.autosave();
     this._updateRegen(dt);
     if (this._updateAir(dt)) return;
     // arrêt sur image d'un coup fort : le monde attend une fraction de seconde
@@ -778,8 +790,24 @@ export class AdventureScene extends Scene {
 
   saveGame() {
     const h = this.hero;
+    this.checkpoint = { x: h.x, y: h.y, facing: h.facing };
     if (this.state.profile?.id) this.profiles.update(this.state.profile.id, { age: this.state.profile.age });
-    return this.saves.save(this.slot, { state: this.state.toJSON(), mapId: this.mapId, x: h.x, y: h.y, facing: h.facing, theme: this.game.themes.current.def.id });
+    return this.saves.save(this.slot, this._saveData());
+  }
+
+  /**
+   * Sauvegarde automatique : à chaque changement de carte, toutes les 20 s de jeu et quand l'onglet
+   * se cache. Emplacement à part : la sauvegarde du menu pause n'est jamais écrasée.
+   * On reprend à l'entrée de la carte (ou là où on a sauvegardé soi-même), jamais au milieu d'un piège.
+   */
+  autosave() {
+    this._autosaveIn = AUTOSAVE_EVERY;
+    if (this.cfg.autosave === false || this.state.hp <= 0) return false;
+    return this.saves.save(autoSlot(this.slot), this._saveData());
+  }
+
+  _saveData() {
+    return { state: this.state.toJSON(), mapId: this.mapId, ...this.checkpoint, theme: this.game.themes.current.def.id };
   }
 
   loadGame() {

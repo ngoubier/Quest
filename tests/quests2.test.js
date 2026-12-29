@@ -167,3 +167,42 @@ test('Profils : plusieurs enfants, chacun sa sauvegarde', async () => {
   assert.equal(ps.list().length, 1);
   assert.ok(!saves.has(ps.slot(lea.id)), 'la partie est supprimée avec le profil');
 });
+
+test('Sauvegarde automatique : à part, la plus récente est reprise, tout s’efface ensemble', async () => {
+  const { ProfileStore, AdventureScene, autoSlot, GameState } = await import('../gameplay/index.js');
+  const { SaveStore } = await import('../engine/index.js');
+  const mem = new Map();
+  const saves = new SaveStore('t', { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) });
+  const ps = new ProfileStore(saves);
+  const lea = ps.add({ name: 'Léa', age: 7 });
+  const slot = ps.slot(lea.id);
+  const at = (s, savedAt) => mem.set(saves._key(s), JSON.stringify({ version: 1, savedAt, data: {} }));
+  assert.equal(ps.latest(lea.id), null);
+  at(autoSlot(slot), '2026-01-01T10:00:00.000Z');
+  assert.ok(ps.hasGame(lea.id), 'une sauvegarde automatique suffit pour continuer');
+  at(slot, '2026-01-01T11:00:00.000Z');
+  assert.equal(ps.latest(lea.id), slot);
+  at(autoSlot(slot), '2026-01-01T12:00:00.000Z');
+  assert.equal(ps.latest(lea.id), autoSlot(slot));
+  ps.clear(lea.id);
+  assert.ok(!ps.hasGame(lea.id) && ps.get(lea.id), 'partie effacée, profil gardé');
+
+  const adv = Object.assign(Object.create(AdventureScene.prototype), {
+    cfg: {}, saves, slot, mapId: 'cave', checkpoint: { x: 10, y: 20, facing: 'up' }, state: new GameState({ maxHp: 6 }), game: { themes: { current: { def: { id: 't' } } } },
+  });
+  assert.ok(adv.autosave());
+  assert.ok(!saves.has(slot), 'la sauvegarde du menu pause n’est pas touchée');
+  const d = saves.load(autoSlot(slot)).data;
+  assert.deepEqual([d.mapId, d.x, d.y, d.facing], ['cave', 10, 20, 'up']);
+  ps.clear(lea.id);
+  adv.state.hp = 0;
+  assert.equal(adv.autosave(), false, 'jamais de sauvegarde à terre');
+  assert.ok(!ps.hasGame(lea.id));
+});
+
+test('Halos : la lumière s’éteint dans sa propre couleur (pas de gris)', async () => {
+  const { clear } = await import('../game/art/kit.js');
+  assert.equal(clear('rgba(255,236,170,.85)'), 'rgba(255,236,170,0)');
+  assert.equal(clear('#fa0'), '#ffaa0000');
+  assert.equal(clear('#ff4a4a'), '#ff4a4a00');
+});

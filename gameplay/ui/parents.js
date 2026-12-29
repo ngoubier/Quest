@@ -31,7 +31,7 @@ export function openParentSpace({ game, saves, profiles, questDefs = [], reportW
   // État d'un profil : la partie en cours, ou celle sauvegardée.
   const stateOf = (p) => {
     if (live && live.profileId === p.id) return live.state;
-    const data = saves.load(profiles.slot(p.id))?.data;
+    const data = saves.load(profiles.latest(p.id))?.data;
     if (!data) return null;
     const st = new GameState();
     st.load(data.state);
@@ -39,8 +39,9 @@ export function openParentSpace({ game, saves, profiles, questDefs = [], reportW
   };
   const writeBack = (p, st) => {
     if (live && live.profileId === p.id) return; // sera sauvegardé avec la partie
-    const data = saves.load(profiles.slot(p.id))?.data;
-    if (data) saves.save(profiles.slot(p.id), { ...data, state: st.toJSON() });
+    const slot = profiles.latest(p.id);
+    const data = slot && saves.load(slot)?.data;
+    if (data) saves.save(slot, { ...data, state: st.toJSON() });
   };
 
   const profileMenu = (p) =>
@@ -76,7 +77,7 @@ export function openParentSpace({ game, saves, profiles, questDefs = [], reportW
             label: 'Exporter la partie (vers un autre appareil)',
             onSelect: () => {
               if (live && live.profileId === p.id) saveLive?.();
-              const save = saves.load(profiles.slot(p.id))?.data;
+              const save = saves.load(profiles.latest(p.id))?.data;
               if (!save) return game.scenes.push(new MessageScene('Aucune partie à exporter pour ce profil.'));
               const cur = profiles.get(p.id) ?? p;
               openExport(game, { app: 'quest', v: 1, profile: { name: cur.name, age: cur.age }, save, custom: saves.load(`custom-${p.id}`)?.data ?? [] }, { name: cur.name });

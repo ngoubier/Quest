@@ -45,6 +45,8 @@ npm test       # tests automatiques du moteur
 | Menu pause | Entrée / Échap | Start |
 | Débogage | F1 / ² | — |
 
+La partie est sauvegardée automatiquement ; « Sauvegarder » (menu pause) garde en plus un point de retour à part.
+
 Sur téléphone, une manette tactile s'affiche automatiquement.
 
 Les graphismes s'adaptent à l'appareil (mobile ou PC). Pour comparer, ajoutez `?mobile`, `?pc` ou `?classic` à l'adresse d'un essai.

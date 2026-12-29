@@ -24,7 +24,7 @@ export { openParentSpace, ReportScene, CodeScene, MessageScene } from './ui/pare
 export { chooseSubject } from './quiz/adaptive.js';
 export { buildReport, formatPlayTime } from './quiz/report.js';
 export { formatDuration } from './script/actions.js';
-export { ProfileStore, parentSettings, setParentSettings } from './profiles.js';
+export { ProfileStore, autoSlot, latestSlot, clearGame, parentSettings, setParentSettings } from './profiles.js';
 export { PromptScene } from './ui/PromptScene.js';
 export { Boss } from './actors/Boss.js';
 export { Companion } from './actors/Companion.js';
