@@ -3,7 +3,7 @@
 // Le choix est gardé sur l'appareil (pas dans la partie) ; ?3d ou ?2d dans l'adresse le force.
 
 const KEY = 'quete-alia:vue3d';
-const SETTLE = 6000; // ms laissées à l'appareil pour tout préparer (et à la vue pour s'alléger) avant de mesurer
+const SETTLE = 8000; // ms laissées à l'appareil pour tout préparer (et à la vue pour s'alléger) avant de mesurer
 const SAMPLE = 6000; // ms mesurées
 const SLOW = 55; // ms par image au-delà desquelles ça saccade (moins de 18 images par seconde)
 

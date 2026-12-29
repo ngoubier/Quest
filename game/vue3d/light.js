@@ -1,0 +1,196 @@
+// La lumière des mondes : un soleil, un ciel, une brume et des couleurs par lieu (LOOKS), et ce qui les applique.
+// Rien n'est calculé par-dessus l'image entière : tout se fait dans la matière de chaque objet (`lit`), ce qui reste
+// léger sur téléphone. Rien ne bouge non plus : taches de soleil et reflets sont immobiles.
+import * as THREE from './three.js';
+
+/**
+ * sun, power : couleur et force du soleil ; from : d'où il vient (x < 0 : la gauche, y : la hauteur, z > 0 : devant).
+ * sky, ground, fill : lumière du ciel (elle éclaire les ombres), lumière renvoyée par le sol, leur force.
+ * haze, mist : couleur et force de la brume, vers le fond. cool, warm : teinte des tons sombres et des tons clairs.
+ * patches : taches de soleil au sol. rim : lumière sur le bord des personnages.
+ * halo : force des halos autour des lampes, faible en plein jour.
+ * lamp : lieu sombre, éclairé par la lanterne du héros (sa force) et les torches.
+ */
+const DAY = { from: [-12, 12, 6], mist: 0.27, halo: 0.16, cool: '#e6ecff', warm: '#fff8e6', patches: 1, rim: 0.34, lamp: 0 };
+const DARK = { ...DAY, from: [-9, 17, 5], patches: 0.4, rim: 0.12, lamp: 12, halo: 0.6, warm: '#fff0d8', cool: '#dcdcff' };
+export const LOOKS = {
+  prebois: { ...DAY, sun: '#fff0cc', power: 4.2, sky: '#b4d0ff', ground: '#a0a888', fill: 2.15, haze: '#cfe6f2' },
+  givre: { ...DAY, from: [-13, 11, 6], sun: '#fff8ee', power: 2.95, sky: '#a8c8ff', ground: '#b8c8e8', fill: 1.8, haze: '#dcebff', cool: '#dfeaff', warm: '#fffaf2' },
+  seve: { ...DAY, from: [-10, 13, 5], sun: '#fff3c8', power: 3.85, sky: '#a0d0b8', ground: '#8a9a68', fill: 2.3, haze: '#b8dca0', halo: 0.35, cool: '#dff2ea', warm: '#fffbdc' },
+  aurore: { ...DAY, from: [-14, 9, 5], sun: '#ffc0a0', power: 2.8, sky: '#8488e8', ground: '#74507c', fill: 2.75, haze: '#a878b4', halo: 0.6, cool: '#dedcff', warm: '#fff0de' },
+  temps: { ...DAY, from: [-11, 12, 6], sun: '#ffe8ff', power: 3.85, sky: '#b8a8ff', ground: '#8878a8', fill: 2.4, haze: '#cdbcf0', cool: '#e8e2ff', warm: '#fff8f0' },
+  soleil: { ...DAY, from: [-13, 10, 5], sun: '#fff0d0', power: 4.3, sky: '#b0bcf0', ground: '#d8a868', fill: 2.05, haze: '#fbe0ac', cool: '#f0e6ff', warm: '#fff6e0' },
+  marees: { ...DAY, from: [-11, 13, 6], sun: '#fff8ea', power: 3.9, sky: '#a0dcff', ground: '#dcd4c0', fill: 2.15, haze: '#cdf0f8', cool: '#def4ff', warm: '#fffcf4' },
+  volcan: { ...DAY, from: [-13, 10, 5], sun: '#ffa070', power: 4.3, sky: '#a08cae', ground: '#a04428', fill: 3.9, halo: 0.5, haze: '#a04c34', cool: '#e6dcff', warm: '#fff0e0' },
+  // maisons et boutiques : une fin d'après-midi par la fenêtre
+  interieur: { ...DAY, from: [-9, 14, 7], sun: '#fff0d8', power: 3.0, sky: '#e0dcf0', ground: '#b8a898', fill: 2.1, haze: '#e8c8a0', mist: 0.1, halo: 0.45, cool: '#efe6ff', warm: '#fff6e4', patches: 0.6 },
+  // donjons
+  souterrains: { ...DARK, sun: '#a8a0ff', power: 1.3, sky: '#6a6cc0', ground: '#4a3448', fill: 3.3, haze: '#2c2458' },
+  givre_temple: { ...DAY, from: [-10, 14, 6], sun: '#d8ecff', power: 2.3, sky: '#7ca4f0', ground: '#7c90c0', fill: 2.1, haze: '#a8ccf8', mist: 0.2, cool: '#dce8ff', warm: '#f8fcff', patches: 0.6 },
+  seve_chene: { ...DAY, from: [-9, 14, 6], sun: '#ffd898', power: 2.5, sky: '#98a088', ground: '#806038', fill: 2.0, halo: 0.45, haze: '#a88850', mist: 0.2, warm: '#fff4dc', patches: 0.6 },
+  aurore_egouts: { ...DARK, sun: '#90d0c0', power: 1.3, sky: '#4c9088', ground: '#34483c', fill: 3.0, haze: '#143830', cool: '#d8f0ea' },
+  temps_arene: { ...DAY, from: [-11, 13, 6], sun: '#ffe0b8', power: 3.5, sky: '#b0a0e0', ground: '#a88868', fill: 2.1, haze: '#d8c0b0', mist: 0.18, cool: '#ece2ff', warm: '#fff6e4' },
+  soleil_temple: { ...DARK, sun: '#ffc888', power: 1.5, sky: '#907898', ground: '#6c4c2c', fill: 2.8, haze: '#3c2414' },
+  marees_fond: { ...DAY, from: [-7, 15, 5], sun: '#a8e8ff', power: 2.5, sky: '#5890e0', ground: '#2c5898', fill: 2.6, haze: '#3078c0', mist: 0.4, cool: '#d4e4ff', warm: '#ecfcff' },
+  volcan_chateau: { ...DARK, sun: '#ff9880', power: 1.6, sky: '#806090', ground: '#702c20', fill: 3.1, haze: '#401418' },
+};
+LOOKS.soleil_dune = { ...LOOKS.soleil, fill: 2.7, power: 4.8 };
+/** Les réglages d'un lieu : le sien, celui des intérieurs, sinon celui de son niveau. */
+export const lookOf = (mapId, def, inside = false) => LOOKS[mapId] ?? (inside ? LOOKS.interieur : LOOKS[def?.level]) ?? LOOKS.prebois;
+
+// ------------------------------------------------------------------ ce que la matière reçoit
+const color = (c) => ({ value: new THREE.Color(c) });
+const U = {
+  lRelief: { value: null }, lSize: { value: new THREE.Vector2(1, 1) }, lFocus: { value: new THREE.Vector3() },
+  lHaze: color('#fff'), lCool: color('#fff'), lWarm: color('#fff'), lSky: color('#fff'),
+  lMist: { value: 0 }, lPatches: { value: 0 }, lCorners: { value: 0 }, lWater: { value: 0 },
+};
+const PARS = `varying vec3 vLight;
+uniform sampler2D lRelief; uniform vec2 lSize; uniform vec3 lFocus, lHaze, lCool, lWarm, lSky; uniform float lMist, lPatches, lCorners, lWater;
+vec4 reliefAt(vec2 p) { return texture2D(lRelief, vec2(p.x / lSize.x, 1.0 - p.y / lSize.y)); }
+`;
+// taches de soleil, puis coins sombres au pied de ce qui est haut
+const GROUND = `if (lCorners > 0.0) {
+  vec3 k = reliefAt(vLight.xz).rgb;
+  gl_FragColor.rgb *= mix(vec3(1.0), mix(vec3(0.88, 0.92, 1.0), vec3(1.10, 1.09, 1.05), k.b), lPatches);
+  float o = clamp((k.r * 3.0 - max(vLight.y, 0.0)) * 0.62, 0.0, 0.62) * (1.0 - smoothstep(0.6, 1.4, vLight.y));
+  gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.50, 0.50, 0.68), o * 1.3);
+}
+`;
+// eau plus claire au bord, reflets du ciel au large
+const WATER = `if (lWater > 0.0) {
+  float shore = smoothstep(0.12, 0.5, reliefAt(vLight.xz).g);
+  vec3 w = gl_FragColor.rgb;
+  w = mix(w * vec3(0.78, 0.94, 1.05), w * vec3(1.0, 1.2, 1.1) + vec3(0.02, 0.09, 0.08), shore);
+  float r = sin(vLight.x * 2.1 + sin(vLight.z * 3.3) * 0.9) * sin(vLight.z * 5.2 + sin(vLight.x * 1.7) * 1.1);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(w, lSky, 0.1 + 0.16 * smoothstep(0.55, 0.95, r) * (1.0 - shore)), lWater);
+}
+`;
+// brume vers le fond, tons sombres froids, tons clairs chauds, un peu de contraste, des blancs qui ne brûlent pas
+const COLORS = `{
+  vec3 c = gl_FragColor.rgb;
+  c = mix(c, lHaze, smoothstep(lFocus.z * 0.15, lFocus.z, lFocus.y - vLight.z) * lMist * (1.0 - 0.45 * clamp(vLight.y / 3.0, 0.0, 1.0)));
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = max(vec3(0.0), mix(vec3(l), c, 1.03)) * mix(lCool, lWarm, smoothstep(0.03, 0.5, l));
+  c = mix(c, c * c * (3.0 - 2.0 * min(c, 1.0)), 0.1);
+  gl_FragColor.rgb = mix(c, 0.72 + 0.28 * (1.0 - exp(-(c - 0.72) / 0.28)), step(0.72, c));
+}
+`;
+
+/** Donne cette lumière à une matière. `water` : elle reflète le ciel. `misty: false` : la brume ne la pâlit pas. */
+export function lit(m, { water = false, misty = true } = {}) {
+  const before = m.onBeforeCompile;
+  const key = `${m.type}:${water}:${misty}:${before}`;
+  m.onBeforeCompile = (s, r) => {
+    before.call(m, s, r);
+    Object.assign(s.uniforms, U);
+    s.vertexShader = `varying vec3 vLight;\n${s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+vec4 lightAt = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+  lightAt = instanceMatrix * lightAt;
+#endif
+vLight = (modelMatrix * lightAt).xyz;`)}`;
+    s.fragmentShader = PARS + s.fragmentShader.replace('#include <tonemapping_fragment>', (water ? WATER : m.isMeshBasicMaterial ? '' : GROUND) + (misty ? COLORS : COLORS.replace('* lMist', '* 0.0')));
+  };
+  m.customProgramCacheKey = () => key; // sans elle, deux matières différentes partageraient le même programme
+  return m;
+}
+
+// ------------------------------------------------------------------ relief de la carte
+const K = 6; // points par case
+/** Moyenne sur 2r + 1 points, deux fois dans chaque sens. */
+function soften(a, w, h, r) {
+  const line = new Float32Array(Math.max(w, h));
+  const run = (start, step, n) => {
+    for (let i = 0; i < n; i++) line[i] = a[start + i * step];
+    const at = (i) => line[i < 0 ? 0 : i >= n ? n - 1 : i];
+    let sum = 0;
+    for (let i = -r; i <= r; i++) sum += at(i);
+    for (let i = 0; i < n; i++) { a[start + i * step] = sum / (2 * r + 1); sum += at(i + r + 1) - at(i - r); }
+  };
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < h; y++) run(y * w, 1, w);
+    for (let x = 0; x < w; x++) run(x, w, h);
+  }
+  return a;
+}
+/** Hauteurs adoucies (en cases) et terre adoucie (1 = terre, 0 = eau) : K points par case. */
+export function relief(W, H, heightAt, isLand) {
+  const [w, h] = [W * K, H * K];
+  const high = new Float32Array(w * h);
+  const land = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const [a, b] = [Math.floor(x / K), Math.floor(y / K)];
+    high[y * w + x] = heightAt(a, b);
+    land[y * w + x] = isLand(a, b) ? 1 : 0;
+  }
+  return { w, h, high: soften(high, w, h, 3), land: soften(land, w, h, 2) };
+}
+/** Grandes taches de soleil, toujours aux mêmes endroits : 0 (ombre légère) à 1 (soleil). */
+export function sunPatch(x, y) {
+  const { sin } = Math;
+  const n = sin(x * 0.31 + sin(y * 0.23) * 1.7) * sin(y * 0.37 + sin(x * 0.19 + 1.3) * 1.5) + 0.45 * sin(x * 0.83 + y * 0.41) * sin(y * 0.71 - x * 0.29);
+  const t = Math.max(0, Math.min(1, (n + 0.55) / 1.15));
+  return t * t * (3 - 2 * t);
+}
+/** Tout ce qui ne change pas, préparé en une image lue par la matière : rouge = hauteur / 3, vert = terre, bleu = soleil. */
+export function reliefTexture(W, H, heightAt, isLand) {
+  const { w, h, high, land } = relief(W, H, heightAt, isLand);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  const img = x.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) img.data.set([high[i] * 85, land[i] * 255, sunPatch((i % w) / K, Math.floor(i / w) / K) * 255, 255], i * 4);
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter;
+  return t;
+}
+
+// ------------------------------------------------------------------ halos
+/** Un halo doux autour de chaque lampe ou torche, tourné vers la caméra. Un seul envoi à la carte graphique. */
+export function halos(lights, pitch) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [at, a] of [[0, 1], [0.12, 0.55], [0.35, 0.18], [0.7, 0.04], [1, 0]]) g.addColorStop(at, `rgba(255,255,255,${a})`);
+  x.fillStyle = g;
+  x.fillRect(0, 0, 128, 128);
+  const m = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(1, 1).rotateX(-pitch),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: 2 /* AdditiveBlending */, fog: false }),
+    lights.length,
+  );
+  const M = new THREE.Matrix4();
+  lights.forEach((l, i) => {
+    const s = Math.min(3.4, l.r * 0.9);
+    m.setMatrixAt(i, M.makeScale(s, s, s).setPosition(l.x, (l.flat ? 0 : l.y) + 0.12, l.z + 0.12));
+    m.setColorAt(i, new THREE.Color(l.color));
+  });
+  return m;
+}
+
+// ------------------------------------------------------------------ réglage de la scène
+/** À l'arrivée dans un lieu. `simple` : sans les effets au sol et sur l'eau (téléphone qui peine). */
+export function setLight(look, { hemi, sun }, { texture, size, glows, simple = false }) {
+  hemi.color.set(look.sky);
+  hemi.groundColor.set(look.ground);
+  hemi.intensity = look.fill;
+  sun.color.set(look.sun);
+  sun.intensity = look.power;
+  if (glows) (glows.visible = !simple, glows.material.opacity = look.halo);
+  U.lRelief.value = texture;
+  U.lSize.value.set(...size);
+  U.lHaze.value.set(look.haze);
+  U.lCool.value.set(look.cool);
+  U.lWarm.value.set(look.warm);
+  U.lSky.value.set(look.sky);
+  U.lMist.value = look.mist;
+  U.lPatches.value = simple ? 0 : look.patches;
+  U.lCorners.value = simple ? 0 : 1;
+  U.lWater.value = simple ? 0 : 1;
+}
+/** À chaque image : la brume part du héros ; elle est pleine à `far` cases derrière lui. */
+export const setFocus = (x, z, far) => U.lFocus.value.set(x, z, far);

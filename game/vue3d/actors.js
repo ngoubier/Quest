@@ -6,6 +6,7 @@ import { SpriteSheet } from '../../engine/index.js';
 import { MODELS, buildModel } from './models.js';
 import './models2.js';
 import { MAT, behind, instance } from './kit.js';
+import { lit } from './light.js';
 import { poseOf, raised } from '../../gameplay/actors/pose.js';
 
 const TS = 16;
@@ -80,7 +81,7 @@ function slab(sheet, frame, depth) {
     t.colorSpace = THREE.SRGBColorSpace;
     t.magFilter = t.minFilter = THREE.NearestFilter;
     t.generateMipmaps = false;
-    slabMats.set(key, (m = new THREE[glow ? 'MeshBasicMaterial' : 'MeshLambertMaterial']({ map: t, alphaTest: 0.55, side: THREE.DoubleSide })));
+    slabMats.set(key, (m = lit(new THREE[glow ? 'MeshBasicMaterial' : 'MeshLambertMaterial']({ map: t, alphaTest: 0.55, side: THREE.DoubleSide }), { misty: false })));
   }
   const mesh = new THREE.Mesh(g, m);
   mesh.castShadow = mesh.receiveShadow = true;
@@ -98,7 +99,7 @@ function ghost(mesh, mat) {
 const slabBehind = new Map();
 function behindOf(mat) {
   let m = slabBehind.get(mat);
-  if (!m) slabBehind.set(mat, (m = behind({ map: mat.map, alphaTest: 0.55, side: THREE.DoubleSide })));
+  if (!m) slabBehind.set(mat, (m = behind({ map: mat.map, alphaTest: 0.55, side: THREE.DoubleSide }), { misty: false }));
   return m;
 }
 /** Le héros, un monstre ou un objet caché par le décor se voit en silhouette. Sauf les boss (ils sont grands) et les blocs. */

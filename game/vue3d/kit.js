@@ -1,5 +1,6 @@
 // Boîte à outils des modèles 3D : on assemble des formes rondes colorées, attachées à des articulations.
 import * as THREE from './three.js';
+import { lit } from './light.js';
 
 const E = new THREE.Euler();
 const Q = new THREE.Quaternion();
@@ -71,7 +72,7 @@ export class Kit {
 const rim = { value: 0.34 };
 /** Force de cette lumière : faible dans une grotte. */
 export const setRim = (v) => (rim.value = v);
-const withRim = (m) => { m.onBeforeCompile = (s) => { s.uniforms.rim = rim; s.fragmentShader = 'uniform float rim;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += rim * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 2.5) * (diffuseColor.rgb + 0.12);\n#include <opaque_fragment>'); }; return m; };
+const withRim = (m) => { m.onBeforeCompile = (s) => { s.uniforms.rim = rim; s.fragmentShader = 'uniform float rim;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += rim * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 2.5) * (diffuseColor.rgb + 0.12);\n#include <opaque_fragment>'); }; return lit(m); };
 /** Matière de silhouette : ne se dessine que derrière le décor, et jamais sous le sol. */
 export function behind(o) {
   const m = new THREE.MeshBasicMaterial({ ...o, depthFunc: 6 /* GreaterDepth */, depthWrite: false });
@@ -83,8 +84,8 @@ export function behind(o) {
 }
 export const MAT = {
   solid: withRim(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })),
-  glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
-  glass: new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 0.38, shininess: 90, specular: '#ffffff', depthWrite: false }),
+  glow: lit(new THREE.MeshBasicMaterial({ vertexColors: true })),
+  glass: lit(new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 0.38, shininess: 90, specular: '#ffffff', depthWrite: false })),
   ghost: withRim(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.72 })),
   flash: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
   behind: Object.fromEntries(Object.entries({ hero: '#b8f0a0', foe: '#ff9a8a', other: '#ffe9b0' }).map(([k, color]) => [k, behind({ color })])),
