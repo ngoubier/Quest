@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Hero } from '../gameplay/actors/Hero.js';
 import { BEHAVIORS } from '../gameplay/actors/Enemy.js';
-import { BRACE, Fallen, REEL, SHOW, poseOf, raised, tickPose } from '../gameplay/actors/pose.js';
+import { BRACE, Fallen, IceMark, REEL, SHOW, gliding, poseOf, raised, tickPose } from '../gameplay/actors/pose.js';
 
 const world = (fx = true) => ({ adv: { fx, mapDef: {}, power: () => false }, added: [], add(e) { this.added.push(e); e.world = this; }, query: () => [], tilemap: { tileSize: 16, propAt: () => undefined, rectHits: () => false }, game: { audio: { play() {} }, input: { axis: () => ({ x: 0, y: 0 }), pressed: () => false } } });
 const hero = (fx) => Object.assign(new Hero(100, 100, 'right'), { world: world(fx) });
@@ -66,4 +66,22 @@ test('Monstre vaincu : il bascule puis disparaît tout seul', () => {
   f.update(0.3);
   assert.ok(f.dead && w.added.length > 1, 'étincelles');
   assert.ok(!f.has('enemy') && !f.solid);
+});
+
+test('Glace : il prend la pose en glissant, laisse des traces, bute et se redresse', () => {
+  const h = hero();
+  const w = h.world;
+  w.tilemap.propAt = (x, y, p) => p === 'slippery' || undefined;
+  h.game.input.axis = () => ({ x: 1, y: 0 });
+  let wall = false;
+  h.move = () => ({ hitX: wall });
+  for (let i = 0; i < 30; i++) h.update(1 / 60);
+  assert.equal(gliding(h), 1);
+  assert.ok(w.added.some((e) => e instanceof IceMark));
+  wall = true; // contre le rocher, touche toujours appuyée : il se redresse quand même
+  h.update(1 / 60);
+  assert.ok(h.glide.bump && gliding(h) > 0.5);
+  for (let i = 0; i < 30; i++) h.update(1 / 60);
+  assert.equal(gliding(h), 0);
+  assert.equal(h.glide, null);
 });

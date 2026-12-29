@@ -1,8 +1,8 @@
 import { Animator, DIRS, SpriteSheet, rectsOverlap } from '../../engine/index.js';
 import { Actor } from './Actor.js';
 import { Effect } from './Effect.js';
-import { juiceOn } from './juice.js';
-import { SHOW, SHOW_END, Slash, raised, swingAngle, withPose, Whirl, ChargeGlow } from './pose.js';
+import { Burst, juiceOn } from './juice.js';
+import { SHOW, SHOW_END, Slash, raised, swingAngle, withPose, Whirl, ChargeGlow, IceMark } from './pose.js';
 import { Projectile } from './Projectile.js';
 import { Boomerang } from './Boomerang.js';
 import { Bomb } from './Bomb.js';
@@ -59,7 +59,7 @@ export class Hero extends Actor {
   /** Lève un trésor au-dessus de sa tête, puis appelle `then` (le message). Rien ne peut le blesser pendant ce temps. */
   showItem(item, then) {
     this.show = { t: 0, item, then };
-    this.attack = this.lunge = this.slide = null;
+    this.attack = this.lunge = this.slide = this.glide = null;
   }
 
   /** Touché : il bascule d'abord, puis il clignote. */
@@ -103,7 +103,7 @@ export class Hero extends Actor {
     this.world.camera.shake(2, 0.2);
     this.attack = null;
     this.lunge = null;
-    this.slide = null;
+    this.slide = this.glide = null;
   }
 
   die(from) {
@@ -172,7 +172,7 @@ export class Hero extends Actor {
     const { x, y } = input.axis();
     // Glace : on glisse tout droit jusqu'à un obstacle ou jusqu'au bord de la glace.
     const onIce = this.onSlippery();
-    if (this.slide && !onIce) this.slide = null;
+    if (this.slide && !onIce) this._endSlide(false);
     if (!this.slide && onIce && (x || y)) {
       this.slide = Math.abs(x) >= Math.abs(y) ? { x: Math.sign(x), y: 0 } : { x: 0, y: Math.sign(y) };
       this.diagonal = null;
@@ -180,7 +180,12 @@ export class Hero extends Actor {
     }
     if (this.slide) {
       const res = this.move(this.slide.x * 120 * dt, this.slide.y * 120 * dt);
-      if (res.hitX || res.hitY) this.slide = null;
+      if (res.hitX || res.hitY) this._endSlide(true);
+      else {
+        // la pose (pose.js) ; `slide` reste la règle du jeu. Rien si la voie est bouchée dès le départ
+        if (!this.glide || this.glide.stop != null) this.glide = { ...this.slide, t: 0, stop: null, run: 0 };
+        this._iceMark(120 * dt);
+      }
       this.anim.play(`idle_${animDir(this.facing)}`);
       this.anim.update(dt);
       return;
@@ -218,6 +223,23 @@ export class Hero extends Actor {
       input.consume('action');
       if (!this.interact()) this.startAttack();
     }
+  }
+
+  /** Fin de glissade : contre un obstacle (`bump`) il bute et quelques éclats sautent ; sinon il se redresse. */
+  _endSlide(bump) {
+    const { slide: d, glide: g } = this;
+    this.slide = null;
+    if (!g || g.stop != null) return;
+    Object.assign(g, { stop: 0, bump: bump && g.t > 0.1 });
+    if (g.bump && juiceOn(this.world)) this.world.add(new Burst(this.cx + d.x * 5, this.cy + 3 + d.y * 3, { count: 7, colors: ['#ffffff', '#cfeeff'], speed: [25, 60], life: [0.18, 0.36], size: [1, 1.8], gravity: 90, rise: 22, angle: Math.atan2(-d.y, -d.x), spread: 2.6 }));
+  }
+
+  /** Une trace sur la glace tous les 8 pixels. */
+  _iceMark(d) {
+    const g = this.glide;
+    if (!juiceOn(this.world) || (g.run += d) < 8) return;
+    this.world.add(new IceMark(this.cx + g.x * 4, this.y + this.h - 1 + g.y * 4, { x: g.x, y: g.y }, g.run + 0.5));
+    g.run = 0;
   }
 
   /** Un bruit de pas à chaque foulée, selon le sol ; rien quand on marche contre un mur. */
@@ -260,7 +282,7 @@ export class Hero extends Actor {
       this.game.audio.play('fall');
       const back = this.safe ?? this.adv.entry; // dernier endroit sûr, sinon l'entrée de la carte
       if (back) (this.x = back.x), (this.y = back.y);
-      this.slide = null;
+      this.slide = this.glide = null;
       this.invuln = 0;
       this.hurt(1, null, { knockback: 0 });
       this.adv.toast(sunk ? 'Les sables mouvants t’ont avalé ! Ne reste pas dedans.' : 'Tu es tombé dans un trou !');
