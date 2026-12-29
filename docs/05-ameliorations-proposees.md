@@ -93,6 +93,8 @@
   l'appareil : repère `{b:item}` (`gameplay/script/buttons.js`).
 - **Sortir après un boss** : dès que la pierre est prise, une porte de lumière s'ouvre dans la salle et ramène dehors ; on peut toujours
   repartir à pied. Elle s'écrit dans la carte : `lightDoor: { tile, when, to, at }` (`LightDoor`, `gameplay/objects/objects.js`).
+- **Faire revenir les monstres** : quand le boss d'un monde est vaincu, la carte du royaume montre pour ce monde un bouton « Monstres ».
+  Boss, coffres, quêtes et portes ouvertes ne changent pas (`gameplay/respawn.js`, `boss` dans `game/data/worldmap.js`).
 - **« La dernière fois… »** : après trois heures d'absence ou plus, une page dit ce qu'on a réussi, quoi faire et où aller
   (`gameplay/ui/RecapScene.js`, texte de réussite d'une quête principale : `won`).
 - **Armure d'Iris en trois morceaux** : casque, plastron, bouclier, 100 pièces chacun (voir `07-projet-final.md`).
