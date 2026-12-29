@@ -44,6 +44,7 @@ export const REAL = {
   temps: { ...LOOKS.temps, from: [-12, 9.5, 5.5], sun: '#ffe0b4', power: 4.1, sky: '#b4b4f2', ground: '#8a7a70', fill: 1.65 },
   soleil: { ...LOOKS.soleil, from: [-13, 9, 5], sun: '#ffe2ae', power: 4.5, sky: '#a8bcf0', ground: '#b88a58', fill: 1.45 },
   marees: { ...LOOKS.marees, from: [-11, 11, 6], sun: '#ffeccc', power: 4.3, sky: '#9cc6f4', ground: '#b09a78', fill: 1.4 },
+  volcan: { ...LOOKS.volcan, from: [-13, 10, 5], sun: '#ffc09a', power: 3.3, sky: '#8c98b8', ground: '#7a3c28', fill: 1.35 },
 };
 LOOKS.soleil_dune = { ...LOOKS.soleil, fill: 2.7, power: 4.8 };
 /** Les réglages d'un lieu : le sien, celui des intérieurs, sinon celui de son niveau. */
