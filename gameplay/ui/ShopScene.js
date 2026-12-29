@@ -1,4 +1,5 @@
 import { Scene } from '../../engine/index.js';
+import { isTreasure, treasureMoment } from './moments.js';
 import { drawPanel, roundRect, drawButton, isTall } from '../../engine/index.js';
 import { btn, help, buttonText } from '../script/buttons.js';
 
@@ -163,12 +164,16 @@ export class ShopScene extends Scene {
     if (st.count(this.currency) < total) return no(`Il te manque ${total - st.count(this.currency)} €.`);
     if (this._freeSlots() < 0) return no('Ton sac est plein ! Libère une place.');
     st.take(this.currency, total);
+    const all = this.fitting?.all;
+    const whole = all && st.count(all) > 0;
     this.offers.forEach((o, k) => {
       const q = this.cart[k];
       if (!q) return;
       adv.collect(o.item, q, { force: true });
+      if (isTreasure(adv, o.item, q)) adv.queueMoment(() => treasureMoment(adv, o.item)); // montré en sortant du magasin
       if (o.once) st.setFlag(`bought:${this.id}:${o.item}`);
     });
+    if (all && !whole && st.count(all) > 0 && isTreasure(adv, all)) adv.queueMoment(() => treasureMoment(adv, all)); // les morceaux réunis
     const n = this.count();
     this.cart = this.offers.map(() => 0);
     this.msg = { text: `Merci ! ${n} article${n > 1 ? 's' : ''} pour ${total} €.` };

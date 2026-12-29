@@ -106,6 +106,18 @@ export class QuestSystem {
     return out.sort((a, b) => rank(a) - rank(b));
   }
 
+  /** Récompenses, et le grand écran « Quête réussie ! » si le jeu en a un (ctx.questDone) ; sinon de petits messages. */
+  _finish(d) {
+    const { ctx } = this;
+    const said = [];
+    const quiet = Object.create(ctx, { toast: { value: (t) => said.push(t) } }); // garde les accès directs du contexte (state, quests)
+    runActions(d.rewards, ctx.questDone ? quiet : ctx);
+    if (ctx.questDone?.({ id: d.id, title: d.title, reward: said.join(' ') })) return;
+    ctx.toast?.(`Quête terminée : ${d.title}`);
+    ctx.game?.audio.play('quest_done');
+    for (const t of said) ctx.toast?.(t);
+  }
+
   evaluate() {
     if (this._busy) {
       this._again = true;
@@ -133,9 +145,7 @@ export class QuestSystem {
             q.status = 'done';
             delete q.step;
             this.state.lastQuest = id;
-            this.ctx.toast?.(`Quête terminée : ${d.title}`);
-            this.ctx.game?.audio.play('quest_done');
-            runActions(d.rewards, this.ctx);
+            this._finish(d);
             this.ctx.game?.events.emit('quest:done', { id });
           } else {
             this.ctx.toast?.(this.goalText(d.steps[q.step]));

@@ -110,6 +110,38 @@ export function drawHud(r, adv, { height = 16, counters = ['coin', 'key'], tall 
   return { quests: { x: quests.x - 1, y: quests.y - 2, w: quests.w + 2, h: h + 4 }, bag, menu };
 }
 
+/**
+ * Combat de boss : son portrait, son nom et sa vie en grand, sous le bandeau. La vie perdue s'efface doucement ;
+ * le cadre devient doré quand son bouclier est tombé. Renvoie la hauteur prise (0 : pas de boss).
+ */
+export function drawBossBar(r, adv, { height = 16 } = {}) {
+  const boss = adv.bossHere;
+  if (!boss || boss.hiding) return ((adv.bossBar = null), 0);
+  const s = adv.game.style;
+  const bar = adv.bossBar?.boss === boss ? adv.bossBar : (adv.bossBar = { boss, hp: boss.hp, t: adv.game.time });
+  const dt = Math.max(0, Math.min(0.1, adv.game.time - bar.t));
+  bar.t = adv.game.time;
+  bar.hp = bar.hp > boss.hp ? Math.max(boss.hp, bar.hp - dt * 2.5) : boss.hp;
+  const w = Math.min(r.width - 20, 172);
+  const h = 21;
+  const x = Math.round((r.width - w) / 2);
+  const y = height + 3;
+  const open = !boss.shield;
+  roundRect(r, x - 1, y - 1, w + 2, h + 2, 9, open ? '#ffc53a' : 'rgba(255,255,255,.25)');
+  roundRect(r, x, y, w, h, 8, '#3a1a4a');
+  const face = drawPic(r, adv.game.pictures?.get(`portraits/${boss.portrait}`), x + 1.5, y + 1.5, h - 3);
+  const bx = x + (face ? h + 1 : 6);
+  const bw = x + w - 6 - bx;
+  r.fitText(boss.displayName, bx, y + 2, bw, { color: '#ffffff', size: 8, font: s.titleFont ?? s.font, bold: true });
+  const by = y + 12.5;
+  const life = (hp, color) => roundRect(r, bx, by, (bw * Math.max(0, hp)) / boss.maxHp, 5.5, 2.75, color);
+  life(boss.maxHp, 'rgba(0,0,0,.5)');
+  if (bar.hp > boss.hp) life(bar.hp, '#ffffff');
+  life(boss.hp, open ? '#ffb02e' : '#ef3f5b');
+  for (let i = 1; i < boss.maxHp; i++) r.rect(bx + (bw * i) / boss.maxHp - 0.4, by, 0.8, 5.5, 'rgba(58,26,74,.8)');
+  return h + 4;
+}
+
 /** Objectif de la quête active la plus importante (principale d'abord). */
 export function currentGoal(adv) {
   const q = adv.quests.journal().find((j) => j.status === 'active' && j.goal);

@@ -24,6 +24,7 @@ export { QuizScene } from './quiz/QuizScene.js';
 export { QuestionBank, SUBJECTS } from './quiz/QuestionBank.js';
 export { checkAnswer, normalize } from './quiz/answers.js';
 export { EndScene } from './ui/EndScene.js';
+export { MomentScene } from './ui/MomentScene.js';
 export { openParentSpace, ReportScene, DifficultyScene, CodeScene } from './ui/parents.js';
 export { MessageScene } from './ui/message.js';
 export { keepData, needsBackup, backupData, markBackup, lastBackup, restore, openBackup, openRestore } from './ui/backup.js';

@@ -6,7 +6,8 @@ import { Hero } from './actors/Hero.js';
 import { Companion } from './actors/Companion.js';
 import { Pickup } from './objects/objects.js';
 import { standardFactory } from './objects/ObjectFactory.js';
-import { drawHud } from './ui/Hud.js';
+import { drawHud, drawBossBar } from './ui/Hud.js';
+import { isTreasure, treasureMoment, bossMoment, questMoment } from './ui/moments.js';
 import { QuestLogScene, DIFFICULTY } from './ui/QuestLogScene.js';
 import { GameOverScene } from './ui/GameOverScene.js';
 import { ShopScene } from './ui/ShopScene.js';
@@ -281,6 +282,7 @@ export class AdventureScene extends Scene {
     this.warping = false;
     if (def.worldExit) this._dailyCheck = true; // un nouveau jour a pu commencer
     this.toasts = [];
+    this.bossBar = null;
     // Sous l'eau (underwater: { air: secondes }) : la bouteille d'oxygène se vide. On la remplit en plongeant.
     if (def.underwater) {
       if (this.air == null) this.air = def.underwater.air ?? 180;
@@ -345,7 +347,8 @@ export class AdventureScene extends Scene {
       return;
     }
 
-    if (this._playStory() || this._offerDaily() || this._offerRecap()) return;
+    // pendant que le héros montre son trésor, rien ne lui passe devant
+    if ((!this.hero?.show && (this._playMoment(dt) || this._playStory())) || this._offerDaily() || this._offerRecap()) return;
     this.state.playTime += dt;
     if ((this._autosaveIn -= dt) <= 0) this.autosave();
     this._updateRegen(dt);
@@ -458,6 +461,35 @@ export class AdventureScene extends Scene {
     this.pendingStory = boss.intro;
   }
 
+  // ------------------------------------------------------------------ grands moments (écrans de victoire)
+  /** Écran de victoire à montrer dès que le jeu a la main ; `wait` : secondes à laisser voir le monde avant. */
+  queueMoment(make, wait = 0) {
+    (this.moments ??= []).push({ make, wait });
+  }
+
+  _playMoment(dt) {
+    const m = this.moments?.[0];
+    if (!m || this.warping || this.world.camera.isTransitioning) return false;
+    if ((m.wait -= dt) > 0) return false;
+    this.moments.shift();
+    this.game.scenes.push(m.make());
+    return true;
+  }
+
+  /** Boss vaincu : son grand écran, une fois qu'on l'a vu disparaître. Renvoie false si le jeu n'en a pas. */
+  bossDefeated(boss, text) {
+    if (!this.cfg.moments) return false;
+    this.queueMoment(() => bossMoment(this, { sprite: boss.sprite, text }), 1.1);
+    return true;
+  }
+
+  /** Quête terminée : son grand écran, sauf si une histoire en images ou la fin du jeu la raconte déjà. */
+  questDone({ title, reward }) {
+    if (!this.cfg.moments || this.pendingStory || (this.cfg.endWhen && check(this.cfg.endWhen, this.state))) return false;
+    this.queueMoment(() => questMoment(this, { title, reward }), 0.3);
+    return true;
+  }
+
   /** Salles "à vider" : quand tous leurs monstres sont vaincus, un drapeau est levé. */
   _checkRoomClear() {
     const cam = this.world.camera;
@@ -495,6 +527,7 @@ export class AdventureScene extends Scene {
       shop: (spec, done) => this.game.scenes.push(new ShopScene(this, spec, done)),
       minigame: (name, done) => this.minigame(name, done, speaker),
       announce: (item, n, next) => this.announce(item, n, next),
+      questDone: (q) => this.questDone(q),
     };
   }
 
@@ -783,15 +816,19 @@ export class AdventureScene extends Scene {
       return false;
     }
     const had = this.state.count(item) > 0;
+    // Fin de niveau (la pierre) : histoire en images, qui annonce aussi le pouvoir. Avant de donner l'objet :
+    // la quête qu'il termine sait ainsi que l'histoire la raconte déjà.
+    if (def.story && !had) this.pendingStory = typeof def.story === 'function' ? def.story(this.state) : def.story;
     if (def.instant) def.instant(this, n);
     else this.state.give(item, n, def.max ?? Infinity);
     // Nouvel objet à utiliser (bâton de feu, arc...) : il s'équipe tout seul.
     if (def.tool && (!this.state.equipped || !had)) this.state.equipped = item;
     // Objet qui donne un pouvoir (pierre magique) : on le dit.
-    // Fin de niveau (la pierre) : histoire en images, qui annonce aussi le pouvoir.
-    if (def.story && !had) this.pendingStory = typeof def.story === 'function' ? def.story(this.state) : def.story;
-    else if (def.power && !had) this.toast(`Nouveau pouvoir : ${def.power}`);
-    if (feedback) this.game.audio.play(def.sound ?? 'pickup');
+    if (def.power && !def.story && !had) this.toast(`Nouveau pouvoir : ${def.power}`);
+    if (feedback) {
+      this.game.audio.play(def.sound ?? 'pickup');
+      if (isTreasure(this, item, n)) this.queueMoment(() => treasureMoment(this, item));
+    }
     return true;
   }
 
@@ -939,6 +976,7 @@ export class AdventureScene extends Scene {
   }
 
   announce(item, n, next) {
+    if (isTreasure(this, item, n)) return void this.game.scenes.push(treasureMoment(this, item, next));
     const text = n > 1 ? `Tu obtiens ${n} ${this.itemName(item, true)} !` : `Tu obtiens : ${this.itemName(item)} !`;
     this.say(text, { onClose: next });
   }
@@ -977,7 +1015,6 @@ export class AdventureScene extends Scene {
   gameOver() {
     if (this.game.scenes.top instanceof GameOverScene) return;
     rememberDifficulty(this.saves, this.slot, this.state);
-    this.game.audio.play('gameover');
     this.game.scenes.push(new GameOverScene(this));
   }
 
@@ -1113,6 +1150,7 @@ export class AdventureScene extends Scene {
       this.level = null;
       this.loadMap(this.cfg.startMap);
     }
+    this.moments = [];
     this.toasts = [{ text: 'Partie chargée', t: 2 }];
   }
 
@@ -1340,10 +1378,11 @@ export class AdventureScene extends Scene {
     if (this._shownTool !== this.equipped) this.cfg.onTool?.((this._shownTool = this.equipped), this);
     this._hudButtons = drawHud(r, this, this.cfg.hud);
     this._showAction(r);
+    const under = drawBossBar(r, this, this.cfg.hud);
     const t = this.toasts[0];
     if (t) {
       const s = this.game.style;
-      const y = this.cfg.hud.height + 6;
+      const y = this.cfg.hud.height + 6 + under;
       const maxW = r.width - 16;
       const w = Math.min(maxW, r.measure(t.text, 8, s.font) + 14);
       const x = Math.round((r.width - w) / 2);

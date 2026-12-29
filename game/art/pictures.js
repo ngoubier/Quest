@@ -15,4 +15,12 @@ export const PORTRAITS = [
 export const HEROES = ['f', 'g'].flatMap((k) => Array.from({ length: 8 }, (_, i) => `${k}${i}`));
 export const POSTERS = ['droit', 'large'];
 
-export const makePictures = (base = new URL('../img/', import.meta.url).href) => new Pictures(base, { icons: ICONS, portraits: PORTRAITS, heros: HEROES, accueil: POSTERS });
+/** Grands moments : objets qui ont leur écran « Trésor trouvé ! », boss vaincus (b_…), héros et héroïne bras levés (win) ou assis (ko). */
+export const TREASURES = [
+  'heart_container', 'royal_map', 'treasure_map', 'maze_map', 'spyglass', 'diving_suit', 'fire_staff', 'bow', 'boomerang', 'shovel', 'trident', 'bomb',
+  'iris_heart', 'iris_armor', 'stone_givre', 'stone_seve', 'stone_aurore', 'stone_temps', 'stone_soleil', 'stone_marees',
+];
+export const BEATEN = ['boss', 'yeti', 'ronce', 'masque', 'minotaure', 'worm', 'kraken', 'morgor'];
+export const MOMENTS = [...TREASURES, ...BEATEN.map((b) => `b_${b}`), 'f_win', 'f_ko', 'g_win', 'g_ko', 'alia'];
+
+export const makePictures = (base = new URL('../img/', import.meta.url).href) => new Pictures(base, { icons: ICONS, portraits: PORTRAITS, heros: HEROES, accueil: POSTERS, moments: MOMENTS });
