@@ -3,15 +3,10 @@ const { sin, cos } = Math;
 const HIP = 0.3; // hauteur des hanches : le haut du corps bascule autour d'elles
 
 /**
- * Trois poses. turn : de combien il se met de profil ; low : de combien il se baisse ; tilt : buste vers l'avant ;
- * legs : jambes [vers l'avant, écartées] ; arms : bras [vers l'avant, écartés] ; sway : balancement des bras.
+ * En équilibre (choix de Nicolas). turn : de combien il se met de profil ; low : de combien il se baisse ;
+ * tilt : buste vers l'avant ; legs : jambes [vers l'avant, écartées] ; arms : bras [vers l'avant, écartés] ; sway : balancement des bras.
  */
-export const GLIDES = {
-  equilibre: { turn: 1.05, low: 0.09, tilt: 0.14, legs: [0, 0.72], arms: [-0.15, 1.6], sway: 0.18 },
-  accroupi: { turn: 0.45, low: 0.15, tilt: 0.7, legs: [-0.35, 0.3], arms: [1.1, 0.35], sway: 0.05 },
-  assis: { turn: 0.5, low: 0.22, tilt: -0.3, legs: [-1.45, 0.3], arms: [-0.4, 2.2], sway: 0.22 },
-};
-export const GLIDE = { ...GLIDES.equilibre };
+export const GLIDE = { turn: 1.05, low: 0.09, tilt: 0.14, legs: [0, 0.72], arms: [-0.15, 1.6], sway: 0.18 };
 
 /** Applique la pose par-dessus la marche ; `s.glide` va de 0 (debout) à 1. Remet tout droit à 0. */
 export function glidePose(j, s) {

@@ -392,6 +392,8 @@ Données : `game/data/givre.js` · dessins : `game/theme-givre.js`.
   à côté des cœurs. On choisit l'objet dans le sac (« Équiper »). `items[id].tool(adv, hero)`.
 - **Bâton de feu** : lance une flammèche (`gameplay/actors/Projectile.js`). Dans le coffre du lac gelé.
 - **Glace glissante** (propriété de tuile `slippery`) : le héros glisse tout droit jusqu'à un obstacle.
+  En glissant, il prend la pose : de profil, pieds écartés, bras ouverts (`game/vue3d/glissade.js`), laisse deux
+  traces sur la glace (`IceMark`) et bute contre l'obstacle. Le déplacement ne dépend pas de la pose.
   Le lac est une petite énigme (au moins deux glissades pour atteindre le coffre — vérifié par un test).
 - **Braseros** (`brazier`) : les 4 allumés ouvrent la grille du temple. **Murs de glace** (`icewall`) : fondent au feu.
 - **Bloc de glace** (`block` avec `slide: true`) : glisse jusqu'au prochain obstacle ; à amener sur la dalle.
