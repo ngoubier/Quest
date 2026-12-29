@@ -19,7 +19,7 @@ const flat = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true
 
 
 // Hauteur des tuiles pleines (en cases) ; [hauteur, irrégularité]
-const HEIGHT = { wall: [1.1], cliff: [1.5, 0.5], shop_wall: [1.3], shelf: [1.2], cave_wall: [1.2], cave_torch: [1.2], cave_rock: [0.7], counter: [0.65] };
+const HEIGHT = { wall: [1.1], cliff: [1.5, 0.5], shop_wall: [1.3], shelf: [1.2], cave_wall: [1.2], cave_torch: [1.2], counter: [0.65] };
 const ROOF = { roof_eave: 1, awning: 1 };
 const FACADE = { shopfront: 1, shop_entrance: 1 };
 const LIQUID = new Set(['water']);
@@ -91,6 +91,7 @@ export function buildDecor(world, { mobile = false } = {}) {
   const tops = new Quads();
   const trees = [];
   const bushes = [];
+  const rocks = [];
   const housed = new Uint8Array(W * H);
 
   // maisons : un groupe de toits + façade = une vraie maison avec un toit à deux pentes
@@ -150,7 +151,7 @@ export function buildDecor(world, { mobile = false } = {}) {
   const roomH = world.camera.mode === 'rooms' ? world.camera.roomHeight / TS : 0;
   const heightOf = (x, y) => {
     const d = x < 0 || y < 0 || x >= W || y >= H ? null : defAt(x, y);
-    if (!d || !d.solid || housed[y * W + x] || set.hasCrown(d.id) || LIQUID.has(d.name) || d.name === 'bush' || ROOF[d.name]) return 0;
+    if (!d || !d.solid || housed[y * W + x] || set.hasCrown(d.id) || LIQUID.has(d.name) || d.name === 'bush' || d.name === 'cave_rock' || ROOF[d.name]) return 0;
     if (FACADE[d.name]) return 1.15;
     const h = HEIGHT[d.name] ?? (d.props.shadow ? [1.1] : [0.06]);
     if (y === H - 1 || (roomH && y % roomH === roomH - 1)) return Math.min(h[0], 0.45); // mur du bas (de la carte ou d'une salle) : bas, pour ne cacher personne
@@ -171,6 +172,7 @@ export function buildDecor(world, { mobile = false } = {}) {
     ground.add([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], uvG(x, y));
     if (housed[y * W + x]) continue;
     if (isTree(x, y)) { trees.push([x, y]); continue; }
+    if (d.name === 'cave_rock') { rocks.push([x, y]); continue; }
     if (d.name === 'bush') { bushes.push([x, y]); continue; }
     const h = heightOf(x, y);
     if (!h) continue;
@@ -252,6 +254,7 @@ export function buildDecor(world, { mobile = false } = {}) {
   const ball = new THREE.IcosahedronGeometry(1, 1);
   inst(new THREE.CylinderGeometry(0.1, 0.15, 1, 6), flat('#7a5230'), trunk);
   inst(ball, flat('#4c9c3c'), leaf);
+  inst(ball, flat('#8d8598'), rocks.flatMap(([x, y]) => { const r = hash(x, y); return [[x + 0.5, 0.3, y + 0.52, 0.47, 0.5, r * 6, 0.95], [x + 0.26, 0.16, y + 0.78, 0.22, 0.22, r * 9, 0.85], [x + 0.66, 0.55, y + 0.4, 0.27, 0.3, r * 4, 1]]; }));
   const bushMesh = inst(ball, flat('#58a83e'), bush);
 
   const flame = inst(new THREE.ConeGeometry(0.1, 0.34, 7), new THREE.MeshBasicMaterial({ color: '#ffc24a' }), flames.map(([x, z]) => [x, 0.98, z, 1, 1, 0]));

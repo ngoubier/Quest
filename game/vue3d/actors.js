@@ -135,6 +135,7 @@ export function place(e, heardNow, world, dt, time) {
   let want;
   if (e.has?.('hero') || e.has?.('npc')) want = headingOf(e);
   else if (e.has?.('projectile')) want = 0;
+  else if (h && heardNow[0].sheet.frameH === 32) want = Math.atan2(h.cx - e.cx, h.cy - e.cy); // un boss regarde toujours le héros
   else if (v > 6 && !e.knock) want = Math.atan2(dx, dy);
   else if (h && e !== h && Math.hypot(h.cx - e.cx, h.cy - e.cy) < 90) want = Math.atan2(h.cx - e.cx, h.cy - e.cy);
   else want = n.a ?? 0.5;
