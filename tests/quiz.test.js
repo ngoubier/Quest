@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkAnswer, normalize, parseNumber, QuestionBank, GameState, runActions, createRngForTests } from './helpers.js';
-import { frenchSchoolBank, QUESTIONS_FR, QUESTIONS_FRANCAIS_PROGRAMME, QUESTIONS_HISTOIRE_PROGRAMME, MATHS_GENERATOR } from '../content/quiz/index.js';
+import { frenchSchoolBank, QUESTIONS_FR, QUESTIONS_FRANCAIS_PROGRAMME, QUESTIONS_HISTOIRE_PROGRAMME, QUESTIONS_MONDE_PROGRAMME, MATHS_GENERATOR } from '../content/quiz/index.js';
 
 test('Réponses : tolérance sur la forme, pas sur le fond', () => {
   const img = { type: 'text', answer: 'éléphant', image: '🐘' };
@@ -155,6 +155,14 @@ test('Histoire : chaque période est posée dans la classe qui l’étudie', () 
   const starts = { 'hist-siecle': 7, 'img-frise-l-antiquite': 7, 'hist-alesia': 8, 'hist-jeanne': 8, 'hist-prog-hugues-capet': 8, 'hist-paysans': 9, 'hist-ddhc': 9, 'hist-prog-edit-nantes': 9, 'hist-napoleon': 10, 'hist-prog-18-juin': 10 };
   for (const [id, age] of Object.entries(starts)) assert.equal(byId.get(id)?.ages[0], age, id);
   for (const q of QUESTIONS_HISTOIRE_PROGRAMME) assert.ok(q.explain.length <= 110, `${q.id} : ${q.explain.length}`);
+});
+
+test('Géographie, sciences, anglais : chaque sujet commence dans la classe qui l’étudie', () => {
+  const byId = new Map(frenchSchoolBank().questions.map((q) => [q.id, q]));
+  const starts = { 'img-continent-asie': 6, 'img-ocean-l-ocean-indien': 6, 'img-boussole-est': 6, 'geo-nil': 7, 'lieu-deserts-sahara': 7, 'geo-loire': 8, 'geo-prog-rhin': 8, 'geo-prog-maroni': 8, 'geo-prog-cables': 9, 'geo-regions': 10, 'geo-prog-ue-27': 10, 'sci-thermometre': 6, 'sci-etats': 7, 'sci-pile': 7, 'sci-prog-mue': 8, 'sci-prog-pleine-lune': 9, 'sci-prog-filtration': 9, 'sci-terre-soleil': 10, 'sci-prog-meteo-climat': 10, 'en-prog-my-name': 6, 'en-prog-like-cats': 7 };
+  for (const [id, age] of Object.entries(starts)) assert.equal(byId.get(id)?.ages[0], age, id);
+  assert.equal(byId.get('geo-regions').answer, '18');
+  for (const q of QUESTIONS_MONDE_PROGRAMME) assert.ok(q.explain.length <= 110, `${q.id} : ${q.explain.length}`);
 });
 
 test('Action quiz : récompense par bonne réponse puis succès / échec', () => {
