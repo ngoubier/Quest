@@ -66,7 +66,14 @@ export class QuestLogScene extends Scene {
     const wrapW = w - 26;
     const lines = (text, size) => wrapText(text, wrapW, (t) => r.measure(t, size, s.font));
 
-    if (!active.length) {
+    // Aucune quête principale : quel monde découvrir ensuite.
+    const next = adv.nextPlace;
+    if (next) {
+      for (const l of lines(`★ Prochaine aventure : ${next.name ?? next.label}`, 8)) (r.text(l, tx, ty, { color: s.accent, size: 8, font: s.font, bold: true }), (ty += 11));
+      for (const l of lines('→ Prends la route à la sortie, puis choisis ce lieu sur la carte.', 7)) (r.text(l, tx + 4, ty, { color: s.text, size: 7, font: s.font }), (ty += 9));
+      ty += 7;
+    }
+    if (!active.length && !next) {
       for (const l of lines('Aucune quête en cours. Parle aux habitants pour en trouver !', 7)) {
         r.text(l, tx, ty, { color: s.dim, size: 7, font: s.font });
         ty += 10;
@@ -85,6 +92,12 @@ export class QuestLogScene extends Scene {
       r.text(d.label, tx + 28, ty, { color: d.color, size: 7, font: s.font, bold: true });
       if (q.kind === 'main') r.text('principale', tx + w - 26, ty, { color: s.dim, size: 6, font: s.font, align: 'right' });
       ty += 10;
+      // Lieu
+      const place = adv.questPlace(q.id);
+      if (place) {
+        r.fitText(`📍 ${place.name}${place.here ? ' (tu y es)' : ''}`, tx + 4, ty, wrapW - 4, { color: place.here ? '#5adc5a' : s.text, size: 7, font: s.font, bold: true });
+        ty += 10;
+      }
       // Objectif
       if (q.goal) {
         for (const l of lines(`→ ${adv.format(q.goal)}`, 7)) {

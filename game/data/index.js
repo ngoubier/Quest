@@ -13,7 +13,9 @@ import { STONES } from './worldmap.js';
 export { LEGEND };
 export const MAPS = { ...PREBOIS_MAPS, ...GIVRE_MAPS, ...SEVE_MAPS, ...AURORE_MAPS, ...TEMPS_MAPS, ...SOLEIL_MAPS, ...MAREES_MAPS, ...VOLCAN_MAPS };
 export const ITEMS = { ...PREBOIS_ITEMS, ...GIVRE_ITEMS, ...SEVE_ITEMS, ...AURORE_ITEMS, ...TEMPS_ITEMS, ...SOLEIL_ITEMS, ...MAREES_ITEMS, ...VOLCAN_ITEMS };
-export const QUESTS = [...PREBOIS_QUESTS, ...GIVRE_QUESTS, ...SEVE_QUESTS, ...AURORE_QUESTS, ...TEMPS_QUESTS, ...SOLEIL_QUESTS, ...MAREES_QUESTS, ...VOLCAN_QUESTS];
+// Chaque quête appartient à un monde (region) : le journal et la carte du royaume le montrent.
+const BY_REGION = { prebois: PREBOIS_QUESTS, givre: GIVRE_QUESTS, seve: SEVE_QUESTS, aurore: AURORE_QUESTS, temps: TEMPS_QUESTS, soleil: SOLEIL_QUESTS, marees: MAREES_QUESTS, volcan: VOLCAN_QUESTS };
+export const QUESTS = Object.entries(BY_REGION).flatMap(([region, list]) => list.map((q) => ({ ...q, region })));
 
 // Histoire en images : chaque boss est présenté la première fois qu'on le voit,
 // et chaque pierre trouvée termine son niveau par deux pages (game/data/scenes.js).

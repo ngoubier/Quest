@@ -19,6 +19,7 @@ import { EndScene } from './ui/EndScene.js';
 import { openParentSpace } from './ui/parents.js';
 import { ProfileStore, parentSettings, autoSlot, latestSlot, rememberDifficulty } from './profiles.js';
 import { WorldMapScene } from './ui/WorldMapScene.js';
+import { PlanScene } from './ui/PlanScene.js';
 import { createMinigame } from './minigames/index.js';
 import { StoryScene } from './ui/StoryScene.js';
 import { Boss } from './actors/Boss.js';
@@ -146,32 +147,14 @@ export class AdventureScene extends Scene {
   }
 
   // ------------------------------------------------------------------ cartes
-  loadMap(mapId, { tx, ty, x, y, facing = 'down' } = {}) {
+  /** Construit les tuiles d'une carte, dans l'état où le joueur l'a laissée. Renvoie { tilemap, markers }. */
+  buildTilemap(mapId) {
     const def = this.cfg.maps[mapId];
     if (!def) throw new Error(`Carte "${mapId}" inconnue`);
     const legend = { ...this.cfg.legend, ...def.legend };
     for (const [ch, o] of Object.entries(def.objects ?? {})) legend[ch] = { tile: o.tile ?? 'floor', marker: o.type, props: o };
 
     const { tilemap, markers } = Tilemap.fromAscii({ rows: def.rows, legend, tileset: this.game.themes.current.tileset });
-    const vp = this.viewport;
-    // Une salle = 16 x 11 tuiles, même si l'écran est plus étroit (téléphone en portrait).
-    const ts0 = this.cfg.tileSize;
-    const camera = new Camera({
-      width: vp.w,
-      height: vp.h,
-      mode: def.camera ?? 'rooms',
-      roomWidth: (this.cfg.roomTiles?.[0] ?? 16) * ts0,
-      roomHeight: (this.cfg.roomTiles?.[1] ?? 11) * ts0,
-      bounds: { w: tilemap.pixelWidth, h: tilemap.pixelHeight },
-    });
-    const world = new World({ game: this.game, tilemap, camera, viewport: vp });
-    world.adv = this;
-    this.world = world;
-    world.softShadows = world.blend = world.life = !!this.fx;
-    this.ambience.set(this.cfg.ambience?.(mapId, def, this) ?? null);
-    this.mapId = mapId;
-    this.mapDef = def;
-    this.warps = [];
 
     // Cases changées pour toujours : eau comblée (« fill:carte:x,y », rondin coulé) et mur fissuré
     // ouvert par une bombe (« blast:carte:x,y »).
@@ -192,6 +175,32 @@ export class AdventureScene extends Scene {
         if (to) tilemap.set('ground', tx, ty, to);
       }
     }
+
+    return { tilemap, markers };
+  }
+
+  loadMap(mapId, { tx, ty, x, y, facing = 'down' } = {}) {
+    const { tilemap, markers } = this.buildTilemap(mapId);
+    const def = this.cfg.maps[mapId];
+    const vp = this.viewport;
+    // Une salle = 16 x 11 tuiles, même si l'écran est plus étroit (téléphone en portrait).
+    const ts0 = this.cfg.tileSize;
+    const camera = new Camera({
+      width: vp.w,
+      height: vp.h,
+      mode: def.camera ?? 'rooms',
+      roomWidth: (this.cfg.roomTiles?.[0] ?? 16) * ts0,
+      roomHeight: (this.cfg.roomTiles?.[1] ?? 11) * ts0,
+      bounds: { w: tilemap.pixelWidth, h: tilemap.pixelHeight },
+    });
+    const world = new World({ game: this.game, tilemap, camera, viewport: vp });
+    world.adv = this;
+    this.world = world;
+    world.softShadows = world.blend = world.life = !!this.fx;
+    this.ambience.set(this.cfg.ambience?.(mapId, def, this) ?? null);
+    this.mapId = mapId;
+    this.mapDef = def;
+    this.warps = [];
 
     const ts = this.cfg.tileSize;
     let start = null;
@@ -720,6 +729,7 @@ export class AdventureScene extends Scene {
         ...wm,
         state: this.state,
         current: wm.currentNode?.(this),
+        marks: this.placeMarks(),
         travel: !!from || !!this.mapDef.worldExit,
         format: (t) => this.format(t),
         onTravel: (node) => {
@@ -729,6 +739,43 @@ export class AdventureScene extends Scene {
         onClose: back,
       }),
     );
+  }
+
+  // ------------------------------------------------------------------ où aller
+  /** Carte extérieure du monde où se trouve le héros (celle du plan), ou undefined. */
+  get outsideMap() {
+    const region = this.mapDef?.region;
+    return region && Object.keys(this.cfg.maps).find((id) => this.cfg.maps[id].worldExit && this.cfg.maps[id].region === region);
+  }
+
+  openPlan() {
+    this.game.audio.play('menu_ok');
+    this.game.scenes.push(new PlanScene(this, this.outsideMap));
+  }
+
+  /** Lieu d'une quête : { name, here } (here : le héros y est), ou null. */
+  questPlace(id) {
+    const region = this.quests.def(id).region;
+    const node = region && this.cfg.worldMap?.nodes.find((n) => n.id === region);
+    return node ? { name: node.name ?? node.label, here: this.mapDef.region === region } : null;
+  }
+
+  /** Prochain monde à découvrir quand aucune quête principale n'est en cours, ou null. */
+  get nextPlace() {
+    if (!this.hasWorldMap || this.quests.journal().some((q) => q.status === 'active' && q.kind === 'main')) return null;
+    return this.cfg.worldMap.nodes.find((n) => n.kind !== 'start' && check(n.open, this.state) && !check(n.done, this.state)) ?? null;
+  }
+
+  /** Repères de la carte du royaume : { [id du lieu]: { kind: '!' | '?', text } }. */
+  placeMarks() {
+    const marks = {};
+    for (const n of this.cfg.worldMap.nodes) {
+      const k = this.quests.journal().filter((q) => q.status === 'active' && this.quests.def(q.id).region === n.id).length;
+      if (k) marks[n.id] = { kind: '?', text: k > 1 ? `${k} quêtes en cours` : '1 quête en cours' };
+    }
+    const next = this.nextPlace;
+    if (next) marks[next.id] ??= { kind: '!', text: 'Ta prochaine aventure' };
+    return marks;
   }
 
   openQuests() {
@@ -924,6 +971,7 @@ export class AdventureScene extends Scene {
       { label: 'Reprendre', onSelect: (m) => m.close() },
       { label: 'Quêtes', onSelect: (m) => (m.close(), this.openQuests()) },
       ...(this.cfg.daily ? [{ label: () => `Défi du jour${this.dailyDone ? ' (fait)' : ''}`, onSelect: (m) => (m.close(), this.openDaily()) }] : []),
+      ...(this.outsideMap ? [{ label: 'Plan', onSelect: (m) => (m.close(), this.openPlan()) }] : []),
       { label: () => `Utiliser un indice (${this.state.count('hint')})`, onSelect: (m) => (m.close(), this.openHints()) },
       { label: () => `Sac (${this.bagItems().length}/${this.bagCapacity()})`, onSelect: (m) => (m.close(), this.openBag()) },
       ...(this.hasWorldMap ? [{ label: 'Carte du royaume', onSelect: (m) => (m.close(), this.openWorldMap()) }] : []),

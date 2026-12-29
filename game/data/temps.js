@@ -245,6 +245,7 @@ export const TEMPS_MAPS = {
     region: 'temps',
     worldExit: true,
     camera: 'follow',
+    planHide: [{ area: [0, 0, 39, 26], until: { item: 'maze_map' } }], // le plan de Lulu montre le labyrinthe
     legend: { '#': 'maze_wall', '.': F, ',': 'floor', '=': 'path', y: 'hedge', k: 'cracked_wall', O: 'pit', a: 'maze_gate', P: { tile: 'path', marker: 'start' } },
     rows: [
       '########################################',

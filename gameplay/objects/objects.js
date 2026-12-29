@@ -156,6 +156,17 @@ export class Chest extends WorldObject {
 }
 
 // ------------------------------------------------------------------ PNJ
+/** Repère d'un personnage selon les quêtes : '!', '?', 'quiz', 'shop' ou null (aussi utilisé par le plan). */
+export function npcMarker(props, state) {
+  const gives = props.gives ?? [];
+  const involved = [...gives, ...(props.involved ?? [])];
+  if (gives.some((q) => state.questStatus(q) === 'none')) return '!';
+  if (involved.some((q) => state.questStatus(q) === 'active')) return '?';
+  if (props.role === 'quiz') return 'quiz';
+  if (props.role === 'shop') return 'shop';
+  return null;
+}
+
 export class Npc extends WorldObject {
   /**
    * props : { name: 'Margot, la cuisinière', sprite: 'npc', wander?: bool,
@@ -239,14 +250,7 @@ export class Npc extends WorldObject {
 
   /** Repère : '!' quête à prendre, '?' quête en cours, 'quiz' énigmes, 'shop' magasin, ou null. */
   get marker() {
-    const st = this.state;
-    const gives = this.props.gives ?? [];
-    const involved = [...gives, ...(this.props.involved ?? [])];
-    if (gives.some((q) => st.questStatus(q) === 'none')) return '!';
-    if (involved.some((q) => st.questStatus(q) === 'active')) return '?';
-    if (this.props.role === 'quiz') return 'quiz';
-    if (this.props.role === 'shop') return 'shop';
-    return null;
+    return npcMarker(this.props, this.state);
   }
 
   /** Prénom affiché au-dessus de la tête (partie avant la virgule du nom). */

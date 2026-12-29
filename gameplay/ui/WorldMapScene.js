@@ -1,4 +1,5 @@
 import { Scene, drawPanel } from '../../engine/index.js';
+import { drawMarker } from '../objects/objects.js';
 import { check } from '../script/conditions.js';
 
 // CARTE DU MONDE — un écran plein qui montre les lieux du jeu et permet d'y voyager.
@@ -12,6 +13,7 @@ import { check } from '../script/conditions.js';
 //               mapId, at: [tx, ty], facing }],         où arrive le héros
 //     paint(r, box, state, time),                      dessine le fond dans la zone `box`
 //     state, current: 'id', travel: true,
+//     marks: { [id]: { kind: '?', text: '2 quêtes en cours' } },   repères au-dessus des lieux
 //     onTravel(node), onClose(),
 //   })
 // Croix : passer d'un lieu à l'autre · Action : y aller · B : fermer.
@@ -131,6 +133,8 @@ export class WorldMapScene extends Scene {
       const col = n.kind === 'start' ? '#ffd35a' : done || n.kind === 'final' ? n.color : open ? '#d8d8e0' : '#6a6a78';
       diamond(r, p.x, p.y, 4, col);
       if (!open) r.rect(p.x + 2, p.y + 1, 4, 4, '#2a2a34'), r.rect(p.x + 3, p.y - 1, 2, 2, '#9a9aa8');
+      const mark = this.cfg.marks?.[n.id];
+      if (mark) drawMarker(r, p.x, Math.round(p.y - 17), mark.kind);
       if (k === this.index && Math.floor(t * 3) % 3 !== 0) r.strokeRect(p.x - 8, p.y - 8, 16, 16, s.accent, 1);
     });
     // panneau du bas
@@ -138,9 +142,10 @@ export class WorldMapScene extends Scene {
     const py = r.height - 30;
     if (s.panel) drawPanel(r, -8, py - 2, r.width + 16, 40, s);
     else (r.rect(0, py, r.width, 30, s.box), r.rect(0, py, r.width, 1, s.border));
-    r.fitText(this.fmt(n.label), 6, py + 4, r.width - 12, { color: s.accent, size: 8, font: s.font, bold: true });
+    const mark = this.cfg.marks?.[n.id]?.text;
+    r.fitText(`${this.fmt(n.label)}${n.id === this.cfg.current ? ' · tu es ici' : ''}`, 6, py + 4, r.width - 12, { color: s.accent, size: 8, font: s.font, bold: true });
     const status = this.message?.text ?? (this.isDone(n) ? (n.doneText ?? 'Terminé ✓') : this.isOpen(n) ? (this.cfg.travel ? 'Action : y aller · B : fermer' : 'B : fermer') : (n.closedText ?? 'Fermé'));
-    r.fitText(this.fmt(status), 6, py + 16, r.width - 12, { color: this.message ? s.text : s.dim, size: 7, font: s.font });
+    r.fitText(this.fmt(mark && !this.message ? `${mark} · ${status}` : status), 6, py + 16, r.width - 12, { color: this.message ? s.text : s.dim, size: 7, font: s.font });
     r.fitText(this.cfg.title ?? 'Carte', b.x + b.w - 4, 3, b.w - 8, { color: '#ffe8a0', size: 8, font: s.font, bold: true, align: 'right', shadow: '#000' });
   }
 }
