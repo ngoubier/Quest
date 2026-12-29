@@ -6,7 +6,7 @@ import { TILE_LIGHTS } from '../ambience.js';
 import { MAT } from './kit.js';
 import { propShape } from './props.js';
 import { FURNITURE as SHAPED, WIDE } from './furniture.js';
-import { glowTexture, halos, lit, reliefTexture } from './light.js';
+import { glowTexture, sunBeams, halos, lit, reliefTexture } from './light.js';
 import { buildWater, isDeck, isWater, waterOf } from './water.js';
 
 const TS = 16;
@@ -67,7 +67,7 @@ class Quads {
 }
 
 /** Fabrique le décor d'une carte. Renvoie { root, cut(x, y), water... }. */
-export function buildDecor(world, { mobile = false, shine = false } = {}) {
+export function buildDecor(world, { mobile = false, shine = false, ripples = false } = {}) {
   const root = new THREE.Group();
   const tm = world.tilemap;
   const set = tm.tileset;
@@ -435,17 +435,19 @@ export function buildDecor(world, { mobile = false, shine = false } = {}) {
     bushMesh.instanceMatrix.needsUpdate = true;
     return true;
   };
-  const glowMap = shine ? glowTexture(W, H, lights) : null;
+  const glowMap = shine ? glowTexture(W, H, lights, ripples) : null;
   const glows = lights.length ? halos(lights, PITCH) : null;
   if (glows) root.add(glows);
+  const beams = ripples ? sunBeams(W, H, PITCH) : null;
+  if (beams) root.add(beams);
 
   const dispose = () => (reliefMap.dispose(), glowMap?.dispose(), water?.dispose(), root.traverse((o) => { if (o.userData.shared) return void o.dispose?.(); o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }));
   root.renderOrder = -2; // le décor d'abord, puis les silhouettes, puis les personnages
-  return { root, cut, covered, top, water, lights, glows, reliefMap, glowMap, size: [W, H], dispose };
+  return { root, cut, covered, top, water, lights, glows, beams, reliefMap, glowMap, size: [W, H], dispose };
 }
 
 const INSIDE = /_(shop|mairie|biblio|fernand|bleue|auberge|boulangerie|pelagie|bazar|chene|egouts|temple|arene|chateau)$/; // lieux fermés : rien autour
-const SKY = { overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16', givre: '#cfe0f4', givre_shop: '#1c2a48', givre_temple: '#1c2a48', seve: '#7fae72', seve_chene: '#1e1408', aurore: '#2c2448', aurore_egouts: '#0a1410', temps: '#8f86b8', temps_arene: '#2a1c34', soleil: '#f0d49a', soleil_temple: '#1e1206', marees: '#a8dcec', marees_fond: '#1c4a86', volcan: '#4a2420', volcan_chateau: '#140810' };
+const SKY = { overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16', givre: '#cfe0f4', givre_shop: '#1c2a48', givre_temple: '#1c2a48', seve: '#7fae72', seve_chene: '#1e1408', aurore: '#2c2448', aurore_egouts: '#0a1410', temps: '#8f86b8', temps_arene: '#2a1c34', soleil: '#f0d49a', soleil_temple: '#1e1206', marees: '#a8dcec', marees_fond: '#3c9ccc', volcan: '#4a2420', volcan_chateau: '#140810' };
 export const isInside = (mapId) => mapId === 'shop' || INSIDE.test(mapId);
 /** Couleur du ciel (au-delà de la carte). */
 export const skyOf = ({ mapId, mapDef }) => SKY[mapId] ?? (INSIDE.test(mapId) ? '#1e1408' : SKY[mapDef?.level]) ?? SKY.overworld;

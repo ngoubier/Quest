@@ -145,7 +145,7 @@ export class View3D {
     const data = world.tilemap.layers[0].data;
     const changedMap = this.tm !== world.tilemap;
     const look = lookOf(adv.mapId, adv.mapDef, isInside(adv.mapId));
-    this.decor = buildDecor(world, { mobile: this.mobile, shine: look.glow > 0 });
+    this.decor = buildDecor(world, { mobile: this.mobile, shine: look.glow > 0, ripples: look.ripples });
     this.scene.add(this.decor.root);
     this.tm = world.tilemap;
     this.stamp = data.slice();
@@ -169,8 +169,8 @@ export class View3D {
 
   /** Règle soleil, ciel, brume et couleurs du lieu ; plus simples dès que l'appareil a peiné. */
   _light() {
-    const { reliefMap: texture, glowMap: shine, size, glows } = this.decor;
-    setLight(this.style, this, { texture, shine, size, glows, simple: this.level > 0 });
+    const { reliefMap: texture, glowMap: shine, size, glows, beams } = this.decor;
+    setLight(this.style, this, { texture, shine, size, glows, beams, simple: this.level > 0 });
     setWater(this.decor.water, { dim: this.dim, simple: this.level > 0 });
   }
 
