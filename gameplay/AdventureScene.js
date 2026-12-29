@@ -26,6 +26,7 @@ import { openParentSpace } from './ui/parents.js';
 import { RecapScene } from './ui/RecapScene.js';
 import { ProfileStore, parentSettings, autoSlot, latestSlot, rememberDifficulty } from './profiles.js';
 import { WorldMapScene } from './ui/WorldMapScene.js';
+import { fallenMonsters, reviveMonsters } from './respawn.js';
 import { PlanScene } from './ui/PlanScene.js';
 import { createMinigame } from './minigames/index.js';
 import { StoryScene } from './ui/StoryScene.js';
@@ -927,6 +928,8 @@ export class AdventureScene extends Scene {
           chars.draw(this.game.renderer, this.hero.frameName('player_down_0'), cx - size / 2, ground - size, { scale: size / chars.frameW });
         },
         format: (t) => this.format(t),
+        canRevive: (node) => this.canRevive(node),
+        onRevive: (node) => this.reviveWorld(node, from),
         onTravel: (node) => {
           this.game.audio.play('door');
           this.game.scenes.fade(() => this.loadMap(node.mapId, { tx: node.at[0], ty: node.at[1], facing: node.facing ?? 'down' }));
@@ -934,6 +937,27 @@ export class AdventureScene extends Scene {
         onClose: back,
       }),
     );
+  }
+
+  /** Boss du monde vaincu, et des monstres à faire revenir ? */
+  canRevive(node) {
+    return !!node.boss && this.state.flag(node.boss) && fallenMonsters(this.cfg.maps, this.state, this.cfg.maps[node.mapId].region).length > 0;
+  }
+
+  /**
+   * Fait revenir les monstres d'un monde ; le boss, les coffres et les quêtes ne changent pas.
+   * Si le héros y est, il repart de l'entrée de la carte où il se trouve. Renvoie true dans ce cas : la carte du monde se ferme.
+   */
+  reviveWorld(node, from = null) {
+    const { region } = this.cfg.maps[node.mapId];
+    reviveMonsters(this.cfg.maps, this.state, region);
+    if (this.mapDef.region !== region) return this.autosave(), false;
+    const at = from?.back ? { tx: from.back[0], ty: from.back[1], facing: 'up' } : this.entry;
+    this.game.scenes.fade(() => {
+      this.loadMap(this.mapId, at);
+      this.toast('Les monstres sont revenus !');
+    });
+    return true;
   }
 
   // ------------------------------------------------------------------ où aller
