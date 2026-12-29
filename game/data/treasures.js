@@ -10,7 +10,7 @@
 const LIST = {
   prebois: [
     ['tr_gland', 'gland doré', 'overworld', 38, 19, 'leaves', 'Un buisson à baies dorées, tout à l’est, contre la falaise.'],
-    ['tr_cloche', 'cloche du village', 'overworld', 2, 20, 'rock', 'Un rocher fissuré, tout au sud-ouest.'],
+    ['tr_cloche', 'cloche du village', 'overworld', 2, 21, 'rock', 'Un rocher fissuré, tout au sud-ouest.'],
     ['tr_trefle', 'trèfle à quatre feuilles', 'overworld', 6, 1, 'mound', 'De la terre remuée, tout au nord.'],
   ],
   givre: [
@@ -25,7 +25,7 @@ const LIST = {
   ],
   aurore: [
     ['tr_lampion', 'lampion bleu', 'aurore', 33, 11, 'leaves', 'Un buisson à baies dorées, au bord du canal, à l’est.'],
-    ['tr_masque', 'masque de fête', 'aurore', 33, 21, 'rock', 'Un rocher fissuré, au sud-est, entre deux maisons.'],
+    ['tr_masque', 'masque de fête', 'aurore', 2, 21, 'rock', 'Un rocher fissuré, dans le coin sud-ouest.'],
     ['tr_musique', 'boîte à musique', 'aurore', 8, 6, 'mound', 'De la terre remuée, près des massifs du nord-ouest.'],
   ],
   temps: [
