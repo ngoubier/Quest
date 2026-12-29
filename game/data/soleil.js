@@ -11,7 +11,7 @@ export const SOLEIL_ITEMS = {
   shovel: {
     icon: 'shovel',
     name: 'pelle',
-    description: 'Creuse le sable devant toi (touche E ou bouton X). Des trésors y sont cachés !',
+    description: 'Creuse le sable devant toi ({b:item}). Des trésors y sont cachés !',
     quest: true,
     tool: (adv, hero) => hero.dig(),
   },
@@ -51,7 +51,7 @@ export const SOLEIL_QUESTS = [
         done: DRUMS,
         hints: [
           'Dans la tempête, suis les poteaux à lanterne : à côté, ce sont des sables mouvants !',
-          'Sur la grande dune, un petit reflet brille parfois sur le sable : creuse là (touche E), puis frappe le tambour.',
+          'Sur la grande dune, un petit reflet brille parfois sur le sable : creuse là ({b:item}), puis frappe le tambour.',
         ],
       },
       {

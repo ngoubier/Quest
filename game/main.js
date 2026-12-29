@@ -1,7 +1,7 @@
 // LA QUÊTE D'ALIA — le jeu. Ce fichier branche les données (data/) et l'ambiance (themes.js)
 // sur la scène d'aventure réutilisable (gameplay/AdventureScene.js).
 import { Game, Scene, MenuScene, TouchControls, detectDisplay, clamp, drawPanel, SaveStore } from '../engine/index.js';
-import { AdventureScene, openParentSpace, PromptScene, MessageScene, StoryScene, keepData, needsBackup, openRestore } from '../gameplay/index.js';
+import { AdventureScene, openParentSpace, setButtons, PromptScene, MessageScene, StoryScene, keepData, needsBackup, openRestore } from '../gameplay/index.js';
 import { THEME, ROLES } from './themes.js';
 import { MAPS, LEGEND, ITEMS, QUESTS } from './data/index.js';
 import { WORLD_MAP, colorLoss } from './data/worldmap.js';
@@ -59,8 +59,10 @@ function logicalSize() {
 const game = new Game({ width: 16 * TS, height: 11 * TS + 16, parent: screen });
 game.themes.setProfile(display);
 const relayout = () => (game.setLogicalSize(...logicalSize()), game.resize());
+setButtons(touch ? 'touch' : 'keys');
+let controls = null;
 if (touch) {
-  new TouchControls(game.input, {
+  controls = new TouchControls(game.input, {
     buttons: [
       { action: 'item', label: 'X', color: '#3f7fd0' }, // objet équipé (bâton de feu...)
       { action: 'secondary', label: 'B', color: '#c8453c' },
@@ -77,6 +79,24 @@ if (touch) {
 }
 relayout();
 addEventListener('resize', relayout);
+
+/** Le bouton X montre l'outil équipé (null : la lettre seule). */
+function showTool(id, adv) {
+  if (!controls) return;
+  if (!id) return controls.setIcon('item', null);
+  const { objects } = game.themes.current.sprites;
+  const k = objects.detail;
+  const i = objects.index(adv.itemIcon(id));
+  const [w, h] = [objects.frameW * k, objects.frameH * k];
+  const icon = document.createElement('canvas');
+  // agrandi par nombre entier : les pixels restent nets
+  const z = Math.ceil(64 / w);
+  [icon.width, icon.height] = [w * z, h * z];
+  const c = icon.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  c.drawImage(objects.image, (i % objects.cols) * w, Math.floor(i / objects.cols) * h, w, h, 0, 0, w * z, h * z);
+  controls.setIcon('item', icon);
+}
 
 // ------------------------------------------------------------------ bruitages
 const sfx = {
@@ -169,7 +189,8 @@ const makeAdventure = () =>
     startMap: 'overworld',
     hud, // objet partagé : sa hauteur suit l'orientation de l'écran
     startItems: { hint: 1 },
-    bagSize: 10, // places dans le sac (le grand sac du magasin passe à 20)
+    bagSize: 10, // places dans le sac (outils et objets de quête sont rangés à part)
+    onTool: showTool, // l'outil tenu s'affiche sur le bouton X
     quizCooldown: 600, // attente après un échec : 10 min (réglable dans l'Espace parents)
     daily: { count: 3, perCorrect: 2, hints: 1 }, // défi du jour
     endWhen: 'alia_free', // la fin du jeu : Alia délivrée (niveau 8)
@@ -210,6 +231,7 @@ const CLASSES = { 6: 'CP', 7: 'CE1', 8: 'CE2', 9: 'CM1', 10: 'CM2' };
 
 class TitleScene extends Scene {
   enter() {
+    showTool(null);
     this.adv = makeAdventure();
     this.profiles = this.adv.profiles;
     game.audio.music.play('titre');
@@ -241,7 +263,7 @@ class TitleScene extends Scene {
     game.scenes.push(
       new PromptScene({
         title: 'Comment t’appelles-tu ?',
-        message: 'Écris ton prénom puis Entrée.',
+        message: touch ? 'Écris ton prénom, puis appuie sur A.' : 'Écris ton prénom puis Entrée.',
         placeholder: 'Prénom',
         maxLength: 16,
         onOk: (name) =>

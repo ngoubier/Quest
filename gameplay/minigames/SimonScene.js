@@ -1,3 +1,4 @@
+import { btn } from '../script/buttons.js';
 import { Scene } from '../../engine/index.js';
 import { extend, check, targetForAge } from './simon.js';
 
@@ -126,6 +127,6 @@ export class SimonScene extends Scene {
       if (on) r.strokeRect(q.x - 2, q.y - 2, q.w + 4, q.h + 4, '#ffffff', 2);
     });
     r.fitText(`Manche : ${this.seq.length} coquillages · but : ${this.target}`, r.width / 2, b.y + b.h - 22, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
-    r.fitText('Flèches (ou toucher) : chanter · B : abandonner', r.width / 2, b.y + b.h - 12, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(`Flèches (ou toucher) : chanter · ${btn('back')} : abandonner`, r.width / 2, b.y + b.h - 12, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }

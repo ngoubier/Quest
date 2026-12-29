@@ -1,3 +1,4 @@
+import { btn } from '../script/buttons.js';
 import { Scene } from '../../engine/index.js';
 import { winner, winningLine, aiMove, skillForAge } from './tictactoe.js';
 import { drawPanel } from '../../engine/index.js';
@@ -135,6 +136,6 @@ export class TicTacToeScene extends Scene {
       const c = this.rect(this.cursor);
       r.strokeRect(c.x + 1, c.y + 1, c.w - 2, c.h - 2, s.accent, 2);
     }
-    r.fitText('Action : jouer · B : abandonner', r.width / 2, o.y + size + 8, box.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(`${btn('action')} : jouer · ${btn('back')} : abandonner`, r.width / 2, o.y + size + 8, box.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }

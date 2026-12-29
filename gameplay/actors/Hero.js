@@ -16,7 +16,7 @@ import { isFoe, combatSettings, COMBAT_GAUGE } from '../difficulty.js';
 //  - pousser : marcher contre un objet "poussable" pendant un court instant
 //  - se cogner à une porte verrouillée : l'ouvre si on a la clé
 //  - la vie est stockée dans GameState (sauvegardée), pas dans l'entité
-//  - bouton Objet : utilise l'objet équipé (bâton de feu...)
+//  - bouton Objet : utilise l'objet équipé (bâton de feu...) ; gardé appuyé : choisir un autre outil
 //  - glace (propriété de tuile `slippery`) : on glisse tout droit jusqu'au prochain obstacle
 //  - trou (propriété de tuile `pit`) : on tombe, on perd un demi-cœur et on revient au dernier endroit sûr
 //  - sables mouvants (propriété `quicksand`) : on avance lentement et on s'enfonce ; trop longtemps → comme un trou
@@ -30,6 +30,8 @@ import { isFoe, combatSettings, COMBAT_GAUGE } from '../difficulty.js';
 // et (planche 'objects') : sword_{down|up|side}
 
 const animDir = (f) => (f === 'left' || f === 'right' ? 'side' : f);
+
+const TOOL_HOLD = 0.28; // secondes d'appui avant d'ouvrir le choix des outils
 
 export class Hero extends Actor {
   constructor(x, y, facing = 'down') {
@@ -113,6 +115,27 @@ export class Hero extends Actor {
     this.adv.gameOver();
   }
 
+  /**
+   * Bouton Objet. Avec plusieurs outils, on attend de savoir : relâché vite, l'outil sert ;
+   * gardé appuyé, le choix s'ouvre. Avec un seul outil, il sert tout de suite.
+   */
+  _toolButton(input, dt) {
+    if (input.pressed('item')) {
+      input.consume('item');
+      this.toolHold = 0;
+    } else if (this.toolHold == null) return false;
+    else this.toolHold += dt;
+    const others = this.adv.tools().filter((id) => id !== this.adv.equipped).length;
+    if (input.down('item') && others) {
+      if (this.toolHold < TOOL_HOLD) return false;
+      this.toolHold = null;
+      this.adv.openTools();
+      return true;
+    }
+    this.toolHold = null;
+    return this.adv.useTool();
+  }
+
   update(dt) {
     const input = this.game.input;
     if (this.bubbleWait > 0) this.bubbleWait -= dt;
@@ -138,10 +161,7 @@ export class Hero extends Actor {
     if (this._checkPit(dt)) return;
     this._current(dt);
     this.toolCooldown -= dt;
-    if (input.pressed('item')) {
-      input.consume('item');
-      if (this.adv.useTool()) return;
-    }
+    if (this._toolButton(input, dt)) return;
 
     const { x, y } = input.axis();
     // Glace : on glisse tout droit jusqu'à un obstacle ou jusqu'au bord de la glace.

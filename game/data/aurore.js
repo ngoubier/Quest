@@ -9,7 +9,7 @@ export const AURORE_ITEMS = {
   boomerang: {
     icon: 'boomerang_0',
     name: 'boomerang',
-    description: 'Il revient tout seul (touche E ou bouton X). Rapporte les objets, étourdit les monstres, actionne les leviers de loin.',
+    description: 'Il revient tout seul ({b:item}). Rapporte les objets, étourdit les monstres, actionne les leviers de loin.',
     quest: true,
     tool: (adv, hero) => hero.throwBoomerang(),
   },
@@ -45,7 +45,7 @@ export const AURORE_QUESTS = [
       {
         goal: 'Attraper la clé rouge sur l’îlot du canal',
         done: { item: 'key_red' },
-        hints: ['Place-toi au bord du bassin, bien en face de la clé, et lance le boomerang (touche E) : il la rapporte !'],
+        hints: ['Place-toi au bord du bassin, bien en face de la clé, et lance le boomerang ({b:item}) : il la rapporte !'],
       },
       {
         goal: 'Vaincre le Chef des Masques, dans les égouts sous le beffroi',
@@ -135,7 +135,7 @@ const MAYOR = {
     { when: { item: 'stone_aurore' }, do: [{ say: 'La Pierre d’Aurore ! Regarde : toutes les lanternes se rallument. Bourg-Lanterne te dit merci !' }] },
     { when: { quest: 'aurore', step: 0 }, do: [{ say: 'Marius est au marché, Lucien sur le quai, Hector devant le beffroi. Écoute bien ce qu’ils ont vu.' }] },
     { when: { quest: 'aurore', step: 1 }, do: [{ say: 'Une clé sur un îlot ? Il faudrait un boomerang... Le vieux Fernand en avait un, il habite au nord.' }] },
-    { when: { quest: 'aurore', step: 2 }, do: [{ say: 'Avec le boomerang (touche E), tu peux attraper des objets de loin. La clé rouge est sur l’îlot du bassin.' }] },
+    { when: { quest: 'aurore', step: 2 }, do: [{ say: 'Avec le boomerang ({b:item}), tu peux attraper des objets de loin. La clé rouge est sur l’îlot du bassin.' }] },
     { do: [{ say: 'Les égouts sont sous le beffroi. Sois prudent, {player} !' }] },
   ],
 };

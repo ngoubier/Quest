@@ -49,6 +49,7 @@ npm test       # tests automatiques du moteur
 | Se déplacer | Flèches / ZQSD (WASD) | Croix / stick |
 | Parler, valider, frapper | Espace / J | A |
 | Utiliser l'objet équipé (bâton de feu, arc, boomerang, bombes, pelle, trident...) | E ou X | X |
+| Changer d'outil | Garder E, ← →, lâcher | Garder X, croix, lâcher |
 | Ouvrir le sac | I (ou bouton Sac du bandeau) | Y |
 | Liste des quêtes | L (ou bouton Quêtes du bandeau) | — |
 | Annuler | K / Maj | B |

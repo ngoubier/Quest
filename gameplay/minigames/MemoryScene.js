@@ -1,3 +1,4 @@
+import { btn } from '../script/buttons.js';
 import { Scene } from '../../engine/index.js';
 import { makeDeck, remember, aiFirst, aiSecond, result } from './memory.js';
 import { skillForAge } from './tictactoe.js';
@@ -216,6 +217,6 @@ export class MemoryScene extends Scene {
     }
     const y = b.y + b.h - 22;
     r.fitText(`Toi : ${this.score.me} paire${this.score.me > 1 ? 's' : ''}  ·  ${this.opponent} : ${this.score.ai}`, r.width / 2, y, b.w - 8, { color: s.text, size: 7, font: s.font, bold: true, align: 'center' });
-    r.fitText('Action : retourner · B : abandonner', r.width / 2, y + 10, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(`${btn('action')} : retourner · ${btn('back')} : abandonner`, r.width / 2, y + 10, b.w - 8, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }

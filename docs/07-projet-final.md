@@ -319,7 +319,7 @@ TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 | Océan | Combinaison + Trident | nager, frapper loin |
 | Volcan | Armure d'Iris | dégâts de Morgor divisés par 2 |
 
-Nouveau bouton **Objet** (touche E, X manette, bouton tactile) pour l'objet choisi dans le sac.
+Nouveau bouton **Objet** (touche E, X manette, bouton tactile) pour l'objet choisi (garder le bouton appuyé pour en changer).
 
 ## 6. Les pierres
 

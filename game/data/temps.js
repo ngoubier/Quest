@@ -13,7 +13,7 @@ export const TEMPS_ITEMS = {
     icon: 'bomb_0',
     name: 'bombe',
     plural: 'bombes',
-    description: 'Pose une bombe (touche E ou bouton X). Elle ouvre les murs fissurés. Recule !',
+    description: 'Pose une bombe ({b:item}). Elle ouvre les murs fissurés. Recule !',
     max: 20,
     quest: true,
     showCount: true,
@@ -46,7 +46,7 @@ export const TEMPS_QUESTS = [
         goal: 'Trouver la clé de bronze',
         done: { item: 'key_bronze' },
         hints: [
-          'Un mur fissuré, au bout de la galerie, à droite : pose une bombe devant (touche E) et recule !',
+          'Un mur fissuré, au bout de la galerie, à droite : pose une bombe devant ({b:item}) et recule !',
           'Les blocs rouges et bleus montent et descendent quand on frappe un cristal. Frappe le premier, passe, puis frappe le second.',
           'Les dalles craquelées s’effondrent derrière toi : ne t’arrête pas !',
         ],
@@ -104,7 +104,7 @@ const CHRONOS = {
     },
     { when: { item: 'stone_temps' }, do: [{ say: 'La Pierre du Temps ! Écoute : les horloges repartent. Merci, {player} !' }] },
     { when: { quest: 'temps', step: 0 }, do: [{ say: 'Le sac de bombes est dans la première galerie, tout à gauche.' }] },
-    { when: { quest: 'temps', step: 1 }, do: [{ say: 'Un mur fissuré ? Une bombe ! Pose-la (touche E) et recule vite. La clé de bronze est plus loin.' }] },
+    { when: { quest: 'temps', step: 1 }, do: [{ say: 'Un mur fissuré ? Une bombe ! Pose-la ({b:item}) et recule vite. La clé de bronze est plus loin.' }] },
     { do: [{ say: 'Le Minotaure fonce toujours tout droit. Laisse-le se cogner au mur...' }] },
   ],
 };

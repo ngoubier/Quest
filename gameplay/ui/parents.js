@@ -1,3 +1,4 @@
+import { btn } from '../script/buttons.js';
 import { Scene, MenuScene, TextField } from '../../engine/index.js';
 import { buildReport, buildDifficulty, formatPlayTime } from '../quiz/report.js';
 import { GameState } from '../state/GameState.js';
@@ -346,7 +347,7 @@ export class DifficultyScene extends Scene {
       const arrow = sub.age > d.age ? ' ↑' : sub.age < d.age ? ' ↓' : '';
       row(sub.name, sub.age - 6, sub.asked ? `${CLASSES[sub.age]}${arrow}` : 'pas encore', 57 + i * step, { mark: d.age - 6, dim: !sub.asked });
     });
-    r.fitText('A ou B : fermer', W / 2, r.height - 12, W - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(`${btn('action')} ou ${btn('back')} : fermer`, W / 2, r.height - 12, W - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }
 
@@ -432,6 +433,6 @@ export class ReportScene extends Scene {
         y += 25;
       }
     }
-    r.fitText('Gauche/Droite : pages · B : fermer', W / 2, r.height - 12, W - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(`◀ ▶ : pages · ${btn('back')} : fermer`, W / 2, r.height - 12, W - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
   }
 }

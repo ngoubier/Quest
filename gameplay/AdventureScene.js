@@ -11,6 +11,7 @@ import { QuestLogScene, DIFFICULTY } from './ui/QuestLogScene.js';
 import { GameOverScene } from './ui/GameOverScene.js';
 import { ShopScene } from './ui/ShopScene.js';
 import { InventoryScene } from './ui/InventoryScene.js';
+import { ToolScene } from './ui/ToolScene.js';
 import { QuizScene } from './quiz/QuizScene.js';
 import { chooseSubject } from './quiz/adaptive.js';
 import { earnCards, fillAlbum } from './quiz/album.js';
@@ -42,7 +43,8 @@ const AUTOSAVE_EVERY = 20; // secondes de jeu entre deux sauvegardes automatique
 //             apple: { icon: 'apple', name: 'Pomme', use: (adv) => ... },     // utilisable depuis le sac
 //             planks: { ..., quest: true },                                    // objet de quête : ne se jette pas
 //             heart: { icon: 'heart', instant: (adv) => adv.state.heal(2) },
-//             fire_staff: { ..., tool: (adv, hero) => hero.shoot('fire') } },  // bouton Objet
+//             fire_staff: { ..., tool: (adv, hero) => hero.shoot('fire') } },  // bouton Objet (appui court ; long : choisir)
+//   onTool: (id, adv) => {},                   // l'objet équipé a changé (null : aucun)
 //   bagSize: 10,                               // places dans le sac au départ
 //   quests: [ ... ],
 //   startMap: 'overworld',
@@ -129,6 +131,11 @@ export class AdventureScene extends Scene {
       this.loadMap(this.cfg.startMap);
     }
     this._dailyCheck = true;
+  }
+
+  /** Un dialogue, le sac... vient de se fermer : un appui commencé avant ne compte plus. */
+  resume() {
+    if (this.hero) this.hero.toolHold = null;
   }
 
   exit() {
@@ -652,10 +659,26 @@ export class AdventureScene extends Scene {
   }
 
   // ------------------------------------------------------------------ sac
-  /** L'objet occupe-t-il une place dans le sac ? (pas l'argent, les clés, les indices...) */
-  inBag(item) {
+  /** L'objet se range-t-il dans le sac ? (pas l'argent, les clés, les indices...) */
+  _carried(item) {
     const d = this.itemDef(item);
     return d.bag !== false && !d.instant;
+  }
+
+  /** Occupe-t-il une des places du sac ? Les outils et les objets de quête, qu'on ne peut pas jeter, n'en prennent pas. */
+  inBag(item) {
+    const d = this.itemDef(item);
+    return this._carried(item) && !d.quest && !d.tool;
+  }
+
+  /** Outils et objets de quête : rangés à part, en nombre illimité. */
+  questItems() {
+    return Object.entries(this.state.items).filter(([id, n]) => n > 0 && this._carried(id) && !this.inBag(id));
+  }
+
+  /** Les outils du héros, dans l'ordre du jeu. */
+  tools() {
+    return Object.keys(this.cfg.items).filter((id) => this.state.count(id) > 0 && this.itemDef(id).tool);
   }
 
   bagItems() {
@@ -714,6 +737,12 @@ export class AdventureScene extends Scene {
     const id = this.equipped;
     if (!id) return false;
     return this.itemDef(id).tool(this, this.hero) !== false;
+  }
+
+  /** Bouton Objet gardé appuyé : choisir un autre outil. */
+  openTools() {
+    this.game.audio.play('menu_ok');
+    this.game.scenes.push(new ToolScene(this));
   }
 
   /** Fait apparaître le compagnon à côté du héros. */
@@ -1192,6 +1221,7 @@ export class AdventureScene extends Scene {
       this._drawColorLoss(r, loss);
       this._dimOtherRooms(r);
     }
+    if (this._shownTool !== this.equipped) this.cfg.onTool?.((this._shownTool = this.equipped), this);
     this._hudButtons = (this.cfg.hud.tall ? drawTallHud : drawHud)(r, this, this.cfg.hud);
     const t = this.toasts[0];
     if (t) {

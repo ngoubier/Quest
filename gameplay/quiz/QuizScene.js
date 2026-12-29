@@ -1,3 +1,4 @@
+import { onTouch } from '../script/buttons.js';
 import { Scene, TextField, wrapText, isTall, createRng, Speech } from '../../engine/index.js';
 import { checkAnswer } from './answers.js';
 import { englishOf } from './english.js';
@@ -464,18 +465,19 @@ export class QuizScene extends Scene {
           else r.strokeRect(b.x + 1, b.y, bw - 2, barH, s.border);
           r.fitText(o, b.x + bw / 2, b.y + (barH - size) / 2 - 0.5, bw - 8, { color: sel ? s.box : s.text, size, font: s.font, align: 'center', bold: sel });
         });
-        r.fitText(w < 200 ? 'Touche ta réponse · B : passer' : 'Touche ta réponse, ou Haut/Bas puis A · H : indice · B : passer', mid, y + h - 12, w - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
+        r.fitText(onTouch() ? 'Touche ta réponse · B : passer' : 'Clique, ou ▲▼ puis Espace · H : indice · Maj : passer', mid, y + h - 12, w - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
       } else {
         this.field.place();
         const narrow = w < 200;
-        const hint =
-          q.type === 'dictation'
+        const hint = onTouch()
+          ? 'A : valider · B : je ne sais pas'
+          : q.type === 'dictation'
             ? narrow
               ? 'Entrée : valider · ? : indice'
               : (this.mode === 'voice' ? 'Bouton (ou Tab) : écouter' : this.mode === 'image' ? 'Écris le mot' : 'Bouton (ou Tab) : voir le mot') + ' · Entrée : valider · ? : indice'
             : narrow
               ? 'Entrée : valider · ? : indice'
-              : 'Entrée (ou A) : valider · ? : indice · B : je ne sais pas';
+              : 'Entrée : valider · ? : indice';
         r.fitText(hint, mid, y + h - 12, w - 16, { color: s.dim, size: 6, font: s.font, align: 'center' });
       }
       return;
