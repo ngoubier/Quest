@@ -9,7 +9,8 @@ import { isFoe, combatSettings, COMBAT_GAUGE } from '../difficulty.js';
 // LE HÉROS, réutilisable d'un jeu à l'autre.
 //  - déplacement 8 directions, aide aux coins ; `facing` = une des 4 directions (images, parler, pousser, creuser),
 //    `aim` = une des 8 (épée, projectiles, boomerang, vue 3D)
-//  - Action : parler / ouvrir si quelque chose est devant, sinon coup d'épée
+//  - Action : parler / ouvrir si quelque chose est devant, sinon parler au personnage tout proche (même un
+//    peu à côté), sinon coup d'épée
 //  - pousser : marcher contre un objet "poussable" pendant un court instant
 //  - se cogner à une porte verrouillée : l'ouvre si on a la clé
 //  - la vie est stockée dans GameState (sauvegardée), pas dans l'entité
@@ -304,17 +305,43 @@ export class Hero extends Actor {
   interact() {
     const talkable = (e) => typeof e.talk === 'function' && (e.canTalk?.() ?? true);
     let target = this.frontEntity(10, talkable);
+    let counter = false;
     // Comptoir (propriété de tuile `counter`) : on parle au marchand par-dessus.
     if (!target) {
       const d = DIRS[this.facing];
       const tm = this.world.tilemap;
       const fx = Math.floor((this.cx + d.x * 12) / tm.tileSize);
       const fy = Math.floor((this.cy + d.y * 12) / tm.tileSize);
-      if (tm.propAt(fx, fy, 'counter')) target = this.frontEntity(26, talkable);
+      counter = !!tm.propAt(fx, fy, 'counter');
+      if (counter) target = this.frontEntity(26, talkable);
     }
+    target ??= this._besideNpc(counter ? 26 : 10);
     if (!target) return false;
     target.talk(this);
     return true;
+  }
+
+  /**
+   * Personnage à moins de `reach` pixels, devant ou sur le côté (pas dans le dos) : le héros se tourne
+   * vers lui. L'épée garde la priorité près d'un monstre, ou si elle a quelque chose à frapper devant.
+   */
+  _besideNpc(reach) {
+    const around = (m) => ({ x: this.x - m, y: this.y - m, w: this.w + 2 * m, h: this.h + 2 * m });
+    const f = DIRS[this.facing];
+    const to = (e) => ({ x: e.x + e.w / 2 - this.cx, y: e.y + e.h / 2 - this.cy });
+    const far = (e) => Math.hypot(to(e).x, to(e).y);
+    const npc = this.world
+      .query(around(reach), (e) => e.has('npc') && (e.canTalk?.() ?? true) && to(e).x * f.x + to(e).y * f.y > -5)
+      .sort((a, b) => far(a) - far(b))[0];
+    if (!npc || this.world.query(around(32), (e) => e.has('enemy')).length) return null;
+    const sword = this.swordRect();
+    const tm = this.world.tilemap;
+    const front = [this.cx + f.x * 12, this.cy + f.y * 12].map((v) => Math.floor(v / tm.tileSize));
+    if (tm.propAt(...front, 'cuttable') || this.world.query(sword, (e) => e !== this && typeof e.onSwordHit === 'function').length) return null;
+    const { x, y } = to(npc);
+    this.diagonal = null;
+    this.facing = Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : y < 0 ? 'up' : 'down';
+    return npc;
   }
 
   startAttack() {
