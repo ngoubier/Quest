@@ -34,7 +34,7 @@ npm test       # tests automatiques du moteur
 - [Programme scolaire](docs/04-programme-scolaire.md) : notions par âge et par matière.
 - [Améliorations proposées](docs/05-ameliorations-proposees.md) : à valider avant de concevoir le jeu.
 - [Étape 4 — Le projet final : La Quête d’Alia](docs/07-projet-final.md) : histoire, 8 niveaux, carte du monde ([visuels](docs/projet-final/visuels.html)).
-- [Vue 3D (essai, Prébois)](docs/08-vue-3d.md) : choix 2D / 3D dans le menu pause.
+- [Vue 3D (essai, Prébois et sa grotte)](docs/08-vue-3d.md) : choix 2D / 3D dans le menu pause.
 - [Graphismes mobile et PC](docs/06-affichage-mobile-pc.md) : dessins lisibles sur téléphone, haute définition et vue large sur ordinateur.
 
 ## Commandes

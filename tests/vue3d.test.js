@@ -32,15 +32,16 @@ test('Vue 3D : 2D par défaut, rien n’est chargé ; le choix est gardé sur l�
 });
 
 test('Vue 3D : seulement à Prébois', async () => {
-  for (const id of MAPS_3D) assert.equal(MAPS[id].level, 'prebois', id);
+  for (const id of MAPS_3D) assert.equal(MAPS[id].region ?? MAPS[id].level, 'prebois', id);
   const view = fakeView();
   const s = new ViewSwitch({ storage: memory(), search: '?3d', load: async () => view });
   s.draw({}, scene('overworld'));
   await later();
   assert.equal(s.draw({}, scene('overworld')), true);
-  assert.equal(s.draw({}, scene('cave')), false);
+  assert.equal(s.draw({}, scene('givre')), false);
   assert.equal(view.on, false);
   assert.equal(s.draw({}, scene('shop')), true);
+  assert.equal(s.draw({}, scene('cave')), true);
 });
 
 test('Vue 3D : si elle ne marche pas, on reste en 2D et on le dit', async () => {

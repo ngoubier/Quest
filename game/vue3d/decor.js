@@ -2,6 +2,7 @@
 // Les tuiles inconnues restent à plat : ajouter une carte = compléter HEIGHT, ROOF, FACADE.
 import * as THREE from './three.js';
 import { Renderer } from '../../engine/index.js';
+import { TILE_LIGHTS } from '../ambience.js';
 
 const TS = 16;
 // ------------------------------------------------------------------ matières
@@ -18,7 +19,7 @@ const flat = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true
 
 
 // Hauteur des tuiles pleines (en cases) ; [hauteur, irrégularité]
-const HEIGHT = { wall: [1.1], cliff: [1.5, 0.5], shop_wall: [1.3], shelf: [1.2], counter: [0.65] };
+const HEIGHT = { wall: [1.1], cliff: [1.5, 0.5], shop_wall: [1.3], shelf: [1.2], cave_wall: [1.2], cave_torch: [1.2], cave_rock: [0.7], counter: [0.65] };
 const ROOF = { roof_eave: 1, awning: 1 };
 const FACADE = { shopfront: 1, shop_entrance: 1 };
 const LIQUID = new Set(['water']);
@@ -146,12 +147,13 @@ export function buildDecor(world, { mobile = false } = {}) {
     }
   }
 
+  const roomH = world.camera.mode === 'rooms' ? world.camera.roomHeight / TS : 0;
   const heightOf = (x, y) => {
     const d = x < 0 || y < 0 || x >= W || y >= H ? null : defAt(x, y);
     if (!d || !d.solid || housed[y * W + x] || set.hasCrown(d.id) || LIQUID.has(d.name) || d.name === 'bush' || ROOF[d.name]) return 0;
     if (FACADE[d.name]) return 1.15;
     const h = HEIGHT[d.name] ?? (d.props.shadow ? [1.1] : [0.06]);
-    if (y === H - 1) return Math.min(h[0], 0.45); // mur du bas : bas, pour ne cacher personne
+    if (y === H - 1 || (roomH && y % roomH === roomH - 1)) return Math.min(h[0], 0.45); // mur du bas (de la carte ou d'une salle) : bas, pour ne cacher personne
     return h[0] + (h[1] ? h[1] * (hash(x, y) - 0.3) : 0);
   };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -173,7 +175,9 @@ export function buildDecor(world, { mobile = false } = {}) {
     const h = heightOf(x, y);
     if (!h) continue;
     const uv = uvT(d.id, x, y);
-    tops.add([x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [x, h, y], [0, 1, 0], uv);
+    // dessus du mur : sans la torche, accrochée devant
+    const top = d.name === 'cave_torch' ? uvT(set.id('cave_wall'), x, y) : uv;
+    tops.add([x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [x, h, y], [0, 1, 0], top);
     const side = (o, a, b, n) => {
       if (o >= h) return;
       const v = [uv[0], uv[1], uv[2], uv[1] + (uv[3] - uv[1]) * Math.min(1, h - o)];
@@ -199,10 +203,20 @@ export function buildDecor(world, { mobile = false } = {}) {
   cd.getContext('2d').drawImage(set.image, 0, common * s, s, s, 0, 0, 8, 8);
   const px = cd.getContext('2d').getImageData(0, 0, 8, 8).data;
   const av = [0, 1, 2].map((c) => { let t = 0; for (let i = c; i < px.length; i += 4) t += px[i]; return t / 64 / 255; });
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(W + 80, H + 80), lam({ color: world.adv?.mapId === 'shop' ? SKY.shop : new THREE.Color().setRGB(av[0], av[1], av[2], THREE.SRGBColorSpace) }));
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(W + 80, H + 80), lam({ color: FAR[world.adv?.mapId] ?? new THREE.Color().setRGB(av[0], av[1], av[2], THREE.SRGBColorSpace) }));
   far.rotation.x = -Math.PI / 2;
   far.position.set(W / 2, -1.25, H / 2);
   root.add(far);
+
+  // sources de lumière de la carte (torches), avec leur flamme devant le mur
+  const lights = [];
+  const flames = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const l = TILE_LIGHTS[nameAt(x, y)];
+    if (!l) continue;
+    lights.push({ x: x + 0.5, y: 0.95, z: y + 1.35, r: l.r / TS, color: l.color });
+    flames.push([x + 0.5, y + 1.12]);
+  }
 
   // végétation en volume
   const M = new THREE.Matrix4();
@@ -240,6 +254,10 @@ export function buildDecor(world, { mobile = false } = {}) {
   inst(ball, flat('#4c9c3c'), leaf);
   const bushMesh = inst(ball, flat('#58a83e'), bush);
 
+  const flame = inst(new THREE.ConeGeometry(0.1, 0.34, 7), new THREE.MeshBasicMaterial({ color: '#ffc24a' }), flames.map(([x, z]) => [x, 0.98, z, 1, 1, 0]));
+  inst(new THREE.CylinderGeometry(0.06, 0.03, 0.34, 6), flat('#7a5230'), flames.map(([x, z]) => [x, 0.66, z, 1, 1, 0]));
+  if (flame) flame.castShadow = false;
+
   /** Un buisson coupé : on le retire sans tout refaire. Renvoie false si ce n'était pas un buisson. */
   const cut = (x, y) => {
     const k = bushes.findIndex((b) => b[0] === x && b[1] === y);
@@ -251,8 +269,9 @@ export function buildDecor(world, { mobile = false } = {}) {
     return true;
   };
   const dispose = () => root.traverse((o) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
-  return { root, cut, waterMat, dispose };
+  return { root, cut, waterMat, lights, dispose };
 }
 
 /** Couleur du ciel (au-delà de la carte). */
-export const SKY = { overworld: '#a6cfe6', shop: '#1e1408' };
+export const SKY = { overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16' };
+const FAR = { shop: SKY.shop, cave: SKY.cave };
