@@ -59,12 +59,12 @@ s'ajoute à `WATER`, un pont ou un ponton à `DECK` : l'eau continue dessous. La
 - Vagues lentes (`CALM`), choix de Nicolas. Les règles ne changent pas : on marche aux mêmes endroits.
 - Appareil qui peine : sans reflets du décor ni filets de lumière au fond (`SIMPLE`).
 
-## Décor réaliste (`realiste/`), à l'essai à Prébois, au Mont Givré, dans la Forêt des Murmures, à Bourg-Lanterne, au Labyrinthe et au Désert
+## Décor réaliste (`realiste/`)
 
 Réglages → **Décor réaliste : oui / non** (`?realiste` ou `?simple` dans l'adresse pour forcer). Seul le décor change : personnages,
-objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `choix.js` (réglage),
+objets, cases et règles sont les mêmes. Il existe pour tous les lieux de l'aventure (pas pour l'Arène d'essai) : `PLACES` dans `choix.js` (réglage),
 `VILLAGES` dans `view.js` (qui le fabrique), `REAL` dans `light.js` (sa lumière). Un seul monde est gardé en mémoire à la fois,
-avec l'intérieur où l'on se trouve (`OUTSIDE` dans `choix.js`) : on ressort d'une grotte sans attendre.
+avec ses derniers intérieurs visités (`OUTSIDE` dans `choix.js`, `KEPT` dans `view.js`) : on ressort d'une grotte, ou on repasse dans une salle, sans attendre.
 
 - `choix.js` : le réglage et la surveillance. Au-dessus de 28 ms par image, on allège (moitié moins de brins d'herbe, image un peu moins
   fine) ; si cela reste au-dessus de 36 ms, ou dès 60 ms, le décor est coupé, le joueur est prévenu et le réglage passe à « non ».
@@ -93,6 +93,14 @@ avec l'intérieur où l'on se trouve (`OUTSIDE` dans `choix.js`) : on ressort d'
   glisse. Les piliers sont ses repères : bien visibles.
 - `temple-soleil.js` : le temple enfoui du désert, même contrat. `tomb` dessine les dalles, une par case, les nappes de sable où l'on creuse et les
   sables mouvants, plus sombres : on doit les voir de loin. `wallFaces` (`atelier.js`) donne les faces des murs d'un intérieur.
+- `maison.js` : les onze maisons et boutiques, même contrat. Le mur dit le style (`shop_wall` : rondins, `igloo_inwall` : neige, `house_inwall` : enduit et
+  poutres), la carte donne les meubles. Une nouvelle maison faite des mêmes tuiles marche sans rien ajouter ici.
+- `chene.js` : l'intérieur du Grand Chêne. `heartwood` dessine les cernes du bois ; `cliffs` (`atelier.js`) donne les parois d'un seul tenant (grotte, chêne,
+  récifs). Le pont de branches est déjà prêt : `sync` le montre.
+- `egouts.js` : les égouts de Bourg-Lanterne : briques, `street({ damp: true })`, bassins.
+- `abysses.js` : le fond de la mer et l'antre du Kraken. `seabed` dessine le sable et le filet de soleil ; `stream` montre le sens des courants, qui doit
+  se voir de loin.
+- Les bois et la clairière (`seve.js`), l'arène du Minotaure (`temps.js`) et la grande dune (`soleil.js`) sont faits par le décor de leur monde.
 - **Pas de `pow` d'un nombre négatif** dans une matière (mettre `max(0.0, …)`) : sur beaucoup de téléphones, cela donne des taches noires, invisibles sur
   l'ordinateur de test.
 - `prebois.js` : le village. `buildVillage` est un générateur : la vue le fait avancer par petits morceaux. `sync` suit la carte

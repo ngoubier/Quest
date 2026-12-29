@@ -53,6 +53,14 @@ export const REAL = {
   volcan_chateau: { ...LOOKS.volcan_chateau, from: [-9, 14, 7], sun: '#ffb09a', power: 2.0, sky: '#7c84ac', ground: '#5c2c20', fill: 1.5 },
 };
 LOOKS.soleil_dune = { ...LOOKS.soleil, fill: 2.7, power: 4.8 };
+// intérieurs et lieux d'à côté : la lumière de leur monde, un peu retenue
+for (const id of ['seve_bois1', 'seve_bois2', 'seve_bois3', 'seve_clairiere']) REAL[id] = REAL.seve;
+REAL.soleil_dune = REAL.soleil;
+REAL.temps_arene = { ...REAL.temps, sun: '#ffd8a4', power: 3.7 };
+REAL.seve_chene = { ...LOOKS.seve_chene, from: [-9, 13, 6], sun: '#ffdca4', power: 2.7, sky: '#93a28a', ground: '#6a5030', fill: 1.5 };
+REAL.aurore_egouts = { ...LOOKS.aurore_egouts, from: [-8, 13, 7], sun: '#b4d8cc', power: 1.6, sky: '#5c8c88', ground: '#3a4438', fill: 1.7 };
+REAL.marees_fond = REAL.marees_kraken = { ...LOOKS.marees_fond, from: [-6, 15, 5], sun: '#c8f0ec', power: 3.2, sky: '#5ca0dc', ground: '#2c5c80', fill: 2.1 };
+for (const id of ['shop', 'givre_shop', 'seve_shop', 'aurore_mairie', 'aurore_biblio', 'aurore_fernand', 'aurore_bleue', 'aurore_auberge', 'aurore_boulangerie', 'aurore_pelagie', 'aurore_bazar']) REAL[id] = { ...LOOKS.interieur, from: [-8, 12, 7], sun: '#ffe4bc', power: 2.9, sky: '#b8b8dc', ground: '#8a6a4c', fill: 1.35 };
 /** Les réglages d'un lieu : le sien, celui des intérieurs, sinon celui de son niveau. */
 export const lookOf = (mapId, def, inside = false) => LOOKS[mapId] ?? (inside ? LOOKS.interieur : LOOKS[def?.level]) ?? LOOKS.prebois;
 
