@@ -9,9 +9,10 @@ import * as THREE from './three.js';
  * haze, mist : couleur et force de la brume, vers le fond. cool, warm : teinte des tons sombres et des tons clairs.
  * patches : taches de soleil au sol. rim : lumière sur le bord des personnages.
  * halo : force des halos autour des lampes, faible en plein jour.
+ * glow : lumière que torches, lampes et champignons répandent autour d'eux (toutes les sources, sans calcul de plus).
  * lamp : lieu sombre, éclairé par la lanterne du héros (sa force) et les torches.
  */
-const DAY = { from: [-12, 12, 6], mist: 0.27, halo: 0.16, cool: '#e6ecff', warm: '#fff8e6', patches: 1, rim: 0.34, lamp: 0 };
+const DAY = { from: [-12, 12, 6], mist: 0.27, halo: 0.16, cool: '#e6ecff', warm: '#fff8e6', patches: 1, rim: 0.34, lamp: 0, glow: 0 };
 const DARK = { ...DAY, from: [-9, 17, 5], patches: 0.4, rim: 0.12, lamp: 12, halo: 0.6, warm: '#fff0d8', cool: '#dcdcff' };
 export const LOOKS = {
   prebois: { ...DAY, sun: '#fff0cc', power: 4.2, sky: '#b4d0ff', ground: '#a0a888', fill: 2.15, haze: '#cfe6f2' },
@@ -25,7 +26,7 @@ export const LOOKS = {
   // maisons et boutiques : une fin d'après-midi par la fenêtre
   interieur: { ...DAY, from: [-9, 14, 7], sun: '#fff0d8', power: 3.0, sky: '#e0dcf0', ground: '#b8a898', fill: 2.1, haze: '#e8c8a0', mist: 0.1, halo: 0.45, cool: '#efe6ff', warm: '#fff6e4', patches: 0.6 },
   // donjons
-  souterrains: { ...DARK, sun: '#a8a0ff', power: 1.3, sky: '#6a6cc0', ground: '#4a3448', fill: 3.3, haze: '#2c2458' },
+  souterrains: { ...DARK, sun: '#a8a0ff', power: 1.7, sky: '#7c7cc4', ground: '#5c4450', fill: 4.2, haze: '#2c2458', glow: 2.5, lamp: 17, halo: 0.7, rim: 0.2 },
   givre_temple: { ...DAY, from: [-10, 14, 6], sun: '#d8ecff', power: 2.3, sky: '#7ca4f0', ground: '#7c90c0', fill: 2.1, haze: '#a8ccf8', mist: 0.2, cool: '#dce8ff', warm: '#f8fcff', patches: 0.6 },
   seve_chene: { ...DAY, from: [-9, 14, 6], sun: '#ffd898', power: 2.5, sky: '#98a088', ground: '#806038', fill: 2.0, halo: 0.45, haze: '#a88850', mist: 0.2, warm: '#fff4dc', patches: 0.6 },
   aurore_egouts: { ...DARK, sun: '#90d0c0', power: 1.3, sky: '#4c9088', ground: '#34483c', fill: 3.0, haze: '#143830', cool: '#d8f0ea' },
@@ -48,14 +49,15 @@ const color = (c) => ({ value: new THREE.Color(c) });
 const U = {
   lRelief: { value: null }, lSize: { value: new THREE.Vector2(1, 1) }, lFocus: { value: new THREE.Vector3() },
   lHaze: color('#fff'), lCool: color('#fff'), lWarm: color('#fff'),
-  lMist: { value: 0 }, lPatches: { value: 0 }, lCorners: { value: 0 },
+  lGlow: { value: null }, lShine: { value: 0 }, lMist: { value: 0 }, lPatches: { value: 0 }, lCorners: { value: 0 },
 };
 const PARS = `varying vec3 vLight;
-uniform sampler2D lRelief; uniform vec2 lSize; uniform vec3 lFocus, lHaze, lCool, lWarm; uniform float lMist, lPatches, lCorners;
+uniform sampler2D lRelief, lGlow; uniform vec2 lSize; uniform vec3 lFocus, lHaze, lCool, lWarm; uniform float lShine, lMist, lPatches, lCorners;
 vec4 reliefAt(vec2 p) { return texture2D(lRelief, vec2(p.x / lSize.x, 1.0 - p.y / lSize.y)); }
 `;
 // taches de soleil, puis coins sombres au pied de ce qui est haut
-const GROUND = `if (lCorners > 0.0) {
+const GROUND = `if (lShine > 0.0) gl_FragColor.rgb += diffuseColor.rgb * texture2D(lGlow, vec2(vLight.x / lSize.x, 1.0 - vLight.z / lSize.y)).rgb * lShine * (1.0 - 0.3 * clamp(vLight.y / 2.0, 0.0, 1.0));
+if (lCorners > 0.0) {
   vec3 k = reliefAt(vLight.xz).rgb;
   gl_FragColor.rgb *= mix(vec3(1.0), mix(vec3(0.88, 0.92, 1.0), vec3(1.10, 1.09, 1.05), k.b), lPatches);
   float o = clamp((k.r * 3.0 - max(vLight.y, 0.0)) * 0.62, 0.0, 0.62) * (1.0 - smoothstep(0.6, 1.4, vLight.y));
@@ -144,6 +146,28 @@ export function reliefTexture(W, H, heightAt, isLand) {
   return t;
 }
 
+/** La lumière répandue par toutes les sources de la carte, peinte une fois : une tache douce autour de chacune. */
+export function glowTexture(W, H, lights) {
+  const c = document.createElement('canvas');
+  c.width = W * K; c.height = H * K;
+  const x = c.getContext('2d');
+  x.fillStyle = '#000';
+  x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = 'lighter';
+  for (const l of lights) {
+    const r = l.r * 1.35 * K;
+    const g = x.createRadialGradient(l.x * K, l.z * K, 0, l.x * K, l.z * K, r);
+    const rgb = [1, 3, 5].map((i) => parseInt(l.color.slice(i, i + 2), 16)).join();
+    for (const [at, a] of [[0, 0.62], [0.2, 0.45], [0.45, 0.2], [0.75, 0.05], [1, 0]]) g.addColorStop(at, `rgba(${rgb},${a})`);
+    x.fillStyle = g;
+    x.fillRect(l.x * K - r, l.z * K - r, 2 * r, 2 * r);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter;
+  return t;
+}
+
 // ------------------------------------------------------------------ halos
 /** Un halo doux autour de chaque lampe ou torche, tourné vers la caméra. Un seul envoi à la carte graphique. */
 export function halos(lights, pitch) {
@@ -170,7 +194,7 @@ export function halos(lights, pitch) {
 
 // ------------------------------------------------------------------ réglage de la scène
 /** À l'arrivée dans un lieu. `simple` : sans les effets au sol (téléphone qui peine). */
-export function setLight(look, { hemi, sun }, { texture, size, glows, simple = false }) {
+export function setLight(look, { hemi, sun }, { texture, shine, size, glows, simple = false }) {
   hemi.color.set(look.sky);
   hemi.groundColor.set(look.ground);
   hemi.intensity = look.fill;
@@ -178,6 +202,8 @@ export function setLight(look, { hemi, sun }, { texture, size, glows, simple = f
   sun.intensity = look.power;
   if (glows) (glows.visible = !simple, glows.material.opacity = look.halo);
   U.lRelief.value = texture;
+  U.lGlow.value = shine ?? null;
+  U.lShine.value = shine ? look.glow : 0;
   U.lSize.value.set(...size);
   U.lHaze.value.set(look.haze);
   U.lCool.value.set(look.cool);
