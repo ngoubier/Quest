@@ -56,7 +56,7 @@ const AUTOSAVE_EVERY = 20; // secondes de jeu entre deux sauvegardes automatique
 //   colorLoss: (adv) => 0.5,                   // 0..1 : le monde perd ses couleurs (0 = normal)
 //   worldView: (r, adv, saturation) => bool,   // autre dessin du monde (vue 3D) ; false = dessin 2D habituel
 //   menuItems: (adv) => [{ label, onSelect }],  // lignes ajoutées au menu pause
-//   worldMap: { when: 'flag', lockedText, nodes: [...], paint(r, box, state) },  // voir ui/WorldMapScene.js
+//   worldMap: { when: 'flag', lockedText, nodes: [...], place, paint, tokens },  // voir ui/WorldMapScene.js
 //   powers: { regen: condition, ... },         // pouvoirs du héros, actifs quand leur condition est vraie :
 //            regen (1 cœur par minute), light (éclaire les salles sombres), reveal (passages secrets),
 //            slow (monstres rapides ralentis), fireSword (coups d'épée doubles), bubble (bloque un coup),
@@ -767,6 +767,10 @@ export class AdventureScene extends Scene {
         current: wm.currentNode?.(this),
         marks: this.placeMarks(),
         travel: !!from || !!this.mapDef.worldExit,
+        hero: (cx, ground, size) => {
+          const chars = this.game.themes.current.sprites.chars;
+          chars.draw(this.game.renderer, this.hero.frameName('player_down_0'), cx - size / 2, ground - size, { scale: size / chars.frameW });
+        },
         format: (t) => this.format(t),
         onTravel: (node) => {
           this.game.audio.play('door');
