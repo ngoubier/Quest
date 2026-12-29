@@ -194,3 +194,21 @@ Lancer : `npm start` puis `http://localhost:8080/demos/02-gameplay/`.
 4. **Quêtes** : les trois modèles (aller chercher, collecter, chasser) suffisent-ils ? D'autres idées (escorter, livrer, enquêter) ?
 5. **Énigmes** : quelles briques prioriser parmi celles du §10 ?
 6. **Défaite** : reprise à l'entrée de la carte (actuel) ou au dernier point de sauvegarde ?
+
+## Grands moments (écrans de victoire)
+
+`gameplay/ui/MomentScene.js` : un plein écran avec un titre, une grande image, le personnage du joueur et ce qu'il a gagné.
+`gameplay/ui/moments.js` choisit quand les montrer, si le jeu a le réglage
+`moments: { treasures: [objets qui ont leur image], stones: [pierres] }` (sinon, un simple message comme avant).
+
+| Moment | Quand | Mélodie |
+| --- | --- | --- |
+| Trésor trouvé ! | la première fois qu'on a un outil ou un objet important, et à chaque cœur de vie | `moment_treasure` |
+| Pierre magique ! | pierre du royaume, avant son histoire en images | `moment_stone` |
+| Victoire ! | 1 seconde après la chute d'un boss | `moment_boss` |
+| Quête réussie ! | fin d'une quête, sauf si une histoire ou la fin du jeu la raconte déjà | `moment_quest` |
+| Tu es à terre… | `GameOverScene` | `gameover` |
+| Alia est libre ! | `EndScene`, avec les réponses, quêtes et coffres de la partie | `moment_end` |
+
+Images : `game/img/moments/` (liste dans `game/art/pictures.js`). Pendant un combat, le nom et la vie du boss
+s'affichent en grand sous le bandeau (`drawBossBar`, `gameplay/ui/Hud.js`).

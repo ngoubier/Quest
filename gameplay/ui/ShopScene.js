@@ -1,4 +1,5 @@
 import { Scene } from '../../engine/index.js';
+import { isTreasure, treasureMoment } from './moments.js';
 import { drawPanel, roundRect, drawButton } from '../../engine/index.js';
 import { btn, help, buttonText } from '../script/buttons.js';
 
@@ -164,6 +165,7 @@ export class ShopScene extends Scene {
       const q = this.cart[k];
       if (!q) return;
       adv.collect(o.item, q, { force: true });
+      if (isTreasure(adv, o.item, q)) adv.queueMoment(() => treasureMoment(adv, o.item)); // montré en sortant du magasin
       if (o.once) st.setFlag(`bought:${this.id}:${o.item}`);
     });
     const n = this.count();

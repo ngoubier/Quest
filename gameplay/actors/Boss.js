@@ -363,10 +363,12 @@ export class Boss extends Enemy {
     for (const m of this.minions) if (!m.dead) m.kill();
     if (this.uid) this.adv.state.setFlag(`killed:${this.uid}`);
     if (this.flag) this.adv.state.setFlag(this.flag);
-    this.game.audio.play('quest_done');
+    const text = this.defeatedText ?? `${this.displayName} est vaincu !`;
+    const shown = this.adv.bossDefeated?.(this, text);
+    this.game.audio.play(shown ? 'boss_down' : 'quest_done');
     for (let i = 0; i < 4; i++) this.world.add(new Effect(this.cx + (i % 2 ? 8 : -8), this.cy + (i < 2 ? -6 : 6), { duration: 0.5 }));
     this.world.camera.shake(4, 0.5);
-    this.adv.toast(this.defeatedText ?? `${this.displayName} est vaincu !`);
+    if (!shown) this.adv.toast(text);
   }
 
   /** Caché parmi ses doubles (Chef des Masques) ? */
@@ -427,7 +429,5 @@ export class Boss extends Enemy {
       const k = Math.max(0, this.openTime / this.openMax);
       r.rect(this.x, y - 18, Math.round(24 * k), 2, '#ffd35a');
     }
-    // Points de vie
-    for (let i = 0; i < this.maxHp; i++) r.rect(this.x + i * 4, y - 22, 3, 2, i < this.hp ? '#ff4a4a' : '#444');
   }
 }

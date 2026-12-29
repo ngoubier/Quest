@@ -1,5 +1,6 @@
 // Audio synthétisé (Web Audio) : des bruitages "8 bits" sans aucun fichier.
 // Un bruitage est une suite de notes : { type, notes:[[freq, durée], ...], vol, slide }.
+// `voices: [bruitage, ...]` — plusieurs suites de notes jouées ensemble (petite mélodie à plusieurs voix).
 // `solo: secondes` — la musique se tait pendant ce temps (sons à écouter : coquillages, tambours).
 // Les musiques en boucle : audio.music (Music.js).
 
@@ -58,8 +59,9 @@ export class AudioEngine {
   play(nameOrSpec) {
     const spec = typeof nameOrSpec === 'string' ? this.sounds.get(nameOrSpec) : nameOrSpec;
     if (!spec || !this.ctx || this.muted) return;
-    const { type = 'square', notes = [[440, 0.1]], vol = 0.3, slide = 0, solo = 0 } = spec;
-    if (solo) this.solo = this.ctx.currentTime + solo;
+    if (spec.solo) this.solo = this.ctx.currentTime + spec.solo;
+    if (spec.voices) return void spec.voices.forEach((v) => this.play(v));
+    const { type = 'square', notes = [[440, 0.1]], vol = 0.3, slide = 0 } = spec;
     let t = this.ctx.currentTime;
     for (const [freq, dur] of notes) {
       if (freq > 0) this._tone(type, freq, dur, vol, slide, t);

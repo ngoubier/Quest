@@ -4,12 +4,12 @@ import { Game, TouchControls, detectDisplay, clamp, SaveStore } from '../engine/
 import { AdventureScene, setButtons } from '../gameplay/index.js';
 import { THEME, ROLES } from './themes.js';
 import { MAPS, LEGEND, ITEMS, QUESTS } from './data/index.js';
-import { WORLD_MAP, colorLoss } from './data/worldmap.js';
+import { WORLD_MAP, STONES, colorLoss } from './data/worldmap.js';
 import { ambienceFor, TILE_LIGHTS } from './ambience.js';
 import { END_STORY } from './data/story.js';
 import { frenchSchoolBank } from '../content/quiz/index.js';
 import { FONT, TITLE_FONT, loadFonts, UI_COLORS, creamPanel } from './art/ui.js';
-import { makePictures } from './art/pictures.js';
+import { makePictures, TREASURES } from './art/pictures.js';
 import { SONGS, musicFor } from './music.js';
 import { ViewSwitch } from './vue3d/switch.js';
 import { TitleScene } from './accueil.js';
@@ -169,7 +169,37 @@ const sfx = {
   fall: { type: 'square', notes: [[600, 0.06], [400, 0.06], [250, 0.12]], vol: 0.18, slide: 120 },
   crack: { type: 'noise', notes: [[1, 0.1]], vol: 0.1 },
   arrow: { type: 'triangle', notes: [[900, 0.03], [500, 0.06]], vol: 0.14, slide: 300 },
-  gameover: { type: 'triangle', notes: [[392, 0.2], [330, 0.2], [262, 0.4]], vol: 0.25 },
+  boss_down: { type: 'sawtooth', notes: [[150, 0.5]], vol: 0.22, slide: -110 },
+  // Grands moments : une petite mélodie à plusieurs voix pour chacun.
+  moment_treasure: { solo: 2, voices: [
+    { type: 'triangle', notes: [[392, 0.12], [523, 0.12], [659, 0.12], [784, 0.24], [659, 0.12], [880, 0.12], [1047, 0.7]], vol: 0.3 },
+    { type: 'triangle', notes: [[196, 0.36], [262, 0.24], [349, 0.24], [262, 0.7]], vol: 0.24 },
+    { type: 'sine', notes: [[0, 0.84], [1319, 0.7]], vol: 0.14 },
+  ] },
+  moment_stone: { solo: 2.8, voices: [
+    { type: 'sine', notes: [[523, 0.14], [659, 0.14], [784, 0.14], [988, 0.14], [1175, 0.14], [1319, 0.14], [1568, 1.4]], vol: 0.26 },
+    { type: 'triangle', notes: [[262, 0.42], [330, 0.42], [392, 1.4]], vol: 0.2 },
+    { type: 'sine', notes: [[0, 0.98], [1976, 0.12], [2349, 0.12], [1976, 0.12], [2349, 0.9]], vol: 0.09 },
+  ] },
+  moment_boss: { solo: 2.6, voices: [
+    { type: 'square', notes: [[392, 0.13], [523, 0.13], [587, 0.13], [659, 0.36], [0, 0.04], [523, 0.13], [659, 0.13], [784, 1.1]], vol: 0.13 },
+    { type: 'triangle', notes: [[330, 0.39], [392, 0.4], [440, 0.26], [523, 1.1]], vol: 0.22 },
+    { type: 'triangle', notes: [[131, 0.39], [165, 0.4], [175, 0.26], [131, 1.1]], vol: 0.3 },
+  ] },
+  moment_quest: { solo: 1.6, voices: [
+    { type: 'triangle', notes: [[523, 0.11], [659, 0.11], [784, 0.2], [698, 0.11], [880, 0.11], [1047, 0.6]], vol: 0.28 },
+    { type: 'triangle', notes: [[262, 0.42], [349, 0.22], [262, 0.6]], vol: 0.2 },
+  ] },
+  moment_end: { solo: 6, voices: [
+    { type: 'triangle', notes: [[523, 0.3], [659, 0.3], [784, 0.5], [880, 0.2], [784, 0.3], [659, 0.3], [698, 0.5], [587, 0.2], [659, 0.3], [784, 0.3], [1047, 0.5], [988, 0.2], [1047, 1.6]], vol: 0.28 },
+    { type: 'sine', notes: [[330, 0.6], [392, 0.7], [330, 0.6], [349, 0.7], [392, 0.6], [440, 0.7], [523, 1.6]], vol: 0.2 },
+    { type: 'triangle', notes: [[131, 0.6], [165, 0.7], [131, 0.6], [175, 0.7], [196, 0.6], [196, 0.7], [131, 1.6]], vol: 0.28 },
+  ] },
+  // Défaite : douce, elle ne gronde pas ; la dernière note remonte.
+  gameover: { voices: [
+    { type: 'triangle', notes: [[392, 0.25], [349, 0.25], [330, 0.25], [262, 0.5], [294, 0.2], [330, 0.7]], vol: 0.24 },
+    { type: 'sine', notes: [[196, 0.5], [165, 0.75], [131, 0.9]], vol: 0.2 },
+  ] },
 };
 for (const [k, v] of Object.entries(sfx)) game.audio.define(k, v);
 for (const [k, v] of Object.entries(SONGS)) game.audio.music.define(k, v);
@@ -221,7 +251,8 @@ const makeAdventure = () =>
     quizCooldown: 600, // attente après un échec : 10 min (réglable dans l'Espace parents)
     daily: { count: 3, perCorrect: 2, hints: 1 }, // défi du jour
     endWhen: 'alia_free', // la fin du jeu : Alia délivrée (niveau 8)
-    end: { message: 'Bravo, tu as délivré Alia !', story: END_STORY },
+    end: { title: 'Alia est libre !', message: 'Tu as sauvé le royaume d’Iris.', pic: 'moments/alia', story: END_STORY },
+    moments: { treasures: TREASURES, stones: STONES }, // écrans de victoire (gameplay/ui/moments.js)
     // Pouvoirs des pierres (dès qu'on les a) et de l'Armure d'Iris.
     powers: {
       freeze: { item: 'stone_givre' }, // marcher contre la lave la fige
