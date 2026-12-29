@@ -1,10 +1,11 @@
 import { Scene } from '../scene/Scene.js';
-import { wrapText } from './text.js';
+import { wrapText, isTall } from './text.js';
 import { drawPanel } from './panel.js';
 
 // Menu vertical générique (pause, choix, réglages...).
 // items : [{ label: string | () => string, onSelect: (menu) => void, enabled?: () => boolean }]
 // Haut/Bas pour naviguer, Action pour valider, Secondaire ou Start pour fermer.
+// Au doigt ou à la souris : toucher une ligne la choisit, toucher ▲ ou ▼ fait défiler.
 
 export class MenuScene extends Scene {
   constructor({ title = '', items = [], onCancel = null, width = 160, dimBackground = true } = {}) {
@@ -16,6 +17,8 @@ export class MenuScene extends Scene {
     this.width = width;
     this.dimBackground = dimBackground;
     this.index = 0;
+    this.age = 0; // secondes depuis l'ouverture
+    this.hits = []; // zones à toucher, mises à jour par draw : [{ index, move?, x, y, w, h }]
   }
 
   _label(it) {
@@ -26,8 +29,20 @@ export class MenuScene extends Scene {
     return it.enabled ? it.enabled() : true;
   }
 
-  update() {
+  /** Ligne ou flèche touchée pendant ce pas (null sinon). */
+  _tapped() {
+    const hit = this.hits.find((b) => this.input.tappedIn(b)) ?? null;
+    if (hit) this.input.consumeTaps();
+    return hit;
+  }
+
+  update(dt = 0) {
     const input = this.input;
+    // Un menu qui vient de s'ouvrir ignore le doigt un court instant (double toucher involontaire).
+    if ((this.age += dt) < 0.25) input.consumeTaps();
+    const hit = this._tapped();
+    if (hit) this.index = hit.index;
+    if (hit?.move) return void this.game.audio.play('menu_move');
     const n = this.items.length;
     if (input.pressed('up')) {
       this.index = (this.index - 1 + n) % n;
@@ -37,7 +52,7 @@ export class MenuScene extends Scene {
       this.index = (this.index + 1) % n;
       this.game.audio.play('menu_move');
     }
-    if (input.validated()) {
+    if (hit || input.validated()) {
       const it = this.items[this.index];
       input.consume('action');
       if (this._enabled(it)) {
@@ -54,7 +69,7 @@ export class MenuScene extends Scene {
   draw(r) {
     const s = this.game.style;
     if (this.dimBackground) r.withAlpha(0.45, () => r.rect(0, 0, r.width, r.height, '#000'));
-    const lineH = s.fontSize + 6;
+    const lineH = s.fontSize + (isTall(r) ? 11 : 6); // lignes plus hautes au doigt
     const boxW = Math.min(this.width, r.width - 8);
     const titleLines = this.title ? wrapText(this.title, boxW - 16, (t) => r.measure(t, s.fontSize, s.font, true)) : [];
     const titleH = this.title ? titleLines.length * (s.fontSize + 3) + lineH - s.fontSize + 3 : 0;
@@ -74,8 +89,19 @@ export class MenuScene extends Scene {
       ty += lineH + 6;
     }
     const arrow = { color: s.dim, size: Math.max(6, s.fontSize - 2), font: s.font, align: 'right' };
-    if (first > 0) r.text('▲', x + width - 8, ty, arrow);
-    if (first + rows < n) r.text('▼', x + width - 8, ty + (rows - 1) * lineH, arrow);
+    // Les flèches passent avant les lignes : elles sont posées dessus, à droite.
+    const zone = { x: x + width - 26, w: 26, h: lineH };
+    const top = ty - Math.round((lineH - s.fontSize) / 2);
+    this.hits = [];
+    if (first > 0) {
+      r.text('▲', x + width - 8, ty, arrow);
+      this.hits.push({ ...zone, y: top, index: Math.max(0, this.index - rows), move: true });
+    }
+    if (first + rows < n) {
+      r.text('▼', x + width - 8, ty + (rows - 1) * lineH, arrow);
+      this.hits.push({ ...zone, y: top + (rows - 1) * lineH, index: Math.min(n - 1, this.index + rows), move: true });
+    }
+    for (let k = 0; k < rows; k++) this.hits.push({ index: first + k, x, y: top + k * lineH, w: width, h: lineH });
     this.items.slice(first, first + rows).forEach((it, k) => {
       const sel = first + k === this.index;
       const color = !this._enabled(it) ? s.dim : sel ? s.accent : s.text;

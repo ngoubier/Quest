@@ -36,6 +36,13 @@ export class GameState {
     this.equipped = null; // objet utilisé avec le bouton Objet
   }
 
+  /** Change l'âge (la classe) : la difficulté automatique des questions repart de ce niveau. */
+  setAge(age) {
+    this.profile = { ...(this.profile ?? {}), age };
+    this.quiz.level = {};
+    this.quiz.gauge = {};
+  }
+
   // --- difficulté automatique (règles : voir difficulty.js)
   /** Âge utilisé pour choisir les questions d'une matière. */
   effectiveAge(subject) {

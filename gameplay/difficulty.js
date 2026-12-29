@@ -16,13 +16,14 @@ export const COMBAT_GAUGE = { kill: 1, boss: 8, life: -8, limit: 8 };
 
 //  hp : points de vie des monstres (×) ; pace : vitesse et cadence de tir (×) ;
 //  damage : demi-cœurs en plus ou en moins par coup (jamais moins de 1) ;
+//  reach : pixels ajoutés tout autour de l'épée, contre les monstres seulement (frapper un peu à côté compte) ;
 //  open : secondes pendant lesquelles le bouclier d'un boss reste baissé.
 export const COMBAT_LEVELS = [
-  { level: -2, label: 'Très facile', hp: 0.5, pace: 0.75, damage: -1, open: 9 },
-  { level: -1, label: 'Facile', hp: 0.75, pace: 0.88, damage: -1, open: 7.5 },
-  { level: 0, label: 'Normal', hp: 1, pace: 1, damage: 0, open: 6 },
-  { level: 1, label: 'Difficile', hp: 1.25, pace: 1.12, damage: 0, open: 5 },
-  { level: 2, label: 'Très difficile', hp: 1.5, pace: 1.25, damage: 1, open: 4.5 },
+  { level: -2, label: 'Très facile', hp: 0.5, pace: 0.75, damage: -1, open: 9, reach: 9 },
+  { level: -1, label: 'Facile', hp: 0.75, pace: 0.88, damage: -1, open: 7.5, reach: 6 },
+  { level: 0, label: 'Normal', hp: 1, pace: 1, damage: 0, open: 6, reach: 0 },
+  { level: 1, label: 'Difficile', hp: 1.25, pace: 1.12, damage: 0, open: 5, reach: 0 },
+  { level: 2, label: 'Très difficile', hp: 1.5, pace: 1.25, damage: 1, open: 4.5, reach: 0 },
 ];
 
 export const combatSettings = (level) => COMBAT_LEVELS.find((l) => l.level === level) ?? COMBAT_LEVELS[2];

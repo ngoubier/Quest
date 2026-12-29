@@ -9,8 +9,8 @@
 |---|---|---|
 | Arme secondaire | Pas pour l'instant | — |
 | Vie | 3 cœurs au départ | ✓ (+1 cœur : quête principale ou boutique) |
-| Monstres | Vaincus pour de bon, **sauf si on recommence le niveau** | ✓ |
-| Défaite | **On recommence le niveau au début** | ✓ « Recommencer le niveau » |
+| Monstres | Vaincus pour de bon, **sauf si on repart de l'entrée après une défaite** | ✓ |
+| Défaite | **On repart de l'entrée du niveau, sans rien perdre** | ✓ « Repartir de l’entrée » |
 | Énigmes | **Questions scolaires selon l'âge**, posées par des PNJ, pour gagner objets ou argent | ✓ |
 | Économie | L'argent sert à acheter chez des marchands | ✓ boutique |
 | Quêtes | Plus de quêtes « aller chercher » à étapes, à discuter | proposition §5 + exemple jouable |
@@ -19,8 +19,8 @@
 
 Un **niveau** est un groupe de cartes (`level: 'souterrains'` dans la définition d'une carte).
 Son point de départ est l'endroit où l'on y est entré.
-**Recommencer le niveau** : retour au départ, vie pleine, les monstres de ce niveau réapparaissent.
-Objets, coffres ouverts et quêtes sont **conservés**. *(À confirmer, voir §6.)*
+**Repartir de l'entrée** : retour au départ, vie et oxygène au maximum, les monstres vaincus depuis l'entrée réapparaissent.
+Argent, objets, coffres ouverts, quêtes et boss vaincus sont **conservés**.
 
 Si le héros a une **potion** dans son sac, elle le sauve automatiquement au lieu de la défaite.
 
@@ -29,8 +29,8 @@ Si le héros a une **potion** dans son sac, elle le sauve automatiquement au lie
 ### Le joueur
 
 À la création d'une partie, on choisit l'**âge** : 6 ans (CP), 7 ans (CE1), 8 ans (CE2), 9 ans (CM1) ou 10 ans (CM2).
-Il est sauvegardé et modifiable en cours de partie : menu pause → « Classe » (CP à CM2). La difficulté
-automatique repart alors du niveau de la classe choisie. Il reste aussi réglable dans l'Espace parents.
+Il est sauvegardé et modifiable dans l'Espace parents (protégé par un code). La difficulté
+automatique repart alors du niveau de la classe choisie.
 
 ### Difficulté croissante (`gameplay/difficulty.js`)
 
@@ -39,7 +39,7 @@ Le jeu suit les réussites et les échecs, et retient le niveau atteint dans la 
 | | Plus difficile | Plus facile | Ce qui change |
 |---|---|---|---|
 | **Questions** (un niveau par matière) | 3 bonnes réponses de suite, sans indice | 2 erreurs de suite | la classe visée : CP à CM2, à 2 classes au plus de celle du joueur |
-| **Combats** (5 niveaux, de « Très facile » à « Très difficile ») | 8 monstres vaincus sans être touché, ou un boss | héros à terre, ou une vie entière perdue en coups | vie des monstres, vitesse, cadence, dégâts ; pour les boss, temps sans bouclier |
+| **Combats** (5 niveaux, de « Très facile » à « Très difficile ») | 8 monstres vaincus sans être touché, ou un boss | héros à terre, ou une vie entière perdue en coups | vie des monstres, vitesse, cadence, dégâts ; en « Facile » et « Très facile », l'épée touche un monstre même en frappant un peu à côté ; pour les boss, temps sans bouclier |
 
 Les coups reçus et les erreurs font reculer la jauge. Un monstre prend le niveau du moment quand il
 apparaît à l'écran : rien ne change en plein combat. Recommencer un niveau ou recharger garde la difficulté atteinte.
@@ -49,7 +49,7 @@ Les parents la voient dans **Espace parents → joueur → Niveau de difficulté
 
 | Forme | Exemple | Saisie |
 |---|---|---|
-| **QCM** | « Il … un chien. » → *a* / *à* | Haut/Bas puis Action |
+| **QCM** | « Il … un chien. » → *a* / *à* | toucher la réponse, ou Haut/Bas puis Action |
 | **Réponse écrite** | « Un cheval, des … » → *chevaux* | Clavier (PC) ou clavier du téléphone |
 | **Nommer une image** | 🐘 « Comment s'appelle ceci ? » → *éléphant* | Clavier |
 
@@ -186,7 +186,7 @@ Chaque zone : **1 étape de la quête principale**, **2 à 4 quêtes secondaires
 | Après un échec | **Attendre, ou payer** | ✓ délai en temps de jeu, ou payer pour réessayer tout de suite |
 | Bilan | **À la fin, pour les parents uniquement** | ✓ Espace parents protégé par un code à 4 chiffres |
 | Programme | **À proposer** | ✓ `04-programme-scolaire.md` + anglais + problèmes de maths |
-| Recommencer un niveau | **Remet aussi coffres et objets à zéro** | ✓ tout revient comme à l'entrée du niveau |
+| Recommencer un niveau | D'abord « remet aussi coffres et objets à zéro », puis **on garde ses gains** (2026-12-29) | ✓ seuls les monstres reviennent |
 
 ### Les six types de quêtes, dans l'essai
 

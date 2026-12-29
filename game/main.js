@@ -63,6 +63,10 @@ if (touch) {
       { action: 'secondary', label: 'B', color: '#c8453c' },
       { action: 'action', label: 'A', color: '#3f9a45' },
     ],
+    menu: [
+      { action: 'bag', label: 'Sac' },
+      { action: 'start', label: 'Menu' },
+    ],
     parent: root,
     screen,
     onLayout: relayout,
@@ -181,6 +185,7 @@ class TitleScene extends Scene {
     this.adv = makeAdventure();
     this.profiles = this.adv.profiles;
     this.choice = 0;
+    this.hits = []; // lignes à toucher, mises à jour par draw
   }
 
   /** Options recalculées à chaque image (un profil peut avoir été ajouté ou supprimé). */
@@ -228,7 +233,9 @@ class TitleScene extends Scene {
     this.choice = Math.min(this.choice, n - 1);
     if (i.pressed('up')) (this.choice = (this.choice - 1 + n) % n), game.audio.play('menu_move');
     if (i.pressed('down')) (this.choice = (this.choice + 1) % n), game.audio.play('menu_move');
-    if (!(i.pressed('action') || i.pressed('start'))) return;
+    const hit = this.hits.find((b) => i.tappedIn(b));
+    if (hit) (i.consumeTaps(), (this.choice = hit.index));
+    if (!(hit || i.pressed('action') || i.pressed('start'))) return;
     i.consume('action');
     game.audio.play('menu_ok');
     const opt = opts[this.choice];
@@ -274,7 +281,7 @@ class TitleScene extends Scene {
     const rowH = 12;
     const visible = clamp(Math.floor((r.height - 112) / rowH), 3, 5);
     const helpLines = touch
-      ? ['Croix : bouger · A : parler, frapper', 'X : objet · Start : menu · B : annuler']
+      ? ['Croix : bouger · A : parler, frapper', 'X : objet · touche l’écran pour choisir']
       : ['Flèches/ZQSD : bouger · Espace : parler, frapper', 'E : objet · Entrée : menu · L : quêtes · I : sac'];
     const w = Math.min(212, r.width - 12);
     const h = 18 + Math.min(visible, opts.length) * rowH + 6 + helpLines.length * 8 + 6;
@@ -288,6 +295,7 @@ class TitleScene extends Scene {
     const ly = y + 19;
     if (first > 0) r.text('▲', x + w - 12, ly, { color: s.dim, size: 6, font: s.font, align: 'center' });
     if (first + visible < opts.length) r.text('▼', x + w - 12, ly + (visible - 1) * rowH + 2, { color: s.dim, size: 6, font: s.font, align: 'center' });
+    this.hits = opts.slice(first, first + visible).map((o, k) => ({ index: first + k, x, y: ly + k * rowH - 2, w, h: rowH }));
     opts.slice(first, first + visible).forEach((o, k) => {
       const i = first + k;
       const sel = i === this.choice;

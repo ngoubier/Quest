@@ -231,7 +231,10 @@ export class Enemy extends Actor {
     this.game.audio.play('kill');
     this.world.add(new Effect(this.cx, this.cy - 2));
     defeatFx(this);
-    if (this.uid) this.adv.state.setFlag(`killed:${this.uid}`);
+    if (this.uid) {
+      this.adv.state.setFlag(`killed:${this.uid}`);
+      this.adv.levelKills?.add(this.uid);
+    }
     this.adv.state.recordCombat(COMBAT_GAUGE.kill);
     this.adv.state.addCounter(`kills_${this.kind}`);
     this.game.events.emit('enemy:killed', { kind: this.kind, enemy: this });

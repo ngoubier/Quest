@@ -123,6 +123,13 @@ export class Input {
     return this.taps.some((t) => t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h);
   }
 
+  /** Vrai si on vient de toucher ce rectangle (ou n'importe où sans argument) ; le toucher est alors utilisé. */
+  takeTap(rect = null) {
+    if (!(rect ? this.tappedIn(rect) : this.taps.length)) return false;
+    this.consumeTaps();
+    return true;
+  }
+
   consumeTaps() {
     this.taps = [];
   }

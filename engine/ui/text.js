@@ -18,3 +18,8 @@ export function wrapText(text, maxWidth, measure) {
   }
   return lines;
 }
+
+/** Écran haut et étroit (téléphone tenu droit) : on y joue au doigt, avec de la place en hauteur. */
+export function isTall(r) {
+  return r.height > 230 && r.width < 240;
+}

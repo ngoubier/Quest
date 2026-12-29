@@ -26,6 +26,11 @@ export class QuestLogScene extends Scene {
     const max = Math.max(0, this.contentH - viewH);
     if (i.down('down')) this.scroll = Math.min(max, this.scroll + 2);
     if (i.down('up')) this.scroll = Math.max(0, this.scroll - 2);
+    // Toucher l'écran : la suite de la liste, puis fermer.
+    if (i.takeTap()) {
+      if (this.scroll >= max) return this.close();
+      this.scroll = Math.min(max, this.scroll + viewH - 20);
+    }
     if (i.pressed('action') || i.pressed('secondary') || i.pressed('start') || i.pressed('quests')) {
       i.consume('action');
       i.consume('start');

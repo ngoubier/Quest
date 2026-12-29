@@ -46,6 +46,30 @@ test('Combats : le niveau monte avec les victoires, baisse avec les coups et la 
   assert.equal(s.difficulty.combat, 2, 'jamais au-dessus');
 });
 
+test('Combats faciles : l’épée touche un monstre un peu à côté, mais pas les leviers', () => {
+  const hits = (level, dy, enemy = true) => {
+    const s = new GameState();
+    s.difficulty.combat = level;
+    const w = fakeWorld(s);
+    w.query = (r, f) => w.entities.filter((e) => r.x < e.x + e.w && e.x < r.x + r.w && r.y < e.y + e.h && e.y < r.y + r.h && f(e));
+    w.tilemap = { tileSize: 16, propAt: () => null };
+    const hero = w.add(new Hero(100, 100, 'right'));
+    let n = 0;
+    const sword = hero.swordRect();
+    // juste au-dessus de l'épée, à dy pixels
+    w.add({ x: sword.x, y: sword.y - 10 - dy, w: 10, h: 10, has: (t) => enemy && t === 'enemy', onSwordHit: () => n++ });
+    hero.startAttack();
+    hero._swordHits();
+    hero._swordHits();
+    return n;
+  };
+  assert.deepEqual([hits(0, -2), hits(0, 2)], [1, 0], 'normal : la zone exacte, une fois par coup');
+  assert.deepEqual([hits(-1, 5), hits(-1, 7)], [1, 0], 'facile');
+  assert.deepEqual([hits(-2, 8), hits(-2, 10)], [1, 0], 'très facile');
+  assert.deepEqual([hits(1, 2), hits(2, 2)], [0, 0], 'difficile');
+  assert.equal(hits(-2, 2, false), 0, 'levier : zone exacte');
+});
+
 test('Combats : un monstre prend le niveau du moment quand il apparaît, puis n’en change plus', () => {
   const s = new GameState();
   const w = fakeWorld(s);
@@ -94,13 +118,28 @@ test('Difficulté mémorisée : sauvegarde, ancienne partie, défaite puis recha
   assert.deepEqual(back.difficulty, { combat: 0, gauge: 0 });
 });
 
-test('Recommencer le niveau garde la difficulté atteinte', () => {
+test('Défaite : on repart de l’entrée avec tous ses gains, et les monstres du niveau reviennent', () => {
   const state = new GameState();
-  const levelSnapshot = state.toJSON();
+  const levelEntry = { mapId: 'm', x: 10, y: 20 };
+  state.setFlag('killed:m:1,1'); // vaincu avant d'entrer : reste vaincu
+  const levelKills = new Set();
+  const w = fakeWorld(state, { levelKills });
+  monster(w, { uid: 'm:2,2' }).die();
+  assert.equal(state.flag('killed:m:2,2'), true);
+  state.give('coin', 12);
+  for (const f of ['opened:m:4,4', 'killed:m:boss', 'relique']) state.setFlag(f);
+  state.hp = 0;
   state.recordDefeat();
-  const fake = { state, levelSnapshot, levelEntry: { mapId: 'm' }, loadMap() {}, game: { scenes: { fade: (f) => f() } } };
+  const loaded = [];
+  const fake = { state, levelKills, levelEntry, air: 0, loadMap: (...a) => loaded.push(a), game: { scenes: { fade: (f) => f() } } };
   AdventureScene.prototype.restartLevel.call(fake);
-  assert.equal(state.difficulty.combat, -1);
+  assert.equal(state.count('coin'), 12);
+  for (const f of ['opened:m:4,4', 'killed:m:boss', 'relique', 'killed:m:1,1']) assert.equal(state.flag(f), true, f);
+  assert.equal(state.flag('killed:m:2,2'), false, 'le monstre est revenu');
+  assert.equal(state.hp, state.maxHp);
+  assert.equal(fake.air, null, 'bouteille d’oxygène remplie');
+  assert.equal(state.difficulty.combat, -1, 'difficulté atteinte gardée');
+  assert.deepEqual(loaded, [['m', levelEntry]]);
 });
 
 test('Espace parents : niveau des combats et de chaque matière', () => {

@@ -3,6 +3,7 @@ import { drawPanel } from '../../engine/index.js';
 
 // Le sac : une grille de cases (10 au départ). Chaque case contient un type d'objet,
 // empilé jusqu'à son maximum. Action sur une case : Utiliser / Jeter.
+// Au doigt : toucher une case la montre, la toucher encore ouvre ses actions, toucher à côté du sac le ferme.
 // L'argent, les clés et les indices ne prennent pas de place (ils sont dans le bandeau).
 
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -16,6 +17,8 @@ export class InventoryScene extends Scene {
     this.adv = adv;
     this.sel = 0;
     this.msg = '';
+    this.cells = []; // zones des cases, mises à jour par draw
+    this.panel = null;
   }
 
   get items() {
@@ -29,7 +32,13 @@ export class InventoryScene extends Scene {
     if (i.pressed('right')) this.sel = (this.sel + 1) % n;
     if (i.pressed('up')) this.sel = (this.sel - COLS + n) % n;
     if (i.pressed('down')) this.sel = (this.sel + COLS) % n;
-    if (i.validated()) {
+    const hit = this.cells.findIndex((c) => i.tappedIn(c));
+    const outside = this.panel && i.taps.length > 0 && !i.tappedIn(this.panel);
+    i.consumeTaps();
+    if (outside) return this.close();
+    const again = hit >= 0 && hit === this.sel;
+    if (hit >= 0 && !again) (this.sel = hit), (this.msg = '');
+    if (again || i.validated()) {
       i.consume('action');
       const entry = this.items[this.sel];
       if (entry) this._actions(entry[0]);
@@ -95,6 +104,8 @@ export class InventoryScene extends Scene {
     const x = Math.round((r.width - w) / 2);
     const y = Math.max(4, Math.round((r.height - h) / 2));
     drawPanel(r, x, y, w, h, s);
+    this.panel = { x, y, w, h };
+    this.cells = Array.from({ length: n }, (_, k) => ({ x: x + gx + (k % COLS) * CELL - 2, y: y + 20 + Math.floor(k / COLS) * CELL, w: CELL, h: CELL }));
     r.text(`SAC  ${items.length}/${n}`, r.width / 2, y + 7, { color: s.accent, size: 9, font: s.font, bold: true, align: 'center' });
     for (let k = 0; k < n; k++) {
       const cx = x + gx + (k % COLS) * CELL;
@@ -115,6 +126,6 @@ export class InventoryScene extends Scene {
       r.fitText(cap(adv.itemName(sel[0], sel[1] > 1)) + (def.quest ? '  (quête)' : ''), x + 12, ty, w - 24, { color: s.accent, size: 8, font: s.font, bold: true });
       r.textBlock(def.description ?? '', x + 12, ty + 12, w - 24, { color: s.text, size: 7, font: s.font, lineHeight: 9, maxLines: 2 });
     } else r.text('Case vide', x + 12, ty, { color: s.dim, size: 8, font: s.font });
-    r.fitText(this.msg || 'Action : utiliser / jeter · B : fermer', x + 12, ty + 33, w - 24, { color: s.dim, size: 6, font: s.font });
+    r.fitText(this.msg || 'Action (ou touche encore) : utiliser · B : fermer', x + 12, ty + 33, w - 24, { color: s.dim, size: 6, font: s.font });
   }
 }
