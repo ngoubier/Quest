@@ -33,28 +33,28 @@ const out = [];
 
 // Pluriels
 [
-  [[7, 8], 'un chat', 'chats'], [[7, 8], 'une fleur', 'fleurs'], [[7, 8], 'un oiseau', 'oiseaux'], [[7, 9], 'un bateau', 'bateaux'], [[8, 9], 'un animal', 'animaux'],
-  [[8, 9], 'un gâteau', 'gâteaux'], [[8, 9], 'un jeu', 'jeux'], [[8, 10], 'un cheveu', 'cheveux'], [[8, 10], 'une souris', 'souris'], [[9, 10], 'un hôpital', 'hôpitaux'],
+  [[6, 7], 'un chat', 'chats'], [[6, 7], 'une fleur', 'fleurs'], [[7, 8], 'un oiseau', 'oiseaux'], [[7, 9], 'un bateau', 'bateaux'], [[8, 9], 'un animal', 'animaux'],
+  [[8, 9], 'un gâteau', 'gâteaux'], [[8, 9], 'un jeu', 'jeux'], [[8, 10], 'un cheveu', 'cheveux'], [[8, 10], 'une souris', 'souris'], [[8, 10], 'un hôpital', 'hôpitaux'],
   [[9, 10], 'un travail', 'travaux'], [[9, 10], 'un caillou', 'cailloux'], [[9, 10], 'un nez', 'nez'], [[9, 10], 'un genou', 'genoux'], [[10, 10], 'un pneu', 'pneus'],
   [[10, 10], 'un bal', 'bals'], [[10, 10], 'un vitrail', 'vitraux'], [[10, 10], 'un festival', 'festivals'],
 ].forEach(([ages, sing, answer]) => out.push(T(`fr-pluriel-${slug(answer)}`, 'francais', ages, `${sing.charAt(0).toUpperCase() + sing.slice(1)}, des …`, answer)));
 
 // Féminins
 [
-  [[7, 8], 'Un ami', 'amie'], [[7, 8], 'Un marchand', 'marchande'], [[7, 8], 'Un chat', 'chatte'], [[8, 9], 'Un prince', 'princesse'], [[8, 9], 'Un roi', 'reine'],
-  [[8, 9], 'Un coiffeur', 'coiffeuse'], [[8, 9], 'Un fermier', 'fermière'], [[9, 10], 'Un directeur', 'directrice'], [[9, 10], 'Un cheval', 'jument'], [[9, 10], 'Un coq', 'poule'],
+  [[6, 8], 'Un ami', 'amie'], [[6, 8], 'Un marchand', 'marchande'], [[7, 8], 'Un chat', 'chatte'], [[8, 9], 'Un prince', 'princesse'], [[8, 9], 'Un roi', 'reine'],
+  [[8, 9], 'Un coiffeur', 'coiffeuse'], [[8, 9], 'Un fermier', 'fermière'], [[8, 10], 'Un directeur', 'directrice'], [[9, 10], 'Un cheval', 'jument'], [[9, 10], 'Un coq', 'poule'],
   [[9, 10], 'Un tigre', 'tigresse'], [[10, 10], 'Un empereur', 'impératrice'], [[10, 10], 'Un neveu', 'nièce'], [[10, 10], 'Un héros', 'héroïne'],
 ].forEach(([ages, masc, answer]) => out.push(T(`fr-feminin-${slug(answer)}`, 'francais', ages, `${masc}, une …`, answer)));
 
 // Conjugaison (orthographe exacte)
 [
-  [[7, 8], 'Tu (être) … gentil.', 'es'], [[7, 8], 'Il (avoir) … faim.', 'a'], [[7, 8], 'Nous (être) … amis.', 'sommes'], [[7, 8], 'Je (chanter) … bien.', 'chante'],
-  [[7, 9], 'Elles (avoir) … des vélos.', 'ont'], [[7, 9], 'Vous (être) … en retard.', 'êtes'], [[8, 9], 'Tu (jouer) … au ballon.', 'joues'], [[8, 9], 'Ils (être) … contents.', 'sont'],
-  [[8, 9], 'Nous (avoir) … un chien.', 'avons'], [[8, 9], 'Vous (regarder) … un film.', 'regardez'], [[8, 10], 'Je (aller) … à l’école.', 'vais'], [[8, 10], 'Elle (finir) … son dessin.', 'finit'],
-  [[9, 10], 'Nous (manger) … des pommes.', 'mangeons', { explain: 'On garde le « e » pour le son [j] : nous mangeons.' }], [[9, 10], 'Ils (aller) … au parc.', 'vont'], [[9, 10], 'Tu (faire) … tes devoirs.', 'fais'],
-  [[9, 10], 'Je (pouvoir) … t’aider.', 'peux'], [[9, 10], 'Demain, tu (être) … en vacances. (au futur)', 'seras'], [[9, 10], 'Demain, nous (avoir) … un contrôle. (au futur)', 'aurons'],
-  [[9, 10], 'Quand j’étais petit, je (jouer) … dehors. (à l’imparfait)', 'jouais'], [[10, 10], 'Hier, elle (finir) … son livre. (au passé composé)', 'a fini'], [[10, 10], 'Autrefois, ils (habiter) … ici. (à l’imparfait)', 'habitaient'],
-  [[10, 10], 'Demain, vous (venir) … avec nous. (au futur)', 'viendrez'], [[10, 10], 'Nous (prendre) … le bus.', 'prenons'], [[10, 10], 'Ils (vouloir) … jouer.', 'veulent'],
+  [[6, 7], 'Tu (être) … gentil.', 'es'], [[6, 7], 'Il (avoir) … faim.', 'a'], [[7, 8], 'Nous (être) … amis.', 'sommes'], [[7, 8], 'Je (chanter) … bien.', 'chante'],
+  [[7, 9], 'Elles (avoir) … des vélos.', 'ont'], [[7, 9], 'Vous (être) … en retard.', 'êtes'], [[7, 8], 'Tu (jouer) … au ballon.', 'joues'], [[7, 8], 'Ils (être) … contents.', 'sont'],
+  [[7, 8], 'Nous (avoir) … un chien.', 'avons'], [[7, 8], 'Vous (regarder) … un film.', 'regardez'], [[8, 10], 'Je (aller) … à l’école.', 'vais'], [[9, 10], 'Elle (finir) … son dessin.', 'finit'],
+  [[9, 10], 'Nous (manger) … des pommes.', 'mangeons', { explain: 'On garde le « e » pour le son [j] : nous mangeons.' }], [[8, 10], 'Ils (aller) … au parc.', 'vont'], [[8, 10], 'Tu (faire) … tes devoirs.', 'fais'],
+  [[8, 10], 'Je (pouvoir) … t’aider.', 'peux'], [[7, 9], 'Demain, tu (être) … en vacances. (au futur)', 'seras'], [[7, 9], 'Demain, nous (avoir) … un contrôle. (au futur)', 'aurons'],
+  [[7, 9], 'Quand j’étais petit, je (jouer) … dehors. (à l’imparfait)', 'jouais'], [[9, 10], 'Hier, elle (finir) … son livre. (au passé composé)', 'a fini'], [[7, 9], 'Autrefois, ils (habiter) … ici. (à l’imparfait)', 'habitaient'],
+  [[8, 10], 'Demain, vous (venir) … avec nous. (au futur)', 'viendrez'], [[8, 10], 'Nous (prendre) … le bus.', 'prenons'], [[8, 10], 'Ils (vouloir) … jouer.', 'veulent'],
 ].forEach(([ages, prompt, answer, extra], i) => out.push(T(`conj2-${i}-${slug(answer)}`, 'francais', ages, prompt, answer, { strictAccents: true, ...extra })));
 
 // Choix : sons, syllabes, nature des mots, homophones, vocabulaire
@@ -72,24 +72,24 @@ const out = [];
   ['fr-consonne', [6, 7], 'Laquelle de ces lettres est une consonne ?', ['m', 'a', 'i', 'u'], 'm'],
   ['fr-nb-voyelles', [7, 8], 'Combien y a-t-il de voyelles dans l’alphabet ?', ['6', '5', '20'], '6', { explain: 'a, e, i, o, u, y' }],
   ['fr-majuscule', [6, 7], 'Par quoi commence toujours une phrase ?', ['une majuscule', 'un point', 'une virgule'], 'une majuscule'],
-  ['fr-point-interro', [7, 8], 'Quel signe termine une question ?', ['?', '!', '.'], '?'],
+  ['fr-point-interro', [6, 7], 'Quel signe termine une question ?', ['?', '!', '.'], '?'],
   ['fr-intrus-animaux', [6, 7], 'Quel mot n’est pas un animal ?', ['table', 'chien', 'vache', 'lapin'], 'table'],
   ['fr-intrus-couleurs', [6, 7], 'Quel mot n’est pas une couleur ?', ['chaise', 'rouge', 'bleu', 'vert'], 'chaise'],
   ['fr-intrus-vetements', [7, 8], 'Quel mot n’est pas un vêtement ?', ['fourchette', 'pantalon', 'manteau', 'chaussette'], 'fourchette'],
   ['fr-intrus-metiers', [8, 9], 'Quel mot n’est pas un métier ?', ['montagne', 'boulanger', 'pompier', 'médecin'], 'montagne'],
   ['fr-nom-2', [7, 8], 'Lequel de ces mots est un nom ?', ['maison', 'chanter', 'joli', 'lentement'], 'maison'],
-  ['fr-verbe-2', [7, 8], 'Lequel de ces mots est un verbe ?', ['courir', 'chien', 'bleu', 'table'], 'courir'],
-  ['fr-verbe-3', [8, 9], 'Dans « Léa mange une pomme », quel est le verbe ?', ['mange', 'Léa', 'pomme'], 'mange'],
-  ['fr-adjectif-2', [8, 9], 'Lequel de ces mots est un adjectif ?', ['gentil', 'gentiment', 'gentillesse'], 'gentil'],
-  ['fr-determinant', [8, 9], 'Dans « le petit chat », quel mot est un déterminant ?', ['le', 'petit', 'chat'], 'le'],
-  ['fr-sujet-2', [8, 10], 'Quel est le sujet dans « Mon frère lit un livre » ?', ['Mon frère', 'lit', 'un livre'], 'Mon frère'],
-  ['fr-pronom', [9, 10], 'Dans « Elle chante », « elle » est…', ['un pronom', 'un verbe', 'un adjectif'], 'un pronom'],
-  ['fr-adverbe', [10, 10], 'Lequel de ces mots est un adverbe ?', ['rapidement', 'rapide', 'rapidité'], 'rapidement'],
+  ['fr-verbe-2', [6, 8], 'Lequel de ces mots est un verbe ?', ['courir', 'chien', 'bleu', 'table'], 'courir'],
+  ['fr-verbe-3', [7, 8], 'Dans « Léa mange une pomme », quel est le verbe ?', ['mange', 'Léa', 'pomme'], 'mange'],
+  ['fr-adjectif-2', [7, 9], 'Lequel de ces mots est un adjectif ?', ['gentil', 'gentiment', 'gentillesse'], 'gentil'],
+  ['fr-determinant', [7, 8], 'Dans « le petit chat », quel mot est un déterminant ?', ['le', 'petit', 'chat'], 'le'],
+  ['fr-sujet-2', [7, 9], 'Quel est le sujet dans « Mon frère lit un livre » ?', ['Mon frère', 'lit', 'un livre'], 'Mon frère'],
+  ['fr-pronom', [7, 9], 'Dans « Elle chante », « elle » est…', ['un pronom', 'un verbe', 'un adjectif'], 'un pronom'],
+  ['fr-adverbe', [8, 9], 'Lequel de ces mots est un adverbe ?', ['rapidement', 'rapide', 'rapidité'], 'rapidement'],
   ['fr-cod', [10, 10], 'Dans « Paul mange une pomme », « une pomme » est…', ['le complément d’objet', 'le sujet', 'le verbe'], 'le complément d’objet'],
-  ['fr-infinitif', [9, 10], 'Quel est l’infinitif du verbe dans « nous allons » ?', ['aller', 'avoir', 'allonger'], 'aller'],
-  ['fr-groupe-1', [9, 10], 'Lequel de ces verbes est du 1er groupe ?', ['chanter', 'finir', 'prendre'], 'chanter', { explain: 'Les verbes du 1er groupe se terminent par -er (sauf aller).' }],
-  ['fr-temps-futur', [9, 10], '« Je partirai demain. » À quel temps est le verbe ?', ['futur', 'présent', 'imparfait'], 'futur'],
-  ['fr-temps-present', [8, 9], '« Je mange une pomme. » À quel temps est le verbe ?', ['présent', 'passé', 'futur'], 'présent'],
+  ['fr-infinitif', [8, 9], 'Quel est l’infinitif du verbe dans « nous allons » ?', ['aller', 'avoir', 'allonger'], 'aller'],
+  ['fr-groupe-1', [8, 10], 'Lequel de ces verbes est du 1er groupe ?', ['chanter', 'finir', 'prendre'], 'chanter', { explain: 'Les verbes du 1er groupe se terminent par -er (sauf aller).' }],
+  ['fr-temps-futur', [8, 9], '« Je partirai demain. » À quel temps est le verbe ?', ['futur', 'présent', 'imparfait'], 'futur'],
+  ['fr-temps-present', [7, 8], '« Je mange une pomme. » À quel temps est le verbe ?', ['présent', 'passé', 'futur'], 'présent'],
   ['fr-homo-et', [8, 9], 'Un chat … un chien.', ['et', 'est'], 'et', { explain: '« et » = et aussi. On ne peut pas dire « un chat était un chien ».' }],
   ['fr-homo-on', [8, 10], '… va au cinéma.', ['On', 'Ont'], 'On', { explain: '« on » peut être remplacé par « il ».' }],
   ['fr-homo-ont', [8, 10], 'Ils … un beau jardin.', ['ont', 'on'], 'ont', { explain: '« ont » est le verbe avoir : ils avaient.' }],
@@ -108,17 +108,17 @@ const out = [];
   ['fr-syn-bizarre', [10, 10], 'Quel mot veut dire la même chose que « étrange » ?', ['bizarre', 'normal', 'joyeux'], 'bizarre'],
   ['fr-famille-lait', [8, 9], 'Quel mot est de la même famille que « lait » ?', ['laitier', 'laid', 'laine'], 'laitier'],
   ['fr-famille-fleur', [8, 9], 'Quel mot est de la même famille que « fleur » ?', ['fleuriste', 'fleuve', 'flèche'], 'fleuriste'],
-  ['fr-famille-jardin', [9, 10], 'Quel mot est de la même famille que « jardin » ?', ['jardinier', 'jambon', 'jaune'], 'jardinier'],
-  ['fr-prefixe-re', [10, 10], 'Que veut dire « refaire » ?', ['faire encore une fois', 'ne pas faire', 'faire vite'], 'faire encore une fois'],
-  ['fr-prefixe-in', [10, 10], 'Que veut dire « impossible » ?', ['pas possible', 'très possible', 'encore possible'], 'pas possible'],
+  ['fr-famille-jardin', [8, 9], 'Quel mot est de la même famille que « jardin » ?', ['jardinier', 'jambon', 'jaune'], 'jardinier'],
+  ['fr-prefixe-re', [8, 9], 'Que veut dire « refaire » ?', ['faire encore une fois', 'ne pas faire', 'faire vite'], 'faire encore une fois'],
+  ['fr-prefixe-in', [8, 9], 'Que veut dire « impossible » ?', ['pas possible', 'très possible', 'encore possible'], 'pas possible'],
   ['fr-dico-2', [8, 9], 'Quel mot vient en premier dans le dictionnaire ?', ['banane', 'cerise', 'poire', 'tomate'], 'banane'],
   ['fr-dico-3', [9, 10], 'Quel mot vient en premier dans le dictionnaire ?', ['chat', 'cheval', 'chien', 'chou'], 'chat'],
-  ['fr-accord-3', [9, 10], 'Une … voiture.', ['belle', 'beau', 'beaux'], 'belle'],
-  ['fr-accord-4', [9, 10], 'Les filles sont …', ['contentes', 'content', 'contents'], 'contentes'],
-  ['fr-accord-verbe', [9, 10], 'Les oiseaux … dans le ciel.', ['volent', 'vole', 'voles'], 'volent'],
-  ['fr-lettre-g', [8, 9], 'Dans quel mot la lettre « g » se prononce [j] ?', ['girafe', 'gâteau', 'gomme'], 'girafe'],
-  ['fr-lettre-c', [8, 9], 'Dans quel mot la lettre « c » se prononce [s] ?', ['citron', 'café', 'cube'], 'citron'],
-  ['fr-lettre-s', [9, 10], 'Dans quel mot la lettre « s » se prononce [z] ?', ['rose', 'soleil', 'poste'], 'rose'],
+  ['fr-accord-3', [7, 9], 'Une … voiture.', ['belle', 'beau', 'beaux'], 'belle'],
+  ['fr-accord-4', [7, 9], 'Les filles sont …', ['contentes', 'content', 'contents'], 'contentes'],
+  ['fr-accord-verbe', [7, 9], 'Les oiseaux … dans le ciel.', ['volent', 'vole', 'voles'], 'volent'],
+  ['fr-lettre-g', [7, 8], 'Dans quel mot la lettre « g » se prononce [j] ?', ['girafe', 'gâteau', 'gomme'], 'girafe'],
+  ['fr-lettre-c', [7, 8], 'Dans quel mot la lettre « c » se prononce [s] ?', ['citron', 'café', 'cube'], 'citron'],
+  ['fr-lettre-s', [7, 8], 'Dans quel mot la lettre « s » se prononce [z] ?', ['rose', 'soleil', 'poste'], 'rose'],
 ].forEach(([id, ages, prompt, choices, answer, extra]) => out.push(C(id, 'francais', ages, prompt, choices, answer, extra)));
 
 [

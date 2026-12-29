@@ -1,4 +1,5 @@
 import { CITIES, RIVERS, MOUNTAINS, SEAS, OCEANS, CONTINENT_NAMES, FLAGS } from '../../gameplay/quiz/pictures.js';
+import { fmt } from './maths.js';
 
 // QUESTIONS EN IMAGES : cartes, frise du temps, chaînes alimentaires, figures, drapeaux, boussole.
 // Images dessinées par le jeu : gameplay/quiz/pictures.js. Les choix : la bonne réponse d'abord.
@@ -107,19 +108,19 @@ export const IMAGES_GENERATOR = {
   subject: 'maths',
   ages: [6, 10],
   make(rng, age) {
-    const kind = rng.pick(age >= 8 ? ['line', 'bars', 'fraction'] : ['line', 'bars']);
+    const kind = rng.pick(age >= 7 ? ['line', 'bars', 'fraction'] : ['line', 'bars']);
     if (kind === 'fraction') {
-      const d = rng.pick(age === 8 ? [2, 3, 4] : [3, 4, 5, 6, 8]);
+      const d = rng.pick(age <= 8 ? [2, 3, 4] : [3, 4, 5, 6, 8]);
       const n = range(rng, 1, d - 1);
       const f = (a, b) => `${a}/${b}`;
       const wrong = [f(d - n, d), f(n, d + 1), f(d, n), f(n, d - n)].filter((x, i, l) => x !== f(n, d) && l.indexOf(x) === i && !(n * 2 === d && x === f(1, 2)));
       return { id: `gen:img-fraction-${n}-${d}`, subject: 'maths', type: 'choice', image: { fraction: [n, d] }, prompt: 'Quelle part de la tarte est orange ?', choices: [f(n, d), ...wrong.slice(0, 2)], answer: f(n, d), explain: `${n} part${n > 1 ? 's' : ''} orange sur ${d} parts égales : ${n}/${d}.` };
     }
     if (kind === 'line') {
-      const [from, step] = rng.pick({ 6: [[0, 1], [10, 1]], 7: [[0, 10], [20, 1], [50, 5]], 8: [[0, 100], [100, 10], [0, 5]], 9: [[1000, 100], [0, 50], [200, 20]], 10: [[0, 1000], [5000, 500], [0, 25]] }[age] ?? [[0, 10]]);
+      const [from, step] = rng.pick({ 6: [[0, 1], [10, 1]], 7: [[0, 10], [0, 100], [50, 5]], 8: [[0, 1000], [2000, 100], [100, 10]], 9: [[0, 10000], [1000, 100], [0, 50]], 10: [[0, 100000], [5000, 500], [0, 25]] }[age] ?? [[0, 10]]);
       const k = range(rng, 2, 8);
       const v = from + k * step;
-      return { id: `gen:img-ligne-${from}-${step}-${k}`, subject: 'maths', type: 'text', image: { line: [from, from + 10 * step, step], ask: v }, prompt: 'Quel nombre est au point rouge ?', answer: String(v), explain: `Chaque trait vaut ${step}. ${from ? `On part de ${from} et on avance` : 'On avance'} de ${k} traits.` };
+      return { id: `gen:img-ligne-${from}-${step}-${k}`, subject: 'maths', type: 'text', image: { line: [from, from + 10 * step, step], ask: v }, prompt: 'Quel nombre est au point rouge ?', answer: fmt(v), explain: `Chaque trait vaut ${fmt(step)}. ${from ? `On part de ${fmt(from)} et on avance` : 'On avance'} de ${k} traits.` };
     }
     const names = shuffled(rng, ['Léa', 'Tom', 'Zoé', 'Sam', 'Lou']).slice(0, age >= 8 ? 4 : 3);
     const vals = shuffled(rng, age >= 8 ? [2, 3, 4, 5, 6, 7, 8, 9] : [1, 2, 3, 4, 5, 6]).slice(0, names.length);

@@ -44,7 +44,7 @@ test('Images fabriquées : la réponse se lit bien sur l’image', () => {
     assert.ok(checkAnswer(q, q.answer), q.prompt);
     if (q.type === 'choice') assert.ok(q.choices.includes(q.answer) && new Set(q.choices).size === q.choices.length && q.choices.length > 1, JSON.stringify(q.choices));
     const { line, ask, bars, fraction } = q.image;
-    if (line) assert.equal(Number(q.answer), ask), assert.equal((ask - line[0]) % line[2], 0);
+    if (line) assert.equal(Number(q.answer.replace(/\u00a0/g, '')), ask), assert.equal((ask - line[0]) % line[2], 0);
     if (fraction) {
       const val = (s) => s.split('/').reduce((a, b) => a / b);
       assert.equal(q.choices.filter((c) => Math.abs(val(c) - fraction[0] / fraction[1]) < 1e-9).length, 1, 'une seule fraction juste');
