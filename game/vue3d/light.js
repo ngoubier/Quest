@@ -1,6 +1,6 @@
 // La lumière des mondes : un soleil, un ciel, une brume et des couleurs par lieu (LOOKS), et ce qui les applique.
 // Rien n'est calculé par-dessus l'image entière : tout se fait dans la matière de chaque objet (`lit`), ce qui reste
-// léger sur téléphone. Rien ne bouge non plus : taches de soleil et reflets sont immobiles.
+// léger sur téléphone. Rien ne bouge non plus : les taches de soleil sont immobiles. L'eau : water.js.
 import * as THREE from './three.js';
 
 /**
@@ -44,11 +44,11 @@ export const lookOf = (mapId, def, inside = false) => LOOKS[mapId] ?? (inside ? 
 const color = (c) => ({ value: new THREE.Color(c) });
 const U = {
   lRelief: { value: null }, lSize: { value: new THREE.Vector2(1, 1) }, lFocus: { value: new THREE.Vector3() },
-  lHaze: color('#fff'), lCool: color('#fff'), lWarm: color('#fff'), lSky: color('#fff'),
-  lMist: { value: 0 }, lPatches: { value: 0 }, lCorners: { value: 0 }, lWater: { value: 0 },
+  lHaze: color('#fff'), lCool: color('#fff'), lWarm: color('#fff'),
+  lMist: { value: 0 }, lPatches: { value: 0 }, lCorners: { value: 0 },
 };
 const PARS = `varying vec3 vLight;
-uniform sampler2D lRelief; uniform vec2 lSize; uniform vec3 lFocus, lHaze, lCool, lWarm, lSky; uniform float lMist, lPatches, lCorners, lWater;
+uniform sampler2D lRelief; uniform vec2 lSize; uniform vec3 lFocus, lHaze, lCool, lWarm; uniform float lMist, lPatches, lCorners;
 vec4 reliefAt(vec2 p) { return texture2D(lRelief, vec2(p.x / lSize.x, 1.0 - p.y / lSize.y)); }
 `;
 // taches de soleil, puis coins sombres au pied de ce qui est haut
@@ -57,15 +57,6 @@ const GROUND = `if (lCorners > 0.0) {
   gl_FragColor.rgb *= mix(vec3(1.0), mix(vec3(0.88, 0.92, 1.0), vec3(1.10, 1.09, 1.05), k.b), lPatches);
   float o = clamp((k.r * 3.0 - max(vLight.y, 0.0)) * 0.62, 0.0, 0.62) * (1.0 - smoothstep(0.6, 1.4, vLight.y));
   gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.50, 0.50, 0.68), o * 1.3);
-}
-`;
-// eau plus claire au bord, reflets du ciel au large
-const WATER = `if (lWater > 0.0) {
-  float shore = smoothstep(0.12, 0.5, reliefAt(vLight.xz).g);
-  vec3 w = gl_FragColor.rgb;
-  w = mix(w * vec3(0.78, 0.94, 1.05), w * vec3(1.0, 1.2, 1.1) + vec3(0.02, 0.09, 0.08), shore);
-  float r = sin(vLight.x * 2.1 + sin(vLight.z * 3.3) * 0.9) * sin(vLight.z * 5.2 + sin(vLight.x * 1.7) * 1.1);
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(w, lSky, 0.1 + 0.16 * smoothstep(0.55, 0.95, r) * (1.0 - shore)), lWater);
 }
 `;
 // brume vers le fond, tons sombres froids, tons clairs chauds, un peu de contraste, des blancs qui ne brûlent pas
@@ -79,10 +70,10 @@ const COLORS = `{
 }
 `;
 
-/** Donne cette lumière à une matière. `water` : elle reflète le ciel. `misty: false` : la brume ne la pâlit pas. */
-export function lit(m, { water = false, misty = true } = {}) {
+/** Donne cette lumière à une matière. `misty: false` : la brume ne la pâlit pas. */
+export function lit(m, { misty = true } = {}) {
   const before = m.onBeforeCompile;
-  const key = `${m.type}:${water}:${misty}:${before}`;
+  const key = `${m.type}:${misty}:${before}`;
   m.onBeforeCompile = (s, r) => {
     before.call(m, s, r);
     Object.assign(s.uniforms, U);
@@ -92,7 +83,7 @@ vec4 lightAt = vec4(transformed, 1.0);
   lightAt = instanceMatrix * lightAt;
 #endif
 vLight = (modelMatrix * lightAt).xyz;`)}`;
-    s.fragmentShader = PARS + s.fragmentShader.replace('#include <tonemapping_fragment>', (water ? WATER : m.isMeshBasicMaterial ? '' : GROUND) + (misty ? COLORS : COLORS.replace('* lMist', '* 0.0')));
+    s.fragmentShader = PARS + s.fragmentShader.replace('#include <tonemapping_fragment>', (m.isMeshBasicMaterial ? '' : GROUND) + (misty ? COLORS : COLORS.replace('* lMist', '* 0.0')));
   };
   m.customProgramCacheKey = () => key; // sans elle, deux matières différentes partageraient le même programme
   return m;
@@ -126,7 +117,7 @@ export function relief(W, H, heightAt, isLand) {
     high[y * w + x] = heightAt(a, b);
     land[y * w + x] = isLand(a, b) ? 1 : 0;
   }
-  return { w, h, high: soften(high, w, h, 3), land: soften(land, w, h, 2) };
+  return { w, h, high: soften(high, w, h, 3), land: soften(land, w, h, 3) };
 }
 /** Grandes taches de soleil, toujours aux mêmes endroits : 0 (ombre légère) à 1 (soleil). */
 export function sunPatch(x, y) {
@@ -175,7 +166,7 @@ export function halos(lights, pitch) {
 }
 
 // ------------------------------------------------------------------ réglage de la scène
-/** À l'arrivée dans un lieu. `simple` : sans les effets au sol et sur l'eau (téléphone qui peine). */
+/** À l'arrivée dans un lieu. `simple` : sans les effets au sol (téléphone qui peine). */
 export function setLight(look, { hemi, sun }, { texture, size, glows, simple = false }) {
   hemi.color.set(look.sky);
   hemi.groundColor.set(look.ground);
@@ -188,11 +179,9 @@ export function setLight(look, { hemi, sun }, { texture, size, glows, simple = f
   U.lHaze.value.set(look.haze);
   U.lCool.value.set(look.cool);
   U.lWarm.value.set(look.warm);
-  U.lSky.value.set(look.sky);
   U.lMist.value = look.mist;
   U.lPatches.value = simple ? 0 : look.patches;
   U.lCorners.value = simple ? 0 : 1;
-  U.lWater.value = simple ? 0 : 1;
 }
 /** À chaque image : la brume part du héros ; elle est pleine à `far` cases derrière lui. */
 export const setFocus = (x, z, far) => U.lFocus.value.set(x, z, far);

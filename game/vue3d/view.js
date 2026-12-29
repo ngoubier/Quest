@@ -5,6 +5,7 @@ import { Renderer } from '../../engine/index.js';
 import { ambienceFor } from '../ambience.js';
 import { PITCH, buildDecor, isInside, skyOf } from './decor.js';
 import { REAL, lit, lookOf, setFocus, setLight } from './light.js';
+import { Mirror, flow, setWater } from './water.js';
 import { setRim } from './kit.js';
 import { actors, listen, place, sweep, warm } from './actors.js';
 
@@ -102,6 +103,7 @@ export class View3D {
     this.pt = new THREE.Vector3();
     this.target = new THREE.Vector3();
 
+    this.mirror = new Mirror(this.gl);
     this.look = { x: 0, z: 0 };
     this.decor = null;
     this.last = 0;
@@ -146,6 +148,7 @@ export class View3D {
   _light() {
     const { reliefMap: texture, size, glows } = this.decor;
     setLight(this.style, this, { texture, size, glows, simple: this.level > 0 });
+    setWater(this.decor.water, { dim: this.dim, simple: this.level > 0 });
   }
 
   /** La carte a-t-elle changé (buisson coupé, pont réparé) ? */
@@ -463,12 +466,20 @@ export class View3D {
     sun.target.position.set(look.x, 0, look.z);
     if (this.snow) this._fall();
     if (this.dim) this._lights(hero, bx, by, bw, bh);
-    this.decor.waterMat.color.setScalar(0.96 + 0.05 * Math.sin(this.game.time * 1.4));
+    flow(this.game.time);
     this._entities(adv.world);
     if (this.cold) this.cold = warm();
     const filter = saturation < 1 ? `saturate(${saturation.toFixed(2)})` : '';
     if (this.filter !== filter) this.canvas.style.filter = this.filter = filter;
+    // reflets : seulement si de l'eau est à l'écran et si l'appareil suit (le décor réaliste a son propre étang) ; ses ombres resservent pour l'image principale
+    const { water } = this.decor;
+    const [ax, az] = wide ? [16, 11] : [9, 18];
+    const mirror = !!water && !this.real && this.level === 0 && water.within(look.x - ax, look.z - az, look.x + ax, look.z + az);
+    if (water) this.mirror.show(mirror);
+    if (mirror) this.mirror.render(this.scene, cam, water);
+    this.gl.shadowMap.autoUpdate = !mirror;
     this.gl.render(this.scene, cam);
+    this.gl.shadowMap.autoUpdate = true;
     // fenêtre transparente dans le canvas du jeu
     r.ctx.clearRect(0, 0, r.width, r.height);
     this._labels(r);

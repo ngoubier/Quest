@@ -10,13 +10,14 @@ dialogues sont les mêmes. Elle se charge pendant l'accueil (environ 150 Ko comp
 ## Sur téléphone
 
 La 3D part d'une finesse moyenne et la baisse toute seule si l'appareil passe sous 40 images par seconde
-(premier cran : lumière simple, sans rien perdre en netteté ; dernier cran : sans ombres portées). Si la 3D ne démarre pas, ou reste sous 18 images par seconde alors qu'on ne l'a
+(premier cran : lumière et eau simples, sans rien perdre en netteté ; dernier cran : sans ombres portées). Si la 3D ne démarre pas, ou reste sous 18 images par seconde alors qu'on ne l'a
 pas choisie, le jeu le dit et passe en 2D (`switch.js`).
 
 ## Fichiers (`game/vue3d/`)
 
 - `switch.js` : le choix 2D / 3D, le chargement.
 - `light.js` : la lumière des mondes (voir plus bas).
+- `water.js` : l'eau (voir plus bas).
 - `view.js` : caméra, une image ; appelé par `cfg.worldView` de `AdventureScene`.
   Les repères, prénoms et points de vie sont dessinés par-dessus, sur le canvas du jeu, à pixels entiers : ils restent nets.
 - `decor.js` : le décor en volume, fabriqué à partir de la vraie carte (hauteurs des tuiles : `HEIGHT` ; tuiles rondes comme
@@ -39,9 +40,20 @@ niveau (`lookOf`). Pour changer une ambiance, il suffit de changer ces valeurs.
 
 - Rien n'est calculé par-dessus l'image entière : `lit(matière)` ajoute la lumière à chaque matière. **Toute nouvelle matière
   passe par `lit`** (dans `decor.js` : `lam` et `flat` le font déjà), sinon l'objet garde des couleurs différentes du reste.
-- Coins sombres et bords d'eau clairs viennent d'une petite image des hauteurs de la carte (`reliefTexture`), faite à l'arrivée.
+- Coins sombres et rives arrondies viennent d'une petite image des hauteurs de la carte (`reliefTexture`), faite à l'arrivée.
 - La brume ne pâlit pas les objets à ramasser, les coffres ni les portes (`misty: false`).
-- Rien ne bouge : taches de soleil et reflets sont immobiles.
+- Rien ne bouge : les taches de soleil sont immobiles.
+
+## Eau (`water.js`)
+
+`WATERS` donne à chaque lieu sa couleur, son fond, ses reflets, son écume et la force de ses vagues. Une nouvelle tuile d'eau
+s'ajoute à `WATER`, un pont ou un ponton à `DECK` : l'eau continue dessous. La lave n'est pas de l'eau.
+
+- Une seule surface par lieu. `shoreline` mesure une fois, à l'arrivée, la distance à la terre : la matière en tire la berge,
+  la profondeur et l'écume. Avec `quay`, le bord reste droit, en pierre.
+- `Mirror` redessine la scène en petit, vue de sous la surface, seulement si de l'eau est à l'écran. Les ombres ne sont calculées qu'une fois.
+- Vagues lentes (`CALM`), choix de Nicolas. Les règles ne changent pas : on marche aux mêmes endroits.
+- Appareil qui peine : sans reflets du décor ni filets de lumière au fond (`SIMPLE`).
 
 ## Décor réaliste (`realiste/`), à l'essai à Prébois
 
@@ -53,6 +65,7 @@ objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `
   Tant que ce décor est affiché, les autres surveillances (`_pace`, `switch.js`) attendent.
 - `prebois.js` : le village. `buildVillage` est un générateur : la vue le fait avancer de quelques millisecondes par image, le décor
   simple reste affiché pendant ce temps. `sync` suit la carte (buisson coupé, pont réparé).
+- L'étang est celui de `matieres.js` (`pond`), pas `water.js` : sans miroir, donc sans redessiner ce décor une seconde fois.
 - `matieres.js` : les matières. Les textures sont projetées selon l'orientation des faces : aucun dépliage à préparer.
 - `game/img/matieres/` : les textures, calculées par `tools/build-matieres.mjs` (aucune photo).
 - La lumière est `REAL` dans `light.js`.
