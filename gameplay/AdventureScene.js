@@ -6,7 +6,7 @@ import { Hero } from './actors/Hero.js';
 import { Companion } from './actors/Companion.js';
 import { Pickup } from './objects/objects.js';
 import { standardFactory } from './objects/ObjectFactory.js';
-import { drawHud } from './ui/Hud.js';
+import { drawHud, drawTallHud } from './ui/Hud.js';
 import { QuestLogScene, DIFFICULTY } from './ui/QuestLogScene.js';
 import { GameOverScene } from './ui/GameOverScene.js';
 import { ShopScene } from './ui/ShopScene.js';
@@ -788,11 +788,37 @@ export class AdventureScene extends Scene {
     this.game.scenes.fade(() => this._applySave(s.data));
   }
 
+  /** Charge une partie. Si elle est illisible : on en garde une copie, et l'aventure recommence au début. */
   _applySave(d) {
+    try {
+      this._restore(d);
+    } catch (err) {
+      console.error(err);
+      this.saves.save(`${this.slot}-abimee`, d);
+      const p = this.profiles.get(String(this.slot).replace(/^p-/, ''));
+      this.state.reset(this.cfg.startHp ?? 6);
+      this.state.profile = p ? { id: p.id, name: p.name, age: p.age } : { age: 8 };
+      this.level = null;
+      this.state.bagSize = this.cfg.bagSize ?? 10;
+      for (const [item, n] of Object.entries(this.cfg.startItems ?? {})) this.state.give(item, n);
+      this.loadMap(this.cfg.startMap);
+      this.say('Ta partie était abîmée : l’aventure recommence au début. Une copie est gardée sur cet appareil.');
+    }
+  }
+
+  _restore(d) {
     if (d.theme && this.game.themes.themes.has(d.theme)) this.game.themes.use(d.theme);
     this.state.load(d.state);
     this.level = null;
-    this.loadMap(d.mapId, { x: d.x, y: d.y, facing: d.facing });
+    // Le jeu a pu changer depuis : carte disparue, ou mur là où se trouvait le héros => retour au
+    // village, avec tout ce qu'il a gagné.
+    const known = Object.hasOwn(this.cfg.maps, d.mapId) && [d.x, d.y].every(Number.isFinite);
+    if (known) this.loadMap(d.mapId, { x: d.x, y: d.y, facing: d.facing });
+    const h = this.hero;
+    if (!known || this.world.tilemap.rectHitsSolid(h.x, h.y, h.w, h.h)) {
+      this.level = null;
+      this.loadMap(this.cfg.startMap);
+    }
     this.toasts = [{ text: 'Partie chargée', t: 2 }];
   }
 
@@ -997,7 +1023,7 @@ export class AdventureScene extends Scene {
     this._drawStorm(r);
     this._drawColorLoss(r);
     this._dimOtherRooms(r);
-    this._hudButtons = drawHud(r, this, this.cfg.hud);
+    this._hudButtons = (this.cfg.hud.tall ? drawTallHud : drawHud)(r, this, this.cfg.hud);
     const t = this.toasts[0];
     if (t) {
       const s = this.game.style;

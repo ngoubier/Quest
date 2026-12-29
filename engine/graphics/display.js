@@ -1,7 +1,7 @@
 // Profils d'affichage : le même jeu, des graphismes adaptés à l'appareil.
 //
-//  - 'mobile' : téléphone / tablette. Dessins plus lisibles : contours épais, couleurs
-//               plus contrastées, moins de petits détails, vue rapprochée.
+//  - 'mobile' : téléphone / tablette. Mêmes dessins fins que sur PC, avec des contours plus épais,
+//               des couleurs plus vives, moins de petits détails et une vue rapprochée.
 //  - 'pc'     : ordinateur. Dessins en haute définition (2 fois plus de pixels que la
 //               grille du jeu), ombrage fin, vue plus large si la fenêtre le permet.
 //  - 'classic': pixel art d'origine, sans traitement (tests, essai n°1).
@@ -10,7 +10,7 @@
 // seulement l'apparence et la quantité de carte visible.
 //
 // Forcer un profil dans l'adresse : ?mobile, ?pc, ?classic (ou #mobile, #pc, #classic) ;
-// ?hd=0 coupe la haute définition ; ?fx=0 coupe l'ambiance (lumière, ombres douces, particules),
+// ?hd=0 coupe la haute définition (sur mobile : dessins simples, en pixels) ; ?fx=0 coupe l'ambiance (lumière, ombres douces, particules),
 // ?fx=1 la met au complet, ?fx=lite en version légère. (?touch, plus ancien, vaut ?mobile.)
 
 export const DISPLAY_PROFILES = {
@@ -32,14 +32,14 @@ export const DISPLAY_PROFILES = {
     id: 'mobile',
     name: 'Mobile',
     detail: 2,
-    hd: false,
-    art: false, // true sur tablette (detectDisplay)
+    hd: true,
+    art: false,
     smooth: true,
-    outline: 3, // 1,5 pixel de jeu : silhouettes bien découpées sur un petit écran
-    outlineHD: 2, // dessins détaillés (tablette) : contour plus fin, pour ne pas écraser les détails
-    contrast: 1.12,
-    saturation: 1.22,
-    shading: false,
+    outline: 2, // 1 pixel de jeu : silhouettes bien découpées sur un petit écran
+    contrast: 1.04,
+    saturation: 1.14,
+    shading: true,
+    seamless: true, // sols unis : l'ombrage ne dessine pas les cases
     lowDetail: true,
     fx: 'lite', // sans rayons de soleil ni ombres de nuages, moitié moins de particules
   },
@@ -59,21 +59,21 @@ export const DISPLAY_PROFILES = {
   },
 };
 
+// Mobile en dessins simples (?hd=0 ou ?art=0) : images en pixels agrandies, contours épais.
+const SIMPLE_MOBILE = { hd: false, art: false, outline: 3, contrast: 1.12, saturation: 1.22, shading: false };
+
 /**
  * Choisit le profil d'affichage.
  * @param {object} [o]
  * @param {string} [o.search]  paramètres d'adresse (par défaut location.search)
  * @param {string} [o.hash]    ancre d'adresse (par défaut location.hash), ex. '#mobile'
  * @param {boolean} [o.touch]  écran tactile (par défaut : détecté)
- * @param {boolean} [o.tablet] grand écran tactile (par défaut : détecté)
  * @returns {typeof DISPLAY_PROFILES.pc & {forced: string|null}} forced : profil imposé par l'adresse
  */
-export function detectDisplay({ search, hash, touch, tablet } = {}) {
+export function detectDisplay({ search, hash, touch } = {}) {
   search ??= typeof location !== 'undefined' ? location.search : '';
   hash ??= typeof location !== 'undefined' ? location.hash : '';
   touch ??= typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
-  // Tablette : écran tactile dont le petit côté fait au moins 600 points (iPad...), un téléphone en a moins de 500.
-  tablet ??= typeof screen !== 'undefined' && Math.min(screen.width, screen.height) >= 600;
   const q = new URLSearchParams(search);
   const h = hash.replace(/^#/, '');
   let forced = null;
@@ -83,11 +83,7 @@ export function detectDisplay({ search, hash, touch, tablet } = {}) {
   const id = forced ?? (touch ? 'mobile' : 'pc');
   const p = { ...DISPLAY_PROFILES[id], forced };
   if (q.get('hd') === '0' && id === 'pc') Object.assign(p, { detail: 1, hd: false, smooth: false, shading: false, name: 'PC' });
-  if (q.get('hd') === '1' && p.detail > 1) p.hd = true; // essai : tout en haute définition (mobile)
-  // Créatures (boss, monstres, habitants non humains) en dessins détaillés : sur tablette par défaut ;
-  // ?art=1 pour les avoir aussi sur téléphone, ?art=0 pour les enlever.
-  if (id === 'mobile' && tablet) p.art = true;
-  if (q.has('art') && p.detail > 1) p.art = q.get('art') !== '0';
+  if (id === 'mobile' && (q.get('hd') === '0' || q.get('art') === '0')) Object.assign(p, SIMPLE_MOBILE);
   if (q.has('fx')) p.fx = { 0: false, lite: 'lite' }[q.get('fx')] ?? 'full';
   return p;
 }

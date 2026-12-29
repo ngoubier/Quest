@@ -3,8 +3,9 @@
 
 const BTN_CSS =
   'touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;' +
-  'justify-content:center;border-radius:50%;font:bold 18px system-ui,sans-serif;color:#fff;' +
-  'background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);';
+  'justify-content:center;border-radius:50%;font:bold 18px "Iris Nunito",system-ui,sans-serif;color:#fff;box-sizing:border-box;' +
+  'text-shadow:0 1px 2px rgba(0,0,0,.5);border:2px solid #d8a840;' +
+  'box-shadow:0 4px 0 #0c0805,inset 0 3px 0 rgba(255,255,255,.28),inset 0 -5px 8px rgba(0,0,0,.28);background-color:#4a3524;';
 
 export class TouchControls {
   /**
@@ -12,7 +13,7 @@ export class TouchControls {
    * @param {object} opts
    * @param {HTMLElement} opts.parent  conteneur flex qui contient l'écran de jeu
    * @param {HTMLElement} [opts.screen] l'élément de l'écran de jeu (pour la disposition paysage)
-   * @param {{action:string,label:string}[]} [opts.buttons]
+   * @param {{action:string,label:string,color?:string}[]} [opts.buttons]
    * @param {{action:string,label:string}[]} [opts.menu]  [gauche, droite]
    * @param {(landscape:boolean)=>void} [opts.onLayout]
    *
@@ -26,7 +27,7 @@ export class TouchControls {
     this.onLayout = onLayout;
     // Taille des boutons : selon l'écran (plus grands sur les grands téléphones et tablettes).
     const ref = Math.min(innerWidth, innerHeight);
-    this.btnSize = Math.round(Math.min(80, Math.max(60, ref * 0.17)));
+    this.btnSize = Math.round(Math.min(80, Math.max(58, ref * 0.155)));
     this.padSize = Math.round(Math.min(156, Math.max(116, ref * 0.33)));
     buttons ??= [
       { action: 'secondary', label: 'B' },
@@ -51,9 +52,10 @@ export class TouchControls {
     this.right = document.createElement('div');
     this.right.style.cssText = col;
     const ab = document.createElement('div');
-    ab.style.cssText = 'display:flex;gap:14px;align-items:center;';
+    ab.style.cssText = 'display:flex;gap:8px;align-items:center;';
     buttons.forEach((m, i) => {
       const b = this._button(m.action, m.label);
+      if (m.color) b.style.backgroundColor = m.color;
       const sz = this.btnSize;
       b.style.cssText += `width:${sz}px;height:${sz}px;font-size:${Math.round(sz * 0.32)}px;flex-shrink:0;margin-top:${i % 2 ? -24 : 24}px;`;
       ab.appendChild(b);
@@ -62,7 +64,7 @@ export class TouchControls {
     this.right.appendChild(small(menu[1]));
 
     this.bottom = document.createElement('div');
-    this.bottom.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:8px 16px 14px;box-sizing:border-box;width:100%;flex-shrink:0;';
+    this.bottom.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:12px 12px 16px;box-sizing:border-box;width:100%;flex-shrink:0;background:linear-gradient(#2e2016,#1b1410);border-top:2px solid #d8a840;';
     this.root = this.bottom;
 
     this.layout();
@@ -105,12 +107,13 @@ export class TouchControls {
     const on = (e) => {
       e.preventDefault();
       el.setPointerCapture?.(e.pointerId);
-      el.style.background = 'rgba(255,255,255,.4)';
+      el.style.filter = 'brightness(1.35)';
+      el.style.transform = 'translateY(3px)';
       this.input.setVirtual(action, true);
     };
     const off = (e) => {
       e.preventDefault();
-      el.style.background = 'rgba(255,255,255,.14)';
+      el.style.filter = el.style.transform = '';
       this.input.setVirtual(action, false);
     };
     el.addEventListener('pointerdown', on);
@@ -125,7 +128,7 @@ export class TouchControls {
     const el = document.createElement('div');
     el.style.cssText =
       `${BTN_CSS}width:${size}px;height:${size}px;flex-shrink:0;position:relative;font-size:14px;` +
-      'background:radial-gradient(circle,rgba(255,255,255,.18),rgba(255,255,255,.06));';
+      'color:#ffd35a;background:radial-gradient(circle,#2a1d13 0 22%,#4a3524 24%,#3a2a1c 100%);';
     el.innerHTML =
       '<span style="position:absolute;top:6px">▲</span><span style="position:absolute;bottom:6px">▼</span>' +
       '<span style="position:absolute;left:8px">◀</span><span style="position:absolute;right:8px">▶</span>';

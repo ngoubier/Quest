@@ -1,4 +1,6 @@
 import { drawPanel } from '../../engine/index.js';
+import { formatText } from '../script/text.js';
+
 // Bandeau d'informations : cœurs à gauche, boutons Quêtes et Sac au centre, compteurs à droite.
 // Icônes 8x8 attendues (planche 'icons') : heart_full, heart_half, heart_empty, quest, bag, et une par compteur.
 // Renvoie les zones des boutons (pour le toucher / clic) : { quests, bag }.
@@ -103,5 +105,58 @@ export function drawHud(r, adv, { height = 16, counters = ['coin', 'key'], objec
 /** Objectif de la quête active la plus importante (principale d'abord). */
 function currentGoal(adv) {
   const q = adv.quests.journal().find((j) => j.status === 'active' && j.goal);
-  return q ? q.goal : null;
+  return q ? formatText(q.goal, { state: adv.state, word: (k, p) => adv.game.themes.word(k, p) }) : null;
+}
+
+/**
+ * Bandeau du téléphone tenu droit : deux lignes, icônes plus grosses.
+ *   1. cœurs, objet équipé, compteurs   2. bouton Quêtes avec l'objectif en cours, bouton Sac
+ */
+export function drawTallHud(r, adv, { height, counters = ['coin', 'key'] }) {
+  const game = adv.game;
+  const s = game.style;
+  const { icons, objects } = game.themes.current.sprites;
+  const st = adv.state;
+  const icon = (name, x, y, k = 1.5) => icons.draw(r, name, x, y, { scale: k });
+  if (s.panel) drawPanel(r, -8, -8, r.width + 16, height + 10, s);
+  else (r.rect(0, 0, r.width, height, s.box), r.rect(0, height - 1, r.width, 1, s.border));
+
+  const hearts = Math.ceil(st.maxHp / 2);
+  const step = Math.min(13, 76 / hearts);
+  for (let i = 0; i < hearts; i++) {
+    const v = st.hp - i * 2;
+    icon(v >= 2 ? 'heart_full' : v === 1 ? 'heart_half' : 'heart_empty', Math.round(5 + i * step), 4, step < 13 ? step / 9 : 1.5);
+  }
+  if (adv.equipped) objects.draw(r, adv.itemIcon(adv.equipped), Math.round(8 + hearts * step), 2);
+  let x = r.width - 6;
+  for (const item of [...counters].reverse()) {
+    const txt = String(st.count(item));
+    x -= Math.ceil(r.measure(txt, 10, s.font, true));
+    r.text(txt, x, 5, { color: s.text, size: 10, font: s.font, bold: true });
+    x -= 14;
+    icon(item, x, 4);
+    x -= 7;
+  }
+
+  const used = adv.bagItems().length;
+  const cap = adv.bagCapacity();
+  const by = 20;
+  const bh = height - by - 4;
+  const bw = 48;
+  const qw = r.width - bw - 12;
+  const button = (bx, w, ic, label, color) => {
+    r.rect(bx, by, w, bh, s.border);
+    r.rect(bx + 0.5, by + 0.5, w - 1, bh - 1, '#3a2a1c');
+    icon(ic, bx + 4, by + Math.round((bh - 8) / 2), 1);
+    // Objectif long : deux petites lignes plutôt qu'un texte coupé.
+    const two = r.measure(label, 8, s.font) > w - 19;
+    if (two) r.textBlock(label, bx + 15, by + 2.5, w - 18, { color, size: 7, lineHeight: 7.5, maxLines: 2, font: s.font });
+    else r.text(label, bx + 15, by + (bh - 8) / 2, { color, size: 8, font: s.font });
+  };
+  button(4, qw, 'quest', currentGoal(adv) ?? 'Quêtes', s.accent);
+  button(8 + qw, bw, 'bag', `${used}/${cap}`, used >= cap ? '#ff7a6a' : s.text);
+  return {
+    quests: { x: 2, y: by - 2, w: qw + 4, h: bh + 6 },
+    bag: { x: 6 + qw, y: by - 2, w: bw + 4, h: bh + 6 },
+  };
 }

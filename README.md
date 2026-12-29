@@ -13,6 +13,10 @@ Le jeu est publié sur GitHub Pages à chaque mise à jour de `main` (`.github/w
 puis la copie des fichiers ; rien à construire) : **https://ngoubier.github.io/Quest/**.
 Une seule fois, dans le dépôt GitHub : *Settings → Pages → Build and deployment → Source : GitHub Actions*.
 
+Le jeu s'**installe** (« Ajouter à l'écran d'accueil ») et marche **sans internet** : `manifest.webmanifest`, `icons/`
+et `sw.js`, créé à chaque publication par `tools/build-sw.mjs`. Après une mise à jour, la nouvelle version
+s'affiche à la deuxième ouverture.
+
 ## Lancer les essais
 
 Aucune installation nécessaire hormis [Node.js](https://nodejs.org) :

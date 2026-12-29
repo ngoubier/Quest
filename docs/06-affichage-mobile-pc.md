@@ -7,23 +7,22 @@ adaptés à l'appareil**. Le jeu choisit tout seul ; on peut forcer un profil da
 
 | Profil | Quand | Adresse |
 |---|---|---|
-| **Mobile** | écran tactile (téléphone, tablette) | `?mobile` |
+| **Mobile** | écran tactile (téléphone, tablette) | `?mobile` (`?mobile&hd=0` : dessins simples, en pixels) |
 | **PC (haute définition)** | souris / clavier | `?pc` (`?pc&hd=0` sans HD) |
 | **Classique** | pixel art d'origine, sans traitement | `?classic` |
 
 ## Mobile : plus lisible
 
-- **Contours épais** autour des personnages, objets et monstres (1,5 pixel au lieu de 1) :
-  les silhouettes se détachent même sur un petit écran.
-- **Couleurs plus franches** (+22 % de saturation, +12 % de contraste).
-- **Moins de petits détails** : deux fois moins de mouchetures et de touffes d'herbe. Le sol
-  est plus calme, et ce qui compte (personnages, objets) se voit mieux.
-- **Diagonales lissées** (agrandissement « Scale2x ») : les formes sont moins en escalier.
-- **Tout est plus gros en paysage** : 10 tuiles de haut au lieu de 11, et la largeur suit
-  l'écran. En portrait, la vue reste à 12 tuiles de large.
-- **Bandeau plus grand en paysage** : icônes, chiffres et boutons Quêtes et Sac 25 % plus
-  grands. En portrait, il garde sa taille (la place manque).
-- **Boutons tactiles** qui grandissent avec l'écran (croix jusqu'à 156 px, A/B jusqu'à 80 px).
+- **Mêmes dessins fins que sur PC**, avec des **contours plus épais** (1 pixel de jeu), des couleurs un peu
+  plus vives et deux fois moins de mouchetures. Les sols sont unis (`seamless` : pas de quadrillage).
+- **Téléphone tenu droit** : l'image prend toute la hauteur libre au-dessus de la manette (12 tuiles de large,
+  jusqu'à 20 de haut). Bandeau à **deux lignes** (`drawTallHud`) : cœurs et compteurs, puis le bouton Quêtes avec
+  l'objectif en cours et le bouton Sac. Questions et réponses des énigmes plus grandes.
+- **Petites salles** : le mur du bord se prolonge autour de la carte, au lieu d'un vide noir.
+- **Téléphone couché** : 10 tuiles de haut au lieu de 11 (tout est plus gros), la largeur suit l'écran,
+  bandeau 25 % plus grand.
+- **Manette** aux couleurs du jeu (A vert, B rouge, X bleu), qui grandit avec l'écran (croix jusqu'à 156 px,
+  A/B jusqu'à 80 px).
 
 ## PC : haute définition et vue large
 

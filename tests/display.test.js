@@ -12,14 +12,11 @@ const img = (rows) => {
 };
 const opaque = (im, x, y) => im.data[(y * im.width + x) * 4 + 3] === 255;
 
-test('Tablette : créatures en dessins détaillés ; téléphone : images pixel (sauf ?art=1)', () => {
-  const d = (search, tablet) => detectDisplay({ hash: '', search, touch: true, tablet });
-  assert.equal(d('', true).art, true, 'tablette');
-  assert.equal(d('', false).art, false, 'téléphone');
-  assert.equal(d('?art=1', false).art, true);
-  assert.equal(d('?art=0', true).art, false);
-  assert.equal(d('', true).hd, false, 'les tuiles et les humains restent agrandis');
-  assert.equal(d('?hd=1', false).hd, true);
+test('Téléphone et tablette : mêmes dessins fins que sur PC ; ?hd=0 (ou ?art=0) pour les dessins simples', () => {
+  const d = (search) => detectDisplay({ hash: '', search, touch: true });
+  assert.equal(d('').hd, true);
+  assert.equal(d('').shading, true);
+  for (const q of ['?hd=0', '?art=0']) assert.deepEqual([d(q).hd, d(q).shading, d(q).outline, d(q).detail], [false, false, 3, 2], q);
 });
 
 test('Profil : écran tactile => mobile, sinon PC ; forçable dans l’adresse', () => {
