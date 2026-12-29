@@ -88,12 +88,14 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   }
 
   // les maisons : deux rangs de toit, un rang de façade
-  { let seed = 0; for (let y = 2; y < H; y++) for (let x = 0; x < W; x++) { const wall = (a) => /^(house_wall|house_door|door_blue)$/.test(name(a, y)); if (!wall(x) || wall(x - 1)) continue; let x1 = x; while (wall(x1)) x1++;
-    const w = x1 - x, cx = (x + x1) / 2, d = range(w).find((i) => /door/.test(name(x + i, y))), dx = d === undefined ? null : x + d + 0.5 - cx, blue = d !== undefined && name(x + d, y) === 'door_blue', p = shop(); seed++;
+  { let seed = 0; const made = {}; for (let y = 2; y < H; y++) for (let x = 0; x < W; x++) { const wall = (a) => /^(house_wall|house_door|door_blue)$/.test(name(a, y)); if (!wall(x) || wall(x - 1)) continue; let x1 = x; while (wall(x1)) x1++;
+    const w = x1 - x, cx = (x + x1) / 2, d = range(w).find((i) => /door/.test(name(x + i, y))), dx = d === undefined ? null : x + d + 0.5 - cx, blue = d !== undefined && name(x + d, y) === 'door_blue', p = shop(), pos = [cx, 0, y + 1, 1, 1, 1], key = `${w} ${d} ${blue} ${name(x, y - 1)}`; seed++;
     const windows = range(w).map((i) => x + i + 0.5 - cx).filter((v) => dx === null || abs(v - dx) > 0.7).map((v) => v * 0.94);
+    const same = mobile && made[key]; if (same) { same.at.push(pos); for (const v of same.lit) lamps.push([cx + v, y + 1.15, 1.25, 0.32]); continue; } // sur téléphone, un seul modèle pour les maisons pareilles
     yield* house(p, w, 2.85, { roof: ROOF[name(x, y - 1)] ?? ROOF.roof_brown, wall: PLASTER[seed % 5], door: dx === null ? null : dx / w, windows, lit: true, paint: blue ? '#2c5aa8' : ['#6b4527', '#5c3a24', '#4c5a3c'][seed % 3], seed: seed + 20 });
-    const { solid: a, glow } = yield* p.weave(), pos = [[cx, 0, y + 1, 1, 1, 1]]; yield* many(a, mats.solid, pos); if (glow) yield* many(glow, mats.glow, pos, { cast: false });
-    for (const [i, v] of windows.entries()) if (hash(i, seed + 20, 12) > 0.2) lamps.push([cx + v, y + 1.15, 1.25, 0.32]); } }
+    const lit = windows.filter((v, i) => hash(i, seed + 20, 12) > 0.2); for (const v of lit) lamps.push([cx + v, y + 1.15, 1.25, 0.32]);
+    made[mobile ? key : seed] = { ...(yield* p.weave()), at: [pos], lit }; }
+    for (const { solid: a, glow, at: l } of Object.values(made)) { yield* many(a, mats.solid, l); if (glow) yield* many(glow, mats.glow, l, { cast: false }); } }
   yield;
 
   // passerelles de bois
@@ -135,7 +137,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   const lone = []; for (const o of kinds.tuft ?? []) { if (hash(o.x, o.y, 78) > 0.5) continue; const [x, , z] = place(o); for (const k of range(5)) lone.push([x + (hash(k, o.x) - 0.5) * 0.3, 0, z - 0.5 + (hash(k, o.y) - 0.5) * 0.3, 0.9, 0.26 + hash(k, o.x + o.y) * 0.1, 0.9, k]); }
   for (let i = lawn.length - 1; i > 0; i--) { const j = floor(hash(i, 3, 89) * (i + 1)), o = lawn[i]; lawn[i] = lawn[j]; lawn[j] = o; if (i % 8000 === 0) yield; } yield;
   const thick = yield* many(tuft(mobile ? 8 : 12, mobile ? 1.35 : 1.1), mats.blades, lawn, { cast: false, cell: 6 }); yield* many(tuft(11), mats.blades, lone, { cast: false });
-  const lampTex = lampMap(W, H, lamps); yield;
+  const lampTex = yield* lampMap(W, H, lamps); yield;
 
   const stamp = data.slice(), none = new THREE.Matrix4().makeScale(0, 0, 0);
   /** Suit la carte : buisson coupé ou repoussé. Renvoie false si la ville est à refaire. */
@@ -144,5 +146,5 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   const dispose = () => { root.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); for (const m of Object.values(mats)) { m.map?.dispose(); m.dispose(); } mask.dispose(); lampTex.dispose(); env.dispose(); };
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, haze = new THREE.Color('#8f7fb4');
   const frame = (time, look, far, sun) => { G.tMask.value = mask; G.tLamp.value = lampTex; G.gSize.value.set(W, H); G.gHaze.value.copy(haze); G.gExpo.value = 0.95; G.gTime.value = still ? 0 : time; G.gWind.value = still ? 0 : 1; G.gFocus.value.set(look.x, look.z, far); G.gSun.value.set(...sun); };
-  return { root, sync, lighten, frame, dispose, mats, thick, lampTex };
+  return { root, sync, lighten, frame, dispose };
 }

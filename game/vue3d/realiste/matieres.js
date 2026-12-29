@@ -184,9 +184,9 @@ vec4 stones(vec2 p, vec2 s) { float row = floor(p.y / s.y), x = p.x / s.x + frac
     normal_fragment_maps: `{ vec3 nn = inverseTransformDirection(normalize(vNormal), viewMatrix); normal = normalize((viewMatrix * vec4(normalize(nn - gSl * 0.8 * vec3(1.0, 0.0, 1.0)), 0.0)).xyz); }`,
   } });
 /** Lumière des lampes sur la carte : `lamps` = [x, z, rayon, force]. */
-export function lampMap(W, H, lamps) {
+export function* lampMap(W, H, lamps) {
   const K = 4, w = W * K, h = H * K, px = new Uint8Array(w * h * 4);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 0; const a = (x + 0.5) / K, b = (y + 0.5) / K; for (const [u, z, r, f] of lamps) { const d = Math.hypot(a - u, b - z) / r; if (d < 1) v += f * (1 - d) * (1 - d) / (1 + 5 * d * d); } px[(y * w + x) * 4] = Math.min(255, v * 255); }
+  for (let y = 0; y < h; y++, y % 8 || (yield)) for (let x = 0; x < w; x++) { let v = 0; const a = (x + 0.5) / K, b = (y + 0.5) / K; for (const [u, z, r, f] of lamps) { const d = Math.hypot(a - u, b - z) / r; if (d < 1) v += f * (1 - d) * (1 - d) / (1 + 5 * d * d); } px[(y * w + x) * 4] = Math.min(255, v * 255); }
   const t = new THREE.DataTexture(px, w, h); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 
