@@ -72,6 +72,7 @@ const longAgo = (time) => time > 0 && Date.now() - time >= RECAP_AFTER;
 //   allowThemeSwitch: true,
 //   colorLoss: (adv) => 0.5,                   // 0..1 : le monde perd ses couleurs (0 = normal)
 //   worldView: (r, adv, saturation) => bool,   // autre dessin du monde (vue 3D) ; false = dessin 2D habituel
+//   loading: { busy(adv), draw(r, adv) },     // écran de chargement : tant que busy, l'aventure attend (monstres compris)
 //   menuItems: (adv) => [{ label, onSelect }],  // lignes ajoutées au menu pause
 //   worldMap: { when: 'flag', lockedText, nodes: [...], place, paint, tokens },  // voir ui/WorldMapScene.js
 //   powers: { regen: condition, ... },         // pouvoirs du héros, actifs quand leur condition est vraie :
@@ -336,6 +337,10 @@ export class AdventureScene extends Scene {
   // ------------------------------------------------------------------ boucle
   update(dt) {
     const input = this.input;
+    if (this.cfg.loading?.busy(this)) {
+      input.consumeTaps();
+      return this._updateMusic();
+    }
     if (input.pressed('start')) return this.openMenu();
     if (input.pressed('bag') || input.tappedIn(this.hudButtons.bag)) {
       input.consumeTaps();
@@ -1410,6 +1415,11 @@ export class AdventureScene extends Scene {
   }
 
   draw(r) {
+    this._drawPlay(r);
+    this.cfg.loading?.draw(r, this);
+  }
+
+  _drawPlay(r) {
     const loss = Math.max(0, Math.min(1, this.cfg.colorLoss?.(this) ?? 0));
     if (!this.cfg.worldView?.(r, this, 1 - loss)) {
       this.world.draw(r);

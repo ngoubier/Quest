@@ -72,8 +72,13 @@ objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `
   toit rouge de la ville : c'est un indice de quête.
 - `temps.js` : le Labyrinthe des Mille Portes, même contrat. Le sol (ou le trou) est déjà prêt sous les murs fissurés et les dalles qui
   tombent : `sync` cache ou remontre seulement leurs pierres. Les murs restent bas et les fissures bien noires : ce sont des indices.
-- `prebois.js` : le village. `buildVillage` est un générateur : la vue le fait avancer de quelques millisecondes par image, le décor
-  simple reste affiché pendant ce temps. `sync` suit la carte (buisson coupé, pont réparé).
+- `prebois.js` : le village. `buildVillage` est un générateur : la vue le fait avancer par petits morceaux. `sync` suit la carte
+  (buisson coupé) ; s'il ne sait pas suivre (pont réparé), un nouveau décor se prépare et remplace l'ancien, qui reste affiché en attendant.
+- **Écran de chargement** (`game/chargement.js`) : à l'arrivée, il cache toute la préparation et l'aventure attend (`cfg.loading`). `progress`
+  (`switch.js`, `view.js`) dit où l'on en est ; `STEPS` (`choix.js`) est le nombre de morceaux de chaque lieu, à mettre à jour si l'on change
+  beaucoup un décor. Les premières images sont dessinées en entier derrière l'écran. Pas d'écran en sortant d'une maison (décor gardé). Après
+  20 secondes, on joue dans le décor simple et le décor réaliste arrive ensuite.
+- L'allègement est retenu sur l'appareil : la fois suivante, le décor arrive déjà allégé. Rallumer le réglage lui redonne sa chance en entier.
 - L'étang est celui de `matieres.js` (`pond`), pas `water.js` : sans miroir, donc sans redessiner ce décor une seconde fois.
 - **Pas d'à-coup à l'arrivée.** Pendant l'accueil, la vue prépare les personnages et les matières (`_early` ; `decodeur.js` lit les
   planches dans un Worker). Dans le lieu, chaque morceau entre deux `yield` doit rester très court (2 ou 3 ms sur un ordinateur) : une grosse

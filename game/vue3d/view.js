@@ -7,6 +7,7 @@ import { PITCH, buildDecor, isInside, skyOf } from './decor.js';
 import { REAL, lit, lookOf, setFocus, setLight } from './light.js';
 import { Mirror, flow, setWater } from './water.js';
 import { setRim } from './kit.js';
+import { STEPS } from './realiste/choix.js';
 import { actors, listen, place, sweep, warm } from './actors.js';
 
 const TS = 16;
@@ -28,6 +29,8 @@ const AIR = {
 };
 const HEAD = 20; // hauteur (pixels de jeu) où l'on accroche repères et prénoms
 const STEP = 5; // ms par image (au moins) données à la construction du décor réaliste
+const HIDDEN = 30; // ms par image quand l'écran de chargement cache le jeu
+const SEEN = 3; // images dessinées en entier derrière cet écran avant de montrer le niveau
 const SEND = 400_000; // octets envoyés à la carte graphique par image, avant de montrer ce décor
 const STRETCH = 0.86 / Math.cos(PITCH);
 
@@ -184,8 +187,8 @@ export class View3D {
 
   // ---------------------------------------------------------------- décor réaliste (à l'essai : Prébois, Mont Givré, Forêt des Murmures, Bourg-Lanterne, Labyrinthe)
   /**
-   * Fabrique le décor réaliste par petits morceaux pendant qu'on joue, puis le montre à la place du décor simple.
-   * Il est gardé quand on entre dans une maison ou une grotte, refait quand on change de monde. S'il échoue ou ralentit le jeu, le décor simple revient.
+   * Fabrique le décor réaliste par petits morceaux, derrière l'écran de chargement (game/chargement.js), puis le montre.
+   * Si l'attente est trop longue, on joue dans le décor simple et il arrive ensuite. Il est gardé quand on entre dans une maison ou une grotte, refait quand on change de monde. S'il échoue ou ralentit le jeu, le décor simple revient.
    */
   _realist(adv) {
     const R = this.realism;
@@ -197,21 +200,10 @@ export class View3D {
     }
     if (this.failed) return;
     if (this.village && this.village.mapId !== adv.mapId) this._raze(); // un seul monde à la fois en mémoire
-    const v = (this.village ??= this._found(adv));
+    let v = (this.village ??= this._found(adv));
     try {
-      if (v.error) throw v.error;
-      if (v.work) {
-        const t = performance.now();
-        const budget = Math.max(STEP, Math.min(12 * STEP, (t - (v.at ?? t)) / 5)); // appareil lent : une part égale de chaque image, sinon le décor n'arriverait jamais
-        v.at = t;
-        while (v.work && performance.now() - t < budget) {
-          const { done, value } = v.work.next();
-          if (value === WAIT) break;
-          if (!done) continue;
-          if (v.made) (v.work = null), (v.ready = true);
-          else (v.made = value), (v.work = this._warm(v));
-        }
-      }
+      this._advance(v);
+      if (this.next) this._advance(this.next);
     } catch (err) {
       console.warn('Décor réaliste indisponible :', err);
       this._raze();
@@ -219,20 +211,61 @@ export class View3D {
       return;
     }
     if (!v.ready) return;
-    if (!v.made.sync(adv.world.tilemap.layers[0].data)) return void this._raze();
+    const { tilemap } = adv.world;
+    if (this.next?.ready) { // le lieu avait changé : le nouveau décor remplace l'ancien, sans repasser par le décor simple
+      const { next } = this;
+      this.next = null;
+      this._raze();
+      v = this.village = next;
+      v.seen = SEEN;
+    }
+    if (!this.next && !v.made.sync(tilemap.layers[0].data)) {
+      if (v.tm !== tilemap) return void this._raze(); // on vient d'arriver : tout se refait derrière l'écran de chargement
+      this.next = this._found(adv); // en pleine partie (pont réparé) : l'ancien reste affiché en attendant
+    }
+    v.tm = tilemap;
     const fresh = !this.real;
     this._swap(true); // à chaque image : le décor simple peut avoir été refait
     if (fresh) R.start(v.light);
     else {
       const verdict = R.watch();
-      if (verdict === 'lighten') { v.light = true; v.made.lighten(); }
+      if (verdict === 'lighten' && !v.light) { v.light = true; v.made.lighten(); }
       if (verdict === 'off') { this._swap(false); this._raze(); adv.toast('Le jeu ralentissait : le décor réaliste est coupé. Il reste dans les réglages.'); }
     }
   }
 
+  /** Avance la fabrication, sans prendre plus que sa part de l'image. */
+  _advance(v) {
+    if (v.error) throw v.error;
+    if (!v.work) return;
+    const t = performance.now();
+    const budget = this.hidden ? HIDDEN : Math.max(STEP, Math.min(12 * STEP, (t - (v.at ?? t)) / 5)); // appareil lent : une part égale de chaque image, sinon le décor n'arriverait jamais
+    v.at = t;
+    while (v.work && performance.now() - t < budget) {
+      const { done, value } = v.work.next();
+      v.steps++;
+      if (value === WAIT) break;
+      if (!done) continue;
+      if (v.made) {
+        v.work = null;
+        v.ready = true;
+        if (this.realism.lean) { v.light = true; v.made.lighten(); }
+      } else (v.made = value), (v.work = this._warm(v));
+    }
+  }
+
+  /** Avancement du chargement de ce lieu, de 0 à 1 ; null quand il est prêt à être montré (ou s'il ne viendra pas). */
+  progress({ mapId }) {
+    if (this.failed) return null;
+    const v = this.village;
+    if (v?.mapId !== mapId) return 0;
+    if (v.ready) return v.seen >= SEEN ? null : 1;
+    return v.made ? 0.75 + 0.25 * v.sent : 0.75 * Math.min(1, v.steps / (STEPS[mapId] ?? 1000));
+  }
+
   /** Charge les matières, puis prépare la construction. */
   _found(adv) {
-    const v = { mapId: adv.mapId };
+    const v = { mapId: adv.mapId, tm: adv.world.tilemap, steps: 0, sent: 0, seen: 0 };
     Promise.all([VILLAGES[adv.mapId](), this._matter()])
       .then(([m]) => (v.work = m.buildVillage(this, adv, { mobile: this.mobile })), (err) => (v.error = err));
     return v;
@@ -253,10 +286,12 @@ export class View3D {
     v.made.root.traverse((o) => o.isMesh && meshes.push(o));
     const all = meshes.slice();
     const kinds = new Map(meshes.map((m) => [`${m.material.uuid}${!!m.isInstancedMesh}`, m]));
+    let n = 0;
     for (const m of kinds.values()) {
       let ok = false;
       gl.compileAsync(m, cam, scene).then(() => (ok = true), (err) => (v.error = err));
       do yield WAIT; while (!ok);
+      v.sent = (0.4 * ++n) / kinds.size;
     }
     const sent = new Set();
     const weigh = (a) => (!a || sent.has(a) ? 0 : (sent.add(a), a.array.byteLength));
@@ -268,6 +303,7 @@ export class View3D {
         for (const a of [m.geometry.index, ...Object.values(m.geometry.attributes), m.instanceMatrix, m.instanceColor]) n += weigh(a);
       }
       this._send(v.made, all, some);
+      v.sent = 1 - (0.6 * meshes.length) / all.length;
       yield WAIT;
     }
   }
@@ -290,10 +326,9 @@ export class View3D {
   }
 
   _raze() {
-    const made = this.village?.made;
     this._swap(false);
-    if (made) { this.scene.remove(made.root); made.dispose(); }
-    this.village = null;
+    for (const v of [this.village, this.next]) if (v?.made) { this.scene.remove(v.made.root); v.made.dispose(); }
+    this.village = this.next = null;
   }
 
   /** Montre le décor réaliste, ou le décor simple. */
@@ -508,9 +543,11 @@ export class View3D {
   /** Dessine le monde. `saturation` : 1 = couleurs normales (option « Royaume terni »). */
   draw(r, adv, saturation = 1) {
     this._watchTiles(adv);
+    const waits = () => !!this.realism?.wants(adv.mapId) && this.late !== adv.world && this.progress(adv) !== null;
+    this.hidden = waits(); // l'écran de chargement cache tout
     this._realist(adv);
     this._layout(adv.insets);
-    if (!this.real && !this.village?.work) this._pace(); // en réaliste, realiste/choix.js surveille la vitesse
+    if (!this.real && !this.hidden && !this.village?.work) this._pace(); // en réaliste, realiste/choix.js surveille la vitesse
 
     const { cam, look, tm, sun } = this;
     const wide = this.wide;
@@ -534,6 +571,12 @@ export class View3D {
     cam.position.set(look.x + jx, D * Math.sin(PITCH) + jy, look.z + D * Math.cos(PITCH));
     cam.lookAt(this.target.set(look.x + jx, 0.4 + jy, look.z));
     cam.updateMatrixWorld();
+    if (this.hidden && (!this.real || this.cold) && waits()) { // rien à dessiner : tout le temps va à la préparation
+      const t = performance.now();
+      while (this.cold && performance.now() - t < HIDDEN / 2) this.cold = warm();
+      return;
+    }
+    if (this.real) this.village.seen++;
     const [sx, sy, sz] = this.style.from;
     sun.position.set(look.x + sx, sy, look.z + sz);
     if (this.real) this.village.made.frame(this.game.time, look, wide ? 10 : 19, this.style.from);
