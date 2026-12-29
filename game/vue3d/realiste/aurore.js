@@ -3,7 +3,7 @@ import * as THREE from '../three.js';
 import { FURNITURE } from '../furniture.js';
 import { PROPS } from '../props.js';
 import { G, L, blades, lampMap, leafImage, leaves, matter, pond, skyEnv, street } from './matieres.js';
-import { OWN, PICK, boulder, craft, fbm, flower, foliage, hash, house, paint, range, shop, smooth, tuft, vnoise, weld, yard, zones } from './atelier.js';
+import { OWN, PICK, boulder, craft, fbm, flower, foliage, hash, house, paint, range, shop, smooth, statue, tuft, vnoise, weld, yard, zones } from './atelier.js';
 
 const { sin, cos, PI, floor, min, max, abs } = Math;
 const geometry = (P, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
@@ -29,7 +29,7 @@ const MINE = {
     p.as(L.verre, () => { p.put(new THREE.CylinderGeometry(0.62, 0.62, 0.02, 28), '#24507c', [0, 0.35, -0.5], [1.22, 1, 0.72]).cyl('#3a6a94', 0, 0.94, -0.5, 0.3, 0.3, 0.015); for (const i of range(9)) { const a = i * 0.698, c = cos(a), s = sin(a); p.tube('#a9c6de', [[c * 0.33, 0.95, -0.5 + s * 0.3], [c * 0.43, 0.88, -0.5 + s * 0.36], [c * 0.48, 0.36, -0.5 + s * 0.4]], 0.013, 0.02); } });
   },
   bench: (p) => { p.as(L.bois, () => { for (const i of range(3)) p.box(tone('#7a5a3c', 0.85 + i * 0.12), 0, 0.32, -0.55 + i * 0.12, 1.3, 0.035, 0.1, undefined, 0.2); for (const i of range(2)) p.box(tone('#7a5a3c', 0.9 + i * 0.15), 0, 0.5 + i * 0.13, -0.66 - i * 0.02, 1.3, 0.1, 0.03, [-0.15, 0, 0], 0.2); }).as(L.uni, () => { for (const x of [-0.52, 0.52]) p.tube(IRON, [[x, 0, -0.26], [x, 0.28, -0.28], [x, 0.3, -0.58], [x, 0.7, -0.7]], 0.022).tube(IRON, [[x, 0.29, -0.56], [x, 0, -0.66]], 0.022); }); },
-  statue: (p) => { p.as(L.roche, () => p.box('#8f8994', 0, 0.09, -0.5, 0.8, 0.18, 0.74, undefined, 0.12).box('#9b95a0', 0, 0.27, -0.5, 0.64, 0.2, 0.58, undefined, 0.1)); const put = p.put; p.put = function (g, c, ...o) { return put.call(this, g, /ffd35a/i.test(c) ? '#a8843a' : /a8a4bc|c4c0d4/.test(c) ? '#8f8994' : '#9d9799', ...o); }; p.as(L.enduit, () => PROPS.statue(p)); p.put = put; },
+  statue,
 };
 
 /** Même contrat que `buildVillage` de prebois.js. */

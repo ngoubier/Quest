@@ -41,6 +41,7 @@ export const REAL = {
   givre: { ...LOOKS.givre, from: [-12, 7.5, 5], sun: '#ffe9cc', power: 4.3, sky: '#a4c2f4', ground: '#aebfda', fill: 1.5 },
   seve: { ...LOOKS.seve, from: [-10, 12, 5], sun: '#ffe2ae', power: 4.6, sky: '#a4cdbc', ground: '#66703e', fill: 1.75 },
   aurore: { ...LOOKS.aurore, from: [-13, 8, 5.5], sun: '#ffac74', power: 2.7, sky: '#868ce4', ground: '#64506c', fill: 1.6 },
+  temps: { ...LOOKS.temps, from: [-12, 9.5, 5.5], sun: '#ffe0b4', power: 4.1, sky: '#b4b4f2', ground: '#8a7a70', fill: 1.65 },
 };
 LOOKS.soleil_dune = { ...LOOKS.soleil, fill: 2.7, power: 4.8 };
 /** Les réglages d'un lieu : le sien, celui des intérieurs, sinon celui de son niveau. */
