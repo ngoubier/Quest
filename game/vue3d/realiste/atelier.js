@@ -41,7 +41,7 @@ export const prism = (w, h, d) => { const g = new THREE.BufferGeometry(); const 
 export function* craft(make, p) { const work = make(p); if (work?.next) yield* work; }
 
 /** Maison à colombages : soubassement de pierre, enduit, poutres, vitres, vrai toit de tuiles ou de chaume. Mêmes dimensions que dans le jeu. */
-export function* house(p, w, d, { wall = '#e9dcc0', roof = '#a4452f', door = 0.2, h = 1.65, thatch = false, windows, sign = false, logs = false, seed = 1 } = {}) {
+export function* house(p, w, d, { wall = '#e9dcc0', roof = '#a4452f', door = 0.2, h = 1.65, thatch = false, windows, sign = false, logs = false, lit = false, paint: tint = '#6b4527', seed = 1 } = {}) { // `door: null` : pas de porte ; `lit` : fenêtres éclairées ; `paint` : couleur de la porte
   const r = (i) => hash(i, seed, 5) - 0.5, z = -d / 2, front = z + d / 2 - 0.12, W = w - 0.3, D = d - 0.25, beam = '#4b3420';
   p.as(L.galets, () => p.box('#a39a8c', 0, 0.13, z, W + 0.12, 0.3, D + 0.12, undefined, 0.2));
   if (logs) p.as(L.ecorce, () => { const n = 7, u = (h - 0.05) / n; for (const q of range(n)) { const y = 0.1 + (q + 0.5) * u, c = new THREE.Color('#7a5636').multiplyScalar(0.8 + hash(q, seed, 3) * 0.4); p.cyl(c, 0, y, front - 0.08, u * 0.54, u * 0.54, W + 0.24 + r(q) * 0.1, [0, 0, PI / 2]); } }, 0).as(L.ecorce, () => { const n = 7, u = (h - 0.05) / n; for (const q of range(n)) for (const s of [-1, 1]) p.cyl(new THREE.Color('#6e4e32').multiplyScalar(0.8 + hash(q, seed + s, 4) * 0.4), s * (W / 2 - 0.06), 0.1 + q * u + u, z, u * 0.54, u * 0.54, D + 0.2, [PI / 2, 0, 0]); }, 2);
@@ -53,16 +53,18 @@ export function* house(p, w, d, { wall = '#e9dcc0', roof = '#a4452f', door = 0.2
     for (const s of [-1, 1]) { log(s * (W / 2 - 0.04), h / 2 + 0.1, front, 0.13, h - 0.25, 0.1); log(s * (W / 2 - 0.2), h * 0.62, front - 0.005, 0.08, 0.62, 0.07, [0, 0, s * 0.55]); for (const q of [-0.42, 0, 0.42]) log(s * (W / 2 - 0.01), h / 2 + 0.1, z + q * D, 0.09, h - 0.25, 0.12); log(s * (W / 2), h - 0.08, z, 0.1, 0.13, D); log(s * (W / 2), h * 0.55, z, 0.08, 0.1, D); log(s * (W / 2 + 0.005), h + rise * 0.45, z, 0.08, rise * 0.8, 0.11); }
   }); yield; if (!logs) p.as(L.bois, () => {
     log(0, h - 0.08, front + 0.01, W + 0.1, 0.13, 0.11); log(0, 0.32, front + 0.005, W, 0.1, 0.09);
-    for (const x of range(Math.round(w / 0.95) - 1).map((i) => -W / 2 + ((i + 1) * W) / Math.round(w / 0.95))) if (abs(x - w * door) > 0.42) log(x, h / 2 + 0.1, front - 0.01, 0.09, h - 0.3, 0.08);
+    for (const x of range(Math.round(w / 0.95) - 1).map((i) => -W / 2 + ((i + 1) * W) / Math.round(w / 0.95))) if (door === null || abs(x - w * door) > 0.42) log(x, h / 2 + 0.1, front - 0.01, 0.09, h - 0.3, 0.08);
   });
   yield;
   // porte : planches, ferrures, marche usée
-  const x = w * door;
-  p.as(L.bois, () => { for (const s of [-1, 1]) log(x + s * 0.3, 0.52, front + 0.05, 0.09, 1.02, 0.1); log(x, 1.04, front + 0.05, 0.74, 0.11, 0.11); for (const i of range(4)) p.box(new THREE.Color('#6b4527').multiplyScalar(0.8 + hash(i, seed, 8) * 0.5), x - 0.195 + i * 0.13, 0.51, front + 0.05 + r(i) * 0.012, 0.122, 0.94, 0.05, undefined, 0.2); });
+  const x = w * (door ?? 0);
+  if (door !== null) {
+  p.as(L.bois, () => { for (const s of [-1, 1]) log(x + s * 0.3, 0.52, front + 0.05, 0.09, 1.02, 0.1); log(x, 1.04, front + 0.05, 0.74, 0.11, 0.11); for (const i of range(4)) p.box(new THREE.Color(tint).multiplyScalar(0.8 + hash(i, seed, 8) * 0.5), x - 0.195 + i * 0.13, 0.51, front + 0.05 + r(i) * 0.012, 0.122, 0.94, 0.05, undefined, 0.2); });
   yield; p.as(L.uni, () => { for (const y of [0.25, 0.78]) p.box('#26242a', x - 0.08, y, front + 0.085, 0.34, 0.04, 0.015); p.ring('#2a282c', x + 0.17, 0.5, front + 0.095, 0.035, 0.009); });
   p.as(L.roche, () => p.box('#a8a096', x, 0.03, front + 0.2, 0.72, 0.09, 0.32, [0, 0.03, 0], 0.35));
+  }
   for (const [i, q] of (windows ?? (w > 3 ? [-w * 0.32, -w * 0.06] : [door > 0 ? -w * 0.24 : w * 0.2])).entries()) {
-    p.as(L.verre, () => p.box('#2b3038', q, 0.84, front + 0.012, 0.5, 0.5, 0.03));
+    if (lit && hash(i, seed, 12) > 0.2) p.box('#c86a1e', q, 0.84, front + 0.012, 0.5, 0.5, 0.03, undefined, 0, true).box('#ffb95e', q, 0.8, front + 0.016, 0.34, 0.36, 0.03, undefined, 0, true); else p.as(L.verre, () => p.box('#2b3038', q, 0.84, front + 0.012, 0.5, 0.5, 0.03));
     p.as(L.bois, () => { for (const s of [-1, 1]) { log(q + s * 0.27, 0.84, front + 0.05, 0.06, 0.6, 0.07); log(q, 0.84 + s * 0.27, front + 0.05, 0.6, 0.06, 0.08); } p.box('#cdbf9f', q, 0.84, front + 0.04, 0.03, 0.48, 0.03).box('#cdbf9f', q, 0.84, front + 0.04, 0.48, 0.03, 0.03); p.box('#7a5230', q, 0.49, front + 0.15, 0.62, 0.12, 0.17, undefined, 0.12); });
     if (!sign) for (const s of [-1, 1]) p.as(L.bois, () => { for (const j of [0, 1]) p.box(calm(roof === 'x' ? '#6f8a72' : '#54705f').multiplyScalar(0.8 + j * 0.25), q + s * (0.36 + j * 0.095), 0.84, front + 0.055, 0.09, 0.54, 0.035, undefined, 0.2); });
     yield; p.as(L.feuillage, () => { for (const j of range(6)) p.ball('#4c6a28', q - 0.26 + j * 0.105, 0.57 + r(j + i * 9) * 0.03, front + 0.16 + r(j) * 0.05, 0.075, 0.06, 0.075); });

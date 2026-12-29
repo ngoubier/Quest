@@ -55,7 +55,7 @@ s'ajoute à `WATER`, un pont ou un ponton à `DECK` : l'eau continue dessous. La
 - Vagues lentes (`CALM`), choix de Nicolas. Les règles ne changent pas : on marche aux mêmes endroits.
 - Appareil qui peine : sans reflets du décor ni filets de lumière au fond (`SIMPLE`).
 
-## Décor réaliste (`realiste/`), à l'essai à Prébois, au Mont Givré et dans la Forêt des Murmures
+## Décor réaliste (`realiste/`), à l'essai à Prébois, au Mont Givré, dans la Forêt des Murmures et à Bourg-Lanterne
 
 Réglages → **Décor réaliste : oui / non** (`?realiste` ou `?simple` dans l'adresse pour forcer). Seul le décor change : personnages,
 objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `choix.js` (réglage),
@@ -67,6 +67,9 @@ objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `
 - `atelier.js` : ce que les lieux partagent (formes, maisons, rochers, feuillages).
 - `givre.js` : le Mont Givré, même contrat que `prebois.js`. La neige se pose seule sur ce qui regarde le ciel (`matter({ snow: true })`).
 - `seve.js` : la Forêt des Murmures, même contrat. La mousse gagne l'écorce, le bois et le chaume (`matter({ forest: true })`), le sol a des feuilles mortes. Les rayons de soleil sont la première chose coupée par `lighten`.
+- `aurore.js` : Bourg-Lanterne au crépuscule, même contrat. `street` dessine pavés, dalles et pelouse ; `lampMap` est la carte de la lumière
+  des réverbères et des fenêtres, lue par toutes les matières de la ville (`town: true`), sans lampe de plus à calculer. Le beffroi garde le seul
+  toit rouge de la ville : c'est un indice de quête.
 - `prebois.js` : le village. `buildVillage` est un générateur : la vue le fait avancer de quelques millisecondes par image, le décor
   simple reste affiché pendant ce temps. `sync` suit la carte (buisson coupé, pont réparé).
 - L'étang est celui de `matieres.js` (`pond`), pas `water.js` : sans miroir, donc sans redessiner ce décor une seconde fois.
