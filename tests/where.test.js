@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AdventureScene, GameState, QuestSystem, planMarks, doorTo } from '../gameplay/index.js';
+import { AdventureScene, GameState, QuestSystem, WorldMapScene, planMarks, doorTo } from '../gameplay/index.js';
 import { MAPS, QUESTS } from '../game/data/index.js';
 import { WORLD_MAP, WORLD_NODES, STONES } from '../game/data/worldmap.js';
 
@@ -57,4 +57,28 @@ test('Plan : chaque monde a le sien, consultable depuis toutes ses cartes', () =
   s.give('maze_map', 1);
   s.setFlag('worm_defeated');
   assert.deepEqual([at('temps', 'W'), at('soleil', 'Z')], [true, true]);
+});
+
+test('Carte du royaume : la croix atteint tous les lieux, téléphone droit et écran large', () => {
+  for (const [width, height] of [[192, 310], [192, 216], [256, 180], [320, 192]]) {
+    const map = Object.assign(new WorldMapScene({ ...WORLD_MAP, state: new GameState(), current: 'prebois' }), { game: { renderer: { width, height } } });
+    const seen = new Set([map.index]);
+    for (const i of seen) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (map.neighbour(dx, dy, i) >= 0) seen.add(map.neighbour(dx, dy, i));
+    assert.equal(seen.size, WORLD_NODES.length, `${width} x ${height}`);
+  }
+});
+
+test('Carte du royaume : la prochaine aventure est choisie ; le bouton dit ce qu’il fait', () => {
+  const state = new GameState();
+  const open = (o) => new WorldMapScene({ ...WORLD_MAP, state, current: 'prebois', travel: true, ...o });
+  const map = open({ marks: { givre: { kind: '!', text: 'Ta prochaine aventure' } } });
+  assert.equal(map.nodes[map.index].id, 'givre');
+  assert.equal(map.action, 'go');
+  assert.match(map.statusOf(map.nodes[map.index]), /Pierre de Givre à trouver · Ta prochaine aventure/);
+  map.index = map.nodes.findIndex((n) => n.id === 'volcan');
+  assert.equal(map.action, 'shut');
+  assert.equal(open().action, 'stay', 'le lieu où on est déjà');
+  const look = open({ travel: false });
+  look.index = 1;
+  assert.equal(look.action, 'far', 'depuis une grotte, on regarde seulement');
 });

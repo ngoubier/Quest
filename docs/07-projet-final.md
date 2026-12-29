@@ -369,7 +369,8 @@ Le jeu se lance depuis `game/` (`npm start` puis http://localhost:8080/game/).
   le Roi Gluant garde la carte ; la rapporter à l'Ancien ouvre la carte du monde — `game/data/prebois.js`.
 - **Carte du monde** : sortie à l'ouest du village (ou menu pause). 8 lieux ; seuls Prébois est ouvert pour
   l'instant, les autres affichent « en construction » ; le Volcan Noir demande les 6 pierres —
-  `gameplay/ui/WorldMapScene.js`, `game/data/worldmap.js`.
+  `gameplay/ui/WorldMapScene.js`, `game/data/worldmap.js`. Dessin de l'île et des monuments : `game/art/royaume.js`
+  (un monde sans sa pierre y est pâle ; il reprend ses couleurs quand elle est trouvée).
 - **Le royaume se décolore** : Prébois est grisé et retrouve ses couleurs pierre après pierre (`colorLoss`).
 - **Morpion** contre Bastien le garde (une fois sa quête finie) ; force selon l'âge ; 3 pièces par victoire
   (les 5 premières) — `gameplay/minigames/`, action `{ minigame: 'morpion', win, lose, draw, quit }`.

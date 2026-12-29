@@ -1,46 +1,66 @@
 import { Scene, drawPanel } from '../../engine/index.js';
-import { drawMarker } from '../objects/objects.js';
 import { check } from '../script/conditions.js';
 
 // CARTE DU MONDE — un écran plein qui montre les lieux du jeu et permet d'y voyager.
 //
 //   new WorldMapScene({
 //     title: 'Carte du royaume',
-//     nodes: [{ id, label, x: 0.36, y: 0.83,          position (0..1) sur l'image
-//               color, kind: 'start' | 'stone' | 'final',
-//               open: condition, done: condition,       lieu accessible ? quête du lieu finie ?
-//               closedText: 'Il faut les 6 pierres.',
-//               mapId, at: [tx, ty], facing }],         où arrive le héros
-//     paint(r, box, state, time),                      dessine le fond dans la zone `box`
+//     nodes: [{ id, label, name,                      nom complet, nom court
+//               open: condition, done: condition,     lieu accessible ? quête du lieu finie ?
+//               openText, doneText, closedText,       ce que dit le panneau du bas dans chaque cas
+//               mapId, at: [tx, ty], facing }],       où arrive le héros
+//     place(node, w, h) => { x, y },                  position du lieu sur une carte de w × h
+//     paint(r, box, view) => [{ id, x, y, w, h }],    dessine la carte, renvoie les zones à toucher
+//                                                     view : { nodes, state, here, selected, marks, hero }
+//     tokens(state) => [couleur | null],              objets à réunir, comptés en haut (facultatif)
 //     state, current: 'id', travel: true,
 //     marks: { [id]: { kind: '?', text: '2 quêtes en cours' } },   repères au-dessus des lieux
+//     hero(cx, ground, size),                         dessine le héros (facultatif)
 //     onTravel(node), onClose(),
 //   })
-// Croix : passer d'un lieu à l'autre · Action : y aller · B : fermer.
+// Croix : passer d'un lieu à l'autre · Action ou bouton du panneau : y aller · B : fermer.
+// À l'ouverture, la prochaine aventure (« ! ») est déjà choisie.
 
-const ASPECT = 256 / 176;
+const HEAD = 20; // bandeau du haut (écran en hauteur)
 
 export class WorldMapScene extends Scene {
   constructor(cfg) {
     super();
     this.cfg = cfg;
     this.nodes = cfg.nodes;
-    this.index = Math.max(0, this.nodes.findIndex((n) => n.id === cfg.current));
+    const next = this.nodes.findIndex((n) => cfg.marks?.[n.id]?.kind === '!');
+    this.index = next >= 0 ? next : Math.max(0, this.nodes.findIndex((n) => n.id === cfg.current));
     this.message = null;
+    this.hits = []; // zones à toucher, mises à jour par draw
   }
 
-  get box() {
+  get tall() {
+    return this.game.renderer.height > this.game.renderer.width * 1.15;
+  }
+
+  /** Panneau du bas. */
+  get panel() {
     const r = this.game.renderer;
-    const availH = r.height - 30;
-    let w = r.width;
-    let h = Math.round(w / ASPECT);
-    if (h > availH) (h = availH), (w = Math.round(h * ASPECT));
-    return { x: Math.round((r.width - w) / 2), y: Math.round((availH - h) / 2), w, h };
+    const h = this.tall ? 46 : 34;
+    return { x: 0, y: r.height - h, w: r.width, h };
+  }
+
+  /** Zone de la carte. */
+  get box() {
+    const top = this.tall ? HEAD : 0;
+    return { x: 0, y: top, w: this.game.renderer.width, h: this.panel.y - top };
+  }
+
+  get button() {
+    const p = this.panel;
+    const w = this.tall ? 54 : 58;
+    const h = this.tall ? 26 : 20;
+    return { x: p.x + p.w - w - 7, y: p.y + Math.round((p.h - h) / 2) + 1, w, h };
   }
 
   pos(n) {
     const b = this.box;
-    return { x: b.x + n.x * b.w, y: b.y + n.y * b.h };
+    return this.cfg.place(n, b.w, b.h);
   }
 
   isOpen(n) {
@@ -52,12 +72,12 @@ export class WorldMapScene extends Scene {
   }
 
   /** Lieu le plus proche dans la direction (dx, dy). */
-  neighbour(dx, dy) {
-    const from = this.pos(this.nodes[this.index]);
+  neighbour(dx, dy, index = this.index) {
+    const from = this.pos(this.nodes[index]);
     let best = -1;
     let bestScore = Infinity;
     this.nodes.forEach((n, i) => {
-      if (i === this.index) return;
+      if (i === index) return;
       const p = this.pos(n);
       const vx = p.x - from.x;
       const vy = p.y - from.y;
@@ -73,38 +93,56 @@ export class WorldMapScene extends Scene {
   update(dt) {
     const i = this.input;
     if (this.message && (this.message.t -= dt) <= 0) this.message = null;
-    if (i.cancelled()) {
-      this.close();
-      return this.cfg.onClose?.();
-    }
+    if (i.cancelled()) return this.leave();
     for (const [a, dx, dy] of [['left', -1, 0], ['right', 1, 0], ['up', 0, -1], ['down', 0, 1]]) {
       if (!i.pressed(a)) continue;
       const k = this.neighbour(dx, dy);
-      if (k >= 0) (this.index = k), this.game.audio.play('menu_move'), (this.message = null);
+      if (k >= 0) this.select(k);
     }
-    // toucher un lieu
-    this.nodes.forEach((n, k) => {
-      const p = this.pos(n);
-      if (i.tappedIn({ x: p.x - 9, y: p.y - 9, w: 18, h: 18 })) {
-        i.consumeTaps();
-        if (k === this.index) this.choose();
-        else (this.index = k), this.game.audio.play('menu_move');
-      }
-    });
+    if (i.takeTap(this.button)) return this.choose();
+    // toucher un lieu le choisit (le plus proche si deux zones se touchent)
+    const touched = this.hits.filter((h) => i.tappedIn(h));
+    if (touched.length) {
+      const t = i.taps[0];
+      const far = (h) => Math.hypot(t.x - h.x - h.w / 2, t.y - h.y - h.h / 2);
+      const hit = touched.sort((a, b) => far(a) - far(b))[0];
+      i.consumeTaps();
+      this.select(this.nodes.findIndex((n) => n.id === hit.id));
+    }
     if (i.validated()) {
       i.consume('action');
       this.choose();
     }
   }
 
+  select(k) {
+    this.index = k;
+    this.message = null;
+    this.game.audio.play('menu_move');
+  }
+
+  leave() {
+    this.close();
+    this.cfg.onClose?.();
+  }
+
+  /** Ce que fait le bouton : 'go' (y aller), 'stay' (on y est déjà), 'far' (carte seulement consultée), 'shut' (lieu fermé). */
+  get action() {
+    const n = this.nodes[this.index];
+    if (!this.isOpen(n)) return 'shut';
+    if (n.id === this.cfg.current) return 'stay';
+    return this.cfg.travel ? 'go' : 'far';
+  }
+
   choose() {
     const n = this.nodes[this.index];
-    if (!this.isOpen(n)) {
+    if (this.action === 'shut') {
       this.game.audio.play('menu_no');
       this.message = { text: this.fmt(n.closedText ?? 'Ce lieu est fermé.'), t: 3 };
       return;
     }
-    if (!this.cfg.travel) {
+    if (this.action === 'stay') return this.game.audio.play('menu_ok'), this.leave();
+    if (this.action === 'far') {
       this.game.audio.play('menu_no');
       this.message = { text: 'Pour voyager, prends la route à la sortie d’un lieu.', t: 3 };
       return;
@@ -118,48 +156,64 @@ export class WorldMapScene extends Scene {
     return this.cfg.format ? this.cfg.format(t) : t;
   }
 
+  /** Phrase du panneau : état du lieu, puis où on est ou ce qui attend. */
+  statusOf(n) {
+    const parts = [this.isDone(n) ? (n.doneText ?? 'Terminé ✓') : this.isOpen(n) ? (n.openText ?? n.doneText) : (n.closedText ?? 'Fermé')];
+    if (n.id === this.cfg.current) parts.push('Tu es ici');
+    parts.push(this.cfg.marks?.[n.id]?.text);
+    return this.fmt(parts.filter(Boolean).join(' · '));
+  }
+
   draw(r) {
     const s = this.game.style;
-    const t = this.game.time;
-    r.rect(0, 0, r.width, r.height, r.height > r.width ? '#1f5f9a' : '#0b0d1c'); // téléphone tenu droit : la mer continue
-    const b = this.box;
-    this.cfg.paint?.(r, b, this.cfg.state, t);
-    // lieux
-    this.nodes.forEach((n, k) => {
-      const p = this.pos(n);
-      const open = this.isOpen(n);
-      const done = this.isDone(n);
-      r.rect(p.x - 6, p.y - 6, 12, 12, 'rgba(10,8,20,.8)');
-      const col = n.kind === 'start' ? '#ffd35a' : done || n.kind === 'final' ? n.color : open ? '#d8d8e0' : '#6a6a78';
-      diamond(r, p.x, p.y, 4, col);
-      if (!open) r.rect(p.x + 2, p.y + 1, 4, 4, '#2a2a34'), r.rect(p.x + 3, p.y - 1, 2, 2, '#9a9aa8');
-      const mark = this.cfg.marks?.[n.id];
-      if (mark) drawMarker(r, p.x, Math.round(p.y - 17), mark.kind);
-      if (k === this.index && Math.floor(t * 3) % 3 !== 0) r.strokeRect(p.x - 8, p.y - 8, 16, 16, s.accent, 1);
-    });
-    // panneau du bas
+    r.clear('#2674ba');
     const n = this.nodes[this.index];
-    const py = r.height - 30;
-    if (s.panel) drawPanel(r, -8, py - 2, r.width + 16, 40, s);
-    else (r.rect(0, py, r.width, 30, s.box), r.rect(0, py, r.width, 1, s.border));
-    const mark = this.cfg.marks?.[n.id]?.text;
-    r.fitText(`${this.fmt(n.label)}${n.id === this.cfg.current ? ' · tu es ici' : ''}`, 6, py + 4, r.width - 12, { color: s.accent, size: 8, font: s.font, bold: true });
-    const status = this.message?.text ?? (this.isDone(n) ? (n.doneText ?? 'Terminé ✓') : this.isOpen(n) ? (this.cfg.travel ? 'Action : y aller · B : fermer' : 'B : fermer') : (n.closedText ?? 'Fermé'));
-    r.fitText(this.fmt(mark && !this.message ? `${mark} · ${status}` : status), 6, py + 16, r.width - 12, { color: this.message ? s.text : s.dim, size: 7, font: s.font });
-    r.fitText(this.cfg.title ?? 'Carte', b.x + b.w - 4, 3, b.w - 8, { color: '#ffe8a0', size: 8, font: s.font, bold: true, align: 'right', shadow: '#000' });
+    const tall = this.tall;
+    this.hits = this.cfg.paint(r, this.box, { nodes: this.nodes, state: this.cfg.state, here: this.cfg.current, selected: n.id, marks: this.cfg.marks, hero: this.cfg.hero }) ?? [];
+    // titre et objets à réunir
+    const title = this.cfg.title ?? 'Carte';
+    const tokens = this.cfg.tokens?.(this.cfg.state) ?? [];
+    if (tall) {
+      r.rect(0, 0, r.width, HEAD, s.box);
+      r.rect(0, HEAD - 1, r.width, 1, s.border);
+    }
+    r.text(title, tall ? 7 : 5, tall ? 5 : 4, { color: '#ffe8a0', size: 9, font: s.titleFont ?? s.font, bold: true, shadow: tall ? undefined : '#123a60' });
+    tokens.forEach((col, i) => token(r.ctx, r.width - 9 - (tokens.length - 1 - i) * 11, tall ? 9.5 : 9, 4.6, col));
+    // panneau du bas
+    const p = this.panel;
+    if (s.panel) drawPanel(r, -8, p.y - 2, r.width + 16, p.h + 12, s);
+    else r.rect(p.x, p.y, p.w, p.h, s.box), r.rect(p.x, p.y, p.w, 1, s.border);
+    const b = this.button;
+    const tw = b.x - 12;
+    r.fitText(this.fmt(n.name ?? n.label), 7, p.y + (tall ? 6 : 5), tw, { color: s.accent, size: 9, font: s.titleFont ?? s.font, bold: true });
+    r.textBlock(this.message?.text ?? this.statusOf(n), 7, p.y + (tall ? 18 : 15), tw, { color: s.text, size: 7, lineHeight: 8, maxLines: tall ? 3 : 2, font: s.font });
+    const action = this.action;
+    const label = { go: 'Y aller', far: 'Y aller', shut: 'Fermé', stay: this.cfg.travel ? 'Rester ici' : 'Fermer' }[action];
+    const live = action === 'go' || action === 'stay';
+    r.rect(b.x, b.y, b.w, b.h, '#d8a840');
+    r.rect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, live ? '#3f9a45' : '#54443a');
+    r.fitText(label, b.x + b.w / 2, b.y + b.h / 2, b.w - 6, { color: live ? '#ffffff' : '#e5d6bf', size: 9, font: s.font, bold: true, align: 'center', baseline: 'middle' });
   }
 }
 
-function diamond(r, cx, cy, s, col) {
-  const c = r.ctx;
-  c.fillStyle = col;
+/** Losange plein (objet trouvé) ou vide (à trouver). */
+function token(c, x, y, r, col) {
   c.beginPath();
-  c.moveTo(cx, cy - s);
-  c.lineTo(cx + s, cy);
-  c.lineTo(cx, cy + s);
-  c.lineTo(cx - s, cy);
+  c.moveTo(x, y - r);
+  c.lineTo(x + r * 0.8, y);
+  c.lineTo(x, y + r);
+  c.lineTo(x - r * 0.8, y);
   c.closePath();
+  c.fillStyle = col ?? 'rgba(30,20,14,.45)';
   c.fill();
-  c.fillStyle = 'rgba(255,255,255,.7)';
-  c.fillRect(cx - 1, cy - 2, 1, 2);
+  c.lineWidth = 1;
+  c.strokeStyle = col ? '#3a2412' : '#f4e2b4';
+  c.stroke();
+  if (!col) return;
+  c.fillStyle = 'rgba(255,255,255,.55)';
+  c.beginPath();
+  c.moveTo(x, y - r + 0.8);
+  c.lineTo(x - r * 0.8 + 0.8, y);
+  c.lineTo(x, y);
+  c.fill();
 }
