@@ -94,7 +94,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   // fleurs : aux mêmes endroits que dans le jeu
   const fl = POPPY.map(() => []); const bloom = (x, z, i, s) => { if (at(1, x, z) > 0.25 || at(0, x, z) > 0.42) return; fl[i].push([x, level(x, z), z, s, s * (0.8 + hash(x, z, 71) * 0.4), s, hash(x, z, 72) * 6.28, 0.25 + (hash(x, z, 73) - 0.5) * 0.4, (hash(x, z, 74) - 0.5) * 0.4, new THREE.Color().setScalar(0.9 + hash(x, z, 75) * 0.2)]); };
   for (const [k, pal] of [['flowers', [4, 1, 2, 0]], ['flowers_blue', [3, 3, 1]]]) for (const o of kinds[k] ?? []) { const [x, , z] = place(o); for (const i of range(9)) bloom(x + sin(i * 2.4) * (0.1 + i * 0.045), z - 0.5 + cos(i * 2.4) * (0.08 + i * 0.045), pal[floor(hash(o.x, o.y, i < 6 ? 1 : i) * pal.length)], 0.3 + hash(i, o.x, 76) * 0.1); }
-  for (const i of range(260)) { const x = 1 + hash(i, 1, 77) * (W - 2), z = 1 + hash(i, 2, 78) * (H - 2); if (top[floor(z) * W + floor(x)] < 0.1) bloom(x, z, [1, 2, 2][i % 3], 0.2 + hash(i, 3) * 0.06); }
+  for (const i of range(110)) { const x = 1 + hash(i, 1, 77) * (W - 2), z = 1 + hash(i, 2, 78) * (H - 2); if (top[floor(z) * W + floor(x)] < 0.1) bloom(x, z, [1, 2, 2][i % 3], 0.2 + hash(i, 3) * 0.06); }
   for (const [i, l] of fl.entries()) yield* many(flower(POPPY[i], i), mats.solid, l, { cast: false });
 
   // herbe : des touffes de vrais brins, plus hautes là où le jeu dessine une touffe
