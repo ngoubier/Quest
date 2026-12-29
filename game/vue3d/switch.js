@@ -74,6 +74,17 @@ export class ViewSwitch {
     return use ? this.view : null;
   }
 
+  /** Reste-t-il un décor réaliste à préparer avant de montrer ce lieu ? Avancement de 0 à 1, ou null : rien à attendre. */
+  progress(adv, realism) {
+    if (!this.on || this.state === 'failed' || this.late === adv.world || !realism.wants(adv.mapId)) return null;
+    return this.state === 'ready' ? this.view.progress(adv) : 0;
+  }
+
+  /** Trop long : on joue dans le décor simple en attendant. */
+  giveUp(adv) {
+    this.late = adv.world;
+  }
+
   _fail(err) {
     console.warn('Vue 3D indisponible :', err);
     this.state = 'failed';
@@ -92,7 +103,7 @@ export class ViewSwitch {
   /** Mesure la durée réelle des images, une fois ; la médiane ignore les à-coups (chargement, onglet caché). */
   _watch() {
     if (this.chosen || this.spent >= SETTLE + SAMPLE) return;
-    if (this.view.real) return void (this.last = null); // décor réaliste : c'est lui qu'on coupe d'abord (realiste/choix.js)
+    if (this.view.real || this.view.hidden) return void (this.last = null); // décor réaliste : c'est lui qu'on coupe d'abord (realiste/choix.js)
     const t = this.now();
     const ms = this.last === null ? 0 : t - this.last;
     this.last = t;
@@ -114,6 +125,7 @@ export class ViewSwitch {
     const v = this.viewFor(adv);
     if (!v) return false;
     try {
+      v.late = this.late;
       v.draw(r, adv, saturation);
       this._watch();
       return true;
