@@ -1,11 +1,13 @@
-import { Scene, MenuScene, TextField, wrapText } from '../../engine/index.js';
+import { Scene, MenuScene, TextField } from '../../engine/index.js';
 import { buildReport, buildDifficulty, formatPlayTime } from '../quiz/report.js';
 import { GameState } from '../state/GameState.js';
 import { parentSettings, setParentSettings } from '../profiles.js';
 import { COMBAT_LEVELS } from '../difficulty.js';
 import { SUBJECTS } from '../quiz/QuestionBank.js';
 import { PromptScene } from './PromptScene.js';
-import { openExport, openImport } from './transfer.js';
+import { openExport } from './transfer.js';
+import { MessageScene } from './message.js';
+import { backupLabel, openBackup, openRestore } from './backup.js';
 import { drawPanel } from '../../engine/index.js';
 
 // ESPACE PARENTS : protégé par un code à 4 chiffres choisi par le parent.
@@ -25,8 +27,10 @@ const DELAYS = [1, 2, 5, 10, 15, 30]; // minutes
  * @param {'end'|'always'} [o.reportWhen='end']
  * @param {{ profileId: string, state: GameState }} [o.live]  partie en cours (si ouvert depuis le jeu)
  * @param {() => void} [o.saveLive]  sauvegarde la partie en cours (avant un export)
+ * @param {() => void} [o.autosaveLive]  sauvegarde automatique de la partie en cours (avant une copie de sécurité)
+ * @param {boolean} [o.backup]  ouvrir tout de suite la copie de sécurité (rappel de l'écran titre)
  */
-export function openParentSpace({ game, saves, profiles, questDefs = [], reportWhen = 'end', live = null, defaultCooldown = 600, saveLive = null }) {
+export function openParentSpace({ game, saves, profiles, questDefs = [], reportWhen = 'end', live = null, defaultCooldown = 600, saveLive = null, autosaveLive = null, backup = false }) {
   const settings = () => parentSettings(saves);
 
   // État d'un profil : la partie en cours, ou celle sauvegardée.
@@ -209,30 +213,20 @@ export function openParentSpace({ game, saves, profiles, questDefs = [], reportW
         },
       },
       {
-        label: 'Importer une partie',
-        onSelect: () =>
-          openImport(game, (obj) => {
-            if (profiles.isFull) return `Il y a déjà ${profiles.max} profils : supprimez-en un d’abord.`;
-            const names = profiles.list().map((x) => x.name);
-            let name = obj.profile.name;
-            for (let i = 2; names.includes(name); i++) name = `${obj.profile.name} ${i}`;
-            const np = profiles.add({ name, age: obj.profile.age });
-            const save = obj.save;
-            if (save.state?.profile) save.state.profile = { ...save.state.profile, id: np.id, name: np.name };
-            saves.save(profiles.slot(np.id), save);
-            if (obj.custom?.length) saves.save(`custom-${np.id}`, obj.custom);
-            mainMenu.refresh();
-            game.scenes.push(new MessageScene(`Partie de ${np.name} importée !`));
-            return null;
-          }),
+        label: () => backupLabel(saves, profiles),
+        onSelect: () => (autosaveLive?.(), openBackup(game, { saves, profiles })),
       },
+      { label: 'Importer une partie', onSelect: () => openRestore(game, { saves, profiles, onDone: () => mainMenu.refresh() }) },
       { label: 'Changer le code', onSelect: () => game.scenes.push(new CodeScene({ mode: 'create', onOk: (code) => setParentSettings(saves, { code }) })) },
       { label: 'Retour', onSelect: (m) => m.close() },
     ];
     mainMenu.index = Math.min(mainMenu.index, mainMenu.items.length - 1);
   };
   mainMenu.refresh();
-  const open = () => game.scenes.push(mainMenu);
+  const open = () => {
+    game.scenes.push(mainMenu);
+    if (backup) openBackup(game, { saves, profiles });
+  };
 
   const stored = settings().code;
   if (!stored) {
@@ -304,33 +298,6 @@ export class CodeScene extends Scene {
     const msg = this.mode === 'create' ? ['Choisissez un code à 4 chiffres.', 'Il protège le bilan et les réglages.'] : ['Entrez le code parent.'];
     r.textBlock(msg.join(' '), r.width / 2, y + 28, w - 16, { color: s.text, size: 7, font: s.font, align: 'center', lineHeight: 9, maxLines: 4 });
     if (this.error) r.fitText(this.error, r.width / 2, y + 102, w - 16, { color: '#ff7a6a', size: 7, font: s.font, align: 'center' });
-  }
-}
-
-/** Petit message qui se ferme sur n'importe quel bouton. */
-export class MessageScene extends Scene {
-  constructor(text) {
-    super();
-    this.transparent = true;
-    this.text = text;
-  }
-
-  update() {
-    const i = this.input;
-    if (i.takeTap() || i.pressed('action') || i.pressed('secondary') || i.pressed('start')) {
-      i.consume('action');
-      i.consume('start');
-      this.close();
-    }
-  }
-
-  draw(r) {
-    const s = this.game.style;
-    const lines = wrapText(this.text, r.width - 80, (t) => r.measure(t, 8, s.font));
-    const h = lines.length * 12 + 20;
-    const y = (r.height - h) / 2;
-    drawPanel(r, 30, y, r.width - 60, h, s);
-    lines.forEach((l, i) => r.text(l, r.width / 2, y + 10 + i * 12, { color: s.text, size: 8, font: s.font, align: 'center' }));
   }
 }
 

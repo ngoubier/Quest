@@ -1,7 +1,7 @@
 // LA QUÊTE D'ALIA — le jeu. Ce fichier branche les données (data/) et l'ambiance (themes.js)
 // sur la scène d'aventure réutilisable (gameplay/AdventureScene.js).
 import { Game, Scene, MenuScene, TouchControls, detectDisplay, clamp, drawPanel, SaveStore } from '../engine/index.js';
-import { AdventureScene, openParentSpace, PromptScene, MessageScene, StoryScene } from '../gameplay/index.js';
+import { AdventureScene, openParentSpace, PromptScene, MessageScene, StoryScene, keepData, needsBackup, openRestore } from '../gameplay/index.js';
 import { THEME, ROLES } from './themes.js';
 import { MAPS, LEGEND, ITEMS, QUESTS } from './data/index.js';
 import { WORLD_MAP, colorLoss } from './data/worldmap.js';
@@ -212,6 +212,7 @@ class TitleScene extends Scene {
     this.adv = makeAdventure();
     this.profiles = this.adv.profiles;
     game.audio.music.play('titre');
+    this.backupDue = needsBackup(this.adv.saves, this.profiles);
     this.choice = 0;
     this.hits = []; // lignes à toucher, mises à jour par draw
   }
@@ -220,11 +221,14 @@ class TitleScene extends Scene {
   get options() {
     const list = this.profiles.list().map((p) => ({ label: `${p.name} (${p.age} ans)`, profile: p }));
     list.push({ label: '+ Nouveau joueur', action: 'new' });
-    if (this.profiles.list().length) list.push({ label: 'Espace parents', action: 'parents' });
+    if (!this.profiles.list().length) list.push({ label: 'Retrouver une copie', action: 'restore' });
+    else list.push({ label: 'Espace parents', action: 'parents' });
+    if (this.backupDue) list.push({ label: 'Parents : copie à faire', action: 'backup', note: true });
     return list;
   }
 
   start(p, load) {
+    keepData(); // demande à l'appareil de ne pas effacer les parties
     if (load) return game.scenes.fade(() => game.scenes.replace(this.adv, { load: true, slot: this.profiles.slot(p.id) }));
     this.profiles.clear(p.id); // nouvelle partie : l'ancienne est effacée
     // Nouvelle partie : l'histoire en images, puis le village.
@@ -256,6 +260,7 @@ class TitleScene extends Scene {
 
   update() {
     const i = this.input;
+    if (this.backupDue && (this._look = (this._look ?? 0) + 1) % 60 === 0) this.backupDue = needsBackup(this.adv.saves, this.profiles);
     const opts = this.options;
     const n = opts.length;
     this.choice = Math.min(this.choice, n - 1);
@@ -271,8 +276,9 @@ class TitleScene extends Scene {
       if (this.profiles.isFull) return game.scenes.push(new MessageScene(`${this.profiles.max} joueurs au maximum. Un parent peut supprimer un profil dans l’Espace parents.`));
       return this.newPlayer();
     }
-    if (opt.action === 'parents') {
-      return openParentSpace({ game, saves: this.adv.saves, profiles: this.profiles, questDefs: QUESTS, reportWhen: 'always' });
+    if (opt.action === 'restore') return openRestore(game, { saves: this.adv.saves, profiles: this.profiles });
+    if (opt.action === 'parents' || opt.action === 'backup') {
+      return openParentSpace({ game, saves: this.adv.saves, profiles: this.profiles, questDefs: QUESTS, reportWhen: 'always', backup: opt.action === 'backup' });
     }
     const p = opt.profile;
     if (!this.profiles.hasGame(p.id)) return this.start(p, false);
@@ -332,7 +338,7 @@ class TitleScene extends Scene {
         r.withAlpha(0.18 + 0.08 * Math.sin(game.time * 5), () => r.rect(x + 8, ty - 2, w - 16, rowH, s.accent));
         r.text('▶', x + 12 + Math.round(Math.sin(game.time * 6)), ty, { color: s.accent, size: 8, font: s.font });
       }
-      r.fitText(o.label, r.width / 2, ty, w - 44, { color: sel ? s.accent : o.action ? s.dim : s.text, size: 8, font: s.font, bold: sel, align: 'center' });
+      r.fitText(o.label, r.width / 2, ty, w - 44, { color: sel ? s.accent : o.note ? '#ffb05a' : o.action ? s.dim : s.text, size: 8, font: s.font, bold: sel, align: 'center' });
     });
     const hy = ly + Math.min(visible, opts.length) * rowH + 4;
     r.rect(x + 10, hy - 2, w - 20, 1, 'rgba(255,220,150,.18)');

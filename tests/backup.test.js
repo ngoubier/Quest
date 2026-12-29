@@ -1,0 +1,79 @@
+// Copie de sécurité : tout y est, elle se remet sur un appareil vide, sans double, et le rappel vient au bon moment.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SaveStore } from '../engine/index.js';
+import { ProfileStore, GameState, backupData, markBackup, needsBackup, restore, keepData, encodeTransfer, decodeTransfer } from '../gameplay/index.js';
+
+const memory = () => {
+  const m = new Map();
+  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
+};
+function device() {
+  const saves = new SaveStore('t', memory());
+  return { saves, profiles: new ProfileStore(saves) };
+}
+function play(d, p, minutes, coins = 0) {
+  const s = new GameState();
+  s.profile = { id: p.id, name: p.name, age: p.age };
+  s.playTime = minutes * 60;
+  s.give('coin', coins, 999);
+  d.saves.save(`p-${p.id}:auto`, { state: s.toJSON(), mapId: 'overworld', x: 0, y: 0 });
+}
+
+test('Copie : deux enfants, remise sur un appareil vide', async () => {
+  const a = device();
+  const lou = a.profiles.add({ name: 'Lou', age: 7 });
+  const sam = a.profiles.add({ name: 'Sam', age: 9 });
+  a.profiles.add({ name: 'Vide', age: 8 }); // jamais joué : rien à copier
+  play(a, lou, 10, 5);
+  play(a, sam, 90, 42);
+  a.saves.save(`custom-${sam.id}`, [{ id: 'c-1', prompt: 'x', answer: 'y' }]);
+  const obj = await decodeTransfer(await encodeTransfer(backupData(a.saves, a.profiles)));
+  const b = device();
+  assert.deepEqual(restore(obj, b.saves, b.profiles), { added: ['Lou', 'Sam'], skipped: 0 });
+  assert.equal(needsBackup(b.saves, b.profiles), false, 'elle vient d’une copie');
+  const s = b.profiles.list()[1];
+  const st = b.saves.load(b.profiles.latest(s.id)).data.state;
+  assert.equal(st.items.coin, 42);
+  assert.equal(st.profile.id, s.id, 'le profil suit la partie');
+  assert.equal(b.saves.load(`custom-${s.id}`).data.length, 1);
+});
+
+test('Copie : pas de double d’une partie déjà là, pas de moitié si la place manque', () => {
+  const a = device();
+  const lou = a.profiles.add({ name: 'Lou', age: 7 });
+  play(a, lou, 10);
+  const copy = backupData(a.saves, a.profiles);
+  assert.deepEqual(restore(copy, a.saves, a.profiles), { added: [], skipped: 1 });
+  const b = device();
+  for (let i = 0; i < 8; i++) b.profiles.add({ name: `N${i}`, age: 8 });
+  assert.match(restore(copy, b.saves, b.profiles).error, /supprimez/);
+  assert.equal(b.profiles.list().length, 8);
+});
+
+test('Rappel : après 45 min de jeu, ou 14 jours si on a rejoué', () => {
+  const d = device();
+  const p = d.profiles.add({ name: 'Lou', age: 7 });
+  const now = Date.now();
+  const due = (days = 0) => needsBackup(d.saves, d.profiles, now + days * 864e5);
+  assert.equal(due(), false, 'jamais joué');
+  play(d, p, 40);
+  assert.equal(due(), false);
+  play(d, p, 50);
+  assert.equal(due(), true);
+  markBackup(d.saves, backupData(d.saves, d.profiles), now);
+  assert.equal(due(), false);
+  assert.equal(due(30), false, 'pas rejoué');
+  play(d, p, 60);
+  assert.equal(due(), false);
+  assert.equal(due(15), true);
+  play(d, p, 46); // aventure recommencée
+  assert.equal(due(), true);
+});
+
+test('Garder les données : accordé, refusé, ou appareil sans cette fonction', async () => {
+  assert.equal(await keepData({ persisted: async () => true }), true);
+  assert.equal(await keepData({ persisted: async () => false, persist: async () => false }), false);
+  assert.equal(await keepData(undefined), null);
+  assert.equal(await keepData({ persisted: async () => { throw new Error('non'); } }), null);
+});

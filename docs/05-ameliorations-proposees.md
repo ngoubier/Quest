@@ -70,6 +70,8 @@
 
 ### Aussi demandé
 
+- **Protéger les parties** : le jeu demande à l'appareil de garder les données, l'écran titre rappelle la copie de sécurité
+  (45 min de jeu depuis la dernière, ou 14 jours), et « Retrouver une copie » la remet (`gameplay/ui/backup.js`).
 - **Album « Le savais-tu ? »** (menu pause) : chaque bonne réponse expliquée en sciences, histoire, géographie ou vie quotidienne donne
   une fiche ; un indice offert toutes les 10 fiches (`gameplay/quiz/album.js`, `gameplay/ui/AlbumScene.js`).
 - **Questions en images** : 66 questions (carte de France, carte du monde, frise du temps, chaînes alimentaires, figures, drapeaux,

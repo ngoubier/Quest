@@ -931,6 +931,7 @@ export class AdventureScene extends Scene {
       defaultCooldown: this.cfg.quizCooldown ?? 600,
       live: this.state.profile?.id ? { profileId: this.state.profile.id, state: this.state } : null,
       saveLive: () => this.saveGame(),
+      autosaveLive: () => this.autosave(),
     });
   }
 
