@@ -31,34 +31,42 @@ export function shop(pick) {
   };
   p.as = (layer, f, grain) => { const was = [p.now, p.grain]; p.now = [layer]; p.grain = grain; f(p); [p.now, p.grain] = was; return p; };
   p.geos = () => ({ solid: p.solid.length ? THREE.mergeGeometries(p.solid) : null, glow: p.glow.length ? THREE.mergeGeometries(p.glow) : null });
+  /** Comme `geos`, en plusieurs fois : une grosse maison compte plus de mille morceaux. */
+  p.weave = function* () { const out = {}; for (const k of ['solid', 'glow']) { const l = []; for (let i = 0; i < p[k].length; i += 100) { l.push(THREE.mergeGeometries(p[k].slice(i, i + 100))); yield; } out[k] = l.length > 1 ? THREE.mergeGeometries(l) : l[0] ?? null; if (l.length > 1) yield; } return out; };
   return p;
 }
 export const prism = (w, h, d) => { const g = new THREE.BufferGeometry(); const [x, z] = [w / 2, d / 2]; const v = [[-x, 0, z], [-x, 0, -z], [-x, h, 0], [x, 0, -z], [x, 0, z], [x, h, 0]]; g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 3, 4, 5].flatMap((i) => (i < 3 ? [v[1], v[0], v[2]][i] : [v[4], v[3], v[5]][i - 3])), 3)); g.setIndex([0, 1, 2, 3, 4, 5]); g.computeVertexNormals(); return g; };
 
+/** Fabrique un objet, d'un coup ou petit à petit (les grosses maisons rendent la main avec `yield`). */
+export function* craft(make, p) { const work = make(p); if (work?.next) yield* work; }
+
 /** Maison à colombages : soubassement de pierre, enduit, poutres, vitres, vrai toit de tuiles ou de chaume. Mêmes dimensions que dans le jeu. */
-export function house(p, w, d, { wall = '#e9dcc0', roof = '#a4452f', door = 0.2, h = 1.65, thatch = false, windows, sign = false, seed = 1 } = {}) {
+export function* house(p, w, d, { wall = '#e9dcc0', roof = '#a4452f', door = 0.2, h = 1.65, thatch = false, windows, sign = false, seed = 1 } = {}) {
   const r = (i) => hash(i, seed, 5) - 0.5, z = -d / 2, front = z + d / 2 - 0.12, W = w - 0.3, D = d - 0.25, beam = '#4b3420';
   p.as(L.galets, () => p.box('#a39a8c', 0, 0.13, z, W + 0.12, 0.3, D + 0.12, undefined, 0.2));
   p.as(L.enduit, () => { p.box(wall, 0, h / 2 + 0.05, z, W, h - 0.1, D, undefined, 0.02); });
   const rise = 0.4 + d * 0.17, over = 0.2, half = d / 2 + 0.16, ang = Math.atan2(rise, half), len = hypot(rise, half);
   p.as(L.enduit, () => p.put(prism(W, rise - 0.02, D), wall, [0, h - 0.02, z]));
   const log = (x, y, zz, a, b, c, rot) => p.box(new THREE.Color(beam).multiplyScalar(0.85 + hash(x, y, seed) * 0.4), x + r(x * 9) * 0.015, y, zz, a, b, c, rot, 0.18);
-  p.as(L.bois, () => {
+  yield; p.as(L.bois, () => {
     for (const s of [-1, 1]) { log(s * (W / 2 - 0.04), h / 2 + 0.1, front, 0.13, h - 0.25, 0.1); log(s * (W / 2 - 0.2), h * 0.62, front - 0.005, 0.08, 0.62, 0.07, [0, 0, s * 0.55]); for (const q of [-0.42, 0, 0.42]) log(s * (W / 2 - 0.01), h / 2 + 0.1, z + q * D, 0.09, h - 0.25, 0.12); log(s * (W / 2), h - 0.08, z, 0.1, 0.13, D); log(s * (W / 2), h * 0.55, z, 0.08, 0.1, D); log(s * (W / 2 + 0.005), h + rise * 0.45, z, 0.08, rise * 0.8, 0.11); }
+  }); yield; p.as(L.bois, () => {
     log(0, h - 0.08, front + 0.01, W + 0.1, 0.13, 0.11); log(0, 0.32, front + 0.005, W, 0.1, 0.09);
     for (const x of range(Math.round(w / 0.95) - 1).map((i) => -W / 2 + ((i + 1) * W) / Math.round(w / 0.95))) if (abs(x - w * door) > 0.42) log(x, h / 2 + 0.1, front - 0.01, 0.09, h - 0.3, 0.08);
   });
+  yield;
   // porte : planches, ferrures, marche usée
   const x = w * door;
   p.as(L.bois, () => { for (const s of [-1, 1]) log(x + s * 0.3, 0.52, front + 0.05, 0.09, 1.02, 0.1); log(x, 1.04, front + 0.05, 0.74, 0.11, 0.11); for (const i of range(4)) p.box(new THREE.Color('#6b4527').multiplyScalar(0.8 + hash(i, seed, 8) * 0.5), x - 0.195 + i * 0.13, 0.51, front + 0.05 + r(i) * 0.012, 0.122, 0.94, 0.05, undefined, 0.2); });
-  p.as(L.uni, () => { for (const y of [0.25, 0.78]) p.box('#26242a', x - 0.08, y, front + 0.085, 0.34, 0.04, 0.015); p.ring('#2a282c', x + 0.17, 0.5, front + 0.095, 0.035, 0.009); });
+  yield; p.as(L.uni, () => { for (const y of [0.25, 0.78]) p.box('#26242a', x - 0.08, y, front + 0.085, 0.34, 0.04, 0.015); p.ring('#2a282c', x + 0.17, 0.5, front + 0.095, 0.035, 0.009); });
   p.as(L.roche, () => p.box('#a8a096', x, 0.03, front + 0.2, 0.72, 0.09, 0.32, [0, 0.03, 0], 0.35));
   for (const [i, q] of (windows ?? (w > 3 ? [-w * 0.32, -w * 0.06] : [door > 0 ? -w * 0.24 : w * 0.2])).entries()) {
     p.as(L.verre, () => p.box('#2b3038', q, 0.84, front + 0.012, 0.5, 0.5, 0.03));
     p.as(L.bois, () => { for (const s of [-1, 1]) { log(q + s * 0.27, 0.84, front + 0.05, 0.06, 0.6, 0.07); log(q, 0.84 + s * 0.27, front + 0.05, 0.6, 0.06, 0.08); } p.box('#cdbf9f', q, 0.84, front + 0.04, 0.03, 0.48, 0.03).box('#cdbf9f', q, 0.84, front + 0.04, 0.48, 0.03, 0.03); p.box('#7a5230', q, 0.49, front + 0.15, 0.62, 0.12, 0.17, undefined, 0.12); });
     if (!sign) for (const s of [-1, 1]) p.as(L.bois, () => { for (const j of [0, 1]) p.box(calm(roof === 'x' ? '#6f8a72' : '#54705f').multiplyScalar(0.8 + j * 0.25), q + s * (0.36 + j * 0.095), 0.84, front + 0.055, 0.09, 0.54, 0.035, undefined, 0.2); });
-    p.as(L.feuillage, () => { for (const j of range(6)) p.ball('#4c6a28', q - 0.26 + j * 0.105, 0.57 + r(j + i * 9) * 0.03, front + 0.16 + r(j) * 0.05, 0.075, 0.06, 0.075); });
+    yield; p.as(L.feuillage, () => { for (const j of range(6)) p.ball('#4c6a28', q - 0.26 + j * 0.105, 0.57 + r(j + i * 9) * 0.03, front + 0.16 + r(j) * 0.05, 0.075, 0.06, 0.075); });
     p.as(L.uni, () => { for (const j of range(12)) p.ball(['#b8283a', '#d8527a', '#e8dcd0'][j % 3], q - 0.28 + j * 0.05, 0.6 + hash(j, i, 3) * 0.05, front + 0.15 + hash(j, i, 4) * 0.1, 0.026, 0.022, 0.026); });
+    yield;
   }
   // toit
   const slope = (s, t, up = 0) => [h + rise * t + up * cos(ang), z + s * (half * (1 - t) + up * sin(ang))];
@@ -67,13 +75,14 @@ export function house(p, w, d, { wall = '#e9dcc0', roof = '#a4452f', door = 0.2,
     for (let i = 0; i < P.count; i++) { const [a, b, q] = [P.getX(i), P.getY(i), P.getZ(i)]; const e = max(smooth(w / 2 - 0.12, w / 2 + 0.12, abs(a)), smooth(len / 2 - 0.12, len / 2 + 0.06, q)); P.setXYZ(i, a + vnoise(a * 9, q * 9, 3) * 0.02, b - (b > 0 ? e * 0.09 : 0) + vnoise(a * 5, q * 4, 6) * 0.03, q + (q > len / 2 - 0.05 ? vnoise(a * 14, b * 9, 7) * 0.05 : 0)); }
     // sommets recollés pour des ombres douces
     g.computeVertexNormals(); const [y, zz] = slope(s, 0.5, 0.08); p.as(L.chaume, () => p.put(g, roof, [0, y, zz], [1, 1, 1], [s * ang, s < 0 ? PI : 0, 0]), 2);
+    yield;
   } else {
     p.as(L.bois, () => { for (const s of [1, -1]) { const [y, zz] = slope(s, 0.5, -0.01); p.box('#4a3524', 0, y, zz, w + 0.02, 0.06, len, [s * ang, 0, 0], 0.1); } });
     const step = 0.155, cols = Math.ceil((w + 0.2) / step), rows = Math.ceil(len / 0.2), base = new THREE.Color(roof);
-    p.as(L.tuile, () => { for (const s of [1, -1]) for (const j of range(rows)) for (const i of range(cols)) {
+    for (const s of [1, -1]) for (const j of range(rows)) { p.as(L.tuile, () => { for (const i of range(cols)) {
       const n = i * 31 + j * 7 + (s > 0 ? 0 : 500), t = (j + 0.42) / rows; const [y, zz] = slope(s, t, 0.035 + hash(n, seed, 1) * 0.012); const g = new THREE.CylinderGeometry(0.066, 0.086, 0.27, 6, 1, true, -PI / 2, PI).rotateX(-PI / 2).rotateX(0.07);
       const v = 0.62 + hash(n, seed, 2) * 0.62; const c = base.clone().multiplyScalar(v).lerp(new THREE.Color('#5c4a3a'), hash(n, seed, 4) * 0.45);
-      p.put(g, c, [-(cols * step) / 2 + (i + 0.5) * step + (hash(n, seed, 6) - 0.5) * 0.012, y, zz], [1, 1, 1], [s * ang, s < 0 ? PI : 0, 0], false); } }, 2);
+      p.put(g, c, [-(cols * step) / 2 + (i + 0.5) * step + (hash(n, seed, 6) - 0.5) * 0.012, y, zz], [1, 1, 1], [s * ang, s < 0 ? PI : 0, 0], false); } }, 2); yield; }
     for (const i of range(Math.ceil((w + 0.2) / 0.27))) p.as(L.tuile, () => p.put(new THREE.CylinderGeometry(0.11, 0.125, 0.32, 8, 1, true, -PI / 2, PI).rotateX(-PI / 2).rotateY(PI / 2), base.clone().multiplyScalar(0.6 + hash(i, seed, 9) * 0.45), [-(w + 0.2) / 2 + (i + 0.5) * 0.27, h + rise + 0.02, z], [1, 1, 1], [0, 0, 0]), 0);
   }
   if (thatch) p.as(L.chaume, () => { p.cyl(new THREE.Color(roof).multiplyScalar(0.72), 0, h + rise + 0.09, z, 0.13, 0.13, w + 0.26, [0, 0, PI / 2]); }, 2).as(L.bois, () => { for (const i of range(Math.round(w * 2.2))) for (const s of [-1, 1]) log(-w / 2 + (i + 0.5) / 2.2, h + rise + 0.1, z + s * 0.12, 0.035, 0.34, 0.035, [s * 0.75, 0, s * 0.35]); });
@@ -84,13 +93,13 @@ export const OWN = {
   house_red: (p) => house(p, 3, 2, { roof: '#8c3a26', seed: 3 }),
   house_blue: (p) => house(p, 3, 2, { roof: '#4a6484', wall: '#e4e0d4', door: -0.22, seed: 4 }),
   house_straw: (p) => house(p, 3, 2, { roof: '#957a42', wall: '#d9c59c', thatch: true, seed: 5 }),
-  well: (p) => { p.as(L.galets, () => { p.cyl('#a29a90', 0, 0.3, -1, 0.62, 0.66, 0.62); for (const i of range(11)) { const a = (i / 11) * 2 * PI; p.box(new THREE.Color('#aaa195').multiplyScalar(0.8 + hash(i, 3) * 0.35), sin(a) * 0.6, 0.64, -1 + cos(a) * 0.6, 0.33, 0.12, 0.22, [0, a, 0], 0.35); } }).as(L.verre, () => p.cyl('#0d1c22', 0, 0.62, -1, 0.5, 0.5, 0.02)); p.as(L.bois, () => { for (const s of [-1, 1]) p.box('#5b402a', s * 0.6, 1, -1, 0.1, 1.15, 0.1); p.cyl('#76553a', 0, 1.12, -1, 0.05, 0.05, 1.2, [0, 0, PI / 2]).cyl('#7a5a3c', 0.05, 0.85, -1, 0.13, 0.1, 0.2); for (const s of [-1, 1]) for (const j of range(4)) for (const i of range(9)) p.box(new THREE.Color('#7d4a34').multiplyScalar(0.7 + hash(i + j * 9, s + 2) * 0.55), -0.72 + i * 0.18, 1.78 - j * 0.115 + (hash(i, j, 7) - 0.5) * 0.01, -1 + s * (0.1 + j * 0.15), 0.172, 0.03, 0.23, [s * 0.62, 0, 0], 0.3); }).as(L.chaume, () => p.cyl('#b8a070', 0.05, 1.0, -1, 0.014, 0.014, 0.24)); },
+  well: function* (p) { p.as(L.galets, () => { p.cyl('#a29a90', 0, 0.3, -1, 0.62, 0.66, 0.62); for (const i of range(11)) { const a = (i / 11) * 2 * PI; p.box(new THREE.Color('#aaa195').multiplyScalar(0.8 + hash(i, 3) * 0.35), sin(a) * 0.6, 0.64, -1 + cos(a) * 0.6, 0.33, 0.12, 0.22, [0, a, 0], 0.35); } }).as(L.verre, () => p.cyl('#0d1c22', 0, 0.62, -1, 0.5, 0.5, 0.02)); yield; p.as(L.bois, () => { for (const s of [-1, 1]) p.box('#5b402a', s * 0.6, 1, -1, 0.1, 1.15, 0.1); p.cyl('#76553a', 0, 1.12, -1, 0.05, 0.05, 1.2, [0, 0, PI / 2]).cyl('#7a5a3c', 0.05, 0.85, -1, 0.13, 0.1, 0.2); }); for (const s of [-1, 1]) for (const j of range(4)) { yield; p.as(L.bois, () => { for (const i of range(9)) p.box(new THREE.Color('#7d4a34').multiplyScalar(0.7 + hash(i + j * 9, s + 2) * 0.55), -0.72 + i * 0.18, 1.78 - j * 0.115 + (hash(i, j, 7) - 0.5) * 0.01, -1 + s * (0.1 + j * 0.15), 0.172, 0.03, 0.23, [s * 0.62, 0, 0], 0.3); }); } p.as(L.chaume, () => p.cyl('#b8a070', 0.05, 1.0, -1, 0.014, 0.014, 0.24)); },
   fence: (p) => p.as(L.bois, () => { for (const [i, x] of [-0.36, 0, 0.36].entries()) p.box(new THREE.Color('#a08c70').multiplyScalar(0.85 + i * 0.12), x, 0.24 + i * 0.012, -0.5, 0.12, 0.5, 0.05, [0, 0, (i - 1) * 0.03], 0.2).cyl('#a08c70', x, 0.52 + i * 0.012, -0.5, 0.005, 0.06, 0.08, [0, PI / 4, 0]); p.box('#8d7a60', 0, 0.36, -0.535, 1.02, 0.07, 0.04, [0, 0, 0.012]).box('#94816a', 0, 0.17, -0.535, 1.02, 0.07, 0.04, [0, 0, -0.01]); }),
   stump: (p) => { p.as(L.ecorce, () => { p.cyl('#6a4e34', 0, 0.16, -0.5, 0.26, 0.34, 0.32); for (const i of range(5)) p.tube('#644a32', [[cos(i * 1.26) * 0.2, 0.16, -0.5 + sin(i * 1.26) * 0.2], [cos(i * 1.26) * 0.34, 0.05, -0.5 + sin(i * 1.26) * 0.34], [cos(i * 1.26) * 0.48, -0.03, -0.5 + sin(i * 1.26) * 0.46]], 0.08, 0.03); }, 1).as(L.bois, () => p.cyl('#b08a5c', 0, 0.325, -0.5, 0.235, 0.235, 0.03)); },
   log: (p) => { p.as(L.ecorce, () => p.cyl('#6a4e34', -0.05, 0.2, -0.5, 0.2, 0.23, 1.4, [0, 0, PI / 2]).cyl('#5e442e', -0.3, 0.42, -0.36, 0.045, 0.06, 0.3, [0.7, 0, 0.4]), 0).as(L.bois, () => p.cyl('#b08a5c', 0.652, 0.2, -0.5, 0.18, 0.18, 0.02, [0, 0, PI / 2]), 1).as(L.herbe, () => p.ball('#56682a', -0.25, 0.36, -0.52, 0.34, 0.08, 0.18)); },
   hay: (p) => { p.as(L.chaume, () => { p.cyl('#a88c4c', 0, 0.36, -0.5, 0.36, 0.36, 0.72, [0, 0, PI / 2]); }, 2).as(L.chaume, () => { for (const x of [-0.2, 0.2]) p.ring('#8a7040', x, 0.36, -0.5, 0.362, 0.012, [0, PI / 2, 0]); p.cyl('#b39a60', 0.365, 0.36, -0.5, 0.3, 0.3, 0.015, [0, 0, PI / 2]); }, 1); },
   beehive: (p) => { PROPS.beehive(p); },
-  garden: (p) => { p.as(L.terre, () => { p.box('#4a3322', 0, 0.02, -1, 1.8, 0.12, 1.7, undefined, 0.4); for (const r of range(3)) p.cyl('#513826', 0, 0.05, -1.55 + r * 0.55, 0.13, 0.13, 1.7, [0, 0, PI / 2]); }); for (const r of range(3)) for (const i of range(4)) { const x = -0.63 + i * 0.42, z = -1.55 + r * 0.55; if (r === 1) { p.as(L.uni, () => p.cyl('#c8641e', x, 0.18, z, 0.05, 0.03, 0.08)); p.as(L.feuillage, () => { for (const k of range(7)) p.tube(k % 2 ? '#4c7a2c' : '#5d8a36', [[x, 0.2, z], [x + cos(k * 0.9) * 0.06, 0.34, z + sin(k * 0.9) * 0.06], [x + cos(k * 0.9) * 0.15, 0.36, z + sin(k * 0.9) * 0.13]], 0.012, 0.018); }); } else { p.as(L.uni, () => { p.ball('#8fae5e', x, 0.2, z, 0.085); for (const k of range(9)) { const a = k * 0.7 + i, o = k < 5 ? 1 : 0.65; const g = new THREE.SphereGeometry(1, 9, 5, 0, PI * 2, 0, PI * 0.42); p.put(g, k % 3 ? '#6d9444' : '#7ea552', [x + cos(a) * 0.09 * o, 0.12 + (1 - o) * 0.1, z + sin(a) * 0.09 * o], [0.11, 0.035, 0.09], [sin(a) * -0.75, -a, cos(a) * 0.75]); } }); } } },
+  garden: function* (p) { p.as(L.terre, () => { p.box('#4a3322', 0, 0.02, -1, 1.8, 0.12, 1.7, undefined, 0.4); for (const r of range(3)) p.cyl('#513826', 0, 0.05, -1.55 + r * 0.55, 0.13, 0.13, 1.7, [0, 0, PI / 2]); }); for (const r of range(3)) for (const i of range(4)) { yield; const x = -0.63 + i * 0.42, z = -1.55 + r * 0.55; if (r === 1) { p.as(L.uni, () => p.cyl('#c8641e', x, 0.18, z, 0.05, 0.03, 0.08)); p.as(L.feuillage, () => { for (const k of range(7)) p.tube(k % 2 ? '#4c7a2c' : '#5d8a36', [[x, 0.2, z], [x + cos(k * 0.9) * 0.06, 0.34, z + sin(k * 0.9) * 0.06], [x + cos(k * 0.9) * 0.15, 0.36, z + sin(k * 0.9) * 0.13]], 0.012, 0.018); }); } else { p.as(L.uni, () => { p.ball('#8fae5e', x, 0.2, z, 0.085); for (const k of range(9)) { const a = k * 0.7 + i, o = k < 5 ? 1 : 0.65; const g = new THREE.SphereGeometry(1, 9, 5, 0, PI * 2, 0, PI * 0.42); p.put(g, k % 3 ? '#6d9444' : '#7ea552', [x + cos(a) * 0.09 * o, 0.12 + (1 - o) * 0.1, z + sin(a) * 0.09 * o], [0.11, 0.035, 0.09], [sin(a) * -0.75, -a, cos(a) * 0.75]); } }); } } },
   lantern: (p) => { p.as(L.bois, () => p.cyl('#4c3826', 0, 0.55, -0.5, 0.045, 0.065, 1.1)).as(L.uni, () => { p.cyl('#232228', 0, 1.09, -0.5, 0.1, 0.07, 0.03).cyl('#232228', 0, 1.38, -0.5, 0.02, 0.15, 0.12); for (const i of range(4)) p.cyl('#232228', cos(i * PI / 2 + 0.78) * 0.1, 1.21, -0.5 + sin(i * PI / 2 + 0.78) * 0.1, 0.009, 0.009, 0.24); }).ball('#ffd890', 0, 1.19, -0.5, 0.055, 0.075, 0.055, undefined, true).as(L.roche, () => p.cyl('#8a8278', 0, 0.03, -0.5, 0.13, 0.17, 0.12)); },
   windmill: (p) => { PROPS.windmill(p); },
 };

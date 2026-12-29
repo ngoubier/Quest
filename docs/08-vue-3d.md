@@ -69,6 +69,10 @@ objets, cases et règles sont les mêmes. Les lieux concernés : `PLACES` dans `
 - `prebois.js` : le village. `buildVillage` est un générateur : la vue le fait avancer de quelques millisecondes par image, le décor
   simple reste affiché pendant ce temps. `sync` suit la carte (buisson coupé, pont réparé).
 - L'étang est celui de `matieres.js` (`pond`), pas `water.js` : sans miroir, donc sans redessiner ce décor une seconde fois.
+- **Pas d'à-coup à l'arrivée.** Pendant l'accueil, la vue prépare les personnages et les matières (`_early` ; `decodeur.js` lit les
+  planches dans un Worker). Dans le lieu, chaque morceau entre deux `yield` doit rester très court (2 ou 3 ms sur un ordinateur) : une grosse
+  boucle rend la main à chaque rangée, une maison se fait en plusieurs fois (`craft`, `weave`). Avant de montrer le décor, `_warm` l'envoie
+  à la carte graphique par petits paquets. Un nouveau lieu doit suivre la même règle.
 - `matieres.js` : les matières. Les textures sont projetées selon l'orientation des faces : aucun dépliage à préparer.
 - `game/img/matieres/` : les textures, calculées par `tools/build-matieres.mjs` (aucune photo).
 
