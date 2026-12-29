@@ -189,7 +189,7 @@ export class View3D {
       const solid = listen(() => e.draw(sr));
       ctx.restore();
       if (solid.lies) isFlat = true; // y0 ne change pas : la case est posée à plat là où elle a été dessinée
-      if (!e.mark) place(e, solid, world, dt, time);
+      if (!e.mark) place(e, solid, world, dt, time, this.decor.covered);
       if (!sr.touched) continue;
       if (solid.length && !isFlat) {
         this.labels.push(e); // redessiné net par-dessus la 3D : la case de planche est rendue
