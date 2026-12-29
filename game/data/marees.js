@@ -227,7 +227,7 @@ const crab = { type: 'enemy', kind: 'crab', sprite: 'crab', hp: 2, speed: 26, be
 const jelly = { type: 'enemy', kind: 'jelly', sprite: 'jelly', hp: 1, speed: 40, behavior: 'ghost', sight: 90 };
 const eel = { type: 'enemy', kind: 'eel', sprite: 'eel', hp: 2, speed: 22, behavior: 'charger', sight: 100 };
 const lantern = { type: 'enemy', kind: 'lantern', sprite: 'lantern', hp: 2, speed: 18, behavior: 'chase', sight: 90 };
-const tentacle = { type: 'enemy', kind: 'tentacle', sprite: 'tentacle', hp: 2, speed: 0, behavior: 'sway', drops: [] };
+const tentacle = { type: 'enemy', kind: 'tentacle', sprite: 'tentacle', hp: 2, speed: 0, behavior: 'sway', drops: [], ofBoss: true };
 const on = (o, tile) => ({ ...o, tile });
 const B = 'seabed';
 const AIR = { air: 180 }; // secondes d'oxygène au début de la plongée

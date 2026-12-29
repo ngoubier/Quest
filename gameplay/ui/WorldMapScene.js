@@ -1,4 +1,4 @@
-import { Scene, drawPanel } from '../../engine/index.js';
+import { MenuScene, Scene, drawPanel } from '../../engine/index.js';
 import { check } from '../script/conditions.js';
 
 // CARTE DU MONDE — un écran plein qui montre les lieux du jeu et permet d'y voyager.
@@ -17,8 +17,10 @@ import { check } from '../script/conditions.js';
 //     marks: { [id]: { kind: '?', text: '2 quêtes en cours' } },   repères au-dessus des lieux
 //     hero(cx, ground, size),                         dessine le héros (facultatif)
 //     onTravel(node), onClose(),
+//     canRevive(node), onRevive(node),                bouton « Monstres » : les faire revenir (facultatif) ;
+//                                                     onRevive renvoie true si la carte doit se fermer
 //   })
-// Croix : passer d'un lieu à l'autre · Action ou bouton du panneau : y aller · B : fermer.
+// Croix : passer d'un lieu à l'autre · Action ou bouton du panneau : y aller · Outil : monstres · B : fermer.
 // À l'ouverture, la prochaine aventure (« ! ») est déjà choisie.
 
 const HEAD = 20; // bandeau du haut (écran en hauteur)
@@ -41,7 +43,7 @@ export class WorldMapScene extends Scene {
   /** Panneau du bas. */
   get panel() {
     const r = this.game.renderer;
-    const h = this.tall ? 46 : 34;
+    const h = this.tall ? 54 : 34;
     return { x: 0, y: r.height - h, w: r.width, h };
   }
 
@@ -53,9 +55,22 @@ export class WorldMapScene extends Scene {
 
   get button() {
     const p = this.panel;
-    const w = this.tall ? 54 : 58;
+    const w = this.tall ? 54 : p.w < 240 ? 40 : 58;
     const h = this.tall ? 26 : 20;
-    return { x: p.x + p.w - w - 7, y: p.y + Math.round((p.h - h) / 2) + 1, w, h };
+    const x = p.x + p.w - w - 7;
+    if (this.tall && this.canRevive) return { x, y: p.y + 29, w, h: 21 };
+    return { x, y: p.y + Math.round((p.h - h) / 2) + 1, w, h };
+  }
+
+  /** Bouton « Monstres » : au-dessus du premier (écran en hauteur) ou à sa gauche. null s'il n'y a rien à faire revenir. */
+  get reviveButton() {
+    if (!this.canRevive) return null;
+    const b = this.button;
+    return this.tall ? { ...b, y: this.panel.y + 5 } : { ...b, x: b.x - b.w - 4 };
+  }
+
+  get canRevive() {
+    return !!this.cfg.canRevive?.(this.nodes[this.index]);
   }
 
   pos(n) {
@@ -100,6 +115,11 @@ export class WorldMapScene extends Scene {
       if (k >= 0) this.select(k);
     }
     if (i.takeTap(this.button)) return this.choose();
+    const again = this.reviveButton;
+    if (again && (i.takeTap(again) || i.pressed('item'))) {
+      i.consume('item');
+      return this.askRevive();
+    }
     // toucher un lieu le choisit (le plus proche si deux zones se touchent)
     const touched = this.hits.filter((h) => i.tappedIn(h));
     if (touched.length) {
@@ -152,6 +172,27 @@ export class WorldMapScene extends Scene {
     this.cfg.onTravel?.(n);
   }
 
+  /** On demande d'abord : les monstres peuvent faire mal. */
+  askRevive() {
+    const n = this.nodes[this.index];
+    this.game.audio.play('menu_ok');
+    this.game.scenes.push(
+      new MenuScene({
+        title: `${this.fmt(n.name ?? n.label)} : faire revenir les monstres ? Tu gardes tous tes trésors.`,
+        width: 180,
+        items: [
+          { label: 'Oui, je veux me battre', onSelect: (m) => (m.close(), this.revive(n)) },
+          { label: 'Non', onSelect: (m) => m.close() },
+        ],
+      }),
+    );
+  }
+
+  revive(n) {
+    if (this.cfg.onRevive(n)) return this.close();
+    this.message = { text: 'Les monstres sont revenus !', t: 4 };
+  }
+
   fmt(t) {
     return this.cfg.format ? this.cfg.format(t) : t;
   }
@@ -184,15 +225,20 @@ export class WorldMapScene extends Scene {
     if (s.panel) drawPanel(r, -8, p.y - 2, r.width + 16, p.h + 12, s);
     else r.rect(p.x, p.y, p.w, p.h, s.box), r.rect(p.x, p.y, p.w, 1, s.border);
     const b = this.button;
-    const tw = b.x - 12;
+    const again = this.reviveButton;
+    const tw = (again ?? b).x - 12;
     r.fitText(this.fmt(n.name ?? n.label), 7, p.y + (tall ? 6 : 5), tw, { color: s.accent, size: 9, font: s.titleFont ?? s.font, bold: true });
-    r.textBlock(this.message?.text ?? this.statusOf(n), 7, p.y + (tall ? 18 : 15), tw, { color: s.text, size: 7, lineHeight: 8, maxLines: tall ? 3 : 2, font: s.font });
+    r.textBlock(this.message?.text ?? this.statusOf(n), 7, p.y + (tall ? 18 : 15), tw, { color: s.text, size: 7, lineHeight: 8, maxLines: tall ? 4 : 2, font: s.font });
     const action = this.action;
     const label = { go: 'Y aller', far: 'Y aller', shut: 'Fermé', stay: this.cfg.travel ? 'Rester ici' : 'Fermer' }[action];
     const live = action === 'go' || action === 'stay';
-    r.rect(b.x, b.y, b.w, b.h, '#d8a840');
-    r.rect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, live ? '#3f9a45' : '#54443a');
-    r.fitText(label, b.x + b.w / 2, b.y + b.h / 2, b.w - 6, { color: live ? '#ffffff' : '#e5d6bf', size: 9, font: s.font, bold: true, align: 'center', baseline: 'middle' });
+    const button = (at, text, face, ink) => {
+      r.rect(at.x, at.y, at.w, at.h, '#d8a840');
+      r.rect(at.x + 1, at.y + 1, at.w - 2, at.h - 2, face);
+      r.fitText(text, at.x + at.w / 2, at.y + at.h / 2, at.w - 6, { color: ink, size: 9, font: s.font, bold: true, align: 'center', baseline: 'middle' });
+    };
+    if (again) button(again, 'Monstres', '#b8402e', '#ffffff');
+    button(b, label, live ? '#3f9a45' : '#54443a', live ? '#ffffff' : '#e5d6bf');
   }
 }
 
