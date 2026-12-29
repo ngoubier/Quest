@@ -7,6 +7,7 @@ import { MAT } from './kit.js';
 import { propShape } from './props.js';
 import { FURNITURE as SHAPED, WIDE } from './furniture.js';
 import { halos, lit, reliefTexture } from './light.js';
+import { buildWater, isDeck, isWater, waterOf } from './water.js';
 
 const TS = 16;
 export const PITCH = 0.86; // inclinaison de la caméra (radians sous l'horizon)
@@ -65,7 +66,7 @@ class Quads {
   }
 }
 
-/** Fabrique le décor d'une carte. Renvoie { root, cut(x, y), waterMat }. */
+/** Fabrique le décor d'une carte. Renvoie { root, cut(x, y), water... }. */
 export function buildDecor(world, { mobile = false } = {}) {
   const root = new THREE.Group();
   const tm = world.tilemap;
@@ -104,7 +105,7 @@ export function buildDecor(world, { mobile = false } = {}) {
   const uvT = (id, x = 0, y = 0) => { const d = set.def(id); const v = d.variants > 1 ? Math.floor(hash(x, y) * d.variants) : 0; const e = 0.4; return [(v * d.frames * s + e) / aw, 1 - ((id + 1) * s - e) / ah, ((v * d.frames + 1) * s - e) / aw, 1 - (id * s + e) / ah]; };
 
   const ground = new Quads();
-  const water = new Quads();
+  const pits = new Quads();
   const hot = new Quads();
   const banks = new Quads();
   const tops = new Quads();
@@ -202,8 +203,9 @@ export function buildDecor(world, { mobile = false } = {}) {
       else if (!same(x - 1, y) && !same(x, y - 1)) { let w = 1; let h = 1; while (same(x + w, y)) w++; while (same(x, y + h)) h++; furniture.push({ kind: d.name, x, y, w, h, dx: 0, dy: 0, sx: w / wide }); }
     }
     if (LIQUID.has(d.name) || d.props.pit) {
+      if (isWater(d.name)) continue; // water.js
       const dy = d.props.pit ? -1.2 : -0.22;
-      (HOT.has(d.name) ? hot : water).add([x, dy, y + 1], [x + 1, dy, y + 1], [x + 1, dy, y], [x, dy, y], [0, 1, 0], uvG(x, y));
+      (HOT.has(d.name) ? hot : pits).add([x, dy, y + 1], [x + 1, dy, y + 1], [x + 1, dy, y], [x, dy, y], [0, 1, 0], uvG(x, y));
       const low = (a, b) => { const n = nameAt(a, b); return n == null || LIQUID.has(n) || defAt(a, b).props.pit; };
       const uv = [0.001, 0.001, 0.002, 0.002];
       if (!low(x, y - 1)) banks.add([x, dy, y], [x + 1, dy, y], [x + 1, 0, y], [x, 0, y], [0, 0, 1], uv);
@@ -211,6 +213,7 @@ export function buildDecor(world, { mobile = false } = {}) {
       if (!low(x + 1, y)) banks.add([x + 1, dy, y], [x + 1, dy, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [-1, 0, 0], uv);
       continue;
     }
+    if (isDeck(d.name)) continue; // pont, ponton : water.js
     ground.add([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], uvG(x, y));
     if (housed[y * W + x]) continue;
     if (SHAPED[d.name]) continue;
@@ -241,13 +244,15 @@ export function buildDecor(world, { mobile = false } = {}) {
   for (const l of Object.values(spots)) for (const [x, y] of l) top[y * W + x] = 1.2;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) top[y * W + x] = Math.max(top[y * W + x], housed[y * W + x] ? 2.6 : heightOf(x, y));
   for (const o of world.decor ?? []) if (TALL[o.kind]) for (let a = o.x; a < o.x + o.w; a++) top[(o.y + o.h - 1) * W + a] = TALL[o.kind];
-  // relief adouci : coins sombres au pied des murs, des arbres et des maisons, eau claire au bord (light.js)
+  // relief adouci : coins sombres au pied des murs, des arbres et des maisons (light.js), rives arrondies (water.js)
   const foot = Float32Array.from(top, (h, i) => (DOME[nameAt(i % W, Math.floor(i / W))] ? 0.5 : Math.min(1.7, h)));
   for (const o of world.decor ?? []) if (o.solid) for (let b = o.y; b < o.y + o.h; b++) for (let a = o.x; a < o.x + o.w; a++) foot[b * W + a] = Math.max(foot[b * W + a], o.w * o.h >= 4 && /^(house|windmill)/.test(o.kind) ? 1.5 : 0.7);
-  const reliefMap = reliefTexture(W, H, (x, y) => foot[y * W + x], (x, y) => !LIQUID.has(nameAt(x, y)));
+  const reliefMap = reliefTexture(W, H, (x, y) => foot[y * W + x], (x, y) => !LIQUID.has(nameAt(x, y)) && !isDeck(nameAt(x, y)));
   const covered = (x, y) => { for (let k = 0; k < 3; k++) for (const a of [x - 0.3, x + 0.3]) { const i = Math.floor(a); if (i >= 0 && i < W && y + k >= 0 && y + k < H && top[(Math.floor(y) + k) * W + i] > 0.35 + k * 1.1 - 0.2) return true; } return false; };
-  const waterMat = lit(new THREE.MeshPhongMaterial({ map: gt, shininess: 90, specular: '#8fb8d8', side: THREE.DoubleSide }), { water: true });
-  root.add(ground.mesh(lam({ map: gt })), water.mesh(waterMat), hot.mesh(lit(new THREE.MeshBasicMaterial({ map: gt }))), banks.mesh(lam({ color: '#6e543a', side: THREE.DoubleSide })));
+  const floor = lam({ map: gt });
+  const water = buildWater({ W, H, nameAt, look: waterOf(world.adv?.mapId), canvas: gc, floor });
+  if (water) root.add(water.root);
+  root.add(ground.mesh(floor), pits.mesh(lam({ map: gt, side: THREE.DoubleSide })), hot.mesh(lit(new THREE.MeshBasicMaterial({ map: gt }))), banks.mesh(lam({ color: '#6e543a', side: THREE.DoubleSide })));
   root.add(tops.mesh(lam({ map: at, side: THREE.DoubleSide, alphaTest: 0.5 }), { cast: true }));
 
   // le sol se prolonge au-delà de la carte
@@ -433,9 +438,9 @@ export function buildDecor(world, { mobile = false } = {}) {
   const glows = lights.length ? halos(lights, PITCH) : null;
   if (glows) root.add(glows);
 
-  const dispose = () => (reliefMap.dispose(), root.traverse((o) => { if (o.userData.shared) return void o.dispose?.(); o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }));
+  const dispose = () => (reliefMap.dispose(), water?.dispose(), root.traverse((o) => { if (o.userData.shared) return void o.dispose?.(); o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }));
   root.renderOrder = -2; // le décor d'abord, puis les silhouettes, puis les personnages
-  return { root, cut, covered, waterMat, lights, glows, reliefMap, size: [W, H], dispose };
+  return { root, cut, covered, water, lights, glows, reliefMap, size: [W, H], dispose };
 }
 
 const INSIDE = /_(shop|mairie|biblio|fernand|bleue|auberge|boulangerie|pelagie|bazar|chene|egouts|temple|arene|chateau)$/; // lieux fermés : rien autour

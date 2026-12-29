@@ -37,6 +37,6 @@ test('Lumière : le relief est doux au pied d’un mur, nul au loin', () => {
 
 test('Lumière : deux matières différentes ne partagent pas leur programme', () => {
   const make = (type, extra = () => {}) => ({ type, onBeforeCompile: extra });
-  const keys = [lit(make('A')), lit(make('A'), { water: true }), lit(make('A'), { misty: false }), lit(make('B')), lit(make('A', () => 'bord'))].map((m) => m.customProgramCacheKey());
+  const keys = [lit(make('A')), lit(make('A'), { misty: false }), lit(make('B')), lit(make('A', () => 'bord'))].map((m) => m.customProgramCacheKey());
   assert.equal(new Set(keys).size, keys.length);
 });
