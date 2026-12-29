@@ -9,11 +9,12 @@ import { MAREES_MAPS, MAREES_ITEMS, MAREES_QUESTS } from './marees.js';
 import { VOLCAN_MAPS, VOLCAN_ITEMS, VOLCAN_QUESTS } from './volcan.js';
 import { BOSS_INTROS, stoneStory } from './scenes.js';
 import { STONES } from './worldmap.js';
+import { HIDDEN_ITEMS } from './treasures.js';
 import { DECOR } from './decor.js';
 
 export { LEGEND };
 export const MAPS = { ...PREBOIS_MAPS, ...GIVRE_MAPS, ...SEVE_MAPS, ...AURORE_MAPS, ...TEMPS_MAPS, ...SOLEIL_MAPS, ...MAREES_MAPS, ...VOLCAN_MAPS };
-export const ITEMS = { ...PREBOIS_ITEMS, ...GIVRE_ITEMS, ...SEVE_ITEMS, ...AURORE_ITEMS, ...TEMPS_ITEMS, ...SOLEIL_ITEMS, ...MAREES_ITEMS, ...VOLCAN_ITEMS };
+export const ITEMS = { ...PREBOIS_ITEMS, ...GIVRE_ITEMS, ...SEVE_ITEMS, ...AURORE_ITEMS, ...TEMPS_ITEMS, ...SOLEIL_ITEMS, ...MAREES_ITEMS, ...VOLCAN_ITEMS, ...HIDDEN_ITEMS };
 // Chaque quête appartient à un monde (region) : le journal et la carte du royaume le montrent.
 const BY_REGION = { prebois: PREBOIS_QUESTS, givre: GIVRE_QUESTS, seve: SEVE_QUESTS, aurore: AURORE_QUESTS, temps: TEMPS_QUESTS, soleil: SOLEIL_QUESTS, marees: MAREES_QUESTS, volcan: VOLCAN_QUESTS };
 export const QUESTS = Object.entries(BY_REGION).flatMap(([region, list]) => list.map((q) => ({ ...q, region })));

@@ -70,7 +70,7 @@ test('Croix rouge : la toucher ferme la fenêtre du dessus', () => {
 test('Menu pause : toutes les cases tiennent dans l’écran, sans se chevaucher', () => {
   const adv = {
     state: { album: [1, 2], count: () => 3 }, bagItems: () => [], bagCapacity: () => 10, outsideMap: true, hasWorldMap: true,
-    cfg: { daily: true, questionBank: {} }, dailyDone: false,
+    cfg: { daily: true, questionBank: {}, hidden: { list: [{ item: 'a' }] } }, dailyDone: false,
   };
   for (const [w, h] of [[192, 416], [192, 300], [320, 180], [356, 192]]) {
     const menu = new PauseScene(adv);

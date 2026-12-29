@@ -4,6 +4,7 @@
 import * as THREE from './three.js';
 import { MODELS } from './models.js';
 import { tint } from './kit.js';
+import { HIDDEN_MODELS } from './tresors.js';
 
 const { sin, cos, abs, PI } = Math;
 const still = () => {};
@@ -223,6 +224,8 @@ const OBJECTS = {
   boomerang: [(k) => k.part('a').tube('#f0a838', [[-0.3, 0.45, 0.2], [-0.03, 0.45, -0.14], [0.03, 0.45, -0.14], [0.3, 0.45, 0.2]], 0.065, 0.065).ball('#e8404a', -0.3, 0.45, 0.2, 0.08).ball('#e8404a', 0.3, 0.45, 0.2, 0.08), { spin: true }],
 };
 ['givre', 'seve', 'aurore', 'temps', 'soleil', 'marees'].forEach((n, i) => { OBJECTS[`stone_${n}`] = stone(['#18c4ea', '#12b04a', '#f4b800', '#8a30e0', '#f46a08', '#1a58f0'][i]); });
+
+Object.assign(OBJECTS, HIDDEN_MODELS);
 
 // ce qui est plat ou qui a un pied se couche un peu vers l'arrière : on le voit mieux d'en haut
 for (const n of ['royal_map', 'maze_map', 'treasure_map', 'letter', 'iris_shield', 'mushroom', 'nails', 'bow', 'ribbon', 'honey', 'egg']) OBJECTS[n][1] = { lean: 0.4 };

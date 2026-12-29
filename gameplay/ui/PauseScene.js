@@ -18,6 +18,7 @@ export class PauseScene extends MenuScene {
         ...(adv.hasWorldMap ? [{ label: 'Royaume', icon: 'castle', onSelect: leave(() => adv.openWorldMap()) }] : []),
         ...(adv.cfg.daily ? [{ label: 'Défi du jour', icon: 'star', note: adv.dailyDone ? 'fait' : 'à faire', onSelect: leave(() => adv.openDaily()) }] : []),
         ...(adv.cfg.questionBank ? [{ label: 'Album', icon: 'album', note: `${cards} fiche${cards > 1 ? 's' : ''}`, onSelect: leave(() => adv.openAlbum()) }] : []),
+        ...(adv.cfg.hidden ? [{ label: 'Trésors', icon: 'chest', note: `${adv.cfg.hidden.list.filter((t) => adv.state.count(t.item)).length} sur ${adv.cfg.hidden.list.length}`, onSelect: leave(() => adv.openTreasures()) }] : []),
         { label: 'Indice', icon: 'bulb', note: `il t’en reste ${adv.state.count('hint')}`, onSelect: leave(() => adv.openHints()) },
         { label: 'Réglages', icon: 'gear', onSelect: leave(() => adv.openSettings()) },
         { label: 'Espace parents', wide: 'plain', icon: 'parents', onSelect: leave(() => adv.openParentSpace()) },

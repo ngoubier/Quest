@@ -1,10 +1,11 @@
 // LA QUÊTE D'ALIA — le jeu. Ce fichier branche les données (data/) et l'ambiance (themes.js)
 // sur la scène d'aventure réutilisable (gameplay/AdventureScene.js).
 import { Game, TouchControls, detectDisplay, clamp, SaveStore } from '../engine/index.js';
-import { AdventureScene, ACTION_COLORS, setButtons } from '../gameplay/index.js';
+import { AdventureScene, ACTION_COLORS, check, setButtons } from '../gameplay/index.js';
 import { THEME, ROLES } from './themes.js';
 import { MAPS, LEGEND, ITEMS, QUESTS } from './data/index.js';
-import { WORLD_MAP, STONES, colorLoss } from './data/worldmap.js';
+import { GOLDEN, HIDDEN } from './data/treasures.js';
+import { WORLD_MAP, WORLD_NODES, STONES, colorLoss } from './data/worldmap.js';
 import { ambienceFor, TILE_LIGHTS } from './ambience.js';
 import { END_STORY } from './data/story.js';
 import { frenchSchoolBank } from '../content/quiz/index.js';
@@ -211,6 +212,8 @@ const config = () => ({
     bubble: { item: 'stone_marees' }, // une bulle bloque un coup
     armor: { item: 'iris_armor' }, // dégâts de Morgor divisés par 2
   },
+  hidden: { list: HIDDEN, coins: 10, placeName: (id) => WORLD_NODES.find((n) => n.id === id).name, isOpen: (id, state) => id === 'prebois' || (check('world_open', state) && check(WORLD_NODES.find((n) => n.id === id).open, state)) }, // trésors cachés
+  golden: { def: GOLDEN, life: 18, first: 240, every: [600, 1080] }, // monstre doré (gameplay/actors/golden.js)
   reportWhen: 'always', // bilan parents disponible à tout moment
   saveNamespace: 'quete-alia',
   worldMap: WORLD_MAP,
