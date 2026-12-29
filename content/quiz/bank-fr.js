@@ -97,18 +97,18 @@ export const QUESTIONS_FR = [
   // ------------------------------------------------------------ GÉOGRAPHIE
   T('geo-capitale-fr', 'geographie', [6, 8], 'Quelle est la capitale de la France ?', 'Paris'),
   C('geo-drapeau', 'geographie', [6, 7], 'Quelle couleur est au milieu du drapeau français ?', ['bleu', 'blanc', 'rouge'], 'blanc'),
-  C('geo-continent-fr', 'geographie', [7, 9], 'Sur quel continent se trouve la France ?', ['l’Europe', 'l’Afrique', 'l’Asie'], 'l’Europe'),
+  C('geo-continent-fr', 'geographie', [6, 8], 'Sur quel continent se trouve la France ?', ['l’Europe', 'l’Afrique', 'l’Asie'], 'l’Europe'),
   C('geo-botte', 'geographie', [8, 9], 'Quel pays a la forme d’une botte ?', ['l’Italie', 'l’Espagne', 'la Belgique'], 'l’Italie'),
-  C('geo-soleil-leve', 'geographie', [8, 9], 'De quel côté le Soleil se lève-t-il ?', ['à l’est', 'à l’ouest', 'au nord'], 'à l’est'),
-  C('geo-loire', 'geographie', [9, 10], 'Quel est le plus long fleuve de France ?', ['la Loire', 'la Seine', 'le Rhône'], 'la Loire'),
-  T('geo-mont-blanc', 'geographie', [9, 10], 'Comment s’appelle le plus haut sommet des Alpes ?', 'Mont Blanc', { accept: ['mont-blanc'] }),
-  C('geo-ocean-ouest', 'geographie', [9, 10], 'Quel océan borde l’ouest de la France ?', ['l’océan Atlantique', 'l’océan Pacifique', 'l’océan Indien'], 'l’océan Atlantique'),
-  C('geo-mer-sud', 'geographie', [9, 10], 'Quelle mer borde le sud de la France ?', ['la Méditerranée', 'la mer du Nord', 'la Manche'], 'la Méditerranée'),
+  C('geo-soleil-leve', 'geographie', [6, 8], 'De quel côté le Soleil se lève-t-il ?', ['à l’est', 'à l’ouest', 'au nord'], 'à l’est'),
+  C('geo-loire', 'geographie', [8, 10], 'Quel est le plus long fleuve de France ?', ['la Loire', 'la Seine', 'le Rhône'], 'la Loire'),
+  T('geo-mont-blanc', 'geographie', [8, 10], 'Comment s’appelle le plus haut sommet des Alpes ?', 'Mont Blanc', { accept: ['mont-blanc'] }),
+  C('geo-ocean-ouest', 'geographie', [8, 10], 'Quel océan borde l’ouest de la France ?', ['l’océan Atlantique', 'l’océan Pacifique', 'l’océan Indien'], 'l’océan Atlantique'),
+  C('geo-mer-sud', 'geographie', [8, 10], 'Quelle mer borde le sud de la France ?', ['la Méditerranée', 'la mer du Nord', 'la Manche'], 'la Méditerranée'),
   T('geo-capitale-it', 'geographie', [9, 10], 'Quelle est la capitale de l’Italie ?', 'Rome'),
   T('geo-capitale-es', 'geographie', [9, 10], 'Quelle est la capitale de l’Espagne ?', 'Madrid'),
   T('geo-capitale-de', 'geographie', [10, 10], 'Quelle est la capitale de l’Allemagne ?', 'Berlin'),
   T('geo-capitale-uk', 'geographie', [10, 10], 'Quelle est la capitale du Royaume-Uni ?', 'Londres'),
-  C('geo-pacifique', 'geographie', [10, 10], 'Quel est le plus grand océan du monde ?', ['le Pacifique', 'l’Atlantique', 'l’océan Arctique'], 'le Pacifique'),
+  C('geo-pacifique', 'geographie', [6, 8], 'Quel est le plus grand océan du monde ?', ['le Pacifique', 'l’Atlantique', 'l’océan Arctique'], 'le Pacifique'),
 
   // ------------------------------------------------------------ SCIENCES
   C('sci-chenille', 'sciences', [6, 7], 'La chenille devient un…', ['papillon', 'oiseau', 'escargot'], 'papillon'),
@@ -116,9 +116,9 @@ export const QUESTIONS_FR = [
   T('sci-araignee', 'sciences', [7, 9], 'Combien de pattes a une araignée ?', '8', { accept: ['huit'] }),
   T('sci-insecte', 'sciences', [8, 9], 'Combien de pattes a un insecte ?', '6', { accept: ['six'] }),
   C('sci-plante', 'sciences', [7, 8], 'De quoi une plante a-t-elle besoin pour pousser ?', ['d’eau et de lumière', 'de sucre', 'de bruit'], 'd’eau et de lumière'),
-  C('sci-terre-soleil', 'sciences', [8, 10], 'La Terre tourne autour…', ['du Soleil', 'de la Lune', 'de Mars'], 'du Soleil'),
-  C('sci-glace', 'sciences', [9, 10], 'À quelle température l’eau se transforme-t-elle en glace ?', ['0 °C', '10 °C', '100 °C'], '0 °C'),
-  C('sci-mammifere', 'sciences', [9, 10], 'Lequel de ces animaux est un mammifère ?', ['la baleine', 'le requin', 'le saumon'], 'la baleine', { explain: 'La baleine respire de l’air et allaite ses petits.' }),
+  C('sci-terre-soleil', 'sciences', [10, 10], 'La Terre tourne autour…', ['du Soleil', 'de la Lune', 'de Mars'], 'du Soleil'),
+  C('sci-glace', 'sciences', [10, 10], 'À quelle température l’eau se transforme-t-elle en glace ?', ['0 °C', '10 °C', '100 °C'], '0 °C'),
+  C('sci-mammifere', 'sciences', [8, 10], 'Lequel de ces animaux est un mammifère ?', ['la baleine', 'le requin', 'le saumon'], 'la baleine', { explain: 'La baleine respire de l’air et allaite ses petits.' }),
   C('sci-mercure', 'sciences', [10, 10], 'Quelle planète est la plus proche du Soleil ?', ['Mercure', 'Vénus', 'Mars'], 'Mercure'),
   C('sci-coeur', 'sciences', [9, 10], 'Quel organe fait circuler le sang dans le corps ?', ['le cœur', 'l’estomac', 'les poumons'], 'le cœur'),
 ];
@@ -150,14 +150,14 @@ QUESTIONS_FR.push(
   C2('hist-14-juillet', 'histoire', [8, 10], 'Quel jour est la fête nationale française ?', ['le 14 juillet', 'le 1er mai', 'le 25 décembre'], 'le 14 juillet'),
   C2('hist-hymne', 'histoire', [7, 10], 'Comment s’appelle l’hymne national français ?', ['La Marseillaise', 'Frère Jacques', 'Au clair de la lune'], 'La Marseillaise'),
   // Géographie — régions
-  C2('geo-regions', 'geographie', [10, 10], 'Combien de régions compte la France métropolitaine ?', ['13', '22', '101'], '13'),
+  C2('geo-regions', 'geographie', [10, 10], 'Combien de régions compte la France, avec l’outre-mer ?', ['18', '13', '101'], '18'),
   C2('geo-rennes', 'geographie', [10, 10], 'Rennes est la grande ville de quelle région ?', ['la Bretagne', 'la Normandie', 'la Corse'], 'la Bretagne'),
-  C2('geo-marseille', 'geographie', [9, 10], 'Marseille est au bord de quelle mer ?', ['la Méditerranée', 'la Manche', 'la mer du Nord'], 'la Méditerranée'),
-  C2('geo-ile', 'geographie', [9, 10], 'Quelle île française se trouve en mer Méditerranée ?', ['la Corse', 'la Réunion', 'la Martinique'], 'la Corse'),
+  C2('geo-marseille', 'geographie', [8, 10], 'Marseille est au bord de quelle mer ?', ['la Méditerranée', 'la Manche', 'la mer du Nord'], 'la Méditerranée'),
+  C2('geo-ile', 'geographie', [8, 10], 'Quelle île française se trouve en mer Méditerranée ?', ['la Corse', 'la Réunion', 'la Martinique'], 'la Corse'),
   // Sciences — énergie, électricité
   C2('sci-renouvelable', 'sciences', [10, 10], 'Laquelle de ces énergies est renouvelable ?', ['le soleil', 'le pétrole', 'le charbon'], 'le soleil'),
-  C2('sci-conducteur', 'sciences', [9, 10], 'Quel matériau laisse passer l’électricité ?', ['le métal', 'le bois', 'le plastique'], 'le métal'),
-  C2('sci-pile', 'sciences', [9, 10], 'Pour allumer une ampoule avec une pile, il faut…', ['un circuit fermé', 'un circuit ouvert', 'de l’eau'], 'un circuit fermé'),
+  C2('sci-conducteur', 'sciences', [8, 10], 'Quel matériau laisse passer l’électricité ?', ['le métal', 'le bois', 'le plastique'], 'le métal'),
+  C2('sci-pile', 'sciences', [7, 9], 'Pour allumer une ampoule avec une pile, il faut…', ['un circuit fermé', 'un circuit ouvert', 'de l’eau'], 'un circuit fermé'),
 );
 
 // Les questions de conjugaison exigent l'orthographe exacte, accents compris.
