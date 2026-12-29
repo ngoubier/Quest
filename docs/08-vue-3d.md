@@ -1,7 +1,7 @@
-# Vue 3D (essai, à Prébois)
+# Vue 3D (essai, à Prébois et au Mont Givré)
 
 Menu pause → **Vue : 2D / 3D**. Le choix est gardé sur l'appareil. La 3D existe seulement à
-Prébois : le village, son magasin et la grotte du Roi Gluant ; partout ailleurs, le jeu reste en 2D.
+Prébois (le village, son magasin et la grotte du Roi Gluant) et au Mont Givré (la montagne, son magasin et le temple de glace) ; partout ailleurs, le jeu reste en 2D.
 Pour forcer : `?3d` ou `?2d` dans l'adresse.
 
 Les règles ne changent pas : la 3D remplace seulement le dessin du monde. Le bandeau, les menus et les

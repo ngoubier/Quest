@@ -13,7 +13,7 @@ const YAW = { down: 0, right: Math.PI / 2, up: Math.PI, left: -Math.PI / 2 };
 // Objets : l'image est épaissie (profondeur en cases). LAID : posés à plat dans l'air (flèches...). Le reste reste une image.
 const SPRITE = /^(plate|poof|glint|bubble|iris_\d)/;
 const LAID = /^(arrow|knife|trident_|thorn|boomerang)/;
-const DEEP = { chest: 0.62, chest_open: 0.62, block: 0.95, locked: 0.4, gate: 0.2, bomb_0: 0.4, bomb_1: 0.4, lever_on: 0.35, lever_off: 0.35, sign: 0.14 };
+const DEEP = { chest: 0.62, chest_open: 0.62, block: 0.95, locked: 0.4, gate: 0.2, ice_block: 0.95, icewall: 0.95, brazier: 0.5, bomb_0: 0.4, bomb_1: 0.4, lever_on: 0.35, lever_off: 0.35, sign: 0.14 };
 const TURN = /^(coin|key|key_red|key_blue|heart|heart_container|stone_\w+|amulet|potion|iris_heart|pearl|nugget|hint)$/;
 
 export const actors = new THREE.Group();
@@ -51,7 +51,7 @@ function slab(sheet, frame, depth) {
     const u = (a) => (sx + a) / W; const v = (b) => 1 - (sy + b) / H;
     let low = 0;
     for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) if (on(a, b)) low = b + 1;
-    for (const s of [1, -1]) quad([[X(0), Y(h), z * s], [X(w), Y(h), z * s], [X(w), Y(0), z * s], [X(0), Y(0), z * s]], [0, 0, s], [u(0), v(h), u(w), v(h), u(w), v(0), u(0), v(0)]);
+    for (const s of [1, -1]) quad([[X(0), Y(h), z * s], [X(w), Y(h), z * s], [X(w), Y(0), z * s], [X(0), Y(0), z * s]], [0, 0, s], [u(0.05), v(h - 0.05), u(w - 0.05), v(h - 0.05), u(w - 0.05), v(0.05), u(0.05), v(0.05)] /* un rien en dedans : pas de trait venu de l'image voisine */);
     // tranches : on saute le contour noir pour prendre la couleur juste derrière
     const side = (a, b, da, db, len, along) => { let n = 0; while (n < 3 && on(a - da * n, b - db * n) && d[((b - db * n) * w + a - da * n) * 4] + d[((b - db * n) * w + a - da * n) * 4 + 1] + d[((b - db * n) * w + a - da * n) * 4 + 2] < 110) n++; if (!on(a - da * n, b - db * n)) n = 0; const uu = u(a - da * n + 0.5); const vv = v(b - db * n + 0.5); const x0 = da ? X(a + (da > 0)) : X(a); const x1 = da ? x0 : X(a + 1); const y0 = db ? Y(b + (db > 0)) : Y(b + 1); const y1 = db ? y0 : Y(b); quad(da ? [[x0, y0, z], [x0, y0, -z], [x0, y1, -z], [x0, y1, z]] : [[x0, y0, z], [x1, y0, z], [x1, y0, -z], [x0, y0, -z]], [da, -db, 0], [uu, vv, uu, vv, uu, vv, uu, vv]); };
     for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) { if (!on(a, b)) continue; if (!on(a - 1, b)) side(a, b, -1, 0); if (!on(a + 1, b)) side(a, b, 1, 0); if (!on(a, b - 1)) side(a, b, 0, -1); if (!on(a, b + 1)) side(a, b, 0, 1); }
@@ -108,7 +108,7 @@ function kid(node, d) {
     c.group.traverse((o) => o.isMesh && c.meshes.push(o));
   } else c = { group: slab(d.sheet, d.frame, DEEP[d.frame] ?? DEEP[d.frame.split('_')[0]] ?? 0.14), slab: true };
   node.kids.set(key, c);
-  (d.model && d.model !== 'boss_shield' ? node.yaw : node.group).add(c.group);
+  (d.model && !/_shield$/.test(d.model) ? node.yaw : node.group).add(c.group);
   return c;
 }
 
@@ -162,11 +162,14 @@ export function place(e, heardNow, world, dt, time) {
   }
   // saut, enfoncement : l'écart entre l'image et la case de collision
   const flying = e.has?.('projectile');
-  const lift = main && !flying && main.model !== 'boss_shield' ? (bottom - main.y - main.sheet.frameH) / TS : 0;
+  const lift = main && !flying && !/_shield$/.test(main.model) ? (bottom - main.y - main.sheet.frameH) / TS : 0;
   n.yaw.rotation.y = n.a;
   n.group.rotation.x = main && !flying ? LEAN * (main.sheet.frameH === 32 ? 0.6 : 1) : 0;
-  const cube = heardNow.some((d) => d.frame === 'block'); // un bloc remplit sa case
-  n.group.position.set(e.cx / TS, Math.abs(lift) < 0.07 ? 0 : lift, cube ? e.cy / TS : (bottom - (main ? 3 : 4)) / TS);
+  const cube = heardNow.some((d) => d.frame === 'block' || d.frame === 'ice_block' || d.frame === 'icewall'); // un bloc remplit sa case
+  // un boss qui prépare un coup tremble ; un bloc qui tombe du ciel a sa hauteur
+  const shiver = e.move_?.wind > 0 && main ? (main.x + main.sheet.frameW / 2 - e.cx) / TS : 0;
+  const drop = e.has?.('hazard') && !main ? Math.max(0, (bottom - heardNow[0].y - heardNow[0].sheet.frameH) / TS) : 0;
+  n.group.position.set(e.cx / TS + shiver, drop > 0.3 ? drop : Math.abs(lift) < 0.07 ? 0 : lift, cube ? e.cy / TS : (bottom - (main ? 3 : 4)) / TS);
 }
 /** Oublie les entités disparues (`world` null : toutes). */
 export function sweep(world) {

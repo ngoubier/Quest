@@ -1,7 +1,8 @@
-// Les personnages de Prébois en vrai volume. Le visage regarde vers +z ; 1 = une case.
+// Les personnages de Prébois et du Mont Givré en vrai volume. Le visage regarde vers +z ; 1 = une case.
 import { PlaneGeometry } from './three.js';
 import { Kit, tint } from './kit.js';
 import { LOOKS } from '../../demos/02-gameplay/hd-people.js';
+import { GIVRE_PEOPLE, GIVRE_LOOKS } from '../theme-givre.js';
 
 const { sin, cos, PI, abs } = Math;
 const TWO = [-1, 1];
@@ -21,6 +22,7 @@ const PEOPLE = {
   fisher: { skin: '#f2c49b', hair: '#dddddd', body: '#2a6a9a', bodyDark: '#1a4a6a', legs: '#4a3a2a', hat: 'cap', hatColor: '#e8d080', hatDark: '#a89050' },
   scholar: { skin: '#e8b88a', hair: '#888888', body: '#3a2a5a', bodyDark: '#2a1a3a', legs: '#2a1a3a', hat: 'hood', hatColor: '#3a2a5a' },
   writer: { skin: '#f2c49b', hair: '#5a3a1a', body: '#2a6a5a', bodyDark: '#1a4a3a', legs: '#3a2a1a', hat: 'cap', hatColor: '#8a2a2a', hatDark: '#5a1a1a' },
+  ...GIVRE_PEOPLE,
 };
 const SIZE = { leon: 0.86 };
 
@@ -34,7 +36,7 @@ function limbs(k, { skin, sleeve, legs, boot, ax = 0.25, ay = 0.62, r = 0.075, f
 
 function human(k, who) {
   const c = PEOPLE[who];
-  const l = LOOKS[who] ?? {};
+  const l = LOOKS[who] ?? GIVRE_LOOKS[who] ?? {};
   const hero = !!l.hero;
   const boot = hero ? '#5a3418' : tint(c.legs, -0.4);
   const b = k.part('body', 0, 0.3, 0);
@@ -75,6 +77,7 @@ function human(k, who) {
   if (hood) {
     h.ball(hc, 0, 1.015, -0.085, 0.345, 0.32, 0.305);
     h.ring(tint(hc, -0.22), 0, 0.985, 0.075, 0.3, 0.035, [-0.28, 0, 0]);
+    if (who === 'inuit') h.ring('#fff4e0', 0, 0.985, 0.09, 0.3, 0.055, [-0.28, 0, 0]);
     if (!hero) h.ball(hc, 0, 0.74, -0.09, 0.24, 0.09, 0.2);
   } else if (c.hat === 'cap') {
     h.ball(hc, 0, 1.12, -0.04, 0.325, 0.2, 0.3).cyl(c.hatDark, 0, 1.105, -0.02, 0.325, 0.33, 0.055).ball(c.hatDark, 0, 1.1, 0.25, 0.22, 0.028, 0.14, [0.12, 0, 0]);
@@ -161,12 +164,57 @@ const gel = (k, col, dark, r = 0.42) => {
   return b;
 };
 const crown = (p, y, r, gold = '#ffcf3a', glow = false, tipCol = '#ffffff') => { p.lathe(gold, [[r * 0.9, y - 0.02], [r, y], [r * 1.04, y + 0.16], [r * 0.92, y + 0.16], [r * 0.88, y]]); for (let i = 0; i < 7; i++) { const a = (i / 7) * PI * 2; const [x, z] = [sin(a) * r, cos(a) * r]; p.cyl(gold, x, y + 0.27, z, 0.012, r * 0.24, 0.26, undefined, glow).ball(tipCol, x, y + 0.41, z, 0.035, 0.035, 0.035, undefined, glow); p.ball(['#e8303a', '#3a8ad8', '#5ac83a'][i % 3], sin(a + 0.45) * r * 1.03, y + 0.08, cos(a + 0.45) * r * 1.03, 0.045); } };
+// ------------------------------------------------------------------ Mont Givré
+const stomp = (j, s) => { const a = sin(s.walk) * s.move; if (j.legL) (j.legL.rotation.x = a * 0.6), (j.legR.rotation.x = -a * 0.6); if (j.armL) (j.armL.rotation.x = -a * 0.6 + sin(s.t * 2) * 0.05), (j.armR.rotation.x = a * 0.6 - sin(s.t * 2) * 0.05); j.body.rotation.z = a * 0.06; j.body.position.y = j.body.userData.rest.y + abs(a) * 0.03; };
+const still = () => {};
+const bowl = (k) => k.part('body', 0, 0, 0).cyl('#4a4a5a', 0, 0.06, 0, 0.2, 0.26, 0.12).cyl('#5a5a6c', 0, 0.24, 0, 0.09, 0.11, 0.3).lathe('#6c6c80', [[0.1, 0.36], [0.32, 0.46], [0.36, 0.58], [0.3, 0.58], [0.001, 0.5]]);
+const canine = (k, p) => {
+  const { h } = beast(k, { fur: p.fur, belly: p.belly, leg: p.leg, head: [0, 0.7, 0.42] });
+  h.ball(p.muzzle, 0, 0.64, 0.6, 0.1, 0.085, 0.14).ball('#1a1a22', 0, 0.68, 0.73, 0.04, 0.032, 0.03);
+  ears(h, p.ear ?? p.leg, 0.11, 0.91, 0.38, 0.075, 0.2, p.inner);
+  h.eyes(0.75, 0.575, 0.085, 0.043, { white: p.eye, glow: !!p.lava });
+  k.part('tail', 0, 0.5, -0.32).tube(p.tail ?? p.fur, [[0, 0.5, -0.3], [0, 0.6, -0.48], [0, 0.76, -0.56]], 0.05, 0.075, !!p.lava);
+};
+const penguin = (k, scarf) => {
+  const b = k.part('body', 0, 0.1, 0);
+  b.ball('#262d42', 0, 0.45, 0, 0.29, 0.37, 0.26).ball('#ffffff', 0, 0.39, 0.1, 0.2, 0.27, 0.19).ball('#262d42', 0, 0.86, 0, 0.235, 0.22, 0.22);
+  for (const s of TWO) b.ball('#ffffff', s * 0.085, 0.86, 0.1, 0.105, 0.13, 0.125);
+  b.eyes(0.89, 0.215, 0.085, 0.036, { white: null }).cyl('#ffb03a', 0, 0.81, 0.27, 0.005, 0.06, 0.16, [PI / 2, 0, 0]);
+  if (scarf) b.ring(scarf, 0, 0.67, 0, 0.215, 0.055, [PI / 2, 0, 0]).box(scarf, 0.13, 0.53, 0.25, 0.1, 0.25, 0.05, [-0.15, 0, 0.1]);
+  else b.brows('#141824', 0.965, 0.215, 0.085, 0.09, 0.35);
+  for (const s of TWO) { const n = s < 0 ? 'L' : 'R'; k.part(`arm${n}`, s * 0.26, 0.62, 0).ball('#1f2538', s * 0.32, 0.45, 0, 0.055, 0.21, 0.11, [0, 0, s * 0.3]); k.part(`leg${n}`, s * 0.12, 0.12, 0).ball('#ffb03a', s * 0.12, 0.045, 0.08, 0.1, 0.045, 0.15); }
+};
+const orbit = (n, r, y, put) => (k) => { const b = k.part('orbit', 0, 0, 0); for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2; put(b, sin(a) * r, y + sin(i * 2.4) * 0.45, cos(a) * r, i, a); } };
+const spin = (v) => (j, s) => { j.orbit.rotation.y = s.t * v; };
 // ------------------------------------------------------------------ catalogue : [construction, animation, options]
 export const MODELS = {
   blob: [(k) => gel(k, '#5ac83a', '#2f8a22').eyes(0.36, 0.385, 0.145, 0.085).ball('#1f5a18', 0, 0.2, 0.44, 0.06, 0.02, 0.02), squash(8), { size: 0.92 }],
   flyer: [(k) => batLike(k, { fur: '#6a35a0', wing: '#9a5ad8', bone: '#5a2a8a', eye: '#ffe03a', inner: '#ff9ac8' }), flap(13)],
   boss: [(k) => { const b = gel(k, '#5ac83a', '#2f8a22', 0.92).eyes(0.86, 0.8, 0.29, 0.17).brows('#1f5a18', 1.09, 0.8, 0.29, 0.34, 0.25).ball('#173f12', 0, 0.48, 0.955, 0.22, 0.06, 0.05); for (const s of TWO) b.cyl('#ffffff', s * 0.1, 0.5, 1.0, 0.035, 0.002, 0.09); crown(b, 1.24, 0.42); }, squash(4, 0.05)],
   boss_shield: [(k) => k.part('orbit', 0, 0, 0).ball('#9ad8ff', 0, 0.85, 0, 1.3, 1.2, 1.2), (j, s) => { j.orbit.rotation.y = s.t * 0.3; }, { glass: true }],
+  wolf: [(k) => canine(k, { fur: '#b8c2d2', belly: '#e4eaf2', leg: '#8a96aa', muzzle: '#e4eaf2', ear: '#98a4b8', inner: '#e8a0a0', eye: '#ffde3a' }), beastAnim],
+  snowman: [(k) => {
+    const b = k.part('body', 0, 0, 0);
+    b.ball('#f4f8fd', 0, 0.33, 0, 0.36, 0.33, 0.35).ball('#ffffff', 0, 0.86, 0, 0.26, 0.25, 0.25).cyl('#262634', 0, 1.06, 0, 0.3, 0.3, 0.04).cyl('#2e2e3e', 0, 1.22, 0, 0.2, 0.19, 0.3).cyl('#c8202a', 0, 1.12, 0, 0.2, 0.2, 0.07);
+    b.eyes(0.92, 0.225, 0.09, 0.036, { white: null }).brows('#222222', 1.0, 0.222, 0.09, 0.1, 0.35).cyl('#ff8a1a', 0, 0.85, 0.34, 0.004, 0.045, 0.24, [PI / 2, 0, 0]);
+    b.ring('#3a8ad8', 0, 0.64, 0, 0.215, 0.06, [PI / 2, 0, 0]).box('#3a8ad8', 0.12, 0.47, 0.32, 0.1, 0.28, 0.05, [0.1, 0, 0.1]);
+    for (const y of [0.44, 0.3]) b.ball('#2a2a3a', 0, y, 0.345, 0.034);
+    for (const s of TWO) k.part(s < 0 ? 'armL' : 'armR', s * 0.3, 0.45, 0).tube('#6b4a33', [[s * 0.3, 0.45, 0], [s * 0.55, 0.62, 0.05]], 0.028, 0.02).tube('#6b4a33', [[s * 0.5, 0.59, 0.04], [s * 0.53, 0.72, 0.04]], 0.016).tube('#6b4a33', [[s * 0.52, 0.6, 0.04], [s * 0.65, 0.63, 0.1]], 0.016);
+  }, (j, s) => { stomp(j, s); squash(6, 0.03)(j, s); }],
+  penguin: [(k) => penguin(k), stomp],
+  pingo: [(k) => penguin(k, '#e83a4a'), stomp],
+  snowball: [(k) => k.part('body', 0, 0.5, 0).ball('#ffffff', 0, 0.5, 0, 0.17), still],
+  fire: [(k) => k.part('body', 0, 0.5, 0).ball('#ff7a1a', 0, 0.5, 0, 0.17, 0.2, 0.17, undefined, true).ball('#ffe07a', 0, 0.47, 0.1, 0.1, 0.12, 0.1, undefined, true), still],
+  brazier_off: [(k) => bowl(k), still],
+  brazier: [(k) => { bowl(k); const f = k.part('flame', 0, 0.55, 0); f.cyl('#ff7a1a', 0, 0.78, 0, 0.01, 0.23, 0.52, undefined, true).cyl('#ffd24a', 0, 0.72, 0.09, 0.01, 0.14, 0.36, undefined, true).cyl('#ff9a2a', 0.13, 0.68, 0, 0.01, 0.1, 0.28, [0, 0, -0.2], true).cyl('#ff9a2a', -0.13, 0.68, 0, 0.01, 0.1, 0.28, [0, 0, 0.2], true); }, (j, s) => { j.flame.scale.y = 1 + sin(s.t * 9) * 0.08; }],
+  yeti: [(k) => {
+    const F = '#f0f6fc'; const D = '#c4d6e8'; const B = '#5f9fd4';
+    const b = k.part('body', 0, 0.4, 0).ball(F, 0, 0.95, 0, 0.72, 0.75, 0.56).ball(D, 0, 0.75, 0.13, 0.5, 0.46, 0.49);
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * PI * 2; b.cyl(F, sin(a) * 0.58, 0.42, cos(a) * 0.45, 0.13, 0.01, 0.3, [cos(a) * -0.3, 0, sin(a) * 0.3]); }
+    const h = k.part('head', 0, 1.45, 0.05).ball(F, 0, 1.7, 0.08, 0.48, 0.44, 0.43).ball(B, 0, 1.67, 0.24, 0.35, 0.3, 0.33).eyes(1.76, 0.52, 0.14, 0.085, { pupil: '#d8202a' }).brows('#2a5a88', 1.88, 0.52, 0.14, 0.2, 0.3).ball('#16283c', 0, 1.53, 0.525, 0.17, 0.055, 0.05);
+    for (const s of TWO) { h.cyl('#ffffff', s * 0.09, 1.56, 0.565, 0.002, 0.03, 0.11).tube('#9fdcf8', [[s * 0.33, 1.98, 0.02], [s * 0.5, 2.2, 0], [s * 0.46, 2.45, 0.04]], 0.085, 0.012); const n = s < 0 ? 'L' : 'R'; k.part(`arm${n}`, s * 0.62, 1.35, 0).tube(F, [[s * 0.62, 1.35, 0], [s * 0.92, 1.0, 0.08], [s * 0.88, 0.6, 0.2]], 0.24, 0.22).ball(B, s * 0.87, 0.45, 0.24, 0.2, 0.17, 0.2); for (const q of [-1, 0, 1]) k.parts[k.parts.length - 1].cyl('#e8f8ff', s * 0.87 + q * 0.1, 0.36, 0.42, 0.035, 0.004, 0.13, [-1, 0, 0]); k.part(`leg${n}`, s * 0.3, 0.45, 0).cyl(D, s * 0.3, 0.27, 0, 0.23, 0.21, 0.4).ball(B, s * 0.3, 0.12, 0.13, 0.23, 0.13, 0.32); }
+  }, stomp],
+  yeti_shield: [orbit(9, 1.05, 1.1, (b, x, y, z, i, a) => b.box('#aee6ff', x, y, z, 0.55, 0.6, 0.09, [0, a, i], 0.2)), spin(0.5), { glass: true }],
   pet: [(k) => {
     const { b, h } = beast(k, { fur: '#b07a40', belly: '#d8a060', leg: '#a06c36', paw: '#d8a060', y: 0.33, r: 0.17, len: 0.26, head: [0, 0.6, 0.3], hr: 0.2 });
     h.ball('#e0ae72', 0, 0.54, 0.47, 0.105, 0.085, 0.1).ball('#1a1a1a', 0, 0.58, 0.57, 0.04, 0.032, 0.028).ball('#ff7a8a', 0, 0.47, 0.52, 0.035, 0.02, 0.04).eyes(0.64, 0.475, 0.085, 0.036, { white: null });

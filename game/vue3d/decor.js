@@ -19,10 +19,12 @@ const flat = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true
 
 
 // Hauteur des tuiles pleines (en cases) ; [hauteur, irrégularité]
-const HEIGHT = { wall: [1.1], cliff: [1.5, 0.5], shop_wall: [1.3], shelf: [1.2], cave_wall: [1.2], cave_torch: [1.2], counter: [0.65] };
+const HEIGHT = { wall: [1.1], cliff: [1.5, 0.5], shop_wall: [1.3], shelf: [1.2], cave_wall: [1.2], cave_torch: [1.2], ice_brick: [1.2], igloo_inwall: [1.3], counter: [0.65] };
 const ROOF = { roof_eave: 1, awning: 1 };
+const DOME = { igloo_roof: 1, igloo: 1, igloo_door: 1 }; // un groupe = un igloo rond
 const FACADE = { shopfront: 1, shop_entrance: 1 };
-const LIQUID = new Set(['water']);
+const ROUND = new Set(['cave_rock', 'pine', 'peak', 'ice_pillar']); // en volume rond, pas en cube
+const LIQUID = new Set(['water', 'ice_water']);
 const hash = (x, y) => { let v = Math.imul(x + 917, 0x85ebca6b) ^ Math.imul(y + 313, 0xc2b2ae35); v = Math.imul(v ^ (v >>> 13), 0x27d4eb2d); return ((v ^ (v >>> 15)) >>> 0) / 4294967296; };
 
 /** Regroupe des quads (4 coins, uv, normale) dans une seule géométrie. */
@@ -60,7 +62,7 @@ export function buildDecor(world, { mobile = false } = {}) {
   const nameAt = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? null : set.def(data[y * W + x]).name);
   const defAt = (x, y) => set.def(data[y * W + x]);
 
-  // sol : la vraie carte, dessinée une fois (sans les arbres ni les buissons)
+  // sol : la vraie carte, dessinée une fois (sans ce qui devient rond : arbres, buissons, pics, igloos...)
   const count = {};
   for (const id of data) if (!set.def(id).solid) count[id] = (count[id] || 0) + 1;
   const common = Number(Object.entries(count).sort((a, b) => b[1] - a[1])[0]?.[0] ?? data[0]);
@@ -68,7 +70,7 @@ export function buildDecor(world, { mobile = false } = {}) {
   const isTree = (x, y) => set.hasCrown(saved[y * W + x]);
   for (let i = 0; i < data.length; i++) {
     const d = set.def(saved[i]);
-    if (set.hasCrown(saved[i]) || d.name === 'bush') data[i] = d.props.blendAs ? set.ids.get(d.props.blendAs) ?? common : common;
+    if (set.hasCrown(saved[i]) || d.name === 'bush' || ROUND.has(d.name) || DOME[d.name]) data[i] = d.props.blendAs ? set.ids.get(d.props.blendAs) ?? common : common;
   }
   const K = mobile || W * H > 1100 ? 2 : 3;
   const gc = document.createElement('canvas');
@@ -92,6 +94,10 @@ export function buildDecor(world, { mobile = false } = {}) {
   const trees = [];
   const bushes = [];
   const rocks = [];
+  const pines = [];
+  const peaks = [];
+  const pillars = [];
+  const domes = [];
   const housed = new Uint8Array(W * H);
 
   // maisons : un groupe de toits + façade = une vraie maison avec un toit à deux pentes
@@ -148,10 +154,22 @@ export function buildDecor(world, { mobile = false } = {}) {
     }
   }
 
+  // igloos : un groupe de tuiles = un dôme, avec sa porte s'il en a une
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (housed[y * W + x] || !DOME[nameAt(x, y)]) continue;
+    let x1 = x;
+    while (DOME[nameAt(x1 + 1, y)]) x1++;
+    let y1 = y;
+    while (DOME[nameAt(x, y1 + 1)]) y1++;
+    let door = null;
+    for (let b = y; b <= y1; b++) for (let a = x; a <= x1; a++) { housed[b * W + a] = 1; if (nameAt(a, b) === 'igloo_door') door = a; }
+    domes.push({ x, w: x1 - x + 1, z: y, d: y1 - y + 1, door });
+  }
+
   const roomH = world.camera.mode === 'rooms' ? world.camera.roomHeight / TS : 0;
   const heightOf = (x, y) => {
     const d = x < 0 || y < 0 || x >= W || y >= H ? null : defAt(x, y);
-    if (!d || !d.solid || housed[y * W + x] || set.hasCrown(d.id) || LIQUID.has(d.name) || d.name === 'bush' || d.name === 'cave_rock' || ROOF[d.name]) return 0;
+    if (!d || !d.solid || housed[y * W + x] || set.hasCrown(d.id) || LIQUID.has(d.name) || d.name === 'bush' || ROUND.has(d.name) || ROOF[d.name]) return 0;
     if (FACADE[d.name]) return 1.15;
     const h = HEIGHT[d.name] ?? (d.props.shadow ? [1.1] : [0.06]);
     if (y === H - 1 || (roomH && y % roomH === roomH - 1)) return Math.min(h[0], 0.45); // mur du bas (de la carte ou d'une salle) : bas, pour ne cacher personne
@@ -171,6 +189,9 @@ export function buildDecor(world, { mobile = false } = {}) {
     }
     ground.add([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], uvG(x, y));
     if (housed[y * W + x]) continue;
+    if (d.name === 'pine') { pines.push([x, y]); continue; }
+    if (d.name === 'peak') { peaks.push([x, y]); continue; }
+    if (d.name === 'ice_pillar') { pillars.push([x, y]); continue; }
     if (isTree(x, y)) { trees.push([x, y]); continue; }
     if (d.name === 'cave_rock') { rocks.push([x, y]); continue; }
     if (d.name === 'bush') { bushes.push([x, y]); continue; }
@@ -257,6 +278,41 @@ export function buildDecor(world, { mobile = false } = {}) {
   inst(ball, flat('#8d8598'), rocks.flatMap(([x, y]) => { const r = hash(x, y); return [[x + 0.5, 0.3, y + 0.52, 0.47, 0.5, r * 6, 0.95], [x + 0.26, 0.16, y + 0.78, 0.22, 0.22, r * 9, 0.85], [x + 0.66, 0.55, y + 0.4, 0.27, 0.3, r * 4, 1]]; }));
   const bushMesh = inst(ball, flat('#58a83e'), bush);
 
+  // Mont Givré : sapins, pics enneigés, colonnes de glace, igloos
+  const cone = (n) => new THREE.ConeGeometry(1, 1, n);
+  const pick = (list, f) => list.flatMap(([x, y]) => f(x, y, hash(x, y)));
+  inst(new THREE.CylinderGeometry(0.08, 0.12, 0.5, 6), flat('#7a5230'), pick(pines, (x, y) => [[x + 0.5, 0.2, y + 0.55, 1, 1, 0]]));
+  inst(cone(7), flat('#3f8f78'), pick(pines, (x, y, r) => [0, 1, 2].map((k) => [x + 0.5, 0.65 + k * 0.48, y + 0.55, 0.62 - k * 0.15, 0.75, r * 6 + k, 0.85 + r * 0.15])));
+  inst(cone(7), flat('#f6faff'), pick(pines, (x, y, r) => [[x + 0.5, 1.86, y + 0.55, 0.17, 0.4, r * 6 + 2]]));
+  // la dernière rangée de pics reste basse : elle ne cache personne
+  const tall = (y, r) => (y === H - 1 ? 0.6 : 1.3 + r * 1.1);
+  inst(cone(6), flat('#7f8cab'), pick(peaks, (x, y, r) => [[x + 0.5, tall(y, r) / 2, y + 0.5, 0.86, tall(y, r), r * 6, 0.85 + r * 0.15]]));
+  inst(cone(6), flat('#f6faff'), pick(peaks, (x, y, r) => [[x + 0.5, tall(y, r) * 0.79 + 0.02, y + 0.5, 0.385, tall(y, r) * 0.44, r * 6]]));
+  inst(new THREE.CylinderGeometry(0.3, 0.42, 1, 6), flat('#8fd0f4'), pick(pillars, (x, y) => [[x + 0.5, 0.55, y + 0.5, 1, 1.1, 0]]));
+  inst(cone(6), flat('#e2f6ff'), pick(pillars, (x, y) => [[x + 0.5, 1.2, y + 0.5, 0.3, 0.25, 0]]));
+  if (domes.length) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, 256, 64);
+    g.fillStyle = '#b9cde3';
+    for (let q = 0; q < 4; q++) { g.fillRect(0, q * 16, 256, 2); for (let a = 0; a < 8; a++) g.fillRect(a * 32 + (q % 2) * 16, q * 16, 2, 16); }
+    const snow = lam({ map: tex(c, true) });
+    const half = new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+    const tunnel = new THREE.CylinderGeometry(0.62, 0.62, 0.7, 16, 1, false, -Math.PI / 2, Math.PI);
+    const hole = new THREE.CylinderGeometry(0.44, 0.44, 0.02, 16, 1, false, -Math.PI / 2, Math.PI);
+    const add = (geo, mat, ...at) => { const m = new THREE.Mesh(geo, mat); m.position.set(...at); m.castShadow = m.receiveShadow = true; root.add(m); return m; };
+    for (const { x, w, z, d, door } of domes) {
+      add(half, snow, x + w / 2, 0, z + d / 2).scale.set(w / 2, Math.min(1.9, w * 0.45), d / 2 + 0.1);
+      if (door == null) continue;
+      for (const [geo, mat, dz] of [[tunnel, snow, -0.1], [hole, new THREE.MeshBasicMaterial({ color: '#1c2a3c' }), 0.26]]) {
+        const m = add(geo, mat, door + 0.5, 0, z + d + dz);
+        m.rotation.x = -Math.PI / 2;
+        m.scale.z = 1.45;
+      }
+    }
+  }
   const flame = inst(new THREE.ConeGeometry(0.1, 0.34, 7), new THREE.MeshBasicMaterial({ color: '#ffc24a' }), flames.map(([x, z]) => [x, 0.98, z, 1, 1, 0]));
   inst(new THREE.CylinderGeometry(0.06, 0.03, 0.34, 6), flat('#7a5230'), flames.map(([x, z]) => [x, 0.66, z, 1, 1, 0]));
   if (flame) flame.castShadow = false;
@@ -276,5 +332,5 @@ export function buildDecor(world, { mobile = false } = {}) {
 }
 
 /** Couleur du ciel (au-delà de la carte). */
-export const SKY = { overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16' };
-const FAR = { shop: SKY.shop, cave: SKY.cave };
+export const SKY = { overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16', givre: '#cfe0f4', givre_shop: '#1c2a48', givre_temple: '#1c2a48' };
+const FAR = { shop: SKY.shop, cave: SKY.cave, givre_shop: SKY.givre_shop, givre_temple: SKY.givre_temple };
