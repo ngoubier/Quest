@@ -15,7 +15,6 @@ export { drawHud } from './ui/Hud.js';
 export { QuestLogScene, DIFFICULTY } from './ui/QuestLogScene.js';
 export { GameOverScene } from './ui/GameOverScene.js';
 export { ShopScene } from './ui/ShopScene.js';
-export { OutfitScene } from './ui/OutfitScene.js';
 export { InventoryScene } from './ui/InventoryScene.js';
 export { QuizScene } from './quiz/QuizScene.js';
 export { QuestionBank, SUBJECTS } from './quiz/QuestionBank.js';

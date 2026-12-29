@@ -58,7 +58,7 @@ export function characterHD(c, dir, step, col, look = {}) {
   }
   // --- cape du héros (derrière)
   if (look.hero && (up || side)) {
-    const cape = look.cape ?? '#8a2a22'; // cape rouge sombre : le héros se distingue aussi de dos
+    const cape = '#8a2a22'; // cape rouge sombre : le héros se distingue aussi de dos
     if (up) {
       R(c, 8, 13 - bob, 16, 13, cape);
       for (const x of [12, 16, 20]) P(c, x, 16 - bob, 1, 9, tint(cape, -0.25));
@@ -66,8 +66,6 @@ export function characterHD(c, dir, step, col, look = {}) {
     } else {
       R(c, 6, 14 - bob, 6, 12, cape);
       P(c, 7, 17 - bob, 1, 8, tint(cape, -0.25));
-      if (look.stars) (P(c, 9, 18 - bob, 1, 1, look.stars), P(c, 8, 22 - bob, 1, 1, look.stars));
-      if (look.trim) P(c, 6, 24 - bob, 6, 2, look.trim);
     }
   }
 
@@ -99,13 +97,6 @@ export function characterHD(c, dir, step, col, look = {}) {
   P(c, 10, by + 1, 2, 8, bodyLight);
   P(c, 20, by + 1, 2, 9 + bob, bodyDark);
   P(c, 9, by + 9 + bob, 14, 2, bodyDark); // ourlet
-  if (look.hero && look.cape && up) {
-    // tenue achetée : la cape recouvre le dos
-    R(c, 8, by, 16, 12 + bob, look.cape);
-    for (const x of [12, 16, 20]) P(c, x, by + 3, 1, 8, tint(look.cape, -0.2));
-    if (look.stars) for (const [x, y] of [[10, 5], [14, 8], [18, 4], [21, 9], [11, 10]]) P(c, x, by + y, 1, 1, look.stars);
-    if (look.trim) (P(c, 8, by, 16, 2, look.trim), P(c, 8, by + 10 + bob, 16, 2, look.trim));
-  }
   if (look.armor) {
     const m = '#a8a8b8';
     R(c, 10, by + 1, 12, 7, m);
@@ -258,32 +249,6 @@ export function characterHD(c, dir, step, col, look = {}) {
     P(c, 11, hy, 5, 1, tint(hc, 0.3));
     if (down) R(c, 9, hy + 3, 14, 2, col.hatDark);
     if (side) R(c, 19, hy + 3, 7, 2, col.hatDark);
-  } else if (col.hat === 'wizard') {
-    // chapeau pointu à large bord, la pointe retombe en arrière
-    const t = side ? -1 : 1;
-    P(c, 5, hy + 5, 22, 1, tint(hc, -0.25));
-    P(c, 6, hy + 4, 20, 1, hc);
-    P(c, 10, hy + 2, 12, 2, col.hatDark); // ruban doré
-    [[10, 12], [11, 10], [12, 8], [13, 6], [14, 5], [15, 4]].forEach(([x, w], k) => hy + 1 - k >= 1 && P(c, x + (k > 2 ? t * (k - 2) : 0), hy + 1 - k, w, 1, hc));
-    P(c, 12, hy - 1, 1, 3, tint(hc, 0.25));
-    // pointe pliée qui retombe sur le côté, avec une étoile au bout
-    const px = side ? 5 : 21;
-    R(c, px, 1, 6, 3, hc);
-    R(c, side ? 3 : 25, 2, 4, 5, tint(hc, -0.12));
-    P(c, side ? 4 : 26, 7, 2, 2, col.hatDark);
-  } else if (col.hat === 'tricorn') {
-    R(c, 9, hy - 2, 14, 5, hc);
-    P(c, 11, hy - 1, 6, 1, tint(hc, 0.3));
-    P(c, 6, hy + 2, 20, 2, hc);
-    P(c, 5, hy, 3, 3, hc);
-    P(c, 24, hy, 3, 3, hc);
-    P(c, 7, hy + 4, 18, 1, col.hatDark); // galon doré
-    if (down) (P(c, 14, hy - 1, 4, 3, '#ffffff'), P(c, 15, hy, 1, 1, hc), P(c, 17, hy, 1, 1, hc)); // tête de mort
-  } else if (col.hat === 'crown') {
-    P(c, 9, hy, 14, 3, hc);
-    P(c, 9, hy + 2, 14, 1, tint(hc, -0.25));
-    for (const x of [9, 13, 17, 21]) (P(c, x, hy - 2, 2, 2, hc), P(c, x, hy - 2, 1, 1, '#ffffff'));
-    if (!up) (P(c, 15, hy, 2, 2, col.hatDark), P(c, 11, hy, 1, 1, '#3f7fd0'), P(c, 20, hy, 1, 1, '#3f7fd0'));
   }
 
   // --- épée du héros, dans le dos (vue de dos)

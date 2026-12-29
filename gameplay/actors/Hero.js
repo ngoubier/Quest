@@ -411,12 +411,10 @@ export class Hero extends Actor {
     this.anim.update(dt);
   }
 
-  /** Image du héros : en scaphandre sous l'eau (diver_*), sinon dans la tenue choisie, si l'ambiance a ce dessin. */
+  /** Image du héros : en scaphandre sous l'eau (diver_*), si l'ambiance a ce dessin. */
   frameName(name) {
     const chars = this.game.themes.current.sprites.chars;
-    if (this.adv.mapDef?.underwater && chars.has?.('diver_down_0')) return name.replace('player_', 'diver_');
-    const outfit = this.adv.state?.outfit;
-    return outfit && chars.has?.(`${outfit}_down_0`) ? name.replace('player_', `${outfit}_`) : name;
+    return this.adv.mapDef?.underwater && chars.has?.('diver_down_0') ? name.replace('player_', 'diver_') : name;
   }
 
   draw(r) {
