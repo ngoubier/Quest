@@ -84,7 +84,7 @@ export function drawHud(r, adv, { height = 16, counters = ['coin', 'key'], tall 
     bag = round(r.width - m - h, by, h, 'bag');
     quests = { x: m, y: by, w: r.width - m * 3 - h, h };
   } else quests = { x: left, y, w: right - m - left, h };
-  const label = goal ?? 'Mes quêtes';
+  const label = goal ?? adv.cfg.noGoal ?? 'Mes quêtes';
   const qs = tall ? 8 : 7;
   const free = quests.w - h - 6;
   const need = Math.ceil(r.measure(label, qs, s.font, true));

@@ -232,3 +232,11 @@ s'affichent en grand sous le bandeau (`drawBossBar`, `gameplay/ui/Hud.js`).
 Tout est dans `game/sounds.js` : les bruitages, les pas selon le sol (`stepOf`), la voix de chaque monstre et de chaque boss (`cryOf`), l'ambiance de chaque lieu (`SCAPES`, par niveau), et les moments qui font vibrer le téléphone (`buzz`, réglage « Vibration » du menu Réglages).
 
 Les enregistrements sont dans `game/sons/`, tous libres de droits (CC0, origine dans `game/sons/CREDITS.md`). Pour en ajouter un : une ligne dans `tools/build-sounds.mjs` (extrait, durée), relancer l'outil, puis utiliser son nom dans `game/sounds.js`. `tests/sounds.test.js` vérifie que chaque fichier existe et sert, que chaque carte a une ambiance et que chaque sol a un bruit de pas.
+
+## L'Arène
+
+Bouton « Arène » de l'accueil : un lieu à part pour essayer tous les outils, les pouvoirs, les monstres et les boss. Rien n'est sauvegardé et la partie du joueur ne change pas. `game/arene.js` adapte `AdventureScene` (`ArenaScene`, et l'écran de choix `ArenaPanel`) ; la carte et les listes sont dans `game/data/arene.js`.
+
+- Nouvel outil ou nouvel objet à pouvoir : une ligne dans `TOOLS` ou `POWERS`. `tests/arene.test.js` échoue tant qu'il en manque un.
+- Nouveau monstre : il arrive tout seul, il faut seulement son nom dans `NAMES`. Nouveau boss : son conseil dans `BOSS_TIPS`.
+- Dans l'Arène, un boss touché comme il faut baisse son bouclier sans question (`noQuestions`), et la Pierre de Sève rend un cœur toutes les 10 secondes (`regenEvery`).
