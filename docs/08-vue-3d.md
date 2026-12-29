@@ -25,7 +25,9 @@ pas choisie, le jeu le dit et passe en 2D (`switch.js`).
   plus de cent par carte. Un seul envoi à la carte graphique par sorte d'objet. Voir « Décors » dans `02-gameplay.md`.
 - `models.js` (habitants, Prébois, Mont Givré), `models2.js` (autres mondes), `kit.js` : les personnages, assemblés avec des formes rondes.
 - `actors.js` : pose les personnages. Il écoute les images que le jeu veut dessiner (`SpriteSheet.spy`) ;
-  une image sans modèle (objet) est simplement épaissie.
+  une image sans modèle serait simplement épaissie (il n'en reste aucune ; un test le vérifie).
+- `objects.js` : les objets (cœurs, coffres, leviers, pierres, flèches…), un modèle par image du jeu. Nouvel objet = nouvelle ligne ici.
+- `furniture.js` : les tuiles qui sont des meubles ou des plantes (table, étal, champignons rouges…), une forme par case ou par rangée.
 - `three.js` : la bibliothèque three.js r188 (licence MIT), réduite aux classes utilisées. Pour la refaire :
   un fichier qui réexporte ces classes (la liste est l'`export` à la fin de `three.js`), puis
   `esbuild entree.js --bundle --minify --format=esm`.

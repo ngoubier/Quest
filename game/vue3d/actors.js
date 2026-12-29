@@ -5,6 +5,7 @@ import * as THREE from './three.js';
 import { SpriteSheet } from '../../engine/index.js';
 import { MODELS, buildModel } from './models.js';
 import './models2.js';
+import { objectOf } from './objects.js';
 import { MAT, behind, instance } from './kit.js';
 import { lit } from './light.js';
 import { poseOf, raised } from '../../gameplay/actors/pose.js';
@@ -13,11 +14,10 @@ const TS = 16;
 const LEAN = -0.2; // léger recul : la caméra regarde d'en haut, on voit mieux les visages
 const YAW = { down: 0, right: Math.PI / 2, up: Math.PI, left: -Math.PI / 2 };
 
-// Objets : l'image est épaissie (profondeur en cases). LAID : posés à plat dans l'air (flèches...). Le reste reste une image.
-const SPRITE = /^(plate|poof|glint|bubble|iris_\d)/;
-const FLAT = /^(crumble|crumble_crack|spikes_down|block_\w+_down|geyser|geyser_warn)$/; // dessins au sol
-const LAID = /^(arrow|knife|trident_|thorn|boomerang)/;
-const DEEP = { chest: 0.62, chest_open: 0.62, block: 0.95, block_red: 0.95, block_blue: 0.95, trap: 0.95, statue: 0.6, log: 0.7, cage_gate: 0.2, lava_gate: 0.25, coral_gate: 0.3, clockgate: 0.4, bramble: 0.5, drum: 0.6, seal: 0.4, crystal: 0.35, shell: 0.35, target: 0.2, spikes_up: 0.8, well: 0.8, post: 0.2, locked: 0.4, gate: 0.2, ice_block: 0.95, icewall: 0.95, brazier: 0.5, bomb_0: 0.4, bomb_1: 0.4, lever_on: 0.35, lever_off: 0.35, sign: 0.14, lightdoor: 0.3 };
+// Les objets ont leur modèle dans objects.js. Une image encore sans modèle est épaissie, sauf les éclats et les dessins au sol.
+const SPRITE = /^(poof|glint)/;
+const FLAT = /^(crumble|crumble_crack|spikes_down)$/; // dessins au sol
+const DEPTH = 0.2; // épaisseur (en cases) d'une image sans modèle
 const CUBE = /^(block|block_red|block_blue|ice_block|icewall|trap_\w+)$/; // remplit sa case
 const TURN = /^(coin|key|key_red|key_blue|heart|heart_container|stone_\w+|amulet|potion|iris_heart|pearl|nugget|hint)$/;
 
@@ -25,7 +25,7 @@ export const actors = new THREE.Group();
 const nodes = new Map(); // entité → { group, kids, ... }
 const cache = new Map();
 const parts = (name) => { let p = cache.get(name); if (!p) cache.set(name, (p = buildModel(name))); return p; };
-const modelOf = (f) => { const n = f.replace(/_(?:(?:down|up|side)_)?\d$/, ''); return MODELS[n] ? n : null; };
+const modelOf = (f) => { const o = objectOf(f); if (o) return o; const n = f.replace(/_(?:(?:down|up|side)_)?\d$/, ''); return MODELS[n] ? n : null; };
 /** Prépare un modèle d'avance à chaque image : rien à fabriquer quand un monstre apparaît, et un chargement court. */
 export function warm() {
   const name = Object.keys(MODELS).find((n) => !cache.has(n));
@@ -35,7 +35,6 @@ export function warm() {
 
 // ------------------------------------------------------------------ image épaissie
 const slabMats = new Map();
-const GLOW = /^lightdoor$/; // brille de lui-même, même dans une salle sombre
 function slab(sheet, frame, depth) {
   const id = `${sheet.image.width}x${sheet.image.height}:${frame}`;
   let g = cache.get(id);
@@ -73,15 +72,14 @@ function slab(sheet, frame, depth) {
     g.userData.foot = Y(low);
     cache.set(id, g);
   }
-  const glow = GLOW.test(frame);
-  const key = glow ? `${id}:glow` : sheet.image;
+  const key = sheet.image;
   let m = slabMats.get(key);
   if (!m) {
     const t = new THREE.CanvasTexture(sheet.image);
     t.colorSpace = THREE.SRGBColorSpace;
     t.magFilter = t.minFilter = THREE.NearestFilter;
     t.generateMipmaps = false;
-    slabMats.set(key, (m = lit(new THREE[glow ? 'MeshBasicMaterial' : 'MeshLambertMaterial']({ map: t, alphaTest: 0.55, side: THREE.DoubleSide }), { misty: false })));
+    slabMats.set(key, (m = lit(new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.55, side: THREE.DoubleSide }), { misty: false })));
   }
   const mesh = new THREE.Mesh(g, m);
   mesh.castShadow = mesh.receiveShadow = true;
@@ -142,11 +140,14 @@ function kid(node, d) {
     c.group.scale.setScalar(MODELS[d.model][2]?.size ?? 1);
     c.meshes = [];
     c.group.traverse((o) => o.isMesh && c.meshes.push(o));
-  } else c = { group: slab(d.sheet, d.frame, DEEP[d.frame] ?? DEEP[d.frame.split('_')[0]] ?? 0.14), slab: true };
+  } else c = { group: slab(d.sheet, d.frame, DEPTH), slab: true };
   node.kids.set(key, c);
-  (d.model && !/_shield2?$/.test(d.model) ? node.yaw : node.group).add(c.group);
+  c.obj = MODELS[d.model]?.[2]?.obj && MODELS[d.model][2];
+  (d.model && !c.obj && !/_shield2?$/.test(d.model) ? node.yaw : node.group).add(c.group);
   return c;
 }
+
+const paint = (c, mat) => { if (c.mat !== mat) { c.mat = mat; for (const m of c.meshes) m.material = mat ?? m.userData.mat; } };
 
 export function place(e, heardNow, world, dt, time, covered = null) {
   let n = nodes.get(e);
@@ -185,19 +186,21 @@ export function place(e, heardNow, world, dt, time, covered = null) {
     const c = kid(n, d);
     c.group.visible = true;
     showBehind(e, c, d, hidden);
-    if (c.slab) {
+    if (c.slab || c.obj) {
       const m = c.group;
-      m.position.set((d.x + d.sheet.frameW / 2) / TS - e.cx / TS, -m.geometry.userData.foot, 0);
-      m.rotation.set(0, 0, 0);
-      if (e.show) { m.position.y += 0.35 + 1.25 * raised(e); continue; } // un trésor levé au-dessus de la tête
-      if (LAID.test(d.frame)) { m.rotation.x = -Math.PI / 2; m.position.set(0, 0.5, 0.5); if (/side$/.test(d.frame)) { const q = -Math.atan2(e.vy, e.vx); m.rotation.z = q; m.position.x = Math.sin(q) / 2; m.position.z = Math.cos(q) / 2; } } else if (TURN.test(d.frame)) { m.rotation.y = Math.sin(time * 2 + n.t0) * 0.85; m.position.y += 0.12 + Math.sin(time * 3 + n.t0) * 0.05; m.rotation.x = -0.25; } else m.rotation.x = DEEP[d.frame] || DEEP[d.frame.split('_')[0]] ? 0 : -0.3;
+      m.position.set((d.x + d.sheet.frameW / 2) / TS - e.cx / TS, c.slab ? -m.geometry.userData.foot : 0, 0);
+      m.rotation.set(-(c.obj?.lean ?? 0), 0, 0);
+      if (c.obj) paint(c, e.hitFlash > 0 ? MAT.flash : null);
+      if (e.show) m.position.y += 0.35 + 1.25 * raised(e); // un trésor levé au-dessus de la tête
+      else if (c.obj?.aim) m.rotation.y = Math.atan2(e.vx ?? 1, e.vy ?? 0); // pointe dans le sens du vol
+      else if (c.obj?.spin) m.rotation.y = time * 16;
+      else if (TURN.test(d.frame)) { m.rotation.y = Math.sin(time * 2 + n.t0) * 0.85; m.position.y += 0.12 + Math.sin(time * 3 + n.t0) * 0.05; m.rotation.x = -0.25; }
       continue;
     }
     if (!main) main = d;
     const s = { t: time + n.t0, walk: n.walk, move: n.move, attack: e.attack ? e.attack.t / (e.attackTime || 0.24) : null, arms: raised(e) };
     c.anim?.(c.j, s);
-    const mat = e.hitFlash > 0 ? MAT.flash : MODELS[d.model][2]?.ghost ? MAT.ghost : null;
-    if (c.mat !== mat) { c.mat = mat; for (const m of c.meshes) m.material = mat ?? m.userData.mat; }
+    paint(c, e.hitFlash > 0 ? MAT.flash : MODELS[d.model][2]?.ghost ? MAT.ghost : null);
   }
   // saut, enfoncement : l'écart entre l'image et la case de collision
   const flying = e.has?.('projectile');

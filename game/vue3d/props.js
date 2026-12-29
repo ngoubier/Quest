@@ -1,6 +1,7 @@
 // Le mobilier des mondes en volume : maisons, clôtures, lanternes, fleurs, rochers, coquillages…
 // Une fonction par objet (noms et tailles : game/art/decor.js). Unité : la case ; x = 0 au milieu, z = 0 au bas de l'objet
 // (devant), y = 0 au sol. Les images 2D (game/img/decor/) sont des photos de ces mêmes modèles.
+import { FURNITURE } from './furniture.js';
 import { Kit, tint } from './kit.js';
 
 const { sin, cos, PI } = Math;
@@ -156,7 +157,7 @@ const built = new Map();
 export function propShape(kind) {
   if (!built.has(kind)) {
     const k = new Kit({ lite: true });
-    PROPS[kind](k.part('a'));
+    (PROPS[kind] ?? FURNITURE[kind])(k.part('a'));
     const [{ solid, glow }] = k.done();
     built.set(kind, { solid, glow });
   }
