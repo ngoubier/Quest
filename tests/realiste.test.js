@@ -18,9 +18,9 @@ test('Décor réaliste : allumé au départ, dans tous les lieux ; le choix est 
   for (const id of Object.keys(MAPS)) assert.ok(r.wants(id), id); // tous les lieux de l'aventure
   assert.ok(!r.wants('arene'));
   for (const id of PLACES) assert.ok(MAPS[id] && VILLAGES[id] && REAL[id], id);
-  assert.equal(r.label, 'Décor réaliste : oui');
+  assert.equal(r.on, true);
   r.toggle();
-  assert.equal(r.label, 'Décor réaliste : non');
+  assert.equal(r.on, false);
   assert.equal(make(storage)[0].on, false);
   assert.equal(make(storage, '?realiste')[0].on, true);
   assert.equal(make(memory(), '?simple')[0].on, false);
@@ -40,7 +40,7 @@ test('Décor réaliste : allégé, puis coupé si ça rame, et cela reste noté 
   const seen = play(r, clock, 45, 60);
   assert.deepEqual(seen.map((s) => s[0]), ['lighten', 'off']);
   assert.ok(r.spent < 15000);
-  assert.equal(r.label, 'Décor réaliste : non');
+  assert.equal(r.on, false);
   assert.equal(make(storage)[0].on, false);
   // rallumé à la main sur le même appareil : il est surveillé, et coupé à nouveau
   r.toggle();

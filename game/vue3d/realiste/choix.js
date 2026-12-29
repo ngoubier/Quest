@@ -34,10 +34,6 @@ export class Realism {
     this.start();
   }
 
-  get label() {
-    return `Décor réaliste : ${this.on ? 'oui' : 'non'}`;
-  }
-
   wants(mapId) {
     return this.on && PLACES.has(mapId);
   }

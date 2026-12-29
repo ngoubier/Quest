@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { Camera, Input, SceneManager, Scene } from '../engine/index.js';
 import { Hero } from '../gameplay/index.js';
 import { PauseScene } from '../gameplay/ui/PauseScene.js';
+import { SettingsScene, ON_OFF } from '../gameplay/ui/SettingsScene.js';
 import { ICONS, PORTRAITS, HEROES, POSTERS } from '../game/art/pictures.js';
 
 const names = (dir) => readdirSync(new URL(`../game/img/${dir}/`, import.meta.url)).map((f) => f.replace(/\.webp$/, '')).sort();
@@ -86,6 +87,51 @@ test('Menu pause : toutes les cases tiennent dans l’écran, sans se chevaucher
     assert.notEqual(menu.index, 0);
     menu._go(0, -1);
     assert.equal(menu.index, 0);
+  }
+});
+
+test('Réglages : tout tient dans l’écran ; on touche la réponse voulue, on change aussi au clavier', () => {
+  const made = () => {
+    const v = { a: 2, b: 0 };
+    const closed = [];
+    const row = (group, k, choices, more) => ({ group, icon: 'note', label: k, choices, value: () => v[k] ?? 0, set: (n) => (v[k] = n), ...more });
+    const items = [
+      row('Son', 'a', ['Coupé', 'Doux', 'Normal']), row('Son', 'b', ON_OFF), row('Son', 'c', ['Coupé', 'Doux', 'Normal']),
+      row('Image', 'd', ['2D', '3D']), row('Image', 'e', ON_OFF, { enabled: () => false }), row('Image', 'f', ON_OFF),
+      { label: 'Sauvegarder', kind: 'main', onSelect: () => closed.push('s') }, { label: 'Revenir' }, { label: 'Quitter' },
+    ];
+    const menu = new SettingsScene({ items });
+    const input = new Input({ target: { addEventListener() {} } });
+    menu.game = { input, style: { font: 'x' }, audio: { play() {} } };
+    const step = () => (input.update(), menu.update(1));
+    const tap = (z) => (input.addTap(z.x + z.w / 2, z.y + z.h / 2), step());
+    const press = (k) => (input.update(), input.justPressed.add(k), menu.update(1));
+    return { v, closed, menu, tap, press };
+  };
+  for (const [w, h] of [[192, 415], [192, 300], [240, 180], [320, 192], [356, 192]]) {
+    const { v, closed, menu, tap, press } = made();
+    menu.draw(fakeRenderer(w, h));
+    const rows = menu.hits.filter((b) => b.choice === undefined);
+    assert.equal(rows.length, menu.items.length);
+    for (const b of menu.hits) assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= w && b.y + b.h <= h, `${w}x${h} ${b.index}`);
+    for (const b of rows) assert.ok(b.h >= 11, `${w}x${h} : ligne ${b.index} haute de ${b.h}`);
+    for (const a of rows) for (const b of rows) if (a.index < b.index) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${w}x${h} ${a.index}/${b.index}`);
+    const answer = (index, choice) => menu.hits.find((b) => b.index === index && b.choice === choice);
+    tap(answer(0, 0));
+    assert.equal(v.a, 0, 'réponse touchée, sans passer par les autres');
+    tap(rows.find((b) => b.index === 1));
+    assert.equal(v.b, 1, 'interrupteur : toute la ligne');
+    tap(rows.find((b) => b.index === 4));
+    assert.equal(v.e, undefined, 'réglage sans effet : ne bouge pas');
+    tap(rows.find((b) => b.index === 6));
+    assert.deepEqual(closed, ['s']);
+    menu.index = 0;
+    press('right');
+    assert.equal(v.a, 1);
+    press('down');
+    assert.equal(menu.index, 1);
+    press('left');
+    assert.equal(v.b, 0);
   }
 });
 

@@ -4,6 +4,7 @@
 //   { voices: [bruitage, ...] }                              — plusieurs ensemble (`at` : départ en secondes).
 // `solo: secondes` — la musique se tait pendant ce temps (sons à écouter : coquillages, tambours).
 // `buzz: durée ou [vibre, pause, ...]` en ms — légère vibration du téléphone, même son coupé (audio.onBuzz).
+// Deux volumes au choix du joueur : audio.music.volume (musique), audio.setEffects (bruitages et ambiance).
 // Les musiques en boucle : audio.music (Music.js). L'ambiance d'un lieu : audio.scape (Soundscape.js).
 
 import { INSTRUMENTS, playNote } from './instruments.js';
@@ -18,6 +19,8 @@ export class AudioEngine {
     this.sounds = new Map();
     this.volume = 0.35;
     this.muted = false;
+    this.effects = 1; // volume des bruitages et de l'ambiance : 0 = aucun
+    this.effectsBus = null;
     this.music = new MusicPlayer();
     this.solo = 0;
     this.samples = new Samples();
@@ -44,9 +47,12 @@ export class AudioEngine {
       this.master = this.ctx.createGain();
       this.master.gain.value = this.muted ? 0 : this.volume;
       this.master.connect(this.ctx.destination);
+      this.effectsBus = this.ctx.createGain();
+      this.effectsBus.gain.value = this.effects;
+      this.effectsBus.connect(this.master);
       this.music.connect(this.ctx, this.master);
       this.samples.connect(this.ctx);
-      this.scape.connect(this.ctx, this.master);
+      this.scape.connect(this.ctx, this.effectsBus);
       for (const spec of this.sounds.values()) this._preload(spec);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
@@ -63,6 +69,12 @@ export class AudioEngine {
   setMuted(muted) {
     this.muted = muted;
     if (this.master) this.master.gain.value = muted ? 0 : this.volume;
+  }
+
+  /** Volume des bruitages et de l'ambiance, sans toucher à la musique (1 = normal, 0 = aucun). */
+  setEffects(volume) {
+    this.effects = volume;
+    if (this.effectsBus) this.effectsBus.gain.value = volume;
   }
 
   /** Déclare un bruitage réutilisable : audio.define('door', {...}) puis audio.play('door'). */
@@ -82,7 +94,7 @@ export class AudioEngine {
   play(nameOrSpec) {
     const spec = typeof nameOrSpec === 'string' ? this.sounds.get(nameOrSpec) : nameOrSpec;
     if (spec?.buzz) this.onBuzz?.(spec.buzz);
-    if (!spec || !this.ctx || this.muted) return;
+    if (!spec || !this.ctx || this.muted || !this.effects) return;
     if (spec.solo) this.solo = this.ctx.currentTime + spec.solo;
     this._play(spec, this.ctx.currentTime);
   }
@@ -93,7 +105,7 @@ export class AudioEngine {
     if (spec.files) return this._sample(spec, t);
     const { type = 'harp', notes = [[440, 0.1]], vol = 0.3 } = spec;
     for (const [freq, dur] of notes) {
-      if (freq > 0) playNote(this.ctx, this.master, INSTRUMENTS[type] ? type : 'harp', freq, t, dur, vol);
+      if (freq > 0) playNote(this.ctx, this.effectsBus, INSTRUMENTS[type] ? type : 'harp', freq, t, dur, vol);
       t += dur;
     }
   }
@@ -107,7 +119,7 @@ export class AudioEngine {
     if (!buf) return; // pas encore chargé
     const g = this.ctx.createGain();
     g.gain.value = vol;
-    g.connect(this.master);
+    g.connect(this.effectsBus);
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     if (rate) src.playbackRate.value = rate[0] + Math.random() * (rate[1] - rate[0]);

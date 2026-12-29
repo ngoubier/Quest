@@ -51,10 +51,6 @@ export class ViewSwitch {
     this._keep();
   }
 
-  get label() {
-    return `Vue : ${this.on ? '3D' : '2D'}`;
-  }
-
   /** Charge la vue 3D d'avance (écran d'accueil), pour commencer l'aventure directement en 3D. */
   prepare() {
     if (!this.on || this.state !== 'off') return;
