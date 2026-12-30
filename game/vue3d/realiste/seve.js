@@ -1,6 +1,7 @@
 // La Forêt des Murmures en semi-réaliste : mêmes cases et mêmes objets que dans le jeu ; sous-bois, Grand Chêne, rivière.
 import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
+import { hang } from '../pancartes.js';
 import { G, L, blades, fernImage, leafImage, leaves, matter, pond, skyEnv, soil } from './matieres.js';
 import { OWN, PICK, boulder, campfire, craft, fbm, flower, foliage, hash, house, paint, range, shop, smooth, tuft, vnoise, weld, yard, zones } from './atelier.js';
 
@@ -87,6 +88,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   yield;
 
   // objets
+  yield* hang(adv.mapId, root, mats.solid, shop, L); // les pancartes des toits
   const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
   for (const [kind, list] of Object.entries(kinds)) { if (/^(flowers|flowers_blue|tuft|pebbles|moss_rock|fern)$/.test(kind)) continue; const p = shop(PICK[kind] ? (c) => PICK[kind](c) : null); yield* craft(MINE[kind] ?? OWN[kind] ?? PROPS[kind], p); yield; const { solid, glow } = yield* p.weave(), l = list.map((o) => { const q = place(o); if (/shroom/.test(kind)) q[3] = q[4] = q[5] = 0.9 + hash(o.x, o.y, 2) * 0.2; return q; }); if (solid) yield* many(solid, mats.solid, l, { cell: 10 }); if (glow) yield* many(glow, mats.glow, l, { cast: false, cell: 14 }); }
   { const p = shop(); shroom(p, -0.14, -0.6, 0.98, { ...AMANITA, lean: 0.05 }); shroom(p, 0.25, -0.27, 0.68, { ...AMANITA, lean: -0.12 }); shroom(p, -0.3, -0.24, 0.4, { ...AMANITA, flat: 1, lean: 0.12 }); const l = find(/^red_mushroom$/).map(([x, y]) => [x + 0.5, 0, y + 1, 1, 1, 1]); if (l.length) yield* many(p.geos().solid, mats.solid, l); }

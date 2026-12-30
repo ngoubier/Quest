@@ -8,6 +8,7 @@ import { propShape } from './props.js';
 import { FURNITURE as SHAPED, WIDE } from './furniture.js';
 import { glowTexture, sunBeams, halos, lit, reliefTexture } from './light.js';
 import { buildWater, isDeck, isWater, waterOf } from './water.js';
+import { simpleSigns } from './pancartes.js';
 
 const TS = 16;
 export const PITCH = 0.86; // inclinaison de la caméra (radians sous l'horizon)
@@ -444,6 +445,8 @@ export function buildDecor(world, { mobile = false, shine = false, ripples = fal
   if (glows) root.add(glows);
   const beams = ripples ? sunBeams(W, H, PITCH) : null;
   if (beams) root.add(beams);
+
+  for (const m of simpleSigns(world.adv?.mapId)) root.add(m);
 
   const dispose = () => (reliefMap.dispose(), glowMap?.dispose(), water?.dispose(), root.traverse((o) => { if (o.userData.shared) return void o.dispose?.(); o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }));
   root.renderOrder = -2; // le décor d'abord, puis les silhouettes, puis les personnages
