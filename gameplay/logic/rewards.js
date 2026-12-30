@@ -6,11 +6,12 @@ export const STARS = 3;
 export const NEEDED = 4;
 
 export const ENCHANTED = {
+  // id : l'objet du sac et son image (img/moments/<id>) ; hearts : cœurs de vie donnés tout de suite ; pouvoirs : `powers` dans game/main.js
   suite: { id: 'ench_boots', name: 'Bottes du vent', icon: '👢', color: '#4aa8ff', power: 'Tu cours plus vite.' },
-  grille: { id: 'ench_magnet', name: 'Aimant enchanté', icon: '🧲', color: '#ff6a7f', power: 'Les pièces et les cœurs viennent à toi.' },
+  grille: { id: 'ench_magnet', name: 'Aimant enchanté', icon: '🧲', color: '#ff6a7f', power: 'Le butin des monstres vient à toi.' },
   intrus: { id: 'ench_lens', name: 'Loupe enchantée', icon: '🔍', color: '#7ad8c0', power: 'Elle brille près d’un trésor caché.' },
   balance: { id: 'ench_purse', name: 'Bourse enchantée', icon: '👛', color: '#ffc53a', power: 'Les monstres laissent plus de pièces.' },
-  tourne: { id: 'ench_gem', name: 'Cristal enchanté', icon: '💎', color: '#b48aff', power: 'Un cœur de vie en plus.' },
+  tourne: { id: 'ench_gem', name: 'Cristal enchanté', icon: '💎', color: '#b48aff', power: 'Un cœur de vie en plus.', hearts: 1 },
 };
 
 /** Pièces d'une énigme : `tries` essais ratés avant de trouver (null : pas trouvée). */

@@ -52,3 +52,53 @@ test('le niveau suit la classe, monte en fin de série et baisse après deux err
   assert.equal(levelFor(8, 3, [true, false, false]), 1);
   assert.equal(levelFor(10, 4, [true, true, true, true]), 5);
 });
+
+test('table des énigmes : étoiles gardées dans la partie, pièces, objets et pouvoirs', async () => {
+  const { GameState, AdventureScene, Pickup, PuzzleTable, ENCHANTED } = await import('../gameplay/index.js');
+  const { finishSeries } = await import('../gameplay/logic/rewards.js');
+  const { ITEMS, MAPS } = await import('../game/data/index.js');
+  const { THEME } = await import('../game/themes.js');
+  const { CHARMS } = await import('../game/art/pictures.js');
+  const { existsSync } = await import('node:fs');
+  assert.ok(Object.values(MAPS.overworld.objects).some((o) => o.type === 'puzzletable'));
+  for (const { id } of Object.values(ENCHANTED)) {
+    assert.ok(ITEMS[id].quest && THEME.sprites.objects.frames.includes(id) && CHARMS.includes(id), id);
+    assert.ok(existsSync(new URL(`../game/img/moments/${id}.webp`, import.meta.url)), id);
+  }
+  const state = new GameState();
+  let menu, saved = 0;
+  const adv = Object.assign(Object.create(AdventureScene.prototype), {
+    state, cfg: { items: ITEMS, tileSize: 16, powers: { magnet: { item: 'ench_magnet' }, lens: { item: 'ench_lens' } }, hidden: { list: [{ map: 'm', item: 'x', at: [5, 5] }] } },
+    game: { audio: { play() {} }, scenes: { push: (s) => (menu = s) } }, toasts: [], autosave: () => saved++, format: (t) => t, mapId: 'm',
+  });
+  new PuzzleTable({ x: 0, y: 0, props: {} }).verb;
+  adv.openLogic();
+  const good = [0, 0, 0, 0, 1];
+  for (let k = 0; k < 3; k++) menu.onWin(finishSeries(menu.progress, 'tourne', good));
+  assert.equal(state.count('coin'), 27);
+  assert.equal(state.count('ench_gem'), 1);
+  assert.equal(state.maxHp, 8);
+  assert.equal(saved, 3);
+  menu.onWin(finishSeries(menu.progress, 'tourne', good)); // l'objet ne se gagne qu'une fois
+  assert.equal(state.maxHp, 8);
+  assert.equal(state.count('coin'), 32);
+  const again = new GameState();
+  const kept = state.toJSON();
+  again.load(kept);
+  assert.equal(again.logic.stars.tourne, 3);
+  delete kept.logic; // partie d'avant
+  again.load(kept);
+  assert.deepEqual(again.logic, { stars: {} });
+  // l'aimant attire le butin, pas les objets posés sur la carte
+  adv.hero = { x: 0, y: 0, w: 10, h: 10, cx: 5, cy: 5 };
+  const at = (props) => { const p = new Pickup({ x: 40, y: 0, props }); p.world = { game: adv.game, scene: adv, tilemap: null }; Object.defineProperty(p, 'adv', { value: adv }); p.t = 1; p.update(0.1); return p.x; };
+  assert.equal(at({ item: 'coin', lifetime: 10 }), 43);
+  state.give('ench_magnet');
+  assert.ok(at({ item: 'coin', lifetime: 10 }) < 43);
+  assert.equal(at({ item: 'coin' }), 43);
+  // la loupe prévient une fois en arrivant
+  state.give('ench_lens');
+  Object.assign(adv.hero, { cx: 60, cy: 60 });
+  adv._updateLens(); adv._updateLens();
+  assert.equal(adv.toasts.length, 1);
+});

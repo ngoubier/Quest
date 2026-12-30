@@ -18,6 +18,7 @@ export const ROOF_SIGNS = {
 
 /** at : où l'accrocher (cases) ; side : le côté où elle s'étend (1 = à droite) ; near : [x, z, rayon], d'où on la voit. */
 export const NEAR_SIGNS = {
+  overworld: [{ name: 'Énigmes', icon: 'livre', at: [8.2, 4.9], side: 1, near: [7.5, 6, 2.6] }],
   temps: [{ name: 'Marchande', icon: 'sac', at: [27.15, 30], side: 1, near: [26.5, 30, 3] }],
   soleil: [{ name: 'Marchande', icon: 'sac', at: [13.15, 17], side: 1, near: [12.5, 17, 3] }],
   marees: [{ name: 'Marchande', icon: 'sac', at: [14.15, 17], side: 1, near: [13.5, 17, 3] }],

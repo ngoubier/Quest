@@ -321,3 +321,12 @@ du jeu permet de voyager depuis le menu, comme `worldExit`. Dessin : `paintMap` 
 `mount` (`gameplay/actors/riding.js`) : un personnage qui se monte une fois le drapeau `tame` posé. Action pour monter, Action sans rien
 devant pour descendre, `callMount` pour l'appeler avec un outil. En selle, on va plus vite, rien ne blesse, et les portes font descendre.
 La monture retient où elle attend. Si la partie est reprise au même endroit que le héros, elle se décale.
+
+## Jeux de logique (les énigmes du hibou)
+
+Un objet `{ type: 'puzzletable' }` sur une carte ouvre cinq jeux : suites, grille, intrus, balances, formes tournées.
+
+- `gameplay/logic/puzzles.js` fabrique les énigmes (aucune n'est écrite à la main) ; le niveau suit la classe.
+- `gameplay/logic/rewards.js` : pièces, étoiles et objets enchantés. Une série compte 5 énigmes ; 4 trouvées du premier coup donnent une étoile ; 3 étoiles donnent l'objet du jeu.
+- `gameplay/ui/LogicScene.js` : les écrans. Les étoiles sont gardées dans la partie (`state.logic`).
+- Pouvoirs des objets : `swift`, `magnet`, `lens`, `purse` dans `powers` (`game/main.js`). Images : `game/img/moments/ench_*.webp`.

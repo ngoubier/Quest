@@ -11,8 +11,8 @@ const LOOK = { suite: ['🚂', 'Que vient-il après ?'], grille: ['🧩', 'La ca
 const GOOD = '#1c8a43';
 const BAD = '#c92a47';
 
-/** Objet enchanté dans son halo ; pas encore gagné : une ombre. */
-function drawEnchanted(r, o, x, y, z, { won = true, t = 0 } = {}) {
+/** Objet enchanté dans son halo ; pas encore gagné : une ombre. Sans son image : un émoji. */
+function drawEnchanted(r, pictures, o, x, y, z, { won = true, t = 0 } = {}) {
   const c = r.ctx;
   const g = c.createRadialGradient(x, y, z * 0.1, x, y, z * 0.75);
   g.addColorStop(0, won ? o.color : '#e6dcc6');
@@ -20,8 +20,8 @@ function drawEnchanted(r, o, x, y, z, { won = true, t = 0 } = {}) {
   c.fillStyle = g;
   c.fillRect(x - z, y - z, z * 2, z * 2);
   c.save();
-  if (!won) (c.filter = 'grayscale(1)'), (c.globalAlpha = 0.4);
-  r.text(o.icon, x, y + z * 0.05, { size: z * 0.72, font: EMOJI, align: 'center', baseline: 'middle' });
+  if (!won) (c.filter = 'grayscale(1)'), (c.globalAlpha *= 0.35);
+  if (!drawPic(r, pictures?.get(`moments/${o.id}`), x - z * 0.55, y - z * 0.55, z * 1.1)) r.text(o.icon, x, y + z * 0.05, { size: z * 0.72, font: EMOJI, align: 'center', baseline: 'middle' });
   c.restore();
   if (won) for (let i = 0; i < 4; i++) {
     const a = i * 1.7 + 0.5, k = 0.55 + 0.45 * Math.sin(t * 2.4 + i * 2);
@@ -106,12 +106,12 @@ export class LogicMenuScene extends Scene {
         r.fitText(LOOK[kind][1], b.x + 36, b.y + h / 2 - 3, w - 88, { color: s.dim, size: 8, font: s.font });
         stars(r, b.x + 41, b.y + h / 2 + 13, n, 5, 13);
         roundRect(r, b.x + w - 49, b.y + 7, 1, h - 16, 0.5, '#e6dcc6');
-        drawEnchanted(r, o, b.x + w - 25, b.y + h / 2 - 1, 28, { won: n >= STARS, t: this.t + k });
+        drawEnchanted(r, this.game.pictures, o, b.x + w - 25, b.y + h / 2 - 1, 28, { won: n >= STARS, t: this.t + k });
       } else {
         r.text(LOOK[kind][0], b.x + w / 2, b.y + h * 0.17, { size: h * 0.2, font: EMOJI, align: 'center', baseline: 'middle' });
         r.fitText(KINDS[kind], b.x + w / 2, b.y + h * 0.33, w - 6, { color: s.text, size: 8.5, font: s.font, bold: true, align: 'center' });
         stars(r, b.x + w / 2 - 11, b.y + h * 0.5, n, 4.5, 11);
-        drawEnchanted(r, o, b.x + w / 2, b.y + h * 0.76, Math.min(30, h * 0.3), { won: n >= STARS, t: this.t + k });
+        drawEnchanted(r, this.game.pictures, o, b.x + w / 2, b.y + h * 0.76, Math.min(30, h * 0.3), { won: n >= STARS, t: this.t + k });
       }
     });
     r.fitText(`${STARS} étoiles dans un jeu : son objet enchanté !`, W / 2, r.height - foot + (tall ? 7 : 2), W - 16, { color: '#fff', size: tall ? 8.5 : 7.5, font: s.font, bold: true, align: 'center' });
@@ -124,7 +124,7 @@ export class LogicMenuScene extends Scene {
     r.withAlpha(0.6, () => r.rect(0, 0, r.width, r.height, '#1a0d3a'));
     const w = Math.min(176, r.width - 16), h = 128, x = (r.width - w) / 2, y = (r.height - h) / 2;
     drawPanel(r, x, y, w, h, s);
-    drawEnchanted(r, o, x + w / 2, y + 35, 44, { won: true, t: this.t });
+    drawEnchanted(r, this.game.pictures, o, x + w / 2, y + 35, 44, { won: true, t: this.t });
     r.fitText(o.name, x + w / 2, y + 64, w - 12, { color: s.accent, size: 13, font: title, bold: true, align: 'center' });
     r.fitText(o.power, x + w / 2, y + 83, w - 12, { color: s.text, size: 8.5, font: s.font, align: 'center' });
     r.fitText(n >= STARS ? 'Il est à toi !' : `Encore ${STARS - n} étoile${STARS - n > 1 ? 's' : ''} dans « ${KINDS[this.info]} »`, x + w / 2, y + 102, w - 12, { color: n >= STARS ? GOOD : s.dim, size: 8.5, font: s.font, bold: true, align: 'center' });
@@ -331,7 +331,7 @@ export class LogicScene extends Scene {
     if (object) {
       const z = Math.min(56, h * 0.3) * Math.min(1, 0.4 + this.t * 1.6);
       line('Objet enchanté !', y + 9, 14, s.accent, true, title);
-      drawEnchanted(r, object, cx, y + h * 0.36, z, { t: this.t });
+      drawEnchanted(r, this.game.pictures, object, cx, y + h * 0.36, z, { t: this.t });
       line(object.name, y + h * 0.55, 13, s.text, true, title);
       line(object.power, y + h * 0.55 + 18, 9, s.text);
       if (h > 170) line(`et ${coins} pièces`, y + h * 0.55 + 33, 9, s.dim);

@@ -31,6 +31,7 @@ import { Golden } from './actors/golden.js';
 import { WorldMapScene } from './ui/WorldMapScene.js';
 import { fallenMonsters, reviveMonsters } from './respawn.js';
 import { PlanScene } from './ui/PlanScene.js';
+import { LogicMenuScene } from './ui/LogicScene.js';
 import { createMinigame } from './minigames/index.js';
 import { StoryScene } from './ui/StoryScene.js';
 import { Boss } from './actors/Boss.js';
@@ -43,9 +44,9 @@ import { btn, onTouch } from './script/buttons.js';
 export const SPIN_TIP = () => `Garde ${btn('action')} appuyé, puis relâche : coup tournoyant !`;
 
 /** Ce que dit le bouton Action (Hero.nextAction). */
-export const ACTION_WORDS = { talk: 'Parler', open: 'Ouvrir', read: 'Lire', use: 'Utiliser', look: 'Regarder', ride: 'Monter', dismount: 'Descendre', enter: 'Entrer', human: 'Redevenir', strike: 'Frapper' };
+export const ACTION_WORDS = { talk: 'Parler', open: 'Ouvrir', read: 'Lire', use: 'Utiliser', look: 'Regarder', ride: 'Monter', dismount: 'Descendre', enter: 'Entrer', human: 'Redevenir', play: 'Jouer', strike: 'Frapper' };
 /** Sa couleur : vert pour l'épée, rose pour les gens, orange pour ce qu'on ouvre ou utilise, bleu canard pour ce qu'on regarde. */
-export const ACTION_COLORS = { talk: '#d2397f', open: '#c96a00', use: '#c96a00', read: '#0c8796', look: '#0c8796', ride: '#8a4ad8', dismount: '#8a4ad8', enter: '#c96a00', human: '#8a4ad8', strike: '#36b35a' };
+export const ACTION_COLORS = { talk: '#d2397f', open: '#c96a00', use: '#c96a00', read: '#0c8796', look: '#0c8796', ride: '#8a4ad8', dismount: '#8a4ad8', enter: '#c96a00', human: '#8a4ad8', play: '#3f6fd8', strike: '#36b35a' };
 
 const AUTOSAVE_EVERY = 20; // secondes de jeu entre deux sauvegardes automatiques
 const RECAP_AFTER = 3 * 3600 * 1000; // absence (ms) après laquelle on rappelle où on en était
@@ -88,7 +89,8 @@ const longAgo = (time) => time > 0 && Date.now() - time >= RECAP_AFTER;
 //   powers: { regen: condition, ... },         // pouvoirs du héros, actifs quand leur condition est vraie :
 //            regen (1 cœur par minute), light (éclaire les salles sombres), reveal (passages secrets),
 //            slow (monstres rapides ralentis), fireSword (coups d'épée doubles), bubble (bloque un coup),
-//            armor (dégâts de 2 et plus divisés par 2), freeze (marcher contre la lave la fige)
+//            armor (dégâts de 2 et plus divisés par 2), swift (court plus vite), magnet (attire le butin),
+//            lens (prévient près d'un trésor caché), purse (monstres plus généreux), freeze (marcher contre la lave la fige)
 //   end: { message, story: [pages] },          // fin : histoire en images (facultative), puis félicitations
 //   scape: (adv) => ambiance,  steps: (tuile, carte) => bruitage,  cries: { image: bruitage },  // sons du lieu, pas, voix
 //   muteItem: false,              // réglages sans la ligne « Son » (le jeu a ses propres volumes dans menuItems)
@@ -384,6 +386,7 @@ export class AdventureScene extends Scene {
     this.state.playTime += dt;
     if ((this._autosaveIn -= dt) <= 0) this.autosave();
     this._updateRegen(dt);
+    this._updateLens();
     if (this._updateAir(dt)) return;
     // arrêt sur image d'un coup fort : le monde attend une fraction de seconde
     if (this.freeze > 0) return void (this.freeze -= dt);
@@ -445,6 +448,33 @@ export class AdventureScene extends Scene {
     if (this._regen < (this.cfg.regenEvery ?? 60)) return;
     this._regen = 0;
     if (this.state.hp < this.state.maxHp && this.state.hp > 0) (this.state.heal(2), this.game.audio.play('heal'));
+  }
+
+  /** Pouvoir « lens » : prévient quand on arrive près d'un trésor pas encore trouvé (une fois par passage). */
+  _updateLens() {
+    if (!this.power('lens') || !this.hero) return;
+    const ts = this.cfg.tileSize;
+    const far = (t) => Math.hypot((t.at[0] + 0.5) * ts - this.hero.cx, (t.at[1] + 0.5) * ts - this.hero.cy);
+    const near = (this.cfg.hidden?.list ?? []).find((t) => t.map === this.mapId && !this.state.count(t.item) && far(t) < (this._lens === t.item ? 9 : 6) * ts);
+    if (near && this._lens !== near.item) (this.toast('Ta loupe brille : un trésor est caché tout près !'), this.game.audio.play('secret'));
+    this._lens = near?.item ?? null;
+  }
+
+  /** Les jeux de logique : étoiles gardées dans la partie, pièces et objets donnés à la fin de chaque série. */
+  openLogic() {
+    const st = this.state;
+    this.game.audio.play('menu_ok');
+    this.game.scenes.push(new LogicMenuScene({
+      progress: st.logic,
+      age: st.profile?.age ?? 8,
+      coins: () => st.count('coin'),
+      onWin: ({ coins, object }) => {
+        if (coins) this.collect('coin', coins, { force: true });
+        if (object) this.collect(object.id, 1, { force: true });
+        if (object?.hearts) st.setMaxHp(st.maxHp + 2 * object.hearts, true);
+        this.autosave();
+      },
+    }));
   }
 
   /** Gèle une case (lave, eau) : elle reste figée. */

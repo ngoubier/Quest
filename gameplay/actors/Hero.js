@@ -223,7 +223,7 @@ export class Hero extends Actor {
       const keep = (this.facing === 'left' && x < 0) || (this.facing === 'right' && x > 0) || (this.facing === 'up' && y < 0) || (this.facing === 'down' && y > 0);
       if (!keep) this.facing = x < 0 ? 'left' : x > 0 ? 'right' : y < 0 ? 'up' : 'down';
       const len = Math.hypot(x, y);
-      const sp = (this.ride ? RIDE_SPEED : this.fox ? FOX_SPEED : this.speed) * (this.sinking > 0 ? 0.35 : 1) * (this.adv.mapDef.underwater ? 0.85 : 1) * (this.windup > 0.15 ? 0.6 : 1);
+      const sp = (this.ride ? RIDE_SPEED : this.fox ? FOX_SPEED : this.speed * (this.adv.power('swift') ? 1.2 : 1)) * (this.sinking > 0 ? 0.35 : 1) * (this.adv.mapDef.underwater ? 0.85 : 1) * (this.windup > 0.15 ? 0.6 : 1);
       const res = this.move((x / len) * sp * dt, (y / len) * sp * dt, { cornerAssist: 6 });
       this.anim.play(`walk_${animDir(this.facing)}`);
       this._footstep(sp * dt, res);

@@ -113,7 +113,7 @@ export class InventoryScene extends Scene {
       });
     }
     options.push({ label: 'Retour', onSelect: (m) => m.close() });
-    if (options.length === 1) return (this.msg = 'Objet de quête : garde-le bien !');
+    if (options.length === 1) return (this.msg = def.charm ? 'Sa magie agit toute seule.' : 'Objet de quête : garde-le bien !');
     this.game.scenes.push(new MenuScene({ title: cap(adv.itemName(item)), width: 140, items: options, dimBackground: false }));
   }
 
@@ -157,7 +157,7 @@ export class InventoryScene extends Scene {
     const sel = items[this.sel];
     if (sel) {
       const def = adv.itemDef(sel[0]);
-      r.fitText(cap(adv.itemName(sel[0], sel[1] > 1)) + (def.quest && !def.tool ? '  (quête)' : ''), x + 12, ty, w - 24, { color: s.accent, size: 8, font: s.font, bold: true });
+      r.fitText(cap(adv.itemName(sel[0], sel[1] > 1)) + (def.charm ? '  (enchanté)' : def.quest && !def.tool ? '  (quête)' : ''), x + 12, ty, w - 24, { color: s.accent, size: 8, font: s.font, bold: true });
       r.textBlock(buttonText(def.description ?? ''), x + 12, ty + 11, w - 24, { color: s.text, size: 7, font: s.font, lineHeight: 8.5, maxLines: 3 });
     } else r.text('Case vide', x + 12, ty, { color: s.dim, size: 8, font: s.font });
     r.fitText(this.msg || help('Touche encore l’objet pour l’utiliser', `Touche encore, ou ${btn('action')} : choisir · ${btn('back')} : fermer`), x + 12, ty + 38, w - 24, { color: s.dim, size: 6, font: s.font });

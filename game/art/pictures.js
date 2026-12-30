@@ -27,6 +27,8 @@ export const TREASURES = [
   'spell_grow', 'spell_lift', 'spell_fox', 'spell_echo', 'silver_flute', 'star_staff', 'iris_heart', 'iris_armor', 'stone_givre', 'stone_seve', 'stone_aurore', 'stone_temps', 'stone_soleil', 'stone_marees',
 ];
 export const BEATEN = ['boss', 'yeti', 'ronce', 'masque', 'minotaure', 'worm', 'kraken', 'morgor', 'gobelune', 'orageon', 'malombre'];
-export const MOMENTS = [...TREASURES, ...BEATEN.map((b) => `b_${b}`), 'f_win', 'f_ko', 'g_win', 'g_ko', 'alia'];
+/** Objets enchantés des jeux de logique. */
+export const CHARMS = ['ench_boots', 'ench_magnet', 'ench_lens', 'ench_purse', 'ench_gem'];
+export const MOMENTS = [...TREASURES, ...CHARMS, ...BEATEN.map((b) => `b_${b}`), 'f_win', 'f_ko', 'g_win', 'g_ko', 'alia'];
 
 export const makePictures = (base = new URL('../img/', import.meta.url).href) => new Pictures(base, { icons: ICONS, portraits: PORTRAITS, heros: HEROES, accueil: POSTERS, moments: MOMENTS, decor: Object.keys(DECOR_KINDS) });
