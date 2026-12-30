@@ -1,6 +1,7 @@
 // Prébois en semi-réaliste : mêmes cases, mêmes objets, mêmes hauteurs que dans le jeu ; seules les formes et les matières changent.
 import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
+import { hang } from '../pancartes.js';
 import { G, L, matter, soil, blades, leafImage, leaves, pond, skyEnv } from './matieres.js';
 import { OWN, PICK, boulder, craft, fbm, flower, foliage, hash, house, paint, range, shop, smooth, tuft, vnoise, weld } from './atelier.js';
 
@@ -43,6 +44,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   { const cells = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let n = false; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) n ||= wet(name(x + a, y + b)); if (n && name(x, y) !== 'cave_mouth') cells.push([x, y]); } const p = [], idx = []; cells.forEach(([x, y], i) => { p.push(x, -0.1, y, x + 1, -0.1, y, x + 1, -0.1, y + 1, x, -0.1, y + 1); idx.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals(); add(g, mats.pond, { cast: false }); }
 
   // maisons, objets
+  yield* hang('overworld', root, mats.solid, shop, L); // les pancartes des toits
   const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
   const SKIP = /^(flowers|flowers_blue|tuft|pebbles|moss_rock|apple_tree)$/;
   for (const [kind, list] of Object.entries(kinds)) { if (SKIP.test(kind)) continue; const p = shop(PICK[kind] ? (c) => PICK[kind](c) : null); yield* craft(OWN[kind] ?? PROPS[kind], p); yield; const { solid, glow } = yield* p.weave(); if (solid) yield* many(solid, mats.solid, list.map(place), { cell: 10 }); if (glow) yield* many(glow, mats.glow, list.map(place), { cast: false, cell: 14 }); }

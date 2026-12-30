@@ -12,7 +12,8 @@ import { FRANCE, VOISINS, CONTINENTS } from '../../content/quiz/cartes.js';
 //   { line: [0, 100, 10], ask: 70 }         droite graduée (début, fin, pas), le nombre à lire
 //   { bars: [['lundi', 3], ...] }           graphique en barres
 //   { flag: 'France' }                      drapeau
-//   { compass: 'est' }                      rose des vents, une direction à nommer
+//   { compass: 'est' }                      rose des vents, une direction à nommer ('nord-est' : huit directions)
+//   { compass: 'est', turn: true }          la flèche rouge est connue, on demande une autre direction (N reste écrit)
 // drawPicture(r, img, cx, top, { w, h }) dessine dans w × h au plus et renvoie la hauteur utilisée.
 
 const EMOJI = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',system-ui,sans-serif";
@@ -41,7 +42,10 @@ export const SEAS = { 'la Manche': [-1.4, 49.95], 'l’océan Atlantique': [-3.7
 export const OCEANS = { 'l’océan Atlantique': [-38, 28], 'l’océan Pacifique': [-140, 2], 'l’océan Indien': [78, -27] };
 export const CONTINENT_NAMES = { 'l’Afrique': 'afrique', 'l’Europe': 'europe', 'l’Asie': 'asie', 'l’Océanie': 'oceanie', 'l’Amérique du Nord': 'ameriqueNord', 'l’Amérique du Sud': 'ameriqueSud', 'l’Antarctique': 'antarctique' };
 
-/** Drapeaux : bandes ('v' verticales, 'h' horizontales), ou croix [fond, bras, bord]. */
+/**
+ * Drapeaux : bandes ('v' verticales, 'h' horizontales, avec leurs largeurs si elles diffèrent),
+ * croix ('+', 'x' avec un bord en plus), rond 'o', étoiles '*', et deux dessins à part : 'uk', 'us'.
+ */
 export const FLAGS = {
   'la France': ['v', '#1f3c9a', '#ffffff', '#e0323c'],
   'l’Italie': ['v', '#1a8a4a', '#ffffff', '#d0303a'],
@@ -52,6 +56,26 @@ export const FLAGS = {
   'la Suisse': ['+', '#d8202a', '#ffffff'],
   'la Suède': ['x', '#1a5a9a', '#f8cc2a'],
   'le Japon': ['o', '#ffffff', '#c8203a'],
+  'l’Espagne': ['h', '#c01a24', '#f8c82a', '#c01a24', [1, 2, 1]],
+  'l’Autriche': ['h', '#d8202a', '#ffffff', '#d8202a'],
+  'la Pologne': ['h', '#ffffff', '#d8203a'],
+  'l’Ukraine': ['h', '#1a5ab8', '#f8d82a'],
+  'la Hongrie': ['h', '#c8303a', '#ffffff', '#3a7a50'],
+  'la Russie': ['h', '#ffffff', '#1a3aa0', '#d8202a'],
+  'la Bulgarie': ['h', '#ffffff', '#0a9a6a', '#d8202a'],
+  'l’Estonie': ['h', '#1a72ce', '#1c1c1c', '#ffffff'],
+  'la Colombie': ['h', '#f8d02a', '#1a3a9a', '#c8202a', [2, 1, 1]],
+  'la Roumanie': ['v', '#1a2f8a', '#f8d02a', '#c8202a'],
+  'la Côte d’Ivoire': ['v', '#f0802a', '#ffffff', '#1a9a5a'],
+  'le Mali': ['v', '#1aa04a', '#f8d82a', '#c8202a'],
+  'la Guinée': ['v', '#c8202a', '#f8d82a', '#1a9a5a'],
+  'le Nigeria': ['v', '#0a8a50', '#ffffff', '#0a8a50'],
+  'le Danemark': ['x', '#c8142e', '#ffffff'],
+  'la Finlande': ['x', '#ffffff', '#12386e'],
+  'la Norvège': ['x', '#c0142e', '#ffffff', '#12285a'],
+  'la Chine': ['*', '#de2a18', '#ffde1a'],
+  'le Royaume-Uni': ['uk', '#14246a'],
+  'les États-Unis': ['us', '#ffffff'],
 };
 
 /** Une image qui gagne à être grande (carte, frise...) : l'écran large lui réserve une moitié. */
@@ -296,6 +320,9 @@ const PAINT = {
       losange: [[cx, y - s], [cx + s * 0.7, y], [cx, y + s], [cx - s * 0.7, y]],
       pentagone: poly(5),
       hexagone: poly(6),
+      octogone: poly(8, Math.PI / 8),
+      trapèze: [[cx - s * 0.6, y - k], [cx + s * 0.6, y - k], [cx + s * 1.4, y + k], [cx - s * 1.1, y + k]],
+      parallélogramme: [[cx - s * 0.7, y - k], [cx + s * 1.5, y - k], [cx + s * 0.7, y + k], [cx - s * 1.5, y + k]],
     }[img.shape];
     if (pts) (path(c, pts), c.closePath());
     else (c.beginPath(), c.arc(cx, y, s, 0, Math.PI * 2)); // cercle
@@ -363,13 +390,48 @@ const PAINT = {
     const H = Math.min(h, 60);
     const W = H * 1.5;
     const x = cx - W / 2;
-    const [kind, a, b, d] = FLAGS[img.flag];
+    const [kind, ...cols] = FLAGS[img.flag];
+    const [a, b, d] = cols;
     const box = (X, Y, ww, hh, col) => ((c.fillStyle = col), c.fillRect(X, Y, ww, hh));
-    if (kind === 'v') [a, b, d].forEach((col, i) => box(x + (i * W) / 3, top, W / 3 + 0.2, H, col));
-    else if (kind === 'h') [a, b, d].forEach((col, i) => box(x, top + (i * H) / 3, W, H / 3 + 0.2, col));
-    else box(x, top, W, H, a);
+    box(x, top, W, H, a);
+    if (kind === 'v' || kind === 'h') {
+      const bands = cols.filter((col) => typeof col === 'string');
+      const sizes = cols.find(Array.isArray) ?? bands.map(() => 1);
+      const all = sizes.reduce((t, n) => t + n, 0);
+      let from = 0;
+      bands.forEach((col, i) => {
+        const [p, size] = [from / all, sizes[i] / all];
+        if (kind === 'v') box(x + p * W, top, size * W, H, col);
+        else box(x, top + p * H, W, size * H, col);
+        from += sizes[i];
+      });
+    }
     if (kind === '+') (box(cx - H * 0.09, top + H * 0.2, H * 0.18, H * 0.6, b), box(cx - H * 0.3, top + H * 0.41, H * 0.6, H * 0.18, b));
-    if (kind === 'x') (box(x + W * 0.3, top, H * 0.2, H, b), box(x, top + H * 0.4, W, H * 0.2, b));
+    const nordic = (t, col) => (box(x + W * 0.3 + H * (0.1 - t / 2), top, H * t, H, col), box(x, top + H * (0.5 - t / 2), W, H * t, col));
+    if (kind === 'x') (nordic(d ? 0.26 : 0.2, b), d && nordic(0.13, d));
+    const star = (X, Y, rad) => {
+      path(c, Array.from({ length: 10 }, (_, i) => [X + Math.sin((i * Math.PI) / 5) * rad * (i % 2 ? 0.4 : 1), Y - Math.cos((i * Math.PI) / 5) * rad * (i % 2 ? 0.4 : 1)]));
+      c.closePath();
+      c.fillStyle = b;
+      c.fill();
+    };
+    if (kind === '*') (star(x + W * 0.17, top + H * 0.26, H * 0.16), [[0.34, 0.1], [0.4, 0.2], [0.4, 0.34], [0.34, 0.44]].forEach(([u, v]) => star(x + W * u, top + H * v, H * 0.055)));
+    if (kind === 'uk') {
+      c.lineCap = 'butt';
+      const bar = (X, Y, X2, Y2, lw, col) => ((c.strokeStyle = col), (c.lineWidth = H * lw), path(c, [[x + X * W, top + Y * H], [x + X2 * W, top + Y2 * H]]), c.stroke());
+      c.save();
+      c.beginPath();
+      c.rect(x, top, W, H);
+      c.clip();
+      for (const [lw, col] of [[0.2, '#ffffff'], [0.07, '#c8142e']]) (bar(0, 0, 1, 1, lw, col), bar(0, 1, 1, 0, lw, col));
+      for (const [lw, col] of [[0.33, '#ffffff'], [0.2, '#c8142e']]) (bar(0, 0.5, 1, 0.5, lw, col), bar(0.5, 0, 0.5, 1, lw, col));
+      c.restore();
+    }
+    if (kind === 'us') {
+      for (let i = 0; i < 13; i += 2) box(x, top + (i * H) / 13, W, H / 13, '#b8223a');
+      box(x, top, W * 0.42, (H * 7) / 13, '#2a3466');
+      for (let i = 0; i < 4; i++) for (let k = 0; k < 5; k++) disc(c, x + W * (0.05 + k * 0.08), top + H * (0.08 + i * 0.13), H * 0.018, '#ffffff');
+    }
     if (kind === 'o') disc(c, cx, top + H / 2, H * 0.3, b);
     c.strokeStyle = '#3a3040';
     c.lineWidth = 0.8;
@@ -381,16 +443,21 @@ const PAINT = {
     const R = Math.min(h, 84) / 2;
     const y = top + R;
     disc(c, cx, y, R - 0.5, PAPER, '#8a6a3a', 1);
-    ['nord', 'est', 'sud', 'ouest'].forEach((d, i) => {
-      const a = (i / 4) * Math.PI * 2 - Math.PI / 2;
+    const eight = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'];
+    const diagonal = img.compass.includes('-');
+    // La flèche rouge en dernier : aucune autre pointe ne la recouvre.
+    [...eight].sort((d, e) => (d === img.compass) - (e === img.compass)).forEach((d) => {
+      const i = eight.indexOf(d);
+      if (i % 2 && !diagonal) return;
+      const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
       const dir = [Math.cos(a), Math.sin(a)];
       path(c, [[cx + dir[0] * R * 0.55, y + dir[1] * R * 0.55], [cx - dir[1] * R * 0.14, y + dir[0] * R * 0.14], [cx + dir[1] * R * 0.14, y - dir[0] * R * 0.14]]);
       c.closePath();
       c.fillStyle = d === img.compass ? RED : '#4a5a8a';
       c.fill();
       const p = [cx + dir[0] * R * 0.77, y + dir[1] * R * 0.77];
-      if (d === img.compass) question(c, ...p, R * 0.16);
-      else if (d === 'nord' || (img.compass === 'nord' && d === 'sud')) label(c, d[0].toUpperCase(), ...p, R * 0.32);
+      if (d === img.compass && !img.turn) question(c, ...p, R * 0.16);
+      else if (d === 'nord' || (img.compass === 'nord' && d === 'sud' && !img.turn)) label(c, d[0].toUpperCase(), ...p, R * 0.32);
     });
     return R * 2;
   },
@@ -410,6 +477,6 @@ export function describePicture(img) {
   if (img.line) return `droite graduée de ${img.line[0]} à ${img.line[1]}`;
   if (img.bars) return `graphique : ${img.bars.map((b) => b.join(' ')).join(', ')}`;
   if (img.flag) return `drapeau : ${img.flag}`;
-  if (img.compass) return `boussole : ${img.compass}`;
+  if (img.compass) return `boussole : flèche vers ${img.compass}`;
   return 'image';
 }

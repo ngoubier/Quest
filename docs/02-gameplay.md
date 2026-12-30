@@ -255,6 +255,8 @@ Les enregistrements sont dans `game/sons/`, tous libres de droits (CC0, origine 
 Bouton « Quiz » de l'accueil : toutes les questions, par classe, matière et thème, en choix multiples, par séries de 10. Pas de pièces ; les progrès (`quiz-<profil>`) sont à part de la partie. `gameplay/ui/QuizModeScene.js` (écrans), `gameplay/quiz/practice.js` (séries, progrès), `content/quiz/qcm.js` (mauvaises réponses, thèmes).
 
 - Nouvelle question à écrire ou nouvelle dictée : une ligne `id = mauvaise 1|mauvaise 2` dans `qcm.js`. Nouveau calcul : son nom dans un thème de `TOPICS.maths`. `tests/practice.test.js` échoue tant qu'il en manque.
+- Deux modes à côté des matières (`makeModes` dans `qcm.js`) : « En images » (cartes, drapeaux, boussole, frises…) et « Écoute l'anglais » (la voix de l'appareil dit le mot, écrit seulement à la correction ; bouton « Lentement »).
+- Chaque thème change avec la classe : au moins trois questions nouvelles par an (`ages[0]` = la classe) ou un nouveau type de calcul, sinon `tests/practice.test.js` échoue. Pour compléter un thème : `content/quiz/classes.js`, ou `images.js` pour les images. Une série commence par les nouveautés de la classe.
 - Question des parents : dans « Tout mélanger » de sa matière ; en choix multiples si la réponse est un nombre, sinon à écrire.
 
 ## L'Arène

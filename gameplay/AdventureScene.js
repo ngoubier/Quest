@@ -79,6 +79,7 @@ const longAgo = (time) => time > 0 && Date.now() - time >= RECAP_AFTER;
 //   saveNamespace: 'mon-jeu',
 //   allowThemeSwitch: true,
 //   colorLoss: (adv) => 0.5,                   // 0..1 : le monde perd ses couleurs (0 = normal)
+//   signs: { onRoofs(mapId, style, ts), near(r, adv, at) },   // pancartes 2D des toits, étiquettes de près (game/art/pancartes.js)
 //   worldView: (r, adv, saturation) => bool,   // autre dessin du monde (vue 3D) ; false = dessin 2D habituel
 //   loading: { busy(adv), draw(r, adv) },     // écran de chargement : tant que busy, l'aventure attend (monstres compris)
 //   menuItems: (adv) => [...],                 // lignes ajoutées aux réglages (format : ui/SettingsScene.js)
@@ -261,7 +262,7 @@ export class AdventureScene extends Scene {
     const world = new World({ game: this.game, tilemap, camera, viewport: vp });
     world.adv = this;
     world.decor = decor;
-    world.scenery = decorSprites(decor, this.game.pictures, ts0);
+    world.scenery = [...decorSprites(decor, this.game.pictures, ts0), ...(this.cfg.signs?.onRoofs(mapId, this.game.style, ts0) ?? [])];
     this.world = world;
     world.softShadows = world.blend = world.life = !!this.fx;
     this.ambience.set(this.cfg.ambience?.(mapId, def, this) ?? null);
@@ -1463,11 +1464,13 @@ export class AdventureScene extends Scene {
     c.restore();
   }
 
-  /** Ce qui cache la vue : obscurité, eau, tempête. `at(x, y)` : où la vue 3D montre un point du monde ({ x, y, k = agrandissement }). */
+  /** Ce qui cache la vue (obscurité, eau, tempête), puis les étiquettes des lieux. `at(x, y)` : où la vue 3D montre un point du monde ({ x, y, k = agrandissement }). */
   drawVeils(r, at) {
     this._drawDark(r, at);
     this._drawUnderwater(r);
     this._drawStorm(r, at);
+    const cam = this.world.camera;
+    this.cfg.signs?.near(r, this, at ?? ((x, y) => ({ x: x - cam.x, y: y - cam.y, k: 1 })));
   }
 
   draw(r) {

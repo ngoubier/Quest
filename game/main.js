@@ -13,6 +13,7 @@ import * as QCM from '../content/quiz/qcm.js';
 import { FONT, TITLE_FONT, loadFonts, UI_COLORS, creamPanel } from './art/ui.js';
 import { makePictures, TREASURES } from './art/pictures.js';
 import { DECOR_KINDS } from './art/decor.js';
+import { NearSigns, signSprites } from './art/pancartes.js';
 import { SONGS, musicFor } from './music.js';
 import { SFX, cryOf, scapeFor, stepOf } from './sounds.js';
 import { ViewSwitch } from './vue3d/switch.js';
@@ -192,6 +193,7 @@ loading = new LoadingScreen({
 });
 game.pictures.preload('heros/');
 
+const nearSigns = new NearSigns();
 const config = () => ({
   maps: MAPS,
   legend: LEGEND,
@@ -236,6 +238,7 @@ const config = () => ({
   cries: cryOf, // voix d'un monstre battu, d'un boss qui apparaît
   tileLights: TILE_LIGHTS,
   colorLoss: (adv) => (adv.state.flag('opt_dim_colors') ? colorLoss(adv) : 0),
+  signs: { onRoofs: signSprites, near: (r, adv, at) => nearSigns.draw(r, adv, at) }, // noms des bâtiments (game/data/pancartes.js)
   worldView: (r, adv, saturation) => views.draw(r, adv, saturation),
   loading,
   muteItem: false, // pas de « Son : coupé » : la musique et les bruits ont chacun leur volume
