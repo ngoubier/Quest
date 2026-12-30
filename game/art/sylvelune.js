@@ -311,7 +311,7 @@ export function paintSylvelune(r, zone, { open, lantern, ...view }) {
         });
       }
       const lit = (id, col = '#fff2d0') => (open.has(id) ? col : '#a79fc0');
-      road('sylve', 'sy_ecole', 0, lit('sy_lac', '#a8e08a')); // le pont de liane
+      road('sylve', 'sy_ecole', 0, lit('sy_ecole', '#a8e08a')); // le pont de liane
       road('sylve', 'sy_jardin', 0, lit('sy_jardin'));
       road('sylve', 'sy_arbres', 0, lit('sy_arbres'));
       road('sy_ecole', 'sy_lac', 0.06, lit('sy_lac'));

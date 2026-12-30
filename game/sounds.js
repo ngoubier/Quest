@@ -168,6 +168,16 @@ export const SFX = {
   lac_bump: rec('tissu', 0.6, { rate: [0.7, 0.8], buzz: 40 }),
   lac_magic: rec('magie', 0.5, { rate: [0.95, 1.05] }),
   lac_gate: rec('dalle', 0.6, { rate: [0.7, 0.8] }),
+  // ---------------------------------------------------------------- la cité sous le lac (game/cite/)
+  city_hoof: rec(many('goutte', 2), 0.13, { rate: [1.3, 1.8] }),
+  city_grass: rec(many('pas_herbe', 3), 0.22, { rate: [0.8, 1] }),
+  city_jump: rec('souffle', 0.25, { rate: [1.3, 1.5] }),
+  city_splash: rec('bulle', 0.4, { rate: [0.8, 1] }),
+  city_swim: rec('bulle', 0.12, { rate: [1.2, 1.6] }),
+  city_flood: rec('souffle', 0.6, { rate: [0.5, 0.55], buzz: 30 }),
+  city_wrong: rec('pop', 0.5, { rate: [0.6, 0.65] }),
+  city_magic: rec('magie', 0.55),
+  city_bells: rec('carillon', 0.5),
   // ---------------------------------------------------------------- la cime des étoiles, dans les arbres géants (game/arbres/)
   tree_step: rec(many('pas_herbe', 3), 0.16, { rate: [1.2, 1.5] }),
   tree_wood: rec(many('pas_bois', 2), 0.24, { rate: [1, 1.3] }),

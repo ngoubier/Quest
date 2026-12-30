@@ -1,6 +1,7 @@
 // LES CARTES DU MONDE — le royaume d'Iris (ses lieux, ses couleurs perdues) et, à part, Sylvelune, le royaume des elfes.
 import { enterGarden } from './sylve-minuscule.js';
 import { enterTrees } from './sylve-arbres.js';
+import { enterCity } from './sylve-cite.js';
 import { AFTER_TOWER, takeOff } from './sylve-vol.js';
 import { paintKingdom, placeOn } from '../art/royaume.js';
 import { paintSylvelune } from '../art/sylvelune.js';
@@ -56,7 +57,7 @@ export const SYLVE_WORLD = { id: 'sylve', name: 'Sylvelune', kind: 'magic', colo
 // play : le lieu est un niveau à part, lancé par ce script à la place d'une carte (mapId) ; fresh : tant que c'est vrai, « Nouveau ».
 export const SYLVE_NODES = [
   { id: 'sylve', boss: 'gobelune_defeated', name: 'Le village des elfes', tall: [0.4, 0.88], wide: [0.405, 0.885], sign: ['Village des elfes'], open: null, maps: ['sylve'], quests: ['sylve', 'moon_petals'], mapId: 'sylve', at: [22, 29], facing: 'up', openText: 'La reine Elenwë t’attend', done: { quest: 'sylve' }, doneText: 'Les lanternes brillent ✓' },
-  { id: 'sy_lac', name: 'Le lac de lune', tall: [0.19, 0.53], wide: [0.17, 0.6], sign: ['Lac de lune'], open: 'fill:sylve:27,18', closedText: 'De l’autre côté de la rivière. Le pont manque !', maps: [], quests: [], mapId: 'sylve', at: [16, 13], facing: 'left', openText: 'Une licorne attend au bord de l’eau', done: 'sy_foal', doneText: 'Les licornes sont réunies ✓' },
+  { id: 'sy_lac', name: 'Le lac de lune', tall: [0.19, 0.53], wide: [0.17, 0.6], sign: ['Lac de lune'], open: 'sy_foal', closedText: 'Un secret dort au fond de l’eau. Aide d’abord Étoile, la licorne.', maps: [], quests: ['cite'], play: enterCity, fresh: { quest: 'cite', status: 'none' }, openText: 'Une cité dort au fond de l’eau', done: 'sy_city', doneText: 'La cité est réveillée ✓' },
   { id: 'sy_ecole', name: 'La tour d’Ondin', tall: [0.56, 0.56], wide: [0.6, 0.6], sign: ['Tour d’Ondin'], open: { all: ['fill:sylve:27,18', { quest: 'sylve' }] }, closedText: 'Ondin, le sorcier, est en voyage.', maps: ['sylve_tour'], quests: ['licornes', 'livres'], mapId: 'sylve', at: [31, 12], facing: 'up', openText: 'Une leçon de magie t’attend', done: { quest: 'licornes' }, doneText: 'Tu sais préparer les potions ✓' },
   { id: 'sy_marais', boss: 'gobelune_defeated', name: 'Le marais aux chaudrons', tall: [0.8, 0.7], wide: [0.83, 0.84], sign: ['Marais aux', 'chaudrons'], open: { item: 'spell_fox' }, closedText: 'Trop de brume. Ondin connaît peut-être un sort.', maps: ['sylve_marais', 'sylve_mare'], quests: ['marais', 'crapotins'], mapId: 'sylve_marais', at: [1, 14], facing: 'right', openText: 'Une lune à retrouver', done: { quest: 'marais' }, doneText: 'Le marais est libre ✓' },
   { id: 'sy_iles', boss: 'orageon_defeated', name: 'Les îles volantes', tall: [0.27, 0.225], wide: [0.42, 0.36], sign: ['Îles volantes'], open: 'sy_zephyrin', closedText: 'Seul le phénix du lac de lune peut t’y emmener.', maps: ['sylve_iles', 'sylve_nid'], quests: ['iles', 'brouteur'], mapId: 'sylve_iles', at: [22, 28], facing: 'up', openText: 'Les dragons ont besoin de toi', done: { quest: 'iles' }, doneText: 'Le ciel est aux dragons ✓' },
@@ -79,8 +80,7 @@ export const SYLVE_MAP = {
   currentNode: ({ mapId, hero, cfg }) => {
     if (mapId !== 'sylve') return SYLVE_NODES.find((n) => n.maps.includes(mapId))?.id ?? 'sylve';
     const ts = cfg.tileSize ?? 16;
-    if (!hero || hero.y >= 18 * ts) return 'sylve'; // au sud de la rivière
-    return hero.x < 22 * ts ? 'sy_lac' : 'sy_ecole';
+    return !hero || hero.y >= 18 * ts ? 'sylve' : 'sy_ecole'; // au sud ou au nord de la rivière
   },
 };
 
