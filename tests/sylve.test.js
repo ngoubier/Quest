@@ -7,6 +7,9 @@ import { applyDecor } from '../gameplay/decor.js';
 import { DECOR_KINDS } from '../game/art/decor.js';
 import { ITEMS, LEGEND, MAPS, QUESTS } from '../game/data/index.js';
 import { AZURINE_TOUR } from '../game/data/sylve-azurine.js';
+import { VolScene, keepFlight } from '../game/vol/VolScene.js';
+import { questionsFor } from '../game/vol/calculs.js';
+import * as parcours from '../game/vol/parcours.js';
 import { HIDDEN } from '../game/data/treasures.js';
 import { ROLES, THEME } from '../game/themes.js';
 
@@ -855,4 +858,67 @@ test('L’écaille d’Azurine : elle vient dehors à Sylvelune, nulle part aill
   const flights = [...trips(AZURINE_TOUR), ...trips(keep.objects.Z), ...trips(MAPS.sylve_cime.objects.Z)];
   assert.ok(flights.length >= 7);
   for (const [to, x, y] of flights) assert.ok('.=_'.includes(MAPS[to].rows[y][x]), `${to} ${x},${y} : ${MAPS[to].rows[y][x]}`);
+});
+
+test('Grand vol : Azurine le propose après la tour ; il se refait, et ne paie que les nouvelles étoiles', () => {
+  const adv = place('sylve', [32, 12]);
+  adv.mapDef = MAPS.sylve;
+  const { state } = adv;
+  const { actionContext } = adv;
+  let asked = null;
+  const scenes = [];
+  adv.actionContext = (o) => ({ ...actionContext(o), state, quests: adv.quests, toast() {}, game: { ...adv.game, scenes: { push: (s) => scenes.push(s) } }, ask: (q, { choices }) => (asked = choices) });
+  ITEMS.dragon_scale.use(adv, null);
+  assert.equal(asked.some((c) => /grand vol/.test(c.label)), false, 'pas avant la tour');
+  state.quests.tour = { status: 'done', step: 8 };
+  ITEMS.dragon_scale.use(adv, null);
+  asked.find((c) => /grand vol/.test(c.label)).onSelect();
+  assert.ok(scenes[0] instanceof VolScene);
+  assert.equal(state.quests.vol.status, 'active');
+  assert.equal(keepFlight(state, { lights: 100, stars: 2 }), 20);
+  adv.quests.evaluate();
+  assert.equal(state.quests.vol.status, 'done');
+  assert.equal(keepFlight(state, { lights: 60, stars: 1 }), 0);
+  assert.equal(keepFlight(state, { lights: 200, stars: 3 }), 10);
+  assert.deepEqual([state.counter('vol_lights'), state.counter('vol_stars')], [200, 3]);
+});
+
+test('Grand vol : sans 3D, on revient au jeu avec un mot d’explication ; fermé, il ne laisse rien ouvert', async () => {
+  const run = async (load) => {
+    const log = [];
+    const scene = new VolScene({ state: new GameState(), toast: (t) => log.push(t), onDone: () => log.push('retour'), load });
+    const manager = { stack: [scene], get top() { return this.stack.at(-1); }, pop() { this.stack.pop().exit(); } };
+    Object.assign(scene, { game: { audio: {} }, manager });
+    const { warn } = console;
+    console.warn = () => {};
+    try { scene.enter(); await new Promise((ok) => setTimeout(ok, 5)); } finally { console.warn = warn; }
+    return { log, scene, manager };
+  };
+  const bad = await run(() => Promise.reject(new Error('webgl')));
+  assert.match(bad.log[0], /3D/);
+  assert.equal(bad.log[1], 'retour');
+  assert.equal(bad.manager.stack.length, 0);
+  let removed = 0, closed = 0, opts = null;
+  const good = await run(async () => [{ openScreen: () => ({ root: {}, host: { remove: () => removed++ } }) }, { fly: (r, o) => ((opts = o), { close: () => closed++ }) }]);
+  assert.equal(opts.age, 8);
+  opts.onFinish({ lights: 90, stars: 1 });
+  opts.leave();
+  assert.deepEqual([removed, closed, good.manager.stack.length], [1, 1, 0]);
+  assert.match(good.log[0], /10 pièces/);
+});
+
+test('Grand vol : tout est à portée d’Azurine, et chaque calcul a une seule bonne réponse', () => {
+  const { RINGS, LIGHTS, CLOUDS, SUMS, REACH, STORM, NOTES, TOTAL, starsFor } = parcours;
+  for (const o of [...RINGS, ...LIGHTS, ...CLOUDS]) assert.ok(Math.abs(o.u) <= REACH.u && o.v >= REACH.low && o.v <= REACH.high, JSON.stringify(o));
+  for (const c of CLOUDS) assert.ok(c.s > STORM[0] && c.s < STORM[1], 'les nuages noirs sont dans l’orage, où l’on peut souffler');
+  for (const s of SUMS) assert.ok(!RINGS.some((r) => r.s > s - 60 && r.s < s + 5 && r.s > s - 30), `la voie est libre devant le calcul ${s}`);
+  for (let i = 1; i < NOTES.length; i++) assert.ok(NOTES[i][0] > NOTES[i - 1][0]);
+  assert.deepEqual([0, TOTAL / 2, TOTAL].map(starsFor), [1, 2, 3]);
+  for (let age = 6; age <= 10; age++) for (let k = 0; k < 60; k++) for (const q of questionsFor(age, SUMS.length)) {
+    assert.equal(new Set(q.choices).size, 3, q.text);
+    assert.equal(q.choices.filter((c) => c === q.answer).length, 1);
+    assert.ok(q.choices.every((c) => c > 0));
+    const [a, op, b] = q.text.split(' ');
+    assert.equal({ '+': +a + +b, '−': a - b, '×': a * b, '÷': a / b }[op], q.answer, q.text);
+  }
 });

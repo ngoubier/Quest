@@ -150,3 +150,12 @@ Salle noire, eau et tempête de sable restent dessinées par le jeu (`AdventureS
 avant de foncer, de sauter ou de lancer, monstre touché, monstre vaincu (`Fallen`), trésor levé (`Hero.showItem`).
 La 2D l'applique au dessin (`withPose`), la 3D au modèle. Rien ne bouge au repos, et les zones de collision ne
 changent pas. Seule règle de jeu modifiée : un monstre qui fonce se tasse 0,3 s avant de partir.
+
+## Le grand vol (`game/vol/`)
+
+Une vue 3D à part, chargée au premier envol et posée sur le jeu, avec son propre écran (`shadow root`) et son propre `WebGLRenderer`, libérés au retour.
+
+- `VolScene.js` : la scène du jeu. Elle ouvre l'écran, garde le record, et revient au jeu si l'appareil ne dessine pas la 3D.
+- `vol.js` : le vol (pilotage, ce qu'on ramasse, caméra, commandes). L'image s'allège toute seule si elle ralentit.
+- `parcours.js` : où sont les anneaux, les étoiles, les nuages et les calculs. C'est là qu'on change le vol.
+- `monde.js` : la vallée, l'eau, les arbres, les îles, la tour, le ciel et les heures du voyage (`HOURS`). `dragon.js` : Azurine en vol.

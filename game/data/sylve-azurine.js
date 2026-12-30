@@ -1,6 +1,7 @@
 // AZURINE — la grande dragonne et son écaille : elle emmène le héros à la tour de Malombre (étape 5), et l'en ramène.
 // À part de sylve-tour.js, parce que les îles volantes (sylve-iles.js) s'en servent aussi.
-import { runActions } from '../../gameplay/index.js';
+import { check, runActions } from '../../gameplay/index.js';
+import { AFTER_TOWER, flightChoice, offerFlight, takeOff } from './sylve-vol.js';
 
 export const fly = (to, at, facing = 'up') => ({ travel: { to, at, facing } });
 const TOWER = [7, 50];
@@ -21,7 +22,7 @@ export function blowScale(adv, bag) {
       { sound: 'lift' },
       { say: 'Tu souffles sur l’écaille. Elle devient toute chaude... Un grand vent tiède, et Azurine se pose devant toi !' },
       start,
-      { ask: 'Azurine te tend son aile. Où veux-tu aller ?', choices: [{ label: 'À la tour de Malombre', do: toTower }, { label: 'Chez elle, aux îles', do: [{ sound: 'lift' }, fly('sylve_iles', [23, 14])] }, later('Rester ici')] },
+      { ask: 'Azurine te tend son aile. Où veux-tu aller ?', choices: [...(check(AFTER_TOWER, adv.state) ? [flightChoice] : []), { label: 'À la tour de Malombre', do: toTower }, { label: 'Chez elle, aux îles', do: [{ sound: 'lift' }, fly('sylve_iles', [23, 14])] }, later('Rester ici')] },
     ],
     adv.actionContext({ speaker: 'Azurine, la grande dragonne', portrait: 'dragonne' }),
   );
@@ -39,5 +40,12 @@ export const AZURINE_TOUR = [
     ],
   },
   { when: { quest: 'tour', status: 'active' }, do: [{ ask: 'La tour t’attend. On y va ?', choices: [{ label: 'Monter sur son dos', do: toTower }, later()] }] },
-  { when: { quest: 'tour', status: 'done' }, do: [{ say: ['Depuis que Malombre a rallumé la Grande Lanterne, mes petits n’ont plus peur du noir.', 'Enfin, presque. Pépin dort encore avec la queue sur les yeux.'] }] },
+  {
+    when: [AFTER_TOWER, { quest: 'vol', status: 'none' }],
+    do: [
+      { say: ['Tu montes toujours derrière moi, et tu fermes les yeux. Si, si, je l’ai vu !', 'Et si, cette fois, c’était toi qui me dirigeais ?'] },
+      { ask: 'Azurine s’allonge et te tend son aile. On fait un grand vol ?', choices: [{ label: 'Oh oui !', do: takeOff }, { label: 'Pas maintenant', do: [offerFlight, { say: 'Souffle sur mon écaille quand tu voudras. Je serai là !' }] }] },
+    ],
+  },
+  { when: AFTER_TOWER, do: [{ say: ['Depuis que Malombre a rallumé la Grande Lanterne, mes petits n’ont plus peur du noir.', 'Enfin, presque. Pépin dort encore avec la queue sur les yeux.'] }, { ask: 'On va faire un tour là-haut ?', choices: [flightChoice, later()] }] },
 ];
