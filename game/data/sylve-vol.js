@@ -1,5 +1,5 @@
 // LE GRAND VOL — la récompense après la tour : Azurine laisse tenir les rênes. Le vol lui-même : game/vol/.
-// Il se refait autant qu'on veut, chez Azurine (sort Écho) ou en soufflant sur son écaille.
+// Il se refait autant qu'on veut : depuis la carte de Sylvelune, chez Azurine (sort Écho) ou en soufflant sur son écaille.
 import { VolScene } from '../vol/VolScene.js';
 
 export const AFTER_TOWER = { quest: 'tour', status: 'done' };
@@ -14,7 +14,7 @@ export const VOL_QUESTS = [
       {
         goal: 'Voler avec Azurine jusqu’à la Grande Lanterne',
         done: 'sy_flight',
-        hints: ['Dehors, à Sylvelune, ouvre ton sac et souffle sur l’écaille d’Azurine.', 'Tu peux aussi aller la voir sur les îles volantes, et lui parler avec le sort Écho.'],
+        hints: ['Ouvre la carte de Sylvelune et choisis « Le grand vol ».', 'Dehors, à Sylvelune, tu peux aussi ouvrir ton sac et souffler sur l’écaille d’Azurine.'],
       },
     ],
     rewards: [{ give: 'coin', count: 30 }],
