@@ -142,6 +142,7 @@ export class QuizScene extends Scene {
   _start(i) {
     this.field.close();
     this.i = i;
+    this.askY = 0;
     Object.assign(this, this._page(i));
     this.t = this.res ? 9 : 0; // déjà répondue : ni confettis ni attente
     this.slide = 0;
@@ -157,7 +158,7 @@ export class QuizScene extends Scene {
         if (q.type === 'dictation' && e.key === 'Tab') return this._listen(), true;
         return false;
       };
-      this.field.open(this.fieldBox, { onSubmit: (v) => this._answer(v), onKey, placeholder: 'Ta réponse', inputMode: numeric ? 'decimal' : 'text' });
+      this.field.open(this.fieldBox, { onSubmit: (v) => this._answer(v), onKey, placeholder: onTouch() ? 'Touche ici pour écrire' : 'Ta réponse', inputMode: numeric ? 'decimal' : 'text', below: this.tall ? 34 : 4, focus: !onTouch() });
       if (this.draft) this.field.el.value = this.draft;
     }
   }
@@ -313,7 +314,10 @@ export class QuizScene extends Scene {
     const p = this.panelBox;
     if (this.tall) return { x: this.game.width / 2 - 78, y: p.y + (isBig(this.q?.image) ? 184 : 122), w: 156, h: 22 };
     const w = isBig(this.q?.image) ? 78 : 112;
-    return { x: Math.round(this.mid - (w + 46) / 2), y: p.y + p.h - 24, w, h: 18 };
+    const low = p.y + p.h - 24;
+    // Téléphone couché : juste sous la question, pour voir les deux au-dessus du clavier.
+    const y = onTouch() && this.askY ? Math.min(low, this.askY + (this.english ? 19 : 0) + (this.hintMsg ? 20 : 0)) : low;
+    return { x: Math.round(this.mid - (w + 46) / 2), y, w, h: 18 };
   }
 
   get fieldY() {
@@ -403,7 +407,7 @@ export class QuizScene extends Scene {
     if (this.phase !== 'ask') return;
     const q = this.q;
     const ok = checkAnswer(q, value);
-    this.res = { id: q.id, subject: q.subject, ok, given: value, prompt: describe(q), answer: q.answer, hints: this.hintLevel ?? 0, question: JSON.parse(JSON.stringify(q)) };
+    this.res = { id: q.id, subject: q.subject, ok, given: value, prompt: describe(q.source ?? q), answer: q.answer, hints: this.hintLevel ?? 0, question: JSON.parse(JSON.stringify(q.source ?? q)) };
     this.results.push(this.res);
     this.hintMsg = '';
     this.field.close();
@@ -769,6 +773,8 @@ export class QuizScene extends Scene {
           drawButton(r, { x: b.x + 1, y: b.y, w: bw - 2, h: barH }, o, { kind: sel && !onTouch() ? 'main' : 'plain', focus: sel && !onTouch(), size, font: s.font });
         });
       } else {
+        this.askY = ty; // bas de la question
+        this.field.rect = this.fieldBox; // suit l'écran s'il tourne
         this.field.place();
         drawButton(r, this.okButton, 'Valider', { kind: 'go', size: tall ? 11 : 8, font: s.titleFont ?? s.font });
       }

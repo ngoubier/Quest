@@ -168,3 +168,13 @@ test('Programmes récents : réponses lisibles sur un petit écran, « Vivre ens
   }
   for (const age of AGES) assert.ok(QUESTIONS_PROGRAMMES.filter((q) => q.topic === 'citoyen' && q.ages[0] === age).length >= 5, `${age} ans`);
 });
+
+test('Calculs et images fabriqués : tous deviennent un QCM (téléphone sans clavier)', () => {
+  const rng = createRng(7);
+  for (const g of bank.generators) for (let age = g.ages[0]; age <= g.ages[1]; age++) for (let k = 0; k < 400; k++) {
+    const q = { type: 'text', ...g.make(rng, age) };
+    const c = QCM.toChoice(q, { rng, questions: bank.questions });
+    assert.ok(c?.choices.includes(q.answer) && new Set(c.choices).size >= 2, `${q.prompt} → ${q.answer}`);
+    if (q.type !== 'choice') for (const w of c.choices.filter((x) => x !== q.answer)) assert.ok(!checkAnswer(q, w), `${q.prompt} : « ${w} » est aussi juste`);
+  }
+});

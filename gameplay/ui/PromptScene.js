@@ -14,7 +14,7 @@ export class PromptScene extends Scene {
   enter() {
     this.field = new TextField(this.game);
     const fw = Math.min(this.fieldWidth, this.game.width - 24);
-    this.field.open({ x: Math.round((this.game.width - fw) / 2), y: 108, w: fw, h: 20 }, { onSubmit: (v) => this._submit(v), placeholder: this.placeholder, maxLength: this.maxLength, inputMode: this.inputMode });
+    this.field.open({ x: Math.round((this.game.width - fw) / 2), y: 108, w: fw, h: 20 }, { onSubmit: (v) => this._submit(v), placeholder: this.placeholder, maxLength: this.maxLength, inputMode: this.inputMode, below: 30 });
   }
 
   exit() {

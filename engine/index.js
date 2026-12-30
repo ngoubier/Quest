@@ -28,7 +28,7 @@ export { SaveStore } from './storage/SaveStore.js';
 export { ThemeRegistry, buildTileset, themeForProfile } from './theme/ThemeRegistry.js';
 export { DialogScene } from './ui/DialogScene.js';
 export { MenuScene } from './ui/MenuScene.js';
-export { TextField } from './ui/TextField.js';
+export { TextField, keyboardShift } from './ui/TextField.js';
 export { wrapText, isTall } from './ui/text.js';
 export { drawPanel } from './ui/panel.js';
 export { roundRect, roundStroke, drawButton, drawClose, drawStar, drawHeart, drawNight, BUTTONS } from './ui/shapes.js';

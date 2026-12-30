@@ -72,6 +72,7 @@ const longAgo = (time) => time > 0 && Date.now() - time >= RECAP_AFTER;
 //   quests: [ ... ],
 //   startMap: 'overworld',
 //   hud:    { height: 16, counters: ['coin', 'key'] },
+//   toChoice: (q) => question,                 // sur téléphone : une question à écrire devient un QCM (null : elle reste à écrire)
 //   questionBank: frenchSchoolBank(),          // énigmes scolaires (voir content/quiz)
 //   daily: { count: 3, perCorrect: 2, hints: 1 }, // défi du jour : questions, pièces par bonne réponse, indices offerts
 //   endWhen: { quest: 'main', status: 'done' }, // fin du jeu (débloque le bilan parents)
@@ -685,6 +686,9 @@ export class AdventureScene extends Scene {
   /** Ouvre l'écran de questions et enregistre les réponses. */
   _askQuestions(questions, speaker, done, portrait) {
     const st = this.state;
+    // Au doigt, pas de clavier : une question à écrire devient un QCM quand on a de mauvaises réponses à proposer.
+    // `source` : la question d'origine, gardée pour le bilan et les révisions (à écrire sur ordinateur).
+    if (onTouch() && this.cfg.toChoice) questions = questions.map((q) => (q.type === 'choice' ? q : ((c) => (c ? { ...c, source: q } : q))(this.cfg.toChoice(q))));
     this.game.scenes.push(
       new QuizScene({
         questions,
