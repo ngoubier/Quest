@@ -257,7 +257,7 @@ export class CodeScene extends Scene {
 
   enter() {
     this.field = new TextField(this.game);
-    this.field.open({ x: Math.round((this.game.width - 80) / 2), y: 112, w: 80, h: 20 }, { onSubmit: (v) => this._submit(v), inputMode: 'numeric', maxLength: 4, placeholder: '····' });
+    this.field.open({ x: Math.round((this.game.width - 80) / 2), y: 112, w: 80, h: 20 }, { onSubmit: (v) => this._submit(v), inputMode: 'numeric', maxLength: 4, placeholder: '····', below: 30 });
   }
 
   exit() {
