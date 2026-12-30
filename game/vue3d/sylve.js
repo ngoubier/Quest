@@ -5,6 +5,7 @@ import { Kit, tint } from './kit.js';
 import { MODELS, PEOPLE, PEOPLE_LOOKS, TWO, beast, beastAnim, canine, ears, human, humanAnim } from './models.js';
 
 import { MARAIS_OBJECTS } from './marais.js'; // étape 3
+import { ILES_OBJECTS } from './iles.js'; // étape 4
 
 const { sin, cos, PI } = Math;
 const part = (k, n) => k.parts.find((p) => p.name === n);
@@ -57,6 +58,17 @@ model('roselle', (k, c) => {
   h.ball('#6a9a4a', -0.27, 1.15, 0.2, 0.15, 0.04, 0.11).ball('#7aaa52', -0.12, 1.15, 0.31, 0.1, 0.035, 0.07);
   b.ring('#7a5a34', 0, 0.36, 0, 0.27, 0.025, [PI / 2, 0, 0]); for (const [x, col] of [[-0.14, '#ff8ad8'], [0, '#8ad8ff'], [0.14, '#ffd35a']]) b.ball(col, x, 0.3, 0.27, 0.042, 0.05, 0.035, undefined, true).cyl('#a87a4a', x, 0.365, 0.27, 0.018, 0.02, 0.035);
   staff(k, '#5a4030', '#b8f06a', 1.2);
+}, { size: 1.02 });
+
+// Zéphyrin : une longue barbe soufflée sur le côté, un bonnet de vent, une écharpe qui vole
+model('zephyrin', (k, c) => {
+  gown(k, c.body, '#f0b85a');
+  const h = part(k, 'head'), b = part(k, 'body');
+  elfEars(k, c.skin);
+  h.tube('#eef4fa', [[0, 0.74, 0.22], [0.08, 0.56, 0.3], [0.24, 0.42, 0.28], [0.42, 0.4, 0.24]], 0.15, 0.03).tube('#dce8f2', [[-0.06, 0.74, 0.24], [0, 0.56, 0.33], [0.14, 0.44, 0.33], [0.3, 0.34, 0.3]], 0.09, 0.025);
+  h.ball('#4a7a98', 0, 1.14, -0.04, 0.34, 0.16, 0.32).tube('#4a7a98', [[0, 1.22, -0.04], [0.1, 1.4, -0.06], [0.3, 1.46, -0.08], [0.5, 1.38, -0.06]], 0.2, 0.04).ring('#f0b85a', 0, 1.09, -0.03, 0.335, 0.035, [PI / 2, 0, 0]).ball('#fff2c0', 0.54, 1.36, -0.05, 0.06, 0.06, 0.06, undefined, true);
+  b.ring('#f0b85a', 0, 0.68, 0, 0.23, 0.05, [PI / 2, 0, 0]).tube('#f0b85a', [[0.16, 0.68, -0.14], [0.4, 0.72, -0.22], [0.62, 0.64, -0.2], [0.82, 0.72, -0.24]], 0.055, 0.075);
+  staff(k, '#8a6a4a', '#8ae8ff', 1.3);
 }, { size: 1.02 });
 
 // ------------------------------------------------------------------ licorne
@@ -166,7 +178,7 @@ const rock = (p) => {
   for (const [x, y] of [[-0.05, 0.38], [0.0, 0.47], [0.05, 0.55]]) for (const s of TWO) p.tube('#d0b8ff', [[x, y, 0.505], [x + s * 0.07 - 0.02, y + 0.09 - s * 0.03, 0.49]], 0.014, 0.008, true);
 };
 /** Trop grands pour une case : ils ont droit à toute leur hauteur. */
-export const TALL = new Set(['lamptree_0', 'lamptree_1', 'starhouse']);
+export const TALL = new Set(['lamptree_0', 'lamptree_1', 'starhouse', 'bolt']);
 const cork = (p, y, s = 1) => p.cyl('#e8f0ff', 0, y, 0, 0.07 * s, 0.08 * s, 0.16).cyl('#a87a4a', 0, y + 0.11, 0, 0.065 * s, 0.075 * s, 0.09);
 /** Livre fermé, debout : couverture, tranche des pages, coins dorés. */
 const tome = (p, c, y, w, h, d) => { p.box(c, 0, y, 0, w, h, d, undefined, 0.12).box('#f4ecd4', 0.03, y, 0, w, h - 0.07, d - 0.06).box(c, -w / 2, y, 0, 0.05, h, d + 0.01, undefined, 0.3); for (const s of TWO) for (const e of TWO) p.box('#e8c860', s * (w / 2 - 0.05), y + e * (h / 2 - 0.05), 0, 0.1, 0.1, d + 0.012, undefined, 0.2); };
@@ -182,6 +194,7 @@ const cauldron = (p) => {
 };
 export const SYLVE_OBJECTS = {
   ...MARAIS_OBJECTS,
+  ...ILES_OBJECTS,
   spell_lift: obj((p) => { p.cyl('#7a4a2c', -0.12, 0.26, 0, 0.022, 0.036, 0.52, [0, 0, -0.5]); for (let i = 0; i < 7; i++) { const q = i / 6, w = 0.3 + 0.7 * sin(PI * (0.25 + q * 0.72)); for (const s of TWO) p.ball(i % 2 ? '#e4d0ff' : '#c8a0ff', 0.02 + q * 0.17 + s * 0.05 * w, 0.46 + q * 0.31 - s * 0.028 * w, s * 0.004, 0.1 * w, 0.04, 0.022, [0, 0, 1.0 - s * 0.55]); } p.tube('#ffffff', [[-0.02, 0.42, 0.015], [0.1, 0.6, 0.03], [0.22, 0.82, 0.01]], 0.015, 0.006).ball('#f4e4ff', 0.0, 0.43, 0.03, 0.05, 0.05, 0.04, undefined, true); }, { lean: 0.2 }),
   silver_flute: obj((p) => { p.cyl('#dfe6f4', 0, 0.42, 0, 0.05, 0.06, 0.92, [0, 0, -0.8]); for (let i = 0; i < 5; i++) { const t = -0.05 + i * 0.09; p.ball('#4a5068', t * 0.72, 0.42 + t * 0.7, 0.052, 0.022); } for (const t of [-0.4, 0.4]) p.ring('#f4dc8a', t * 0.72, 0.42 + t * 0.7, 0, 0.06, 0.018, [PI / 2, 0.8, 0]); p.ball('#a8f4ff', -0.2, 0.22, 0.07, 0.04, 0.04, 0.03, undefined, true); }),
   grimoire: obj((p) => { tome(p, '#5a2a7a', 0.4, 0.52, 0.66, 0.16); star(p, 0.02, 0.42, 0.1, 0.13); }, { lean: 0.15 }),

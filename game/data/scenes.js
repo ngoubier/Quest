@@ -332,7 +332,30 @@ function marais(c, b, t) {
   for (let i = 0; i < 12; i++) glow(c, b.x + W * ((i * 0.37) % 1) + Math.sin(t * 0.7 + i) * 8, b.y + b.h * (0.3 + ((i * 0.23) % 0.5)) + Math.cos(t * 0.6 + i * 2) * 6, 5, `rgba(210,255,150,${0.4 + 0.3 * Math.sin(t * 2 + i)})`);
 }
 
-export const BACKDROPS = { givre, seve, aurore, temps, soleil, marees, volcan, marais };
+/** Au-dessus des nuages, en plein orage : des îles qui flottent, des éclairs, une mer de nuages sombres. */
+function nuees(c, b, t) {
+  const W = b.w, H = b.h, base = b.y + H;
+  sky(c, b, [[0, '#2c2c5c'], [0.5, '#5a5a98'], [1, '#c09ab8']]);
+  const flash = Math.max(0, Math.sin(t * 1.7) * Math.sin(t * 5.3) - 0.55) * 1.6;
+  if (flash > 0) (c.fillStyle = `rgba(230,226,255,${Math.min(0.5, flash)})`), c.fillRect(b.x, b.y, W, H);
+  const bank = (y, r, col, n, v) => { c.fillStyle = col; for (let i = 0; i < n; i++) { const x = b.x + W * (((i / n + t * v) % 1.2) - 0.1); c.beginPath(); c.ellipse(x, base - H * y, r * (1 + (i % 3) * 0.25), r * 0.55, 0, 0, 7); c.fill(); } };
+  bank(0.86, 20, '#3a3a6a', 8, 0.006);
+  bank(0.95, 24, '#2c2c58', 8, 0.009);
+  // deux îles au loin, avec leur roche en pointe
+  for (const [fx, fy, s] of [[0.16, 0.5, 1], [0.86, 0.42, 0.8]]) {
+    const x = b.x + W * fx, y = b.y + H * fy + Math.sin(t * 0.6 + fx * 9) * 2, w = 26 * s;
+    c.fillStyle = '#4a4468'; c.beginPath(); c.moveTo(x - w, y); c.lineTo(x - w * 0.55, y + 13 * s); c.lineTo(x - w * 0.2, y + 16 * s); c.lineTo(x + w * 0.05, y + 32 * s); c.lineTo(x + w * 0.4, y + 15 * s); c.lineTo(x + w, y); c.fill();
+    c.fillStyle = '#5a8a6a'; c.beginPath(); c.ellipse(x, y, w, 4.4 * s, 0, 0, 7); c.fill();
+    c.fillStyle = '#3f6a5a'; for (const k of [-0.5, 0, 0.45]) { c.beginPath(); c.arc(x + w * k, y - 6 * s, 6.4 * s, 0, 7); c.fill(); }
+  }
+  // un éclair, de temps en temps
+  if (flash > 0.05) { c.strokeStyle = '#fff6c0'; c.lineWidth = 1.8; const x = b.x + W * (0.3 + 0.5 * ((Math.floor(t * 0.6) * 0.37) % 1)); c.beginPath(); c.moveTo(x, b.y + H * 0.1); c.lineTo(x - 8, b.y + H * 0.34); c.lineTo(x + 5, b.y + H * 0.38); c.lineTo(x - 6, b.y + H * 0.72); c.stroke(); }
+  bank(0.2, 26, '#8a86b8', 9, 0.012);
+  bank(0.09, 30, '#a8a4d0', 9, -0.01);
+  bank(-0.02, 34, '#c8c4e4', 9, 0.014);
+}
+
+export const BACKDROPS = { givre, seve, aurore, temps, soleil, marees, volcan, marais, nuees };
 
 // ------------------------------------------------------------------ présentation d'un boss
 /** Bandeau avec le nom du boss, en bas de l'image. */
@@ -509,5 +532,6 @@ export const BOSS_INTROS = {
   worm: bossIntro('worm', 'soleil', 'Le Ver des Dunes', 'Les tambours l’ont réveillé : voici le Ver des Dunes ! Quand il plonge sous le sable, éloigne-toi ; frappe-le quand il ressort.'),
   kraken: bossIntro('kraken', 'marees', 'Le Kraken', 'Le Kraken garde la Pierre des Marées ! Ses tentacules le protègent : coupe-les d’abord avec le trident.'),
   gobelune: bossIntro('gobelune', 'marais', 'Gobe-Lune', 'Gobe-Lune a la lumière du marais dans le ventre, et il ne reconnaît plus personne ! L’épée rebondit sur lui : soulève-le avec le sort Lévitation.'),
+  orageon: bossIntro('orageon', 'nuees', 'Orageon', 'Orageon, l’orage géant, a pris le nid des dragons ! L’épée passe à travers son vent : renvoie-lui son tonnerre avec le sort Écho.'),
   morgor: bossIntro('morgor', 'volcan', 'Morgor, le Seigneur des Cendres', 'Morgor ! C’est lui qui a enlevé Alia. Son bouclier noir arrête tout... sauf le Cœur d’Iris. Courage !'),
 };

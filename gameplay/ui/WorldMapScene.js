@@ -17,6 +17,7 @@ import { check } from '../script/conditions.js';
 //     marks: { [id]: { kind: '?', text: '2 quêtes en cours' } },   repères au-dessus des lieux
 //     hero(cx, ground, size),                         dessine le héros (facultatif)
 //     onTravel(node), onClose(),
+//     link: { name, color, open, openText, closedText, mark }, onLink(),   bouton en haut vers une autre carte (facultatif)
 //     treasures(node, state) => { found, of }, openTreasures(node),   trésors cachés du lieu ; les toucher en montre la liste (facultatif)
 //     canRevive(node), onRevive(node),                bouton « Monstres » : les faire revenir (facultatif) ;
 //                                                     onRevive renvoie true si la carte doit se fermer
@@ -34,7 +35,20 @@ export class WorldMapScene extends Scene {
     const next = this.nodes.findIndex((n) => cfg.marks?.[n.id]?.kind === '!');
     this.index = next >= 0 ? next : Math.max(0, this.nodes.findIndex((n) => n.id === cfg.current));
     this.message = null;
+    this.onLink = false; // le bouton de l'autre carte est choisi, à la place d'un lieu
     this.hits = []; // zones à toucher, mises à jour par draw
+  }
+
+  /** Lieu choisi, ou l'autre carte. */
+  get node() {
+    return this.onLink ? this.cfg.link : this.nodes[this.index];
+  }
+
+  /** Bouton vers l'autre carte : sous le titre, à gauche. null s'il n'y en a pas. */
+  get linkButton() {
+    if (!this.cfg.link) return null;
+    const w = Math.min(88, 30 + this.cfg.link.name.length * 4.6);
+    return this.tall ? { x: 5, y: HEAD + 4, w, h: 18 } : { x: 5, y: 16, w, h: 14 };
   }
 
   get tall() {
@@ -71,7 +85,7 @@ export class WorldMapScene extends Scene {
   }
 
   get canRevive() {
-    return !!this.cfg.canRevive?.(this.nodes[this.index]);
+    return !this.onLink && !!this.cfg.canRevive?.(this.node);
   }
 
   pos(n) {
@@ -112,11 +126,20 @@ export class WorldMapScene extends Scene {
     if (i.cancelled()) return this.leave();
     for (const [a, dx, dy] of [['left', -1, 0], ['right', 1, 0], ['up', 0, -1], ['down', 0, 1]]) {
       if (!i.pressed(a)) continue;
+      if (this.onLink) {
+        if (dy > 0 || dx > 0) this.select(this.index);
+        continue;
+      }
       const k = this.neighbour(dx, dy);
       if (k >= 0) this.select(k);
+      else if (dy < 0 && this.cfg.link) this.selectLink();
     }
     if (i.takeTap(this.button)) return this.choose();
-    if (this.chests && i.takeTap(this.chests)) return this.cfg.openTreasures?.(this.nodes[this.index]);
+    if (this.linkButton && i.takeTap(this.linkButton)) {
+      this.selectLink();
+      return this.choose();
+    }
+    if (this.chests && i.takeTap(this.chests)) return this.cfg.openTreasures?.(this.node);
     const again = this.reviveButton;
     if (again && (i.takeTap(again) || i.pressed('item'))) {
       i.consume('item');
@@ -139,6 +162,13 @@ export class WorldMapScene extends Scene {
 
   select(k) {
     this.index = k;
+    this.onLink = false;
+    this.message = null;
+    this.game.audio.play('menu_move');
+  }
+
+  selectLink() {
+    this.onLink = true;
     this.message = null;
     this.game.audio.play('menu_move');
   }
@@ -150,14 +180,16 @@ export class WorldMapScene extends Scene {
 
   /** Ce que fait le bouton : 'go' (y aller), 'stay' (on y est déjà), 'far' (carte seulement consultée), 'shut' (lieu fermé). */
   get action() {
-    const n = this.nodes[this.index];
+    const n = this.node;
     if (!this.isOpen(n)) return 'shut';
+    if (this.onLink) return 'link';
     if (n.id === this.cfg.current) return 'stay';
     return this.cfg.travel ? 'go' : 'far';
   }
 
   choose() {
-    const n = this.nodes[this.index];
+    const n = this.node;
+    if (this.action === 'link') return this.close(), this.cfg.onLink();
     if (this.action === 'shut') {
       this.game.audio.play('menu_no');
       this.message = { text: this.fmt(n.closedText ?? 'Ce lieu est fermé.'), t: 3 };
@@ -176,7 +208,7 @@ export class WorldMapScene extends Scene {
 
   /** On demande d'abord : les monstres peuvent faire mal. */
   askRevive() {
-    const n = this.nodes[this.index];
+    const n = this.node;
     this.game.audio.play('menu_ok');
     this.game.scenes.push(
       new MenuScene({
@@ -210,7 +242,7 @@ export class WorldMapScene extends Scene {
   draw(r) {
     const s = this.game.style;
     r.clear('#2674ba');
-    const n = this.nodes[this.index];
+    const n = this.node;
     const tall = this.tall;
     this.hits = this.cfg.paint(r, this.box, { nodes: this.nodes, state: this.cfg.state, here: this.cfg.current, selected: n.id, marks: this.cfg.marks, hero: this.cfg.hero }) ?? [];
     // titre et objets à réunir
@@ -222,6 +254,7 @@ export class WorldMapScene extends Scene {
     }
     r.text(title, tall ? 7 : 5, tall ? 5 : 4, { color: tall ? s.accent : '#ffe8a0', size: 9, font: s.titleFont ?? s.font, bold: true, shadow: tall ? undefined : '#123a60' });
     tokens.forEach((col, i) => token(r.ctx, r.width - 9 - (tokens.length - 1 - i) * 11, tall ? 9.5 : 9, 4.6, col));
+    this._drawLink(r, s);
     // panneau du bas
     const p = this.panel;
     if (s.panel) drawPanel(r, -8, p.y - 2, r.width + 16, p.h + 12, s);
@@ -240,8 +273,8 @@ export class WorldMapScene extends Scene {
       r.fitText(tr.found === tr.of ? 'Tous les trésors !' : `Trésors ${tr.found}/${tr.of}`, 11 + tr.of * 14, y + 1, tw - 11 - tr.of * 14, { color: s.accent, size: 8, font: s.font, bold: true });
     }
     const action = this.action;
-    const label = { go: 'Y aller', far: 'Y aller', shut: 'Fermé', stay: this.cfg.travel ? 'Rester ici' : 'Fermer' }[action];
-    const live = action === 'go' || action === 'stay';
+    const label = { go: 'Y aller', link: 'Ouvrir', far: 'Y aller', shut: 'Fermé', stay: this.cfg.travel ? 'Rester ici' : 'Fermer' }[action];
+    const live = action === 'go' || action === 'stay' || action === 'link';
     const button = (at, text, face, ink) => {
       r.rect(at.x, at.y, at.w, at.h, '#d8a840');
       r.rect(at.x + 1, at.y + 1, at.w - 2, at.h - 2, face);
@@ -250,6 +283,33 @@ export class WorldMapScene extends Scene {
     if (again) button(again, 'Monstres', '#b8402e', '#ffffff');
     button(b, label, live ? '#3f9a45' : '#54443a', live ? '#ffffff' : '#e5d6bf');
   }
+
+  /** Le bouton vers l'autre carte : son nom, une flèche (ou un cadenas), et son repère. */
+  _drawLink(r, s) {
+    const b = this.linkButton;
+    if (!b) return;
+    const { link } = this.cfg;
+    const open = this.isOpen(link);
+    r.rect(b.x, b.y, b.w, b.h, this.onLink ? '#ffffff' : (link.color ?? s.accent));
+    r.rect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, open ? '#4a3486' : '#54443a');
+    r.fitText(this.fmt(link.name), b.x + 6, b.y + b.h / 2, b.w - 21, { color: open ? '#ffffff' : '#e5d6bf', size: 8, font: s.font, bold: true, baseline: 'middle' });
+    const x = b.x + b.w - 12, y = b.y + b.h / 2;
+    if (!open) padlock(r, x, y - 5);
+    else for (let k = 0; k < 4; k++) r.rect(x + k, y - 4 + k, 2, 8 - 2 * k, link.color ?? s.accent);
+    if (!link.mark) return;
+    r.rect(b.x + b.w - 4, b.y - 4, 10, 10, '#3a2412');
+    r.rect(b.x + b.w - 3, b.y - 3, 8, 8, link.mark === '!' ? '#ffd35a' : '#ffffff');
+    r.text(link.mark, b.x + b.w + 1, b.y + 1.5, { color: '#3a2412', size: 7, font: s.font, bold: true, align: 'center', baseline: 'middle' });
+  }
+}
+
+/** Cadenas, pour l'autre carte encore fermée. */
+function padlock(r, x, y) {
+  r.rect(x + 1.5, y, 5, 1.5, '#e5d6bf');
+  r.rect(x + 1, y + 1, 1.5, 4, '#e5d6bf');
+  r.rect(x + 5.5, y + 1, 1.5, 4, '#e5d6bf');
+  r.rect(x, y + 4, 8, 6, '#ffc93c');
+  r.rect(x + 3.3, y + 6, 1.4, 2.4, '#6a4210');
 }
 
 /** Petit coffre : plein de couleur (trésor trouvé) ou en creux (à chercher). */

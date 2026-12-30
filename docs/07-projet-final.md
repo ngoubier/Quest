@@ -21,6 +21,8 @@ Obtenue en battant le boss de l'introduction. Nord : Mont Givré · Nord-ouest :
 Nord-est : Labyrinthe · Sud-ouest : Abysses de Corail · Est : Désert des Mirages · Sud-est : Bourg-Lanterne ·
 Sud : Prébois (départ) · **Centre : le Volcan Noir**, fermé tant que les 6 pierres ne sont pas réunies.
 
+Sylvelune n'est pas sur cette carte : le royaume des elfes a **la sienne** (partie 20), à un bouton de celle-ci.
+
 ## 3. Légende des plans
 
 `P` héros · `N` habitant · `$` marchand · `G` mini-jeu · `E` monstre · `F` monstre rapide · `Z` boss ·
@@ -610,10 +612,11 @@ Le système de l'histoire d'ouverture (`StoryScene`) sert maintenant aussi dans 
   sur iPad en paysage, les boutons A et B ne sortent plus de l'écran, et le bouton Sac ne cache plus les pièces
   (il n'écrit que le nombre d'objets quand la barre manque de place).
 
-## 20. Sylvelune, le royaume des elfes (étapes 1 à 3 sur 5)
+## 20. Sylvelune, le royaume des elfes (étapes 1 à 4 sur 5)
 
 Neuvième lieu, hors de l'histoire des six pierres : il s'ouvre avec **trois pierres**, n'importe lesquelles, et n'est jamais
-obligatoire. Données : `game/data/sylve.js` ; carte 46 × 32, déjà à sa taille définitive (la changer déplacerait ce que les
+obligatoire. Il a **sa propre carte du monde** (demande de Nicolas, 30/12/2026) : village des elfes, lac de lune, tour d'Ondin, marais,
+îles volantes, tour de Malombre. Un bouton passe d'une carte à l'autre. Données : `game/data/sylve.js` ; carte 46 × 32, déjà à sa taille définitive (la changer déplacerait ce que les
 parties ont mémorisé).
 
 - **Quête principale « Les arbres-lanternes »** : la reine Elenwë donne la baguette d'étoile (sort Croissance) ; faire pousser le
@@ -632,4 +635,11 @@ parties ont mémorisé).
   de la vase ; vaincre Gobe-Lune, un crapaud géant que seul le sort Lévitation retourne ; revenir par le terrier rouvert.
   Récompense : 30 pièces, un cœur, et la plume de phénix (coffre de la mare) pour les îles volantes.
 - **Quête à côté « Les petits de Barbotin »** : cinq petits crapauds perdus dans le marais.
-- **Prévu ensuite** : 4 les îles volantes, 5 la tour de Malombre.
+- **Étape 4, « La voix des dragons »** (`game/data/sylve-iles.js`, cartes `sylve_iles` et `sylve_nid`) : après le marais, le phénix du lac de
+  lune emmène aux îles volantes, et en ramène quand on veut. Zéphyrin, le gardien des vents, apprend le sort Écho (faire parler les animaux) ;
+  parler à Azurine, la grande dragonne ; retrouver ses trois petits (pont soufflé par un mouton-nuage ; grand vent traversé avec la potion de
+  pierre ; terrier de renard, rocher et dalle) ; vaincre Orageon, un orage que seul le sort Écho désarme. Tomber ne blesse pas : le phénix
+  rattrape. Récompense : 40 pièces, un cœur, et l'écaille d'Azurine pour aller à la tour de Malombre.
+- **Quête à côté « Qui a brouté la queue du phénix ? »** : trois moutons-nuages donnent chacun un indice ; un seul numéro va avec les trois,
+  selon l'âge.
+- **Prévu ensuite** : 5 la tour de Malombre (lieu fermé sur la carte, drapeau `sy_tower`).

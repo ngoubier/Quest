@@ -5,6 +5,7 @@ import { PROPS, crookedWillow, witchHut } from '../props.js';
 import { glowDots } from '../etincelles.js';
 import { G, L, blades, fernImage, leafImage, leaves, matter, pond, skyEnv, soil } from './matieres.js';
 import { OWN, PICK, boulder, craft, fbm, flower, foliage, hash, paint, range, shop, smooth, tuft, vnoise, weld, yard, zones } from './atelier.js';
+import { inAir, isles } from './iles.js'; // étape 4
 import { MINE as WOODS, fern, oak } from './seve.js';
 
 const { sin, cos, PI, hypot, floor, min, max, abs } = Math;
@@ -22,7 +23,13 @@ const MARSH = {
   env: { near: [0.30, 0.36, 0.34], under: [0.07, 0.09, 0.07], low: [0.78, 0.86, 0.74], high: [0.26, 0.38, 0.46], cloud: [1.1, 1.2, 1.1] },
   fly: ['#d8ff9a', '#8af0d8'], ray: '#33402e', rays: [[6, 8, 1.5], [10, 18, 1.4], [23, 13, 1.4], [35, 12, 1.5], [25, 3, 1.2], [30, 23, 1.3]],
 };
-const moodOf = (mapId) => (/^sylve_ma/.test(mapId) ? MARSH : FOREST);
+const ISLES = {
+  hues: ['#7fa852', '#5f9a6a', '#86ad5c', '#e0a8bc', '#efd98a', '#9ab8dc'], haze: '#bcdaf4', expo: 0.98, heart: '#2c3a34', pond: FOREST.pond,
+  env: { near: [0.62, 0.66, 0.74], under: [0.4, 0.46, 0.56], low: [1.1, 1.05, 1.0], high: [0.36, 0.56, 1.0], cloud: [1.7, 1.7, 1.75] },
+  fly: ['#ffe9a0', '#ffffff'], ray: '#4a4a3e', rays: [], air: true,
+};
+const STORM = { ...ISLES, hues: ['#6f8a5c', '#5a7a74', '#7a8a66', '#a08ab4', '#8a8ac0', '#8f9ac4'], haze: '#9aa2d4', expo: 0.92, env: { near: [0.44, 0.44, 0.6], under: [0.26, 0.26, 0.4], low: [0.95, 0.82, 1.0], high: [0.3, 0.32, 0.72], cloud: [1.1, 1.05, 1.35] }, fly: ['#c8b8ff', '#ffffff'], nest: true };
+const moodOf = (mapId) => (/^sylve_ma/.test(mapId) ? MARSH : mapId === 'sylve_iles' ? ISLES : mapId === 'sylve_nid' ? STORM : FOREST);
 
 const MAGIC_PROPS = {
   hutte_sorciere: (p) => p.as(L.bois, () => witchHut(p, (f) => p.as(L.chaume ?? L.feuillage, f))),
@@ -60,9 +67,10 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
 
   const wet = (n) => n === 'river' || n === 'vine_bridge' || n === 'lily', mire = (n) => n === 'bog', homes = world.decor.filter((o) => o.kind === 'grand_arbre' || o.kind === 'maison_elfe'), shoe = Float32Array.from(top, (t) => min(1.7, t));
   for (const o of world.decor) if (o.solid) for (let b = o.y; b < o.y + o.h; b++) for (let a = o.x; a < o.x + o.w; a++) shoe[b * W + a] = max(shoe[b * W + a], 0.5);
-  const { mask, at } = yield* zones(W, H, (a, b) => { const n = name(a, b); return [n === 'path' || n === 'oak_door' ? 1 : 0, wet(n) || mire(n) ? 1 : 0, mire(n) ? 1 : 0, shoe[b * W + a]]; }, [2, 3, 1, 4]); yield;
-  const level = (x, z) => -0.55 * smooth(0.3, 0.85, at(1, x, z) + vnoise(x * 2.3, z * 2.3, 5) * 0.09) - 0.03 * smooth(0.35, 0.7, at(0, x, z)) + fbm(x * 0.8, z * 0.8, 8) * 0.035;
-  { const e = 7, q = mobile ? 3 : 4, nx = (W + e * 2) * q, nz = (H + e * 2) * q, p = [], idx = []; for (let j = 0; j <= nz; j++) { for (let i = 0; i <= nx; i++) { const x = -e + i / q, z = -e + j / q; p.push(x, level(x, z), z); if (i < nx && j < nz) { const k = j * (nx + 1) + i; idx.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2); } } if (j % 6 === 5) yield; } add(geometry(p, idx), mats.soil, { cast: false }); }
+  const { mask, at } = yield* zones(W, H, (a, b) => { const n = name(a, b); return [n === 'path' || n === 'oak_door' ? 1 : 0, wet(n) || mire(n) || inAir(n) ? 1 : 0, mire(n) ? 1 : 0, shoe[b * W + a]]; }, [2, 3, 1, 4]); yield;
+  const level = (x, z) => (mood.air ? 0 : -0.55) * smooth(0.3, 0.85, at(1, x, z) + vnoise(x * 2.3, z * 2.3, 5) * 0.09) - 0.03 * smooth(0.35, 0.7, at(0, x, z)) + fbm(x * 0.8, z * 0.8, 8) * 0.035;
+  const sky = mood.air ? yield* isles({ W, H, name, at, level, mats, env, add, many, tagged, world, root, mobile, nest: mood.nest }) : null;
+  if (!sky) { const e = 7, q = mobile ? 3 : 4, nx = (W + e * 2) * q, nz = (H + e * 2) * q, p = [], idx = []; for (let j = 0; j <= nz; j++) { for (let i = 0; i <= nx; i++) { const x = -e + i / q, z = -e + j / q; p.push(x, level(x, z), z); if (i < nx && j < nz) { const k = j * (nx + 1) + i; idx.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2); } } if (j % 6 === 5) yield; } add(geometry(p, idx), mats.soil, { cast: false }); }
   yield;
   { const p = [], idx = []; for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) { let n = false; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) n ||= wet(name(a + i, b + j)); if (!n) continue; const k = p.length / 3; p.push(a, -0.1, b, a + 1, -0.1, b, a + 1, -0.1, b + 1, a, -0.1, b + 1); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); } add(geometry(p, idx), mats.pond, { cast: false }); }
 
@@ -120,12 +128,12 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   for (const [kind, list] of Object.entries(kinds)) { if (/^(flowers|flowers_blue|tuft|pebbles|moss_rock|fern|grand_arbre|maison_elfe)$/.test(kind)) continue; const p = shop(PICK[kind] ? (c) => PICK[kind](c) : null); yield* craft(MINE[kind] ?? OWN[kind] ?? PROPS[kind], p); yield; const { solid, glow } = yield* p.weave(), l = list.map((o) => { const q = place(o); if (/shroom/.test(kind)) q[3] = q[4] = q[5] = 0.9 + hash(o.x, o.y, 2) * 0.2; return q; }); if (solid) yield* many(solid, mats.solid, l, { cell: 10 }); if (glow) yield* many(glow, mats.glow, l, { cast: false, cell: 14 }); }
   // lueurs au sol, sous les champignons lumineux, les lanternes et le feu
   { const g = new THREE.BufferGeometry(), P = [0, 0, 0], C = [1, 1, 1], I = []; for (const [k, r, v] of [[1, 0.4, 0.36], [2, 0.72, 0.09], [3, 1, 0]]) for (const i of range(20)) { const a = (i / 20) * 2 * PI; P.push(cos(a) * r, 0, sin(a) * r); C.push(v, v, v); const j = (i + 1) % 20, o = 1 + (k - 1) * 20; if (k === 1) I.push(0, o + j, o + i); else I.push(o - 20 + i, o - 20 + j, o + i, o + i, o - 20 + j, o + j); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
-    const l = []; for (const [k, c, r] of [['shrooms_glow', '#1c5a50', 1.0], ['lampe_elfe', '#7a5420', 1.9], ['cristaux_lune', '#2c3a86', 1.4], ['tour_sorcier', '#6a4418', 2.6], ['maison_elfe', '#5a3c18', 2.4], ['hutte_sorciere', '#3c5a18', 2.6], ['grand_arbre', '#6a3c50', 3.2]]) for (const o of kinds[k] ?? []) { const [x, , z] = place(o); l.push([x, 0.07, z - 0.45, r, 1, r, 0, 0, 0, new THREE.Color(c)]); } for (const m of yield* many(g, mats.halo, l, { cast: false })) m.receiveShadow = false; }
+    const l = []; for (const [k, c, r] of [['shrooms_glow', '#1c5a50', 1.0], ['lampe_elfe', '#7a5420', 1.9], ['cristaux_lune', '#2c3a86', 1.4], ['tour_sorcier', '#6a4418', 2.6], ['maison_elfe', '#5a3c18', 2.4], ['hutte_sorciere', '#3c5a18', 2.6], ['grand_arbre', '#6a3c50', 3.2]]) for (const o of kinds[k] ?? []) { const [x, , z] = place(o); l.push([x, 0.07, z - 0.45, r * (sky ? 0.6 : 1), 1, r * (sky ? 0.6 : 1), 0, 0, 0, new THREE.Color(c)]); } for (const m of yield* many(g, mats.halo, l, { cast: false })) m.receiveShadow = false; }
 
   // rochers
   const rocks = []; for (const i of range(6)) { rocks.push(boulder((i % 3) + 1, i > 2)); yield; } const rl = rocks.map(() => []), rock = (x, z, r, flat = 0.75) => rl[floor(hash(x, z, 3) * 3) + (r > 0.15 ? 3 : 0)].push([x, level(x, z) + r * 0.25, z, r, r * flat, r * 0.9, hash(x, z, 4) * 6.28, 0, 0, new THREE.Color().setScalar(0.78 + hash(x, z, 6) * 0.35)]);
   for (const o of kinds.moss_rock ?? []) { const [x, , z] = place(o); rock(x - 0.02, z - 0.5, 0.44, 0.9); rock(x + 0.33, z - 0.28, 0.2); rock(x - 0.32, z - 0.25, 0.13); }
-  for (let y = 0; y < H; y++, yield) for (let x = 0; x < W; x++) for (const k of range(5)) { const a = x + hash(x * 5 + k, y, 41), b = y + hash(x, y * 5 + k, 42), m = at(1, a, b); if (m > 0.2 && vines.some(({ box }) => a > box.x0 - 0.4 && a < box.x1 + 0.4 && b > box.y0 - 0.4 && b < box.y1 + 0.4)) continue; if (m > 0.3 && m < 0.54 && hash(a, b, 43) > 0.4) rock(a, b, 0.05 + hash(a, b, 44) ** 3 * 0.24); }
+  for (let y = 0; y < H; y++, yield) for (let x = 0; x < W; x++) for (const k of range(5)) { const a = x + hash(x * 5 + k, y, 41), b = y + hash(x, y * 5 + k, 42), m = at(1, a, b); if (m > 0.2 && vines.some(({ box }) => a > box.x0 - 0.4 && a < box.x1 + 0.4 && b > box.y0 - 0.4 && b < box.y1 + 0.4)) continue; if (m > 0.3 && m < 0.54 && hash(a, b, 43) > (sky ? 0.88 : 0.4)) rock(a, b, 0.05 + hash(a, b, 44) ** 3 * 0.24); }
   for (const [i, l] of rl.entries()) yield* many(rocks[i], mats.solid, l);
 
   // arbres et buissons
@@ -134,7 +142,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (crown(x, y)) tree(x, y, y === H - 1 ? 0.4 : open(x, y - 1) ? 0.58 : 1.05); else if (name(x, y) === 'bush') { const t = green(x, y, 1.12), tag = y * W + x || W * H; leaf(x + 0.5, 0.27, y + 0.5, 0.46, 0.38, 1, t, tag); leaf(x + 0.3, 0.2, y + 0.68, 0.3, 0.26, 1, t, tag); } }
   const exit = range(W).filter((x) => open(x, H - 1));
   yield;
-  for (let y = -4; y < H + 7; y++) for (let x = -4; x < W + 4; x++) if ((x < 0 || y < 0 || x >= W || y >= H) && !(y >= H && exit.some((e) => abs(e - x) < 1)) && hash(x, y, 66) > (y >= H ? 0.03 : 0.14)) tree(x + (hash(x, y, 67) - 0.5) * 0.5, y + (hash(x, y, 68) - 0.5) * 0.4, y >= H ? 0.42 + min(2, y - H) * 0.12 : 1.1, true);
+  if (!sky) for (let y = -4; y < H + 7; y++) for (let x = -4; x < W + 4; x++) if ((x < 0 || y < 0 || x >= W || y >= H) && !(y >= H && exit.some((e) => abs(e - x) < 1)) && hash(x, y, 66) > (y >= H ? 0.03 : 0.14)) tree(x + (hash(x, y, 67) - 0.5) * 0.5, y + (hash(x, y, 68) - 0.5) * 0.4, y >= H ? 0.42 + min(2, y - H) * 0.12 : 1.1, true);
   { const p = shop(); p.lite = true; p.as(L.ecorce, () => { p.tube('#66492f', [[0, -0.05, 0], [0.04, 0.45, 0.02], [-0.03, 0.9, 0], [0.02, 1.35, 0]], 0.14, 0.06); for (const i of range(4)) p.tube('#5e432b', [[cos(i * 1.6) * 0.07, 0.2, sin(i * 1.6) * 0.07], [cos(i * 1.6) * 0.19, 0.05, sin(i * 1.6) * 0.19], [cos(i * 1.6) * 0.36, -0.05, sin(i * 1.6) * 0.34]], 0.075, 0.025); }, 1); yield* many(p.geos().solid, mats.solid, trunks); }
   for (const [i, g] of balls.entries()) yield* many(g, mats.leaves, bl[i]); yield* many(paint(weld(new THREE.IcosahedronGeometry(1, 1)), mood.heart, L.feuillage), mats.solid, hearts, { cast: false });
 
@@ -150,9 +158,9 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   { const g = new THREE.CylinderGeometry(1, 1, 0.02, 5, 1); g.scale(0.62, 1, 1); const l = []; for (const i of range(mobile ? 900 : 1600)) { const x = hash(i, 4, 21) * W, z = hash(i, 5, 22) * H; if (at(1, x, z) > 0.3 || top[floor(z) * W + floor(x)] > 0.1 && !crown(floor(x), floor(z)) || vnoise(x * 0.7, z * 0.7, 23) < -0.15) continue; const s = 0.035 + hash(i, 6) * 0.03; l.push([x, level(x, z) + 0.025, z, s, 1, s, hash(i, 7) * 6.28, (hash(i, 8) - 0.5) * 0.7, (hash(i, 9) - 0.5) * 0.7, new THREE.Color(['#8a5424', '#a4702c', '#6e4020', '#94862e'][i % 4])]); } yield* many(paint(g.toNonIndexed(), '#ffffff', L.uni), mats.solid, l, { cast: false }); }
 
   // herbe, par plaques
-  const lawn = [], per = mobile ? 26 : 44; for (let y = -2; y < H + 2; y++, yield) for (let x = -2; x < W + 2; x++) { const c = x < 0 || y < 0 || x >= W || y >= H; if (!c && homes.some((o) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h)) continue; for (const k of range(c || crown(x, y) ? per >> 2 : per)) { const a = x + hash(x * 7 + k, y, 81), b = y + hash(x, y * 7 + k, 82); const p = at(0, a, b) + vnoise(a * 5, b * 5, 83) * 0.09; if (p > 0.45 || at(1, a, b) > 0.36 || sin(a * 0.51 + sin(b * 0.36) * 1.7) * sin(b * 0.47 + a * 0.2) > 0.25 && hash(a, b, 89) > 0.35) continue; const s = (0.1 + hash(a, b, 84) * 0.07 + max(0, fbm(a * 0.7, b * 0.7, 85)) * 0.14) * (1 - smooth(0.15, 0.5, p) * 0.5); lawn.push([a, level(a, b) - 0.01, b, 0.95, s, 0.95, hash(a, b, 86) * 6.28, 0, 0, new THREE.Color().setRGB(0.88 + hash(a, b, 87) * 0.26, 0.9 + hash(a, b, 88) * 0.2, 0.85)]); } }
+  const lawn = [], per = mobile ? 26 : 44; for (let y = -2; y < H + 2; y++, yield) for (let x = -2; x < W + 2; x++) { const c = x < 0 || y < 0 || x >= W || y >= H; if (c && sky) continue; if (!c && homes.some((o) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h)) continue; for (const k of range(c || crown(x, y) ? per >> 2 : per)) { const a = x + hash(x * 7 + k, y, 81), b = y + hash(x, y * 7 + k, 82); const p = at(0, a, b) + vnoise(a * 5, b * 5, 83) * 0.09; if (p > 0.45 || at(1, a, b) > 0.36 || sin(a * 0.51 + sin(b * 0.36) * 1.7) * sin(b * 0.47 + a * 0.2) > 0.25 && hash(a, b, 89) > 0.35) continue; const s = (0.1 + hash(a, b, 84) * 0.07 + max(0, fbm(a * 0.7, b * 0.7, 85)) * 0.14) * (1 - smooth(0.15, 0.5, p) * 0.5); lawn.push([a, level(a, b) - 0.01, b, 0.95, s, 0.95, hash(a, b, 86) * 6.28, 0, 0, new THREE.Color().setRGB(0.88 + hash(a, b, 87) * 0.26, 0.9 + hash(a, b, 88) * 0.2, 0.85)]); } }
   const lone = []; for (const o of kinds.tuft ?? []) { const [x, , z] = place(o); for (const k of range(5)) lone.push([x + (hash(k, o.x) - 0.5) * 0.3, 0, z - 0.5 + (hash(k, o.y) - 0.5) * 0.3, 0.9, 0.3 + hash(k, o.x + o.y) * 0.12, 0.9, k]); }
-  for (let y = 0; y < H; y++, y % 6 || (yield)) for (let x = 0; x < W; x++) for (const k of range(4)) { const a = x + hash(x * 3 + k, y, 91), b = y + hash(x, y * 3 + k, 92), m = at(1, a, b); if (m > 0.34 && m < 0.6 && vnoise(a * 0.9, b * 0.9, 93) > 0.12 && (mood !== FOREST || abs(a - 28) > 1.4) && at(2, a, b) < 0.5 && name(floor(a), floor(b)) !== 'lily') lone.push([a, -0.12, b, 1, 0.4 + hash(a, b, 94) * 0.3, 1, k]); }
+  for (let y = 0; y < H; y++, y % 6 || (yield)) for (let x = 0; x < W; x++) for (const k of range(4)) { const a = x + hash(x * 3 + k, y, 91), b = y + hash(x, y * 3 + k, 92), m = at(1, a, b); if (!sky && m > 0.34 && m < 0.6 && vnoise(a * 0.9, b * 0.9, 93) > 0.12 && (mood !== FOREST || abs(a - 28) > 1.4) && at(2, a, b) < 0.5 && name(floor(a), floor(b)) !== 'lily') lone.push([a, -0.12, b, 1, 0.4 + hash(a, b, 94) * 0.3, 1, k]); }
   for (let i = lawn.length - 1; i > 0; i--) { const j = floor(hash(i, 3, 89) * (i + 1)), o = lawn[i]; lawn[i] = lawn[j]; lawn[j] = o; if (i % 8000 === 0) yield; } yield; // au hasard : alléger en retire un peu partout
   const thick = yield* many(tuft(mobile ? 8 : 12, mobile ? 1.35 : 1.1), mats.blades, lawn, { cast: false, cell: 6 }); yield* many(tuft(11), mats.blades, lone, { cast: false });
 
@@ -170,12 +178,13 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
     for (let i = 0; i < FLY; i++) { const x = hash(i, 1, 71) * W, z = hash(i, 2, 72) * H, ph = hash(i, 3, 73) * 6.28, t = still ? 0 : time, k = 0.35 + 0.35 * sin(t * 1.3 + ph), c = flyC[i % 2]; dp.set([x + sin(t * 0.3 + ph) * 0.8, 0.6 + hash(i, 4) * 1.3 + sin(t * 0.5 + ph * 2) * 0.25, z + cos(t * 0.24 + ph) * 0.8], i * 3); dc.set([c.r * k, c.g * k, c.b * k], i * 3); }
     dots.attributes.position.needsUpdate = dots.attributes.color.needsUpdate = true;
     if (pop) { for (const [i, [x, z, ph, r]] of bubbles.entries()) { const q = ((still ? 2 : time) * 0.32 + ph) % 1.6, s = q < 1 ? r * (0.25 + 0.75 * q) : 0; bub.compose(at0.set(x, -0.08, z), turn0, size0.set(s, s * 0.8, s)); pop.setMatrixAt(i, bub); } pop.instanceMatrix.needsUpdate = true; }
+    sky?.tick(time, dt, still);
     for (const v of vines) { if (v.grow < 1 && v.grown()) v.grow = min(1, v.grow + dt * 0.8); const e = smooth(0, 1, v.grow); v.group.visible = v.grow > 0; v.group.scale.set(1, 0.3 + 0.7 * e, max(0.01, e)); }
   };
 
   const stamp = data.slice(), none = new THREE.Matrix4().makeScale(0, 0, 0);
   /** Suit la carte : buisson coupé ou repoussé. Renvoie false si la forêt est à refaire. */
-  const sync = (now) => { for (let i = 0; i < now.length; i++) { if (now[i] === stamp[i]) continue; const was = set.def(stamp[i]).name, is = set.def(now[i]).name; if (is === 'vine_bridge') { stamp[i] = now[i]; data = now; continue; } if (!tagged[i] || (is !== 'bush' && was !== 'bush')) return false; stamp[i] = now[i]; data = now; for (const [m, k, at0] of tagged[i]) { m.setMatrixAt(k, is === 'bush' ? at0 : none); m.instanceMatrix.needsUpdate = true; } } return true; };
+  const sync = (now) => { for (let i = 0; i < now.length; i++) { if (now[i] === stamp[i]) continue; const was = set.def(stamp[i]).name, is = set.def(now[i]).name; if (is === 'vine_bridge' || (is === 'cloud' && sky?.blow(i))) { stamp[i] = now[i]; data = now; continue; } if (!tagged[i] || (is !== 'bush' && was !== 'bush')) return false; stamp[i] = now[i]; data = now; for (const [m, k, at0] of tagged[i]) { m.setMatrixAt(k, is === 'bush' ? at0 : none); m.instanceMatrix.needsUpdate = true; } } return true; };
   const lighten = () => { rays.visible = false; for (const m of thick) m.count >>= 1; };
   const dispose = () => { root.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); for (const m of Object.values(mats)) { m.map?.dispose(); m.dispose(); } mask.dispose(); env.dispose(); };
   const haze = new THREE.Color(mood.haze);

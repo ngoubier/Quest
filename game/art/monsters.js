@@ -2,7 +2,7 @@
 // Repère : 16 × 16 unités, comme l'image pixel, le sol en y = 15. Mêmes silhouettes, mêmes couleurs,
 // mêmes deux images d'animation (step 0 / 1) ; tournés vers la droite comme en pixel.
 //   paintMonsterHD(c, 'wolf_1') dessine dans un carré de 32 × 32 ; renvoie false si ce n'est pas un monstre.
-import { mud, toadling, wisp } from './sylve.js';
+import { mud, nimbus, toadling, wisp } from './sylve.js';
 import { fillOf, radial, ell, shape, line, halo } from './kit.js';
 
 /** Place le repère 16 × 16 (sol en y = 15) : (x, y) = le sol, s = taille de 16 unités. */
@@ -618,7 +618,7 @@ function fireball(c, s) {
 
 // ------------------------------------------------------------------ tableau
 export const MONSTER_ART = {
-  wisp, toad: toadling, mud,
+  wisp, toad: toadling, mud, nimbus,
   snowman, wolf, penguin,
   boar, squirrel, wasp, shroom, acorn, thorn,
   rat, bat: (c, s) => bat(c, s), thief, knife,

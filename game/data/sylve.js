@@ -5,6 +5,7 @@
 // (actors/riding.js) et sa flûte. La carte est déjà à sa taille définitive : la changer déplacerait ce que les parties ont mémorisé.
 import { callMount, castSpell, drinkLynx } from '../../gameplay/index.js';
 import { FEATHER_RECIPE, MARAIS_ITEMS, MARAIS_MAPS, MARAIS_QUESTS } from './sylve-marais.js'; // étape 3
+import { ILES_ITEMS, ILES_MAPS, ILES_QUESTS, PHENIX, STONE_RECIPE } from './sylve-iles.js'; // étape 4
 
 export const SYLVE_ITEMS = {
   spell_grow: {
@@ -29,6 +30,7 @@ export const SYLVE_ITEMS = {
     tool: (adv, hero) => callMount(adv, hero, { far: 'La flûte chante doucement... Mais Étoile est trop loin pour l’entendre. Joue dehors, à Sylvelune !' }),
   },
   ...MARAIS_ITEMS,
+  ...ILES_ITEMS,
   grimoire: { icon: 'grimoire', name: 'grimoire des potions', description: 'Les recettes d’Ondin. Toutes les mesures y sont, il faut juste savoir compter.', quest: true },
   star_berry: { icon: 'star_berry', name: 'baie d’étoile', plural: 'baies d’étoile', description: 'Une baie violette, avec une étoile dedans. On en presse le jus pour les potions.', max: 12, quest: true },
   moon_shroom: { icon: 'moon_shroom', name: 'champignon de lune', plural: 'champignons de lune', description: 'Il pousse sous les rochers magiques. On le réduit en poudre pour les potions.', max: 6, quest: true },
@@ -135,6 +137,7 @@ export const SYLVE_QUESTS = [
     ],
   },
   ...MARAIS_QUESTS,
+  ...ILES_QUESTS,
 ];
 
 // ----------------------------------------------------------------- potions
@@ -178,6 +181,7 @@ export const RECIPES = {
     max: 3,
   },
   feather: FEATHER_RECIPE,
+  stone: STONE_RECIPE,
 };
 
 // ----------------------------------------------------------------- habitants
@@ -227,6 +231,7 @@ const QUEEN = {
       do: [{ say: ['Tu as maintenant ta maison chez les elfes. Reviens t’y reposer quand tu veux.', 'Ondin le sorcier vient de rentrer de voyage ! Il connaît d’autres sorts, et les secrets des licornes. Sa tour est au nord de la rivière.'] }],
     },
     { when: { quest: 'licornes', status: 'active' }, do: [{ say: 'Ondin t’a confié nos licornes ? Alors elles sont en de bonnes mains.' }] },
+    { when: { quest: 'iles', status: 'done' }, do: [{ say: ['Des dragons dans mon ciel ! Le petit Brin court partout en battant des bras.', 'Malombre n’a plus que sa tour, {player}. Bientôt, tout Sylvelune t’y accompagnera.'] }] },
     { when: { quest: 'marais', status: 'done' }, do: [{ say: ['Le marais chante à nouveau, on l’entend jusqu’ici. Merci, {player}.', 'Il ne reste à Malombre que ses îles, et sa tour. Il a peur de toi, maintenant. Repose-toi bien.'] }] },
     { do: [{ say: ['J’ai vu passer Étoile, avec toi sur son dos ! Il y a si longtemps qu’une licorne n’avait plus galopé ici.', 'Mais Malombre a senti toute cette lumière. Il se cache dans le marais, au-delà de la forêt. Va voir Ondin, dans sa tour : il a préparé un nouveau sort.'] }] },
   ],
@@ -352,6 +357,8 @@ const KID = {
   ],
 };
 
+/** Ce que dit un animal quand on lui lance le sort Écho. */
+const chat = (...say) => [{ do: [{ say }] }];
 const animal = (name, sprite, say, more = {}) => ({ type: 'npc', name, sprite, dialogue: [{ do: [{ say }] }], ...more });
 
 // ----------------------------------------------------------------- la tour d'Ondin
@@ -412,7 +419,24 @@ const WIZARD = {
       ],
     },
     { when: { quest: 'marais', status: 'active' }, do: [{ say: ['Le marais est à l’est, au bout du grand chemin. Mère Roselle t’aidera, elle connaît chaque goutte d’eau.', 'Ici, le chaudron est à toi : 3 baies et 1 champignon pour une potion de lynx.'] }] },
-    { do: [{ say: ['Le marais est libre, grâce à toi ! Roselle m’a envoyé un pot de sa soupe. Je crois que je vais la donner aux plantes.', 'Des îles au-dessus des nuages, dis-tu... Je sors mes plus vieux livres. Je te dirai ce que je trouve !'] }] },
+    {
+      when: [{ quest: 'marais', status: 'done' }, { quest: 'iles', status: 'none' }, { item: 'phoenix_feather' }],
+      do: [
+        {
+          say: [
+            'Le marais est libre, grâce à toi ! Roselle m’a envoyé un pot de sa soupe. Je l’ai donnée aux plantes. Elles ont éternué.',
+            'Mais regarde ta plume : elle tire vers le ciel ! J’ai lu qu’un phénix revient toujours chercher ce qu’il a perdu.',
+            'Et justement... un grand oiseau de feu vient de se poser au bord du lac de lune, à l’ouest. Je crois qu’il t’attend !',
+          ],
+        },
+        { setFlag: 'sy_feather' },
+        { startQuest: 'iles' },
+        { say: 'Il t’emmènera sur les îles volantes. Là-haut vit un vieil ami, Zéphyrin. Dis-lui bonjour, et rends-lui son parapluie... Ah non, je l’ai perdu.' },
+      ],
+    },
+    { when: { quest: 'iles', status: 'none' }, do: [{ say: ['Le marais est libre, grâce à toi ! Roselle m’a envoyé un pot de sa soupe. Je crois que je vais la donner aux plantes.', 'Un coffre brillait dans la clairière de Gobe-Lune, m’a-t-elle dit. L’as-tu ouvert ? Rapporte-moi ce qu’il y a dedans !'] }] },
+    { when: { quest: 'iles', status: 'active' }, do: [{ say: 'Le phénix t’attend au bord du lac de lune, à l’ouest. Et couvre-toi bien, il y a du vent là-haut !' }] },
+    { do: [{ say: ['Des dragons ! J’ai passé ma vie à lire des livres sur eux, et toi, tu leur parles !', 'Avec le sort Écho, va donc bavarder avec le cerf blanc, ou avec Étoile. Ils ont sûrement des choses à dire.'] }] },
   ],
 };
 
@@ -480,6 +504,7 @@ const ETOILE = {
   sprite: 'licorne',
   tame: 'sy_etoile',
   tameSprite: 'licornevive',
+  echo: chat('Tu es {g:léger|légère} comme un pétale, tu sais ? Galoper avec toi, c’est ma promenade préférée.', 'Et merci pour mon petit. Une maman n’oublie jamais.'),
   involved: ['licornes'],
   dialogue: [
     {
@@ -516,6 +541,7 @@ const FOAL = {
 
 export const SYLVE_MAPS = {
   ...MARAIS_MAPS,
+  ...ILES_MAPS,
   // La tour : la salle des potions, puis la bibliothèque. Un rocher ferme la niche du grimoire ; l'autre va sur la dalle, en deux vols.
   sylve_tour: {
     name: 'La tour d’Ondin',
@@ -567,7 +593,7 @@ export const SYLVE_MAPS = {
       'TTTTTTTTTTTRTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
       'TTTTTTTTTTT.TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
       'TTTTTTT.........TTTTTTTTTTTT......b.hTTTTTTTTT',
-      'TTTTT....S........TTTTTTT..............uTTTTTT',
+      'TTTTT....S.....K..TTTTTTT..............uTTTTTT',
       'TTT...~~~........u..TTT.b............p..w.TTTT',
       'TT..~~~~~~~....b....bT...p.....WWO.........TTT',
       'TT.~~B.~~~~2.........a.w......D..........c.TTT',
@@ -608,10 +634,11 @@ export const SYLVE_MAPS = {
       u: { type: 'pickup', item: 'star_berry', persist: false },
       X: { type: 'chest', item: 'silver_flute' },
       s: FOAL,
-      U: animal('Le petit d’Étoile', 'licorneau', 'Le licorneau saute partout autour d’Étoile. Il ne la quitte plus d’un sabot !', { showWhen: 'sy_foal' }),
+      U: animal('Le petit d’Étoile', 'licorneau', 'Le licorneau saute partout autour d’Étoile. Il ne la quitte plus d’un sabot !', { showWhen: 'sy_foal', echo: chat('Quand je serai grand, je te porterai aussi sur mon dos ! Demain, peut-être ?') }),
       L: ETOILE,
-      N: animal('Le renard de lune', 'renardlune', 'Le renard de lune fait trois tours sur lui-même, puis il s’assoit. Sa queue brille.', { wander: true }),
-      O: animal('Le cerf blanc', 'cerf', 'Le cerf blanc te regarde, puis il penche la tête. On dirait qu’il te dit bonjour.', { wander: true }),
+      K: PHENIX,
+      N: animal('Le renard de lune', 'renardlune', 'Le renard de lune fait trois tours sur lui-même, puis il s’assoit. Sa queue brille.', { wander: true, echo: chat('Il paraît que tu te changes en renard ? Pas mal. Mais ta queue ne brille pas. La mienne, si.', 'Les renards connaissent tous les terriers. Même ceux du ciel. Je dis ça, je ne dis rien.') }),
+      O: animal('Le cerf blanc', 'cerf', 'Le cerf blanc te regarde, puis il penche la tête. On dirait qu’il te dit bonjour.', { wander: true, echo: chat('Bonjour ! Je te le dis depuis le premier jour, en penchant la tête. Tu vois, tu avais compris.', 'La nuit, les lanternes de mes bois répondent aux étoiles. Elles se racontent des histoires.') }),
       1: { type: 'sprout', tile: 'path', tiles: [[27, 19], [28, 19], [27, 18], [28, 18]], to: 'vine_bridge' },
       2: { type: 'sprout', tile: 'floor', tiles: [[10, 11], [10, 12], [9, 11], [9, 12], [8, 11], [8, 12], [7, 11], [7, 12]], to: 'vine_bridge' },
       a: { type: 'lamptree', tile: 'floor', flag: 'sy_lamp_1', counter: 'sy_lamps', of: 3 },

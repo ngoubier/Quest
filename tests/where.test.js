@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AdventureScene, GameState, QuestSystem, WorldMapScene, planMarks, doorTo } from '../gameplay/index.js';
 import { MAPS, QUESTS } from '../game/data/index.js';
-import { WORLD_MAP, WORLD_NODES, STONES } from '../game/data/worldmap.js';
+import { WORLD_MAP, WORLD_NODES, SYLVE_MAP, SYLVE_NODES, STONES, worldOf } from '../game/data/worldmap.js';
 
 function adventure(mapId = 'overworld') {
   const state = new GameState();
@@ -43,11 +43,11 @@ test('Plan : chaque monde a le sien, consultable depuis toutes ses cartes', () =
     const out = adventure(id).outsideMap;
     assert.ok(MAPS[out]?.worldExit, id);
     if (id !== out) assert.ok(doorTo(MAPS, out, id), `${id} : porte depuis ${out}`);
-    assert.equal(WORLD_NODES.filter((n) => n.id === def.region).length, 1, id);
+    assert.ok(worldOf(def.region), id);
   }
   const s = new GameState();
   const kinds = (id) => planMarks(MAPS, id, s).map((m) => m.kind);
-  for (const n of WORLD_NODES) assert.ok(kinds(n.mapId).includes('!') && kinds(n.mapId).includes('exit'), n.id);
+  for (const n of [...WORLD_NODES, SYLVE_NODES[0]]) assert.ok(kinds(n.mapId).includes('!') && kinds(n.mapId).includes('exit'), n.id);
   // Une boutique ou une quête derrière une porte se voit sur la porte.
   assert.ok(kinds('givre').includes('shop'));
   const before = kinds('aurore').filter((k) => k === '!').length;
@@ -59,6 +59,56 @@ test('Plan : chaque monde a le sien, consultable depuis toutes ses cartes', () =
   s.give('maze_map', 1);
   s.setFlag('worm_defeated');
   assert.deepEqual([at('temps', 'W'), at('soleil', 'Z')], [true, true]);
+});
+
+test('Sylvelune a sa propre carte : ses lieux, ses quêtes, et un bouton entre les deux cartes', async () => {
+  const { check } = await import('../gameplay/index.js');
+  assert.ok(!WORLD_NODES.some((n) => n.mapId?.startsWith('sylve')), 'pas sur la carte du royaume d’Iris');
+  const quests = QUESTS.filter((q) => q.region === 'sylve').map((q) => q.id);
+  assert.deepEqual(SYLVE_NODES.flatMap((n) => n.quests).sort(), [...quests].sort(), 'chaque quête a un lieu et un seul');
+  assert.deepEqual(SYLVE_NODES.flatMap((n) => n.maps).sort(), Object.keys(MAPS).filter((id) => MAPS[id].region === 'sylve').sort());
+  for (const n of SYLVE_NODES) {
+    if (!n.mapId) assert.equal(check(n.open, new GameState()), false, n.id);
+    else assert.ok(!'T~b'.includes(MAPS[n.mapId].rows[n.at[1]][n.at[0]]), `${n.id} : arrivée sur une case libre`);
+  }
+  const opened = (adv, o) => {
+    const pushed = [];
+    adv.game = { debug: {}, audio: { play() {} }, scenes: { push: (s) => pushed.push(s), fade: (f) => f() } };
+    adv.openWorldMap(o);
+    return pushed;
+  };
+  // à Prébois, sans pierre : le bouton est là, fermé
+  const home = adventure();
+  home.state.setFlag('world_open');
+  let [map] = opened(home);
+  assert.equal(map.cfg.title, 'Royaume d’Iris');
+  map.onLink = true;
+  assert.equal(map.action, 'shut');
+  for (const k of STONES.slice(0, 3)) home.state.give(`stone_${k}`, 1);
+  assert.equal(map.action, 'link');
+  // dans le royaume des elfes : sa carte d'abord, puis celle d'Iris, et le voyage reste possible
+  const elf = adventure('sylve_marais');
+  elf.state = home.state;
+  elf.quests.start('marais');
+  const seen = opened(elf);
+  assert.equal(seen[0].cfg.title, 'Sylvelune');
+  assert.equal(seen[0].cfg.current, 'sy_marais');
+  assert.equal(seen[0].cfg.marks.sy_marais.kind, '?');
+  seen[0].cfg.onLink();
+  assert.equal(seen[1].cfg.title, 'Royaume d’Iris');
+  assert.equal(seen[1].cfg.current, null, 'le héros n’est pas sur cette carte');
+  assert.equal(seen[1].cfg.link.mark, '?', 'une quête attend sur l’autre carte');
+  assert.equal(seen[1].cfg.travel, true);
+  assert.deepEqual(elf.questPlace('marais'), { name: 'Le marais aux chaudrons (Sylvelune)', here: true, on: 'Sylvelune' });
+});
+
+test('Carte de Sylvelune : la croix atteint tous les lieux', () => {
+  for (const [width, height] of [[192, 310], [192, 216], [256, 180], [320, 192]]) {
+    const map = Object.assign(new WorldMapScene({ ...SYLVE_MAP, state: new GameState(), current: 'sylve' }), { game: { renderer: { width, height } } });
+    const seen = new Set([0]);
+    for (const i of seen) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (map.neighbour(dx, dy, i) >= 0) seen.add(map.neighbour(dx, dy, i));
+    assert.equal(seen.size, SYLVE_NODES.length, `${width} x ${height}`);
+  }
 });
 
 test('Carte du royaume : la croix atteint tous les lieux, téléphone droit et écran large', () => {

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GameState, runActions, check, tictactoe, nim, memory, connect4, mastermind, cups, simon, plusmoins } from '../gameplay/index.js';
 import { MAPS, ITEMS, QUESTS } from '../game/data/index.js';
-import { WORLD_NODES, WORLD_MAP, STONES, colorLoss, stoneCount } from '../game/data/worldmap.js';
+import { WORLD_NODES, WORLD_MAP, SYLVE_WORLD, STONES, colorLoss, stoneCount } from '../game/data/worldmap.js';
 
 const { winner, bestMove, aiMove, skillForAge, winningLine } = tictactoe;
 const B = (s) => [...s].map((c) => (c === '.' ? null : c));
@@ -57,8 +57,8 @@ test('Action « minigame » : la suite dépend du résultat', () => {
   assert.deepEqual(run('quit'), [], 'abandon : rien ne se passe');
 });
 
-test('Carte du monde : 9 lieux ; Sylvelune s’ouvre avec 3 pierres, le Volcan Noir avec les 6', () => {
-  assert.equal(WORLD_NODES.length, 9);
+test('Carte du monde : 8 lieux ; Sylvelune, sur sa propre carte, s’ouvre avec 3 pierres, le Volcan Noir avec les 6', () => {
+  assert.equal(WORLD_NODES.length, 8);
   const st = new GameState();
   for (const n of WORLD_NODES) {
     if (n.mapId) {
@@ -71,7 +71,7 @@ test('Carte du monde : 9 lieux ; Sylvelune s’ouvre avec 3 pierres, le Volcan N
   assert.equal(WORLD_NODES.filter((n) => n.kind === 'stone').length, 6);
   STONES.forEach((k) => assert.ok(ITEMS[`stone_${k}`], `objet stone_${k}`));
   assert.equal(check(WORLD_MAP.when, st), false, 'pas de carte avant la légende de l’Ancien');
-  const sylve = WORLD_NODES.find((n) => n.id === 'sylve');
+  const sylve = SYLVE_WORLD;
   for (const [a, b, c] of [[0, 1, 2], [3, 4, 5], [0, 2, 5]]) {
     const some = new GameState();
     some.give(`stone_${STONES[a]}`, 1);

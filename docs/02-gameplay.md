@@ -279,6 +279,9 @@ Les étincelles (`Sparks`) se dessinent en 2D, et en 3D par `game/vue3d/etincell
 pose sur la première place libre ; sa place est gardée ; il peut tenir une plaque enfoncée ou cacher quelque chose, `hides`) et `flybook`
 (livre qui flotte trop haut : le sort le fait descendre).
 
+`gameplay/objects/echo.js`, sort `echo` : un personnage qui a `echo` (des règles, comme `dialogue`) répond quand on lui lance le sort. `cloudsheep` :
+mouton-nuage qui souffle un pont (`tiles`, `to`) puis s'installe de l'autre côté (`rest`).
+
 ## Les potions
 
 `cauldron` (`gameplay/objects/potions.js`) ouvre `BrewScene` avec la première recette disponible. Une recette (`RECIPES` de
@@ -290,12 +293,22 @@ donne une explication, jamais la réponse.
 
 `gameplay/actors/shape.js`, sort `fox` : le héros devient un renard (et redevient humain avec Action sans rien devant, ou en changeant
 de lieu). Il court plus vite, les monstres le voient de moins loin, il ne se bat pas. Une tuile avec `needs: 'fox'` ne porte que lui
-(nénuphars) ; `needs: 'feather'` demande la potion de plume, qui dure 16 secondes (vase). `burrow` : terrier, relié à celui qui a le même
+(nénuphars) ; `needs: 'feather'` demande la potion de plume, qui dure 16 secondes (vase) ; `needs: 'stone'` la potion de
+pierre, 16 secondes aussi (grand vent). Une tuile `pit` + `sky` : on tombe sans se blesser, et on revient au bord. `burrow` : terrier, relié à celui qui a le même
 `link` ; `out` = côté de la sortie, `shutBy` = bouché tant que ce drapeau n'est pas posé. **Fermer les cases autour d'un terrier**
 (mur en face et sur les côtés), sinon le renard glisse à côté.
 
 Un boss avec `meltWith: 'lift'` perd son bouclier quand on lui lance Lévitation (`onSpell`) ; le mouvement `tongue` est une langue qui
 s'étire en ligne droite, annoncée avant de partir.
+
+`meltWith: 'echo'` marche de même ; le mouvement `thunder` fait tomber la foudre en ligne, annoncée par des ombres au sol.
+
+## Plusieurs cartes du monde
+
+`cfg.worldMap` est la carte principale ; `others` liste les autres (`{ title, region, world, nodes, … }`, exemple `SYLVE_MAP` dans
+`game/data/worldmap.js`). Dans une `region`, sa carte s'ouvre d'abord ; un bouton en haut de l'écran mène à l'autre (`world` : son nom, sa
+condition d'ouverture, son texte). Un lieu d'une carte à part dit ses cartes (`maps`) et ses quêtes (`quests`). `travel: true` sur une carte
+du jeu permet de voyager depuis le menu, comme `worldExit`. Dessin : `paintMap` (`game/art/royaume.js`) et `game/art/sylvelune.js`.
 
 ## La monture
 

@@ -7,15 +7,17 @@ import { DIRS } from '../../engine/index.js';
 // Certaines cases ne portent que les plus légers : propriété de tuile `needs` ('fox' : nénuphar ; 'feather' : vase).
 // Elles arrêtent tout le monde, sauf qui les a dans `treads` (World.isBlocked). La plume passe aussi sur les nénuphars.
 //   renard : il marche sur les nénuphars, entre dans les terriers, et les monstres le remarquent à peine ; pas d'épée.
+//   vent : la potion de pierre rend si lourd que les bourrasques (case `needs: 'stone'`) ne poussent plus.
 //   plume : on flotte un moment au-dessus de la vase ; à la fin, on se retrouve sur la dernière terre ferme.
 
 export const FOX_SPEED = 90;
 export const FEATHER = 16; // secondes
+export const STONE = 16; // secondes
 const SOON = 5; // on prévient quand il reste ce temps-là
 const DIVE = 0.95; // secondes sous terre
 
 /** Ce que le héros peut fouler en ce moment. */
-export const treadsOf = (hero, fox = hero.fox) => ({ fox: !!fox || hero.feather > 0, feather: hero.feather > 0 });
+export const treadsOf = (hero, fox = hero.fox) => ({ fox: !!fox || hero.feather > 0, feather: hero.feather > 0, stone: hero.stone > 0 });
 const holds = (hero, treads) => !hero.world.tilemap.rectNeeds?.(hero.x, hero.y, hero.w, hero.h, treads);
 const puff = (hero, kind = 'fox') => {
   hero.world.add(new Effect(hero.cx, hero.cy - 4));
@@ -64,7 +66,22 @@ export function drinkFeather(adv) {
   return 'Tu es aussi léger qu’une plume ! Même la vase te porte... mais pas longtemps. File !';
 }
 
-/** À chaque instant : la plume s'use, et on retient la dernière terre ferme. */
+/** Potion de pierre (objet du sac : `use`). */
+export function drinkStone(adv) {
+  const { hero } = adv;
+  hero.stone = STONE;
+  adv.game.audio.play('push');
+  puff(hero, 'stone');
+  return 'Tu te sens lourd comme un rocher ! Le vent ne te pousse plus... mais pas longtemps. En avant !';
+}
+
+/** Ce que font les deux potions en s'usant : étincelles, puis ce qu'on dit à la fin (surpris au mauvais endroit, ou non). */
+const DRUNK = {
+  feather: { sparks: 'lift', soon: 'légèreté', off: 'La potion ne fait plus effet... Plouf ! Te revoilà sur la terre ferme.', over: 'La potion de plume ne fait plus effet.' },
+  stone: { sparks: 'stone', soon: 'force', off: 'La potion ne fait plus effet... Le vent te ramène d’où tu viens !', over: 'La potion de pierre ne fait plus effet.' },
+};
+
+/** À chaque instant : les potions s'usent, et on retient la dernière terre ferme. */
 export function shapeTick(hero, dt) {
   const { adv, world } = hero;
   if (!hero.landed) {
@@ -75,23 +92,23 @@ export function shapeTick(hero, dt) {
       else ashore(hero);
     }
   }
-  if (hero.feather > 0) {
-    const before = hero.feather;
-    hero.feather -= dt;
+  for (const [id, d] of Object.entries(DRUNK)) {
+    if (!(hero[id] > 0)) continue;
+    const before = hero[id];
+    hero[id] -= dt;
     hero.puff = (hero.puff ?? 0) - dt;
     if (hero.puff <= 0) {
-      hero.puff = hero.feather < SOON ? 0.18 : 0.4;
-      world.add(new Sparks(hero.cx, hero.cy + 2, 'lift', { n: 4, r: 6, h: 8, life: 0.8 }));
+      hero.puff = hero[id] < SOON ? 0.18 : 0.4;
+      world.add(new Sparks(hero.cx, hero.cy + 2, d.sparks, { n: 4, r: 6, h: 8, life: 0.8 }));
     }
-    if (before > SOON && hero.feather <= SOON) adv.toast(`Plus que ${SOON} secondes de légèreté !`);
-    if (hero.feather < SOON && Math.ceil(before) !== Math.ceil(hero.feather)) adv.game.audio.play('menu_move');
-    if (hero.feather <= 0) {
-      hero.feather = 0;
-      if (!holds(hero, treadsOf(hero))) {
-        adv.toast('La potion ne fait plus effet... Plouf ! Te revoilà sur la terre ferme.');
-        ashore(hero);
-      } else adv.toast('La potion de plume ne fait plus effet.');
-    }
+    if (before > SOON && hero[id] <= SOON) adv.toast(`Plus que ${SOON} secondes de ${d.soon} !`);
+    if (hero[id] < SOON && Math.ceil(before) !== Math.ceil(hero[id])) adv.game.audio.play('menu_move');
+    if (hero[id] > 0) continue;
+    hero[id] = 0;
+    if (!holds(hero, treadsOf(hero))) {
+      adv.toast(d.off);
+      ashore(hero);
+    } else adv.toast(d.over);
   }
   if (holds(hero, {})) hero.dry = { x: hero.x, y: hero.y };
 }
@@ -112,7 +129,7 @@ function ashore(hero) {
     for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) {
       const [px, py] = [(tx + x) * ts + 3, (ty + y) * ts + 6];
       const d = x * x + y * y;
-      if (d >= best || !world.tilemap.inBounds(tx + x, ty + y) || world.isBlocked(px, py, hero.w, hero.h, { treads: {} })) continue;
+      if (d >= best || !world.tilemap.inBounds(tx + x, ty + y) || world.tilemap.propAt(tx + x, ty + y, 'pit') || world.isBlocked(px, py, hero.w, hero.h, { treads: {} })) continue;
       best = d;
       to = { x: px, y: py };
     }

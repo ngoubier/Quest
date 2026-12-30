@@ -244,6 +244,7 @@ export class Npc extends WorldObject {
    *           gives?: ['id de quête'],              // quêtes qu'il donne  → « ! » doré
    *           involved?: ['id de quête'],           // quêtes où il intervient → « ? » quand elles sont en cours
    *           dialogue: [{ when?: condition, do: [actions] }, ...] }  (première règle vraie)
+   *           echo?: [règles]                      // un animal : ce qu'il raconte quand on lui lance le sort Écho
    */
   constructor({ x, y, uid, props }) {
     super({ x: x + 3, y: y + 8, w: 10, h: 8, uid, props, solid: true, tags: ['npc'] });
@@ -254,6 +255,7 @@ export class Npc extends WorldObject {
     this.timer = 0;
     this.talking = false;
     this.home = { x: x - 32, y: y - 32, w: 80, h: 80 };
+    if (props.echo) this.onSpell = (spell, hero) => spell === 'echo' && this.present && (this.speak(hero, this.props.echo), true);
   }
 
   _dir() {
@@ -305,10 +307,14 @@ export class Npc extends WorldObject {
   }
 
   talk(hero) {
+    this.speak(hero, this.props.dialogue ?? []);
+  }
+
+  speak(hero, rules) {
     const dx = hero.cx - this.cx;
     const dy = hero.cy - this.cy;
     this.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
-    const rule = (this.props.dialogue ?? []).find((r) => check(r.when, this.state));
+    const rule = rules.find((r) => check(r.when, this.state));
     if (!rule) return;
     this.talking = true;
     const ctx = this.adv.actionContext({ speaker: this.props.name, portrait: this.props.sprite });

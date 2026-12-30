@@ -6,11 +6,11 @@ import { WorldObject } from './objects.js';
 
 // LA MAGIE — les sorts du héros et ce qu'ils réveillent.
 // Un sort cherche devant le héros l'objet le plus proche qui a une méthode `onSpell(sort)` ; elle renvoie true si le sort lui va.
-// Sorts : 'grow' (Croissance), 'lift' (Lévitation, levitation.js). Pour en ajouter un : une couleur dans SPARKS, un texte dans MISS, un objet qui a `tool`.
+// Sorts : 'grow' (Croissance), 'lift' (Lévitation, levitation.js), 'echo' (Écho : les animaux parlent, `echo` d'un Npc, et echo.js). Pour en ajouter un : une couleur dans SPARKS, un texte dans MISS, un objet qui a `tool`.
 
 /** Couleurs des étincelles. */
-export const SPARKS = { grow: ['#9aff5a', '#f0ffa8'], star: ['#ffe08a', '#a8f0ff'], shadow: ['#8a5ad8', '#5affd0'], lift: ['#c8a0ff', '#f4e4ff'], potion: ['#ff9ae0', '#ffe0f8'], fox: ['#ffb04a', '#fff0c0'] };
-const MISS = { grow: 'Le sort Croissance ne réveille que les plantes magiques.', lift: 'Le sort Lévitation soulève les rochers gravés d’une plume et les livres envolés.' };
+export const SPARKS = { grow: ['#9aff5a', '#f0ffa8'], star: ['#ffe08a', '#a8f0ff'], shadow: ['#8a5ad8', '#5affd0'], lift: ['#c8a0ff', '#f4e4ff'], potion: ['#ff9ae0', '#ffe0f8'], fox: ['#ffb04a', '#fff0c0'], echo: ['#7ae8ff', '#fff4b8'], stone: ['#b8a890', '#e8dcc4'] };
+const MISS = { grow: 'Le sort Croissance ne réveille que les plantes magiques.', lift: 'Le sort Lévitation soulève les rochers gravés d’une plume et les livres envolés.', echo: 'Le sort Écho fait parler les animaux. Ici, personne ne répond.' };
 const WAYS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const REACH = 46; // portée d'un sort (pixels)
 
@@ -66,11 +66,14 @@ export function castSpell(adv, hero, spell) {
     const [x, y] = [e.cx - hero.cx, e.cy - hero.cy];
     return { e, far: Math.hypot(x, y), front: x * dx + y * dy };
   };
-  const [near] = adv.world.entities.filter((e) => e.onSpell && !e.dead && !e.asleep).map(at).filter((o) => o.far < REACH && o.front > -4).sort((a, b) => a.far - b.far);
+  const list = adv.world.entities.filter((e) => e.onSpell && !e.dead && !e.asleep).map(at).filter((o) => o.far < REACH && o.front > -4).sort((a, b) => a.far - b.far);
+  // le plus proche à qui le sort va ; sinon, le plus proche tout court
+  const hit = list.find((o) => o.e.onSpell(spell, hero));
+  const near = hit ?? list[0];
   const [x, y] = near ? [near.e.cx, near.e.cy] : [hero.cx + dx * 26, hero.cy + dy * 26];
   adv.world.add(new Sparks(x, y, spell, { from: [hero.cx + dx * 6, hero.cy + dy * 6], h: 10, life: 0.9 }));
   adv.game.audio.play('spell');
-  if (near && !near.e.onSpell(spell, hero)) adv.toast(MISS[spell]);
+  if (near && !hit) adv.toast(MISS[spell]);
   return true;
 }
 

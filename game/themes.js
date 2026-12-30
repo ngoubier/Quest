@@ -129,7 +129,7 @@ const TALL = { obstacle: ['floor', villageTree], forest_tree: ['floor', forestTr
 // Transitions entre terrains (engine/world/TerrainBlend.js) : priorité de chaque terrain ;
 // le plus haut déborde sur le plus bas avec un bord irrégulier (l'eau et la lave sont tout en bas : berges).
 const BLEND = {
-  water: 0, river: 0, lily: 0, bog: 0, canal: 0, sea: 0, ice_water: 0, sewer_water: 0, lava: 0, magma: 0,
+  water: 0, river: 0, lily: 0, bog: 0, sky: 0, sky_rim: 0, cloud: 0, gale: 0, canal: 0, sea: 0, ice_water: 0, sewer_water: 0, lava: 0, magma: 0,
   path: 1, snow_path: 1, ice: 1, sand_dug: 1, ash_soft: 1, quicksand: 1,
   sand: 2, ash: 2,
   floor: 3, floor_alt: 3, snow: 3, snow_alt: 3,

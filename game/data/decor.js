@@ -15,6 +15,15 @@ export const DECOR = {
     scatter: [['fern', 0.09], ['shrooms_glow', 0.016], ['tuft', 0.045], ['moss_rock', 0.01]],
   },
 
+  sylve_iles: {
+    place: [
+      ['lampe_elfe', 20, 24], ['lampe_elfe', 25, 25], ['lampe_elfe', 18, 11], ['lampe_elfe', 27, 12], ['lampe_elfe', 24, 17],
+      ['cristaux_lune', 35, 6], ['cristaux_lune', 8, 2], ['cristaux_lune', 5, 27], ['barrel', 17, 28], ['log', 19, 29], ['stump', 9, 28], ['moss_rock', 9, 4], ['moss_rock', 38, 14], ['moss_rock', 34, 28], ['moss_rock', 9, 17],
+    ],
+    clear: [[20, 9, 24, 30], [26, 26, 27, 28], [11, 26, 16, 28], [28, 25, 31, 28]],
+    scatter: [['fern', 0.03], ['tuft', 0.06], ['flowers', 0.015]],
+  },
+  sylve_nid: { place: [['cristaux_lune', 2, 4], ['cristaux_lune', 13, 4]], empty: [[1, 4, 14, 9]] },
   sylve_marais: {
     place: [
       ['hutte_sorciere', 8, 7], ['saule_tordu', 11, 17], ['saule_tordu', 4, 7], ['saule_tordu', 23, 7], ['saule_tordu', 21, 14], ['saule_tordu', 36, 9], ['saule_tordu', 10, 23], ['saule_tordu', 25, 15],

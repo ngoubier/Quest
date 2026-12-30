@@ -454,7 +454,7 @@ export function buildDecor(world, { mobile = false, shine = false, ripples = fal
 }
 
 const INSIDE = /_(shop|mairie|biblio|fernand|bleue|auberge|boulangerie|pelagie|bazar|chene|egouts|temple|arene|chateau|tour)$/; // lieux fermés : rien autour
-const SKY = { sylve: '#9d92cc', sylve_marais: '#5c6a7c', overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16', givre: '#cfe0f4', givre_shop: '#1c2a48', givre_temple: '#1c2a48', seve: '#7fae72', seve_chene: '#1e1408', aurore: '#2c2448', aurore_egouts: '#0a1410', temps: '#8f86b8', temps_arene: '#2a1c34', soleil: '#f0d49a', soleil_temple: '#1e1206', marees: '#a8dcec', marees_fond: '#2a74ac', volcan: '#4a2420', volcan_chateau: '#140810' };
+const SKY = { sylve: '#9d92cc', sylve_marais: '#5c6a7c', sylve_iles: '#9cccf0', sylve_nid: '#8c98cc', overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16', givre: '#cfe0f4', givre_shop: '#1c2a48', givre_temple: '#1c2a48', seve: '#7fae72', seve_chene: '#1e1408', aurore: '#2c2448', aurore_egouts: '#0a1410', temps: '#8f86b8', temps_arene: '#2a1c34', soleil: '#f0d49a', soleil_temple: '#1e1206', marees: '#a8dcec', marees_fond: '#2a74ac', volcan: '#4a2420', volcan_chateau: '#140810' };
 export const isInside = (mapId) => mapId === 'shop' || INSIDE.test(mapId);
 /** Couleur du ciel (au-delà de la carte). */
 export const skyOf = ({ mapId, mapDef }) => SKY[mapId] ?? (INSIDE.test(mapId) ? '#1e1408' : SKY[mapDef?.level]) ?? SKY.overworld;

@@ -33,20 +33,23 @@ export function planMarks(maps, mapId, state) {
   return marks.sort((a, b) => (RANK[a.kind] ?? 0) - (RANK[b.kind] ?? 0)); // les quêtes par-dessus
 }
 
+/** Où mène un objet : une porte (`to`), ou quelqu'un qui emmène le héros sur son dos (`carries`). */
+const ways = (o) => (o?.type === 'warp' && o.to ? [o.to] : o?.carries ? [o.carries] : []);
+
 /** Case de la carte `outside` par où l'on va vers `mapId` (en passant par d'autres cartes au besoin), ou null. */
 export function doorTo(maps, outside, mapId) {
   const def = maps[outside];
   const queue = [];
   def.rows.forEach((row, ty) => [...row].forEach((ch, tx) => {
     const o = def.objects?.[ch];
-    if (o?.type === 'warp' && o.to) queue.push({ to: o.to, tx, ty });
+    for (const to of ways(o)) queue.push({ to, tx, ty });
   }));
   const seen = new Set([outside]);
   for (const step of queue) {
     if (step.to === mapId) return { tx: step.tx, ty: step.ty };
     if (seen.has(step.to)) continue;
     seen.add(step.to);
-    for (const o of Object.values(maps[step.to]?.objects ?? {})) if (o.type === 'warp' && o.to) queue.push({ ...step, to: o.to });
+    for (const o of Object.values(maps[step.to]?.objects ?? {})) for (const to of ways(o)) queue.push({ ...step, to });
   }
   return null;
 }

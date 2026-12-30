@@ -49,9 +49,9 @@ test('Dessins détaillés : chaque monstre des niveaux 2 à 8, ses deux images',
   assert.equal(paintMonsterHD(fakeContext(), 'key_red'), false, 'les objets gardent leur image');
 });
 
-test('Dessins détaillés : les 8 boss des mondes, leurs boucliers ; les habitants non humains', () => {
+test('Dessins détaillés : les 9 boss des mondes, leurs boucliers ; les habitants non humains', () => {
   const bosses = Object.values(MAPS).flatMap((m) => Object.values(m.objects ?? {}).filter((o) => o.type === 'boss' && o.sprite));
-  assert.equal(bosses.length, 8);
+  assert.equal(bosses.length, 9);
   for (const b of bosses) {
     assert.ok(BOSS_ART[b.sprite], b.sprite);
     for (const f of ['0', '1', 'shield']) assert.equal(paintBossHD(fakeContext(), `${b.sprite}_${f}`), true, `${b.sprite}_${f}`);
@@ -78,7 +78,7 @@ test('Histoire en images : chaque boss est présenté, chaque pierre termine son
     pages[0].paint(r, { x: 0, y: 0, w: 256, h: 140 }, 1.2);
     assert.ok(c.drawn > 50);
   }
-  assert.deepEqual(Object.keys(BACKDROPS).sort(), [...STONES, 'volcan', 'marais'].sort());
+  assert.deepEqual(Object.keys(BACKDROPS).sort(), [...STONES, 'volcan', 'marais', 'nuees'].sort());
   // le texte compte les pierres qui restent
   const state = (have) => ({ count: (item) => (have.includes(item.slice(6)) ? 1 : 0) });
   for (const k of STONES) assert.equal(typeof ITEMS[`stone_${k}`].story, 'function', k);

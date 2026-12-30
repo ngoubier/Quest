@@ -141,7 +141,101 @@ function malombre(c, dir, step) {
   ell(c, 13.6, 3.2, 1, 1.2, '#6affd8');
 }
 
-export const SYLVE_FOLK = { licorne, licornevive, licorneau, cerf, renardlune, malombre, renardmoi, crapaud, gobedoux };
+// ------------------------------------------------------------------ les îles volantes : dragons, phénix, moutons-nuages
+/** Un dragon : trapu et tout rond (les petits), ou plus long de cou (Azurine). */
+const dragon = ({ skin, dark, belly, wing, crest, tall = 0, plump = 0 }) => (c, dir, step) => {
+  const wag = step ? 0.6 : 0;
+  shadow(c, 6);
+  if (dir === 'side') {
+    line(c, skin, 2.4, [[5, 11], [2.6, 11.6 - wag], [0.9, 9.4 - wag]]);
+    shape(c, crest, [[1.6, 9.8 - wag], [0.2, 7.2 - wag], [-0.2, 9.8 - wag]]);
+    for (const [x, k] of [[5, wag], [10, -wag]]) (line(c, dark, 1.8, [[x, 11], [x + k, 14.4]]), ell(c, x + k + 0.5, 14.5, 1.2, 0.6, belly));
+    ell(c, 7.6, 10.4, 4.6, 3.1 + plump, fillOf(c, [skin, dark], 7, 15));
+    ell(c, 8.4, 11.8, 3.2, 1.6 + plump, belly);
+    shape(c, dark, [[6, 8.6], [2.4, 3.4 - wag * 2], [5.6, 3.8 - wag * 2], [8.8, 2.8 - wag * 2], [9.2, 8.6]]);
+    shape(c, wing, [[6.4, 8.2], [3.4, 4.2 - wag * 2], [5.8, 4.6 - wag * 2], [8.4, 3.6 - wag * 2], [8.8, 8.2]]);
+    line(c, skin, 2.8, [[10.6, 9.4], [11.8, 6.4 - tall]]);
+    for (const y of [4.2, 6.2, 8]) shape(c, crest, [[10 - (y > 7 ? 1 : 0), y - tall], [8.6 - (y > 7 ? 1 : 0), y - 1.2 - tall], [10.4 - (y > 7 ? 1 : 0), y - 1.6 - tall]]);
+    ell(c, 11.8, 5 - tall, 2.6, 2.3, skin);
+    ell(c, 13.8, 5.9 - tall, 1.9, 1.3, skin);
+    ell(c, 14.8, 5.4 - tall, 0.3, 0.3, dark);
+    line(c, belly, 0.9, [[11, 3.2 - tall], [9.8, 1 - tall]]);
+    eye(c, 12.3, 4.6 - tall, 0.7);
+    return;
+  }
+  for (const s of [-1, 1]) {
+    shape(c, dark, [[8 + s * 2.4, 9.4], [8 + s * 7.4, 4.4 - wag], [8 + s * 7.8, 9 - wag], [8 + s * 5.4, 9.4], [8 + s * 4.4, 11.4]]);
+    shape(c, wing, [[8 + s * 2.6, 9.2], [8 + s * 6.8, 5.4 - wag], [8 + s * 7, 8.4 - wag], [8 + s * 5, 8.8], [8 + s * 4, 10.6]]);
+    ell(c, 8 + s * 2.2, 14.3, 1.5, 0.8, belly);
+  }
+  ell(c, 8, 11, 3.8 + plump, 3.6, fillOf(c, [skin, dark], 7, 15));
+  if (dir === 'down') { ell(c, 8, 11.6, 2.5 + plump, 2.8, belly); for (const y of [10.4, 11.8, 13.2]) line(c, 'rgba(120,80,30,.3)', 0.35, [[6.2, y], [9.8, y]]); }
+  else line(c, skin, 2, [[8, 12], [8 + wag, 14.4], [9.6 + wag, 14.8]]);
+  ell(c, 8, 5.6 - tall, 3.4, 3, skin);
+  for (const s of [-1, 1]) line(c, belly, 0.9, [[8 + s * 1.9, 3.4 - tall], [8 + s * 2.8, 1 - tall]]);
+  shape(c, crest, [[7.2, 3.2 - tall], [8, 1.2 - tall], [8.8, 3.2 - tall]]);
+  if (dir === 'up') return void [6, 8, 10].forEach((y) => shape(c, crest, [[7.3, y - tall], [8, y - 1.8 - tall], [8.7, y - tall]]));
+  ell(c, 8, 7 - tall, 2.3, 1.5, skin);
+  for (const s of [-1, 1]) (ell(c, 8 + s * 0.8, 6.7 - tall, 0.3, 0.25, dark), ell(c, 8 + s * 1.8, 5 - tall, 0.95, 1, '#fff4c8'), eye(c, 8 + s * 1.7, 5 - tall, 0.62));
+  line(c, dark, 0.4, [[6.8, 7.8 - tall], [8, 8.2 - tall], [9.2, 7.8 - tall]]);
+};
+const dragonne = dragon({ skin: '#3f8ad0', dark: '#285f9c', belly: '#f0e6b8', wing: '#8fc8f0', crest: '#ffce5a', tall: 0.6 });
+const small = (o) => { const d = dragon(o); return (c, dir, step) => (c.save(), c.translate(2, 3.75), c.scale(0.75, 0.75), d(c, dir, step), c.restore()); };
+const braisille = small({ skin: '#e8704a', dark: '#b04a30', belly: '#ffe2a8', wing: '#ffb07a', crest: '#ffd35a' });
+const rafale = small({ skin: '#4ab8a4', dark: '#2f8478', belly: '#f4ecc0', wing: '#a4ecd8', crest: '#f08a5a' });
+const pepin = small({ skin: '#a884d8', dark: '#7656a8', belly: '#f6e6f0', wing: '#d8c0f8', crest: '#8ae0d8', plump: 0.5 });
+
+function phenix(c, dir, step) {
+  const up = step ? 1.4 : 0;
+  ell(c, 8, 9, 7.6, 7.2, radial(c, 8, 9, 7.6, ['rgba(255,200,90,.45)', 'rgba(255,140,50,.18)', 'rgba(255,120,40,0)']));
+  shadow(c, 4);
+  const plume = (x, y, x2, y2) => (line(c, '#e8482a', 1.5, [[x, y], [(x + x2) / 2, y + 0.8], [x2, y2]]), line(c, '#ffb83a', 0.7, [[x, y], [(x + x2) / 2, y + 0.8], [x2, y2]]), ell(c, x2, y2, 0.9, 0.9, '#fff0a0'));
+  if (dir === 'side') {
+    for (const [x2, y2] of [[0.6, 9], [0.8, 12], [2.4, 14.2]]) plume(5.6, 10, x2, y2);
+    for (const x of [8, 9.4]) line(c, '#c88a2a', 0.6, [[x, 12], [x, 14.8]]);
+    ell(c, 8.4, 9.8, 3.4, 2.9, fillOf(c, ['#f8782e', '#d8401e'], 7, 13));
+    shape(c, '#c83a1a', [[9.6, 9.2], [7, 3 - up], [4.4, 3.6 - up], [3.4, 6 - up], [6, 11]]);
+    shape(c, '#ffa83a', [[9, 9.2], [7, 4.6 - up], [5.2, 5 - up], [4.8, 7 - up], [6.4, 10.4]]);
+    line(c, '#f0602a', 2.4, [[10.4, 8.6], [11.6, 5.6]]);
+    ell(c, 11.9, 4.8, 1.9, 1.8, '#f0602a');
+    shape(c, '#ffd35a', [[13.4, 4.2], [15.6, 5.4], [13.4, 5.8]]);
+    for (const [x, y] of [[10.6, 1.2], [9.6, 2.2]]) line(c, '#ffd35a', 0.7, [[11.4, 3.4], [x, y]]);
+    return eye(c, 12.4, 4.5, 0.55);
+  }
+  for (const s of [-1, 0, 1]) plume(8 + s, 12, 8 + s * 3.4, 14.8 - (s ? 0.6 : 0));
+  for (const s of [-1, 1]) {
+    shape(c, '#c83a1a', [[8 + s * 2, 8], [8 + s * 5.4, 4.6 - up], [8 + s * 8, 5.4 - up], [8 + s * 7.2, 9.4], [8 + s * 4, 12]]);
+    shape(c, '#ffa83a', [[8 + s * 2.2, 8.4], [8 + s * 5.2, 6 - up], [8 + s * 6.8, 6.8 - up], [8 + s * 6, 9.2], [8 + s * 3.6, 11]]);
+  }
+  ell(c, 8, 10, 3, 3.3, fillOf(c, ['#f8782e', '#d8401e'], 7, 13));
+  if (dir === 'down') ell(c, 8, 10.6, 1.9, 2.3, '#ffc04a');
+  ell(c, 8, 5.4, 2.3, 2.2, '#f0602a');
+  for (const s of [-1, 0, 1]) (line(c, '#ffd35a', 0.7, [[8, 3.6], [8 + s * 1.6, 1.2 + Math.abs(s) * 0.5]]), ell(c, 8 + s * 1.6, 1.1 + Math.abs(s) * 0.5, 0.5, 0.5, '#fff0a0'));
+  if (dir === 'up') return;
+  shape(c, '#ffd35a', [[7.2, 5.6], [8.8, 5.6], [8, 7.4]]);
+  for (const s of [-1, 1]) eye(c, 8 + s * 1.2, 5, 0.55);
+}
+
+/** Un mouton-nuage : un nuage avec quatre pattes et une petite tête. */
+const sheep = (WOOL, SHADE, FACE) => (c, dir, step) => {
+  shadow(c, 5.6);
+  const k = step ? 0.6 : 0;
+  for (const [x, d] of dir === 'side' ? [[5, k], [7, -k], [10, k], [11.6, -k]] : [[5.8, k], [10.2, -k]]) line(c, FACE, 1.1, [[x, 11], [x + (dir === 'side' ? d : 0), 14.6 - (dir === 'side' ? 0 : Math.max(0, d))]]);
+  const puffs = [[4.4, 9.4, 2.7], [11.6, 9.4, 2.7], [8, 10.4, 3.6], [5.8, 7, 2.6], [10.2, 7, 2.6], [8, 6.2, 2.5]];
+  for (const [x, y, r] of puffs) ell(c, x, y + 0.5, r, r * 0.92, SHADE);
+  for (const [x, y, r] of puffs) ell(c, x - 0.2, y - 0.2, r * 0.9, r * 0.8, WOOL);
+  if (dir === 'up') return ell(c, 8, 11.6, 1.2, 1, WOOL);
+  const x = dir === 'side' ? 12.8 : 8, y = 8.4;
+  for (const s of [-1, 1]) ell(c, x + s * 2.3, y - 0.3, 1.1, 0.6, FACE, s * 0.35);
+  ell(c, x, y + 0.3, 1.9, 2.2, FACE);
+  ell(c, x, y - 1.5, 1.7, 1, WOOL);
+  for (const s of dir === 'side' ? [1] : [-1, 1]) (ell(c, x + s * 0.8, y, 0.62, 0.7, '#ffffff'), ell(c, x + s * 0.75, y + 0.05, 0.36, 0.46, '#1c1830'));
+  ell(c, x + (dir === 'side' ? 0.9 : 0), y + 1.6, 0.6, 0.35, '#f0a8b8');
+};
+const mouton = sheep('#ffffff', '#c2d4ee', '#6a6484');
+const moutongris = sheep('#c8c8da', '#8e8eac', '#4a4660');
+
+export const SYLVE_FOLK = { licorne, licornevive, licorneau, cerf, renardlune, malombre, renardmoi, crapaud, gobedoux, dragonne, braisille, rafale, pepin, phenix, mouton, moutongris };
 
 /** Feu follet : une flamme bleue avec deux yeux. */
 export function wisp(c, step = 0) {
@@ -206,6 +300,11 @@ export const SYLVE_ART = {
   feather_potion: '.....nn.....|.....nN.....|....wwss....|.....ww.....|....wccs....|...wcwccs...|..wccwwccs..|..wccwwcCs..|..wcwwccCs..|...wcccCs...|....ssss....|............',
   toadlet: '............|............|..gg....gg..|.gyyg..gyyg.|.gyNg..gNyg.|.gggggggggg.|.gNggggggNg.|..gNNNNNNg..|.GggyyyyggG.|GGgyyyyyygGG|.GG.G..G.GG.|............',
   phoenix_feather: '.........yy.|.......yyoy.|......yoroy.|.....yorroy.|....yorwroy.|...yorwroy..|...orwrroy..|..yrwrroy...|..owrroy....|..wrroy.....|.w..........|w...........',
+  spell_echo: '............|......c...c.|....c..c...c|...yy..c.c.c|..yoyy..c.c.|..yooyyc.c.c|...yyyy.c...|....nn..c...|...nN.......|..nN........|.nN.........|............',
+  cloud_wool: '............|............|....www.....|...wwwwww...|.wwwwwwwwww.|wwwwwwwwwwww|wwwwwwwwwwsw|.swwwwwwwss.|..ssswwsss..|....sss.....|............|............',
+  wind_stone: '............|............|....ssss....|...swwwss...|..swwssssn..|..swsccssn..|.ssscsscssn.|.sssscsssnn.|.nsssssssnn.|..nnsssnnn..|...nnnnnn...|............',
+  stone_potion: '.....nn.....|.....nN.....|....wwss....|.....ww.....|....wnns....|...wnynns...|..wnynnnNs..|..wnnnnnNs..|..wnnynnNs..|...wnnnNs...|....ssss....|............',
+  dragon_scale: '............|...cccccc...|..cwwccccb..|.cwwccccccb.|.cwccccccbb.|.cccyyyccbb.|.ccccyccbbb.|..ccccccbb..|..cccccbbb..|...cccbbb...|....cbbb....|.....bb.....',
   star_seed: '.....g......|....gyg.....|.gggyyyggg..|..gyyyyyg...|...gywyg....|..gyyyyyg...|..ggg.ggg...|...nnnnn....|..nNnnnNn...|..nnnNnnn...|...NnnnN....|....NNN.....',
 };
 
@@ -238,4 +337,46 @@ export function bog(c, o) {
   const r = o.rng, f = o.frame ?? 0;
   for (let i = 0; i < 5; i++) ell(c, r.int(1, 15), r.int(1, 15), r.int(2, 5), r.int(1, 2) * 0.6, i % 2 ? 'rgba(120,96,50,.5)' : 'rgba(40,30,18,.45)');
   for (let i = 0; i < 2; i++) { const x = r.int(3, 13), y = r.int(3, 13), q = 0.9 + ((i + f) % 2) * 0.7; ell(c, x, y, q, q * 0.8, '#3c2e18'); ell(c, x, y - 0.15, q * 0.8, q * 0.6, '#8c7440'); ell(c, x - q * 0.3, y - q * 0.4, q * 0.25, q * 0.2, '#e0d090'); }
+}
+
+// ------------------------------------------------------------------ les îles volantes : tuiles, foudre, petit nuage noir
+/** Le ciel, vu de haut : des bancs de nuages, loin en dessous. */
+export function skyHole(c, o) {
+  const r = o.rng;
+  for (let i = 0; i < 3; i++) { const x = r.int(0, 15), y = r.int(0, 15), w = r.int(4, 8); ell(c, x, y, w, w * 0.4, 'rgba(255,255,255,.22)'); ell(c, x - 1, y - 0.6, w * 0.6, w * 0.24, 'rgba(255,255,255,.3)'); }
+}
+/** Un nuage épais, sur lequel on marche. */
+export function cloudTop(c, o) {
+  const r = o.rng;
+  for (const [x, y] of [[2, 3], [8, 2.4], [14, 3.4], [2.4, 9], [8, 9], [14, 9.4], [3, 14], [9, 14.4], [14, 14]]) ell(c, x, y + 0.9, 4.2, 3.4, '#c4d6ee');
+  for (const [x, y] of [[2, 3], [8, 2.4], [14, 3.4], [2.4, 9], [8, 9], [14, 9.4], [3, 14], [9, 14.4], [14, 14]]) ell(c, x + r.int(0, 1) - 0.5, y, 3.9, 2.9, '#ffffff');
+  for (let i = 0; i < 3; i++) ell(c, r.int(2, 13), r.int(2, 13), 1.8, 0.6, 'rgba(180,204,236,.5)');
+}
+/** Des rafales qui filent sur le pont. */
+export function galeWind(c, o) {
+  const f = (o.frame ?? 0) * 7;
+  for (const [x, y, w] of [[0, 3, 9], [6, 7.6, 8], [2, 12.4, 10]]) {
+    const a = ((x + f) % 16) - 3;
+    line(c, 'rgba(70,130,190,.75)', 0.9, [[a, y], [a + w * 0.5, y - 0.9], [a + w, y]]);
+    line(c, 'rgba(70,130,190,.75)', 0.7, [[a + w, y], [a + w + 1.4, y - 1], [a + w + 0.6, y - 2]]);
+  }
+}
+export function nimbus(c, s) {
+  const y = s ? -0.7 : 0;
+  shadow(c, 4.4);
+  for (const [x, h, r] of [[4.2, 8.6, 2.9], [11.8, 8.6, 2.9], [8, 9.4, 3.8], [6, 6.2, 2.9], [10, 6, 3]]) (ell(c, x, h + y + 0.5, r, r * 0.9, '#3a3658'), ell(c, x - 0.2, h + y - 0.3, r * 0.88, r * 0.76, '#6a6490'));
+  for (const k of [-1, 1]) (ell(c, 8 + k * 1.9, 8.2 + y, 1, 1.1, '#fff2a0'), ell(c, 8 + k * 1.7, 8.4 + y, 0.45, 0.6, '#1c1830'), line(c, '#2c2848', 0.8, [[8 + k * 3.1, 6.3 + y], [8 + k * 0.9, 7.2 + y]]));
+  line(c, '#1c1830', 0.6, [[6.8, 10.6 + y], [8, 10.1 + y], [9.2, 10.6 + y]]);
+  if (s) shape(c, '#ffe45a', [[8.6, 11.4], [6.6, 13.4], [8, 13.4], [7.2, 15.4], [10, 12.8], [8.6, 12.8]]);
+}
+/** Étincelle de foudre : le tir d'Orageon. */
+export function zap(c, s) {
+  ell(c, 8, 8, 6, 6, radial(c, 8, 8, 6, ['rgba(255,244,150,.8)', 'rgba(140,120,255,.4)', 'rgba(120,100,255,0)']));
+  for (let i = 0; i < 6; i++) { const a = i * 1.047 + s * 0.5, m = a + 0.3; line(c, i % 2 ? '#fff6b0' : '#b8a8ff', 0.8, [[8 + Math.cos(a) * 2, 8 + Math.sin(a) * 2], [8 + Math.cos(m) * 4, 8 + Math.sin(m) * 4], [8 + Math.cos(a) * 5.8, 8 + Math.sin(a) * 5.8]]); }
+  ell(c, 8, 8, 2.6, 2.6, '#fffbe0');
+}
+export function bolt(c) {
+  ell(c, 8, 14, 5.4, 1.8, 'rgba(255,240,140,.6)');
+  shape(c, '#7a68e8', [[9.8, -1], [4, 7.6], [7, 7.6], [4.4, 14.8], [12.4, 5.8], [9, 5.8], [12.6, -1]]);
+  shape(c, '#fff2a0', [[10, -0.4], [5.4, 6.8], [8.2, 6.8], [6.4, 12], [11, 6.6], [8, 6.6], [11.6, -0.4]]);
 }

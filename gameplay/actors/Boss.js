@@ -20,6 +20,7 @@ import { COMBAT_GAUGE } from '../difficulty.js';
 //           moves: ['leap', ...] — ses coups à lui, joués dans l'ordre (voir bossMoves.js) ; ils remplacent la ruée et
 //                                les tirs simples. `rest` : secondes entre deux coups ; `debris` : image des blocs qui tombent ;
 //           meltWith: 'lift'  — seul le sort Lévitation le retourne : il flotte, sans défense (Gobe-Lune) ;
+//           meltWith: 'echo'  — le sort Écho lui renvoie son propre tonnerre (Orageon) ;
 //           still: true       — il ne bouge pas (arbre enraciné) ;
 //           shieldText / resistText — ce qu'il dit quand le bouclier est touché / quand l'épée ne sert à rien ;
 //           defeatedText — message quand il est vaincu (« Ronce-Noire est vaincue ! ») ;
