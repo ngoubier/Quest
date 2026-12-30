@@ -159,3 +159,11 @@ Une vue 3D à part, chargée au premier envol et posée sur le jeu, avec son pro
 - `vol.js` : le vol (pilotage, ce qu'on ramasse, caméra, commandes). L'image s'allège toute seule si elle ralentit.
 - `parcours.js` : où sont les anneaux, les étoiles, les nuages et les calculs. C'est là qu'on change le vol.
 - `monde.js` : la vallée, l'eau, les arbres, les îles, la tour, le ciel et les heures du voyage (`HOURS`). `dragon.js` : Azurine en vol.
+
+## Minuscule (`game/minuscule/`)
+
+Même principe que le grand vol ; les deux scènes partagent `game/niveau3d.js` (chargement, record, retour au jeu) et l'écran posé sur le jeu (`cover`, dans `vol/ecran.js`).
+
+- `minuscule.js` : l'histoire en étapes (`STAGES`), la marche, le saut, le vol, la poule, la caméra, les commandes. Le bouton d'action réagit dès que le doigt se pose : `click` n'arrive jamais tant qu'un autre doigt tient la manette.
+- `jardin.js` : le plan et le décor. `betes.js` : fourmis, coccinelle, poule, papillons.
+- Un lieu de la carte peut lancer un tel niveau : `play` au lieu de `mapId` (`game/data/worldmap.js`).

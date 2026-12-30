@@ -21,6 +21,7 @@ import { AlbumScene } from './ui/AlbumScene.js';
 import { isBig } from './quiz/pictures.js';
 import { dayKey, pickDaily } from './quiz/daily.js';
 import { check } from './script/conditions.js';
+import { runActions } from './script/actions.js';
 import { EndScene } from './ui/EndScene.js';
 import { openParentSpace } from './ui/parents.js';
 import { RecapScene } from './ui/RecapScene.js';
@@ -1021,6 +1022,8 @@ export class AdventureScene extends Scene {
         onRevive: (node) => this.reviveWorld(node, from),
         onTravel: (node) => {
           this.game.audio.play('door');
+          // un niveau à part : le héros l'y attend, et le retrouve là où il était
+          if (node.play) return this.game.scenes.fade(() => (back(), runActions(node.play, this.actionContext())));
           this.game.scenes.fade(() => this.loadMap(node.mapId, { tx: node.at[0], ty: node.at[1], facing: node.facing ?? 'down' }));
         },
         onClose: back,
@@ -1086,6 +1089,7 @@ export class AdventureScene extends Scene {
     for (const n of map.nodes) {
       const k = this.quests.journal().filter((q) => q.status === 'active' && placeOf(n, q.id, this.quests.def(q.id).region)).length;
       if (k) marks[n.id] = { kind: '?', text: k > 1 ? `${k} quêtes en cours` : '1 quête en cours' };
+      else if (n.fresh && check(n.open, this.state) && check(n.fresh, this.state)) marks[n.id] = { kind: '!', text: 'Nouveau' };
     }
     const next = this.nextPlace;
     if (next && (map.nodes.includes(next) || map.world === next)) marks[next.id] ??= { kind: '!', text: 'Ta prochaine aventure' };

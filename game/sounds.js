@@ -146,6 +146,20 @@ export const SFX = {
   fly_thunder: rec('tonnerre', 0.28, { rate: [0.8, 1] }),
   fly_wrong: rec('pop', 0.5, { rate: [0.6, 0.65] }),
   fly_spark: rec('pop', 0.18, { rate: [0.8, 1.3] }),
+  // ---------------------------------------------------------------- minuscule, dans le jardin de Luciole (game/minuscule/)
+  mini_step: rec(many('pas_herbe', 4), 0.16, { rate: [1.3, 1.6] }),
+  mini_wood: rec(many('pas_bois', 2), 0.2, { rate: [1.2, 1.4] }),
+  mini_jump: rec('tissu', 0.35, { rate: [1.2, 1.5] }),
+  mini_boing: rec('bulle', 0.6, { rate: [0.8, 1] }),
+  mini_drop: rec(many('goutte', 2), 0.7, { rate: [0.8, 1.1] }),
+  mini_magic: rec('magie', 0.6),
+  mini_thud: rec('sourd', 0.34, { rate: [0.7, 0.85], buzz: 20 }),
+  mini_peck: { buzz: 60, voices: [rec('coup_fort', 0.6, { rate: [0.7, 0.8] }), rec('sourd', 0.7, { rate: [0.6, 0.7] })] },
+  mini_puff: rec('souffle', 0.5, { rate: [1.2, 1.5] }),
+  mini_wings: rec('ailes', 0.2, { rate: [1.5, 1.7] }),
+  mini_push: rec(many('bois', 2), 0.4, { rate: [0.8, 0.9] }),
+  mini_bird: rec(many('oiseau', 3), 0.18, { rate: [0.8, 1] }),
+  mini_take: rec('ramasse', 0.6),
   bark: rec(many('aboie', 2), 0.4, { rate: [1.25, 1.4] }),
 };
 

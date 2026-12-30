@@ -8,7 +8,8 @@ import { check } from '../script/conditions.js';
 //     nodes: [{ id, label, name,                      nom complet, nom court
 //               open: condition, done: condition,     lieu accessible ? quête du lieu finie ?
 //               openText, doneText, closedText,       ce que dit le panneau du bas dans chaque cas
-//               mapId, at: [tx, ty], facing }],       où arrive le héros
+//               mapId, at: [tx, ty], facing }],       où arrive le héros (ou `play: script` : un niveau à part, sans carte ;
+//                                                     `fresh: condition` : repère « ! Nouveau » tant qu'elle est vraie)
 //     place(node, w, h) => { x, y },                  position du lieu sur une carte de w × h
 //     paint(r, box, view) => [{ id, x, y, w, h }],    dessine la carte, renvoie les zones à toucher
 //                                                     view : { nodes, state, here, selected, marks, hero }

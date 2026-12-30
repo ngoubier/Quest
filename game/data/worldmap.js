@@ -1,4 +1,5 @@
 // LES CARTES DU MONDE — le royaume d'Iris (ses lieux, ses couleurs perdues) et, à part, Sylvelune, le royaume des elfes.
+import { enterGarden } from './sylve-minuscule.js';
 import { paintKingdom, placeOn } from '../art/royaume.js';
 import { paintSylvelune } from '../art/sylvelune.js';
 import { check } from '../../gameplay/index.js';
@@ -50,6 +51,7 @@ export const SYLVE_WORLD = { id: 'sylve', name: 'Sylvelune', kind: 'magic', colo
 
 // maps : cartes du jeu qui font partie du lieu ; quests : quêtes qui s'y passent.
 // Un lieu s'ouvre quand on a trouvé comment y aller à pied (ou à dos de phénix).
+// play : le lieu est un niveau à part, lancé par ce script à la place d'une carte (mapId) ; fresh : tant que c'est vrai, « Nouveau ».
 export const SYLVE_NODES = [
   { id: 'sylve', boss: 'gobelune_defeated', name: 'Le village des elfes', tall: [0.4, 0.88], wide: [0.44, 0.885], sign: ['Village des elfes'], open: null, maps: ['sylve'], quests: ['sylve', 'moon_petals'], mapId: 'sylve', at: [22, 29], facing: 'up', openText: 'La reine Elenwë t’attend', done: { quest: 'sylve' }, doneText: 'Les lanternes brillent ✓' },
   { id: 'sy_lac', name: 'Le lac de lune', tall: [0.19, 0.53], wide: [0.17, 0.6], sign: ['Lac de lune'], open: 'fill:sylve:27,18', closedText: 'De l’autre côté de la rivière. Le pont manque !', maps: [], quests: [], mapId: 'sylve', at: [16, 13], facing: 'left', openText: 'Une licorne attend au bord de l’eau', done: 'sy_foal', doneText: 'Les licornes sont réunies ✓' },
@@ -57,6 +59,7 @@ export const SYLVE_NODES = [
   { id: 'sy_marais', boss: 'gobelune_defeated', name: 'Le marais aux chaudrons', tall: [0.8, 0.7], wide: [0.83, 0.84], sign: ['Marais aux', 'chaudrons'], open: { item: 'spell_fox' }, closedText: 'Trop de brume. Ondin connaît peut-être un sort.', maps: ['sylve_marais', 'sylve_mare'], quests: ['marais', 'crapotins'], mapId: 'sylve_marais', at: [1, 14], facing: 'right', openText: 'Une lune à retrouver', done: { quest: 'marais' }, doneText: 'Le marais est libre ✓' },
   { id: 'sy_iles', boss: 'orageon_defeated', name: 'Les îles volantes', tall: [0.27, 0.225], wide: [0.42, 0.36], sign: ['Îles volantes'], open: 'sy_zephyrin', closedText: 'Seul le phénix du lac de lune peut t’y emmener.', maps: ['sylve_iles', 'sylve_nid'], quests: ['iles', 'brouteur', 'vol'], mapId: 'sylve_iles', at: [22, 28], facing: 'up', openText: 'Les dragons ont besoin de toi', done: { quest: 'iles' }, doneText: 'Le ciel est aux dragons ✓' },
   { id: 'sy_tour', boss: 'malombre_defeated', name: 'La tour de Malombre', tall: [0.76, 0.27], wide: [0.84, 0.37], sign: ['Tour de', 'Malombre'], open: 'sy_tower', closedText: 'Aucun pont n’y mène. Il faudrait des ailes de dragon...', maps: ['sylve_malombre', 'sylve_cime'], quests: ['tour', 'lueurs'], mapId: 'sylve_malombre', at: [7, 50], facing: 'up', openText: 'Azurine t’y emmène', done: { quest: 'tour' }, doneText: 'La Grande Lanterne brille ✓' },
+  { id: 'sy_jardin', name: 'Le jardin de Luciole', tall: [0.17, 0.735], wide: [0.17, 0.85], sign: ['Jardin de', 'Luciole'], open: { quest: 'sylve' }, closedText: 'Aide d’abord la reine des elfes.', maps: [], quests: ['minuscule'], play: enterGarden, fresh: { quest: 'minuscule', status: 'none' }, openText: 'Une potion pour devenir minuscule', done: 'sy_tiny', doneText: 'La clé est retrouvée ✓' },
 ];
 
 export const SYLVE_MAP = {
