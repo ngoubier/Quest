@@ -13,7 +13,7 @@ const GOLD = '#ffc53a';
 const INK = '#35206b';
 
 export class TitleScene extends Scene {
-  /** @param {{ makeAdventure: () => object, makeArena: () => object, makeQuiz: (profile: object, saves: object) => object, onEnter?: () => void }} o */
+  /** @param {{ makeAdventure: () => object, makeArena: () => object, makeFree: () => object, makeQuiz: (profile: object, saves: object) => object, onEnter?: () => void }} o */
   constructor(o) {
     super();
     this.o = o;
@@ -77,8 +77,17 @@ export class TitleScene extends Scene {
     g.scenes.fade(() => g.scenes.replace(this.o.makeArena(), { profile: { ...p } }));
   }
 
+  /** Tous les mondes (game/libre.js), depuis l'Espace parents : aucune partie d'enfant n'est touchée. */
+  worlds() {
+    const g = this.game;
+    g.scenes.fade(() => {
+      while (g.scenes.top !== this) g.scenes.pop();
+      g.scenes.replace(this.o.makeFree(), { profile: { name: 'Parent', age: 8, sex: 'f', ...this.last } });
+    });
+  }
+
   parents(backup = false) {
-    openParentSpace({ game: this.game, saves: this.adv.saves, profiles: this.profiles, questDefs: QUESTS, reportWhen: 'always', backup });
+    openParentSpace({ game: this.game, saves: this.adv.saves, profiles: this.profiles, questDefs: QUESTS, reportWhen: 'always', backup, extra: [{ label: 'Tous les mondes (mode libre)', onSelect: () => this.worlds() }] });
   }
 
   // ---------------------------------------------------------------- nouveau joueur
