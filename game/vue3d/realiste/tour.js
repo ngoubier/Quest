@@ -4,6 +4,7 @@ import { PROPS } from '../props.js';
 import { glowDots } from '../etincelles.js';
 import { G, L, hall, lampMap, matter, skyEnv } from './matieres.js';
 import { brokenColumn, column, craft, geometry, hash, range, shop, smooth, tone, vnoise, wallFaces, yard, zones } from './atelier.js';
+import { thin } from './sobre.js';
 import { MAGIC_PROPS, weaveVines } from './sylve.js';
 import { brick } from './volcan.js';
 
@@ -66,7 +67,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   for (const [make, l] of [[cagedLight, lights], [moonFlag, flags]]) { if (!l.length) continue; const p = shop(); make(p); const { solid, glow } = p.geos(); yield; yield* many(solid, mats.solid, l, { cell: 16 }); if (glow) yield* many(glow, mats.glow, l, { cast: false, cell: 16 }); }
 
   // objets du décor
-  const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0.01, o.y + o.h + o.dy, 1, 1, 1];
+  const kinds = {}; for (const o of thin(world.decor)) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0.01, o.y + o.h + o.dy, 1, 1, 1];
   for (const [kind, list] of Object.entries(kinds)) { const p = shop(); yield* craft(MINE[kind] ?? PROPS[kind], p); yield; const { solid, glow } = yield* p.weave(); if (solid) yield* many(solid, mats.solid, list.map(place), { cell: 16 }); if (glow) yield* many(glow, mats.glow, list.map(place), { cast: false, cell: 16 }); if (/^(lampe_elfe|cristaux_lune)$/.test(kind)) for (const o of list) { const [x, , z] = place(o); if (!dim(x, z)) lamps.push([x, z - 0.4, 2, kind === 'lampe_elfe' ? 0.36 : 0.12]); } }
   const glare = yield* lampMap(W, H, lamps); yield;
 

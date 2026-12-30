@@ -4,6 +4,7 @@ import { PROPS } from '../props.js';
 import { hang } from '../pancartes.js';
 import { G, L, matter, soil, blades, leafImage, leaves, pond, skyEnv } from './matieres.js';
 import { OWN, PICK, boulder, craft, fbm, flower, foliage, hash, house, paint, range, shop, smooth, tuft, vnoise, weld } from './atelier.js';
+import { fewer, mow, rarer, thin } from './sobre.js';
 
 const { sin, cos, hypot, floor, min, max, abs } = Math;
 const POPPY = ['#b8202a', '#e9e4da', '#e2b224', '#6f63b8', '#d889a6'];
@@ -45,7 +46,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
 
   // maisons, objets
   yield* hang('overworld', root, mats.solid, shop, L); // les pancartes des toits
-  const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
+  const kinds = {}; for (const o of thin(world.decor)) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
   const SKIP = /^(flowers|flowers_blue|tuft|pebbles|moss_rock|apple_tree)$/;
   for (const [kind, list] of Object.entries(kinds)) { if (SKIP.test(kind)) continue; const p = shop(PICK[kind] ? (c) => PICK[kind](c) : null); yield* craft(OWN[kind] ?? PROPS[kind], p); yield; const { solid, glow } = yield* p.weave(); if (solid) yield* many(solid, mats.solid, list.map(place), { cell: 10 }); if (glow) yield* many(glow, mats.glow, list.map(place), { cast: false, cell: 14 }); }
   { let x0 = 99, y0 = 99, x1 = 0, y1 = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (/^(awning|roof_eave|shopfront|shop_entrance)$/.test(name(x, y))) (x0 = min(x0, x)), (x1 = max(x1, x + 1)), (y0 = min(y0, y)), (y1 = max(y1, y)); let q = x0; while (name(q, y1) !== 'shop_entrance') q++;
@@ -78,7 +79,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   const rocks = []; for (const i of range(6)) { rocks.push(boulder((i % 3) + 1, i > 2)); yield; } const rl = [[], [], [], [], [], []]; const rock = (x, z, r, i = 0, flat = 0.75) => rl[floor(hash(x, z, 3) * 3) + (r > 0.15 ? 3 : 0)].push([x, level(x, z) + r * 0.25, z, r, r * flat, r * 0.9, hash(x, z, 4) * 6.28, 0, 0, new THREE.Color().setScalar(0.82 + hash(x, z, 6) * 0.35)]);
   for (const o of kinds.moss_rock ?? []) { const [x, , z] = place(o); rock(x - 0.02, z - 0.5, 0.42, 0, 0.9); rock(x + 0.33, z - 0.28, 0.18); rock(x - 0.32, z - 0.25, 0.12); }
   for (const o of kinds.pebbles ?? []) { const [x, , z] = place(o); for (const [a, b, r] of [[-0.18, -0.4, 0.11], [0.12, -0.55, 0.14], [0.2, -0.32, 0.08], [-0.02, -0.25, 0.05]]) rock(x + a, z + b, r); }
-  for (let y = 0; y < H; y++, yield) for (let x = 0; x < W; x++) for (const k of range(5)) { const a = x + hash(x * 5 + k, y, 41), b = y + hash(x, y * 5 + k, 42), m = at(1, a, b), pm = at(0, a, b); if (m > 0.3 && m < 0.52 && hash(a, b, 43) > 0.35) rock(a, b, 0.05 + hash(a, b, 44) ** 3 * 0.2); else if (pm > 0.25 && pm < 0.5 && hash(a, b, 45) > 0.75) rock(a, b, 0.03 + hash(a, b, 46) * 0.05); }
+  for (let y = 0; y < H; y++, yield) for (let x = 0; x < W; x++) for (const k of range(5)) { const a = x + hash(x * 5 + k, y, 41), b = y + hash(x, y * 5 + k, 42), m = at(1, a, b), pm = at(0, a, b); if (m > 0.3 && m < 0.52 && hash(a, b, 43) > rarer(0.35)) rock(a, b, 0.05 + hash(a, b, 44) ** 3 * 0.2); else if (pm > 0.25 && pm < 0.5 && hash(a, b, 45) > rarer(0.75)) rock(a, b, 0.03 + hash(a, b, 46) * 0.05); }
   for (const [i, l] of rl.entries()) yield* many(rocks[i], mats.solid, l);
 
   // arbres, buissons
@@ -97,7 +98,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   // fleurs : aux mêmes endroits que dans le jeu
   const fl = POPPY.map(() => []); const bloom = (x, z, i, s) => { if (at(1, x, z) > 0.25 || at(0, x, z) > 0.42) return; fl[i].push([x, level(x, z), z, s, s * (0.8 + hash(x, z, 71) * 0.4), s, hash(x, z, 72) * 6.28, 0.25 + (hash(x, z, 73) - 0.5) * 0.4, (hash(x, z, 74) - 0.5) * 0.4, new THREE.Color().setScalar(0.9 + hash(x, z, 75) * 0.2)]); };
   for (const [k, pal] of [['flowers', [4, 1, 2, 0]], ['flowers_blue', [3, 3, 1]]]) for (const o of kinds[k] ?? []) { const [x, , z] = place(o); for (const i of range(9)) bloom(x + sin(i * 2.4) * (0.1 + i * 0.045), z - 0.5 + cos(i * 2.4) * (0.08 + i * 0.045), pal[floor(hash(o.x, o.y, i < 6 ? 1 : i) * pal.length)], 0.3 + hash(i, o.x, 76) * 0.1); }
-  for (const i of range(110)) { const x = 1 + hash(i, 1, 77) * (W - 2), z = 1 + hash(i, 2, 78) * (H - 2); if (top[floor(z) * W + floor(x)] < 0.1) bloom(x, z, [1, 2, 2][i % 3], 0.2 + hash(i, 3) * 0.06); }
+  for (const i of range(fewer(110))) { const x = 1 + hash(i, 1, 77) * (W - 2), z = 1 + hash(i, 2, 78) * (H - 2); if (top[floor(z) * W + floor(x)] < 0.1) bloom(x, z, [1, 2, 2][i % 3], 0.2 + hash(i, 3) * 0.06); }
   for (const [i, l] of fl.entries()) yield* many(flower(POPPY[i], i), mats.solid, l, { cast: false });
 
   // herbe : des touffes de vrais brins, plus hautes là où le jeu dessine une touffe
@@ -106,7 +107,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   // roseaux au bord de l'étang
   for (let y = 0; y < 6; y++) for (let x = 24; x < 40; x++) for (const k of range(6)) { const a = x + hash(x * 3 + k, y, 91), b = y + hash(x, y * 3 + k, 92), m = at(1, a, b); if (m > 0.34 && m < 0.6 && vnoise(a * 0.9, b * 0.9, 93) > 0.05) lone.push([a, -0.12, b, 1, 0.45 + hash(a, b, 94) * 0.3, 1, k, 0, 0, new THREE.Color(0.95, 1.0, 0.9)]); }
   for (let i = lawn.length - 1; i > 0; i--) { const j = floor(hash(i, 3, 89) * (i + 1)), o = lawn[i]; lawn[i] = lawn[j]; lawn[j] = o; if (i % 8000 === 0) yield; } yield; // au hasard : alléger en retire un peu partout
-  const thick = yield* many(tuft(mobile ? 8 : 12, mobile ? 1.35 : 1.1), mats.blades, lawn, { cast: false, cell: 6 }); yield* many(tuft(11), mats.blades, lone, { cast: false });
+  const thick = yield* many(tuft(mobile ? 8 : 12, mobile ? 1.35 : 1.1), mats.blades, mow(lawn), { cast: false, cell: 6 }); yield* many(tuft(11), mats.blades, lone, { cast: false });
 
   const stamp = data.slice(), none = new THREE.Matrix4().makeScale(0, 0, 0);
   /** Suit la carte : buisson coupé ou repoussé, pont réparé. Renvoie false si le village est à refaire. */

@@ -3,6 +3,7 @@ import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
 import { G, L, matter, rink, skyEnv } from './matieres.js';
 import { boulder, craft, geometry, hash, range, shop, tone, wallFaces, yard, zones } from './atelier.js';
+import { thin } from './sobre.js';
 import { MINE as SNOWY, shard } from './givre.js';
 
 const { sin, cos, PI, floor, min, max, hypot } = Math;
@@ -33,7 +34,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
     yield* many(p.geos().solid, mats.solid, find(/^ice_pillar$/).map(([x, y]) => [x + 0.5, 0, y + 0.5, 1, 1, 1]), { cell: 16 }); } yield;
 
   // objets du décor : cristaux, buissons gelés, boules de neige
-  const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
+  const kinds = {}; for (const o of thin(world.decor)) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
   for (const [kind, list] of Object.entries(kinds)) { if (/^(snow_stones|snow_bush)$/.test(kind)) continue; const p = shop(); yield* craft(SNOWY[kind] ?? PROPS[kind], p); yield; const { solid } = yield* p.weave(); if (solid) yield* many(solid, mats.solid, list.map(place), { cell: 16 }); }
   { const g = boulder(2, false), n = g.attributes.position.count; g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3)); for (let i = 0; i < n; i++) g.attributes.mat.setXY(i, L.neige, g.attributes.mat.getY(i)); const l = [], ball = (x, z, r, f = 0.62) => l.push([x, r * f * 0.4, z, r, r * f, r * 0.92, hash(x, z) * 6, 0, 0, tone(SNOW, 0.92 + hash(z, x) * 0.12)]);
     for (const o of kinds.snow_stones ?? []) { const [x, , z] = place(o); if (hash(o.x, o.y, 9) > 0.6) continue; ball(x - 0.16, z - 0.42, 0.13); ball(x + 0.14, z - 0.52, 0.17); ball(x + 0.2, z - 0.3, 0.07); }

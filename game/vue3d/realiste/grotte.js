@@ -3,6 +3,7 @@ import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
 import { G, L, den, lampMap, matter, skyEnv } from './matieres.js';
 import { auras, boulder, cliffs, craft, geometry, hash, range, shop, tone, yard, zones } from './atelier.js';
+import { thin } from './sobre.js';
 import { torch } from './chateau.js';
 import { shroom } from './seve.js';
 import { MINE as BURNT, shard } from './volcan.js';
@@ -36,7 +37,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   yield* cliffs({ W, H, name, wall, top, add: (geo) => add(geo, mats.solid) });
 
   // éboulis au pied des parois, galets, gros rochers solides, pointes de roche sur les murs du fond
-  const stones = [], kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
+  const stones = [], kinds = {}; for (const o of thin(world.decor)) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!wall(x, y)) continue; for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { if (name(x + dx, y + dy) !== 'cave_floor') continue; for (const i of range(2)) { const r = 0.05 + hash(x * 4 + i, y * 4 + dx, 21) ** 2 * 0.13, o = hash(x + i * 7, y + dx * 3 + dy, 22) - 0.5; if (hash(x + i, y - dx, 23) < 0.35) continue; stones.push([x + 0.5 + dx * (0.5 - r * 0.3) + (dy && o), r * 0.3, y + 0.5 + dy * (0.5 - r * 0.3) + (dx && o), r * 1.2, r * 0.9, r, hash(x, y, i) * 6, 0, 0, tone('#6f6672', 0.7 + hash(x, i, y) * 0.5)]); } } }
   for (const o of kinds.pebbles ?? []) { const [x, , z] = place(o); for (const [a, b, r] of [[-0.18, -0.4, 0.09], [0.12, -0.55, 0.12], [0.2, -0.32, 0.055]]) stones.push([x + a, r * 0.25, z + b, r, r * 0.7, r * 0.9, hash(x, z) * 6, 0, 0, tone('#857b86', 0.9)]); }
   { const g = boulder(2, false); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); yield* many(g, mats.solid, stones, { cell: 16 }); } yield;

@@ -3,6 +3,7 @@ import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
 import { G, L, beach, blades, fernImage, leaves, matter, sea, skyEnv } from './matieres.js';
 import { OWN, PICK, boulder, calm, craft, fbm, geometry, hash, jar, palms, range, rowboat, shop, smooth, tone, tuft, vnoise, yard, zones } from './atelier.js';
+import { thin } from './sobre.js';
 
 const { sin, cos, PI, floor, min, max, abs, hypot } = Math;
 const SAND = '#b99463', IRON = '#3d3a3a', OLD = '#85715a';
@@ -69,7 +70,7 @@ export function* buildVillage(view, adv, { mobile = false, extra = {}, hazy = '#
   { const hull = find(/^boat$/); if (hull.length) { const p = shop(); yield* ship(p); const m = add((yield* p.weave()).solid, mats.solid); m.position.set(hull[0][0] + 1.5, -0.06, hull.at(-1)[1] + 1); yield; } }
 
   // objets du décor
-  const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => { const x = o.x + o.w / 2 + o.dx, z = o.y + o.h + o.dy; return [x, 0.01, z, 1, 1, 1]; };
+  const kinds = {}; for (const o of thin(world.decor)) (kinds[o.kind] ??= []).push(o); const place = (o) => { const x = o.x + o.w / 2 + o.dx, z = o.y + o.h + o.dy; return [x, 0.01, z, 1, 1, 1]; };
   const few = { shells: 0.35, starfish: 0.5 }; // moins de petits objets que dans la vue simple
   for (const [kind, list] of Object.entries(kinds)) { if (/^(dry_grass|sand_stones)$/.test(kind)) continue; const l = list.filter((o) => hash(o.x, o.y, 76) < (few[kind] ?? 1)).map((o) => { const a = place(o); if (few[kind]) a[3] = a[4] = a[5] = 0.8; return a; }); if (!l.length) continue; const hue = HUES[kind] ?? PICK[kind], p = shop(hue ? (c) => hue(c) : null); yield* craft(extra[kind] ?? MINE[kind] ?? OWN[kind] ?? PROPS[kind], p); yield; const { solid: a, glow } = yield* p.weave(); if (a) yield* many(a, mats.solid, l, { cell: 10 }); if (glow) yield* many(glow, mats.glow, l, { cast: false }); }
   yield* palms(many, mats, find(/^palm$/), mobile);

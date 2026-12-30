@@ -3,6 +3,7 @@ import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
 import { G, L, hall, lampMap, lava, matter, skyEnv } from './matieres.js';
 import { boulder, brokenColumn, column, craft, geometry, hash, range, shop, tone, vnoise, yard, zones } from './atelier.js';
+import { thin } from './sobre.js';
 import { MINE as BURNT, ashHeap, brick } from './volcan.js';
 
 const { sin, cos, PI, floor, min, max } = Math;
@@ -70,7 +71,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   for (const [make, l] of [[torch, fires], [banner, flags]]) { if (!l.length) continue; const p = shop(); make(p); const { solid, glow } = p.geos(); yield; yield* many(solid, mats.solid, l, { cell: 16 }); yield* many(glow, mats.glow, l, { cast: false, cell: 16 }); }
 
   // objets du décor
-  const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0.01, o.y + o.h + o.dy, 1, 1, 1];
+  const kinds = {}; for (const o of thin(world.decor)) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0.01, o.y + o.h + o.dy, 1, 1, 1];
   for (const [kind, list] of Object.entries(kinds)) { if (kind === 'ash_stones') continue; const p = shop(); yield* craft(MINE[kind] ?? PROPS[kind], p); yield; const { solid: a, glow } = yield* p.weave(); if (a) yield* many(a, mats.solid, list.map(place), { cell: 16 }); if (glow) yield* many(glow, mats.glow, list.map(place), { cast: false, cell: 16 }); if (kind === 'fire_crystals') for (const o of list) { const [x, , z] = place(o); if (!dim(x, z)) lamps.push([x, z - 0.4, 1.7, 0.3]); } }
   { const small = []; for (const o of kinds.ash_stones ?? []) { const [x, , z] = place(o); for (const [a, b, r] of [[-0.17, -0.42, 0.1], [0.14, -0.54, 0.13], [0.2, -0.28, 0.06]]) small.push([x + a, r * 0.3, z + b, r, r * 0.75, r * 0.9, hash(x, z) * 6, 0, 0, tone('#8a7c80', 0.9)]); } if (small.length) yield* many(boulder(3, false), mats.solid, small, { cell: 16 }); }
   const glare = yield* lampMap(W, H, lamps, (x, z) => at(2, x, z) * 0.24); yield;

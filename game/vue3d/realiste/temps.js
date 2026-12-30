@@ -3,6 +3,7 @@ import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
 import { G, L, blades, leafImage, leaves, matter, skyEnv, street } from './matieres.js';
 import { MARBLE, OWN, PICK, boulder, brokenColumn, clipped, column, craft, fbm, flower, foliage, hash, paint, range, shop, statue, tone, tuft, vnoise, weld, yard, zones } from './atelier.js';
+import { mow, thin } from './sobre.js';
 
 const { sin, cos, PI, floor, min, max, abs, hypot } = Math;
 const geometry = (P, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
@@ -87,7 +88,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   yield;
 
   // objets du décor
-  const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1], spots = {};
+  const kinds = {}; for (const o of thin(world.decor)) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1], spots = {};
   for (const [kind, list] of Object.entries(kinds)) if (!/^(flowers|flowers_blue|tuft|pebbles|topiary|apple_tree)$/.test(kind)) spots[kind] = list.filter((o) => kind !== 'gears' || name(o.x, o.y) !== 'floor' || hash(o.x, o.y, 76) > 0.5).map(place);
   for (const [kind, l] of Object.entries(spots)) { if (!l.length) continue; const p = shop(PICK[kind] ? (c) => PICK[kind](c) : null); yield* craft(MINE[kind] ?? OWN[kind] ?? PROPS[kind], p); yield; const { solid: a } = yield* p.weave(); if (a) yield* many(a, mats.solid, l, { cell: 10 }); }
 
@@ -120,7 +121,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   for (let y = 0; y < south; y++) for (let x = 0; x < W; x++) if (wall(x, y) && hash(x, y, 90) > 0.72 && !inWheel(x + 0.5, y + 0.5, 0.6)) for (const k of range(3)) blade(x + hash(x, y, 91) * 0.2 + k * 0.03, TALL - 0.02, y + 0.5 + k * 0.02, 0.12 + hash(x + k, y, 92) * 0.1);
   for (const o of kinds.tuft ?? []) { const [x, , z] = place(o); if (hash(o.x, o.y, 78) > 0.5) for (const k of range(5)) blade(x + (hash(k, o.x) - 0.5) * 0.3, 0, z - 0.5 + (hash(k, o.y) - 0.5) * 0.3, 0.26 + hash(k, o.x + o.y) * 0.1); }
   for (let i = lawn.length - 1; i > 0; i--) { const j = floor(hash(i, 3, 89) * (i + 1)), o = lawn[i]; lawn[i] = lawn[j]; lawn[j] = o; if (i % 8000 === 0) yield; } yield;
-  const thick = yield* many(tuft(mobile ? 8 : 12, mobile ? 1.35 : 1.1), mats.blades, lawn, { cast: false, cell: 6 });
+  const thick = yield* many(tuft(mobile ? 8 : 12, mobile ? 1.35 : 1.1), mats.blades, mow(lawn), { cast: false, cell: 6 });
   const dark = new THREE.DataTexture(new Uint8Array(4), 1, 1); dark.needsUpdate = true; // pas de réverbères ici
 
   const stamp = data.slice(), none = new THREE.Matrix4().makeScale(0, 0, 0), show = (i, on) => { for (const [m, k, at0] of tagged[i] ?? []) { m.setMatrixAt(k, on ? at0 : none); m.instanceMatrix.needsUpdate = true; } };

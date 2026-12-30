@@ -3,6 +3,7 @@ import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
 import { G, L, fernImage, heartwood, lampMap, leafImage, leaves, matter, skyEnv } from './matieres.js';
 import { OWN, auras, boulder, cliffs, clipped, craft, flatFloor, hash, paint, range, shop, tone, yard, zones } from './atelier.js';
+import { thin } from './sobre.js';
 import { MINE, fern } from './seve.js';
 
 const { sin, cos, PI, max, min } = Math;
@@ -42,7 +43,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   const lamps = []; for (const [x, y] of find(/^oak_door$/)) { p.as(L.ecorce, () => { for (const s of [-1, 1]) p.tube('#6a4c32', [[x + 0.5 + s * 0.56, -0.1, y - 0.05], [x + 0.5 + s * 0.6, 0.4, y + 0.3], [x + 0.5 + s * 0.62, 0.42, y + 0.8], [x + 0.5 + s * 0.6, -0.1, y + 0.9]], 0.13, 0.1); }, 2); lamps.push([x + 0.5, y + 0.4, 3.6, 0.6]); }
 
   // objets du décor
-  const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
+  const kinds = {}; for (const o of thin(world.decor)) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
   for (const [kind, list] of Object.entries(kinds)) { if (/^(fern|moss_rock)$/.test(kind)) continue; const q = shop(); yield* craft(MINE[kind] ?? OWN[kind] ?? PROPS[kind], q); yield; const { solid, glow } = yield* q.weave(), l = list.map((o) => { const s = place(o); if (/shroom/.test(kind)) s[3] = s[4] = s[5] = 0.88 + hash(o.x, o.y, 2) * 0.22; return s; }); if (solid) yield* many(solid, mats.solid, l, { cell: 16 }); if (glow) yield* many(glow, mats.glow, l, { cast: false, cell: 16 }); }
   { const g = boulder(3, !mobile), l = []; for (const o of kinds.moss_rock ?? []) { const [x, , z] = place(o); l.push([x - 0.02, 0.12, z - 0.5, 0.42, 0.38, 0.4, hash(x, z) * 6], [x + 0.32, 0.04, z - 0.28, 0.18, 0.14, 0.17, hash(z, x) * 6]); } yield* many(g, mats.solid, l, { cell: 16 }); }
   { const g = [fern(9, 1), fern(11, 2)], l = [[], []]; for (const o of kinds.fern ?? []) { const [x, , z] = place(o), s = 0.62 + hash(o.x, o.y, 35) * 0.25; l[Math.floor(hash(x, z, 31) * 2)].push([x, 0, z - 0.5, s, s, s, hash(x, z, 32) * 6.28, 0, 0, new THREE.Color().setHSL(0.24, 0.2, 0.7, THREE.SRGBColorSpace).multiplyScalar(1.4)]); } for (const [i, q] of g.entries()) yield* many(q, mats.fern, l[i], { cell: 16 }); }
