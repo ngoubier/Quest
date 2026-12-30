@@ -2,7 +2,8 @@ import { createRng } from '../../engine/index.js';
 import { SUBJECTS } from './QuestionBank.js';
 
 // MODE QUIZ, sans l'aventure : les questions d'une classe, par matière et par thème, toujours en choix multiples.
-// `content` : { topics, topicOf, makeFor, toChoice } (voir content/quiz/qcm.js).
+// À côté des matières, des modes (« En images », « Écoute l'anglais ») ont leurs propres questions et thèmes.
+// `content` : { topics, topicOf, makeFor, toChoice, makeModes } (voir content/quiz/qcm.js).
 // Les progrès ont leur propre sauvegarde, `quiz-<profil>` : { ok: [identifiants réussis], missed: { id: question } }.
 
 const MAX_MISSED = 60;
@@ -11,6 +12,7 @@ const PARENTS = 3; // questions des parents en tête d'une série, au plus
 export class Practice {
   constructor({ bank, content, saves, profile, rng = createRng(Date.now() % 1e9) }) {
     Object.assign(this, { bank, content, saves, rng });
+    this.modes = content.makeModes(bank);
     this.slot = `quiz-${profile.id}`;
     this.custom = saves?.load(`custom-${profile.id}`)?.data ?? []; // questions des parents : dans « Tout mélanger » de leur matière
     const kept = saves?.load(this.slot)?.data;
@@ -25,12 +27,17 @@ export class Practice {
 
   /** Questions de la banque pour cette classe ; matière et thème au choix (null : tous). */
   pool(age, subject = null, topic = null) {
+    const mode = this.modes[subject];
+    if (mode) {
+      const t = mode.topics.find((x) => x.id === topic);
+      return mode.questions.filter((q) => age >= q.ages[0] && (mode.younger || age <= q.ages[1]) && (!t || t.test(q)));
+    }
     return [...this.bank.questions, ...this.custom].filter((q) => age >= q.ages[0] && age <= q.ages[1] && (!subject || q.subject === subject) && (!topic || (!q.custom && this.content.topicOf(q)?.id === topic)));
   }
 
   /** Thèmes d'une matière qui ont des questions dans cette classe : { id, label, total, done, endless }. */
   topics(age, subject) {
-    return this.content.topics[subject].map((t) => ({ id: t.id, label: t.label, ...this.progress(age, subject, t.id) })).filter((t) => t.total || t.endless);
+    return this._topics(subject).map((t) => ({ id: t.id, label: t.label, ...this.progress(age, subject, t.id) })).filter((t) => t.total || t.endless);
   }
 
   /** Où en est-on ? `endless` : le jeu fabrique aussi des questions (calculs). */
@@ -39,10 +46,12 @@ export class Practice {
     return { total: list.length, done: list.filter((q) => this.ok.has(q.id)).length, endless: this._makers(age, subject, topic).length > 0 };
   }
 
+  _topics(subject) {
+    return subject ? (this.modes[subject]?.topics ?? this.content.topics[subject]) : Object.values(this.content.topics).flat();
+  }
+
   _makers(age, subject, topic) {
-    return Object.entries(this.content.topics)
-      .filter(([s]) => !subject || s === subject)
-      .flatMap(([, list]) => list)
+    return this._topics(subject)
       .filter((t) => (t.kinds || t.images) && (!topic || t.id === topic) && this.content.makeFor(t, this.rng, age));
   }
 
@@ -56,7 +65,8 @@ export class Practice {
     const fixed = [...parents, ...fresh.filter((q) => !q.custom), ...mix(all.filter((q) => this.ok.has(q.id)))];
     const makers = this._makers(age, subject, topic);
     // Toutes matières : les calculs ne prennent qu'une place sur huit, comme les autres matières.
-    const share = !subject ? 1 / 8 : 0.85;
+    // En images : une sur trois. Matière de calculs : presque toutes.
+    const share = !subject ? 1 / 8 : this.modes[subject] ? 1 / 3 : 0.85;
     const out = [];
     for (let tries = 0; out.length < count && tries < count * 30; tries++) {
       const made = makers.length && out.length >= parents.length && (!fixed.length || rng() < share);

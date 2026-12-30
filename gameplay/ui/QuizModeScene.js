@@ -1,6 +1,7 @@
-import { Scene, drawButton, drawNight, isTall, roundRect } from '../../engine/index.js';
+import { Scene, Speech, drawButton, drawNight, isTall, roundRect } from '../../engine/index.js';
 import { SUBJECTS } from '../quiz/QuestionBank.js';
 import { QuizScene } from '../quiz/QuizScene.js';
+import { MessageScene } from './message.js';
 import { onTouch } from '../script/buttons.js';
 
 // MODE QUIZ : on choisit sa classe, une matière, puis un thème ; une série de 10 questions à choix multiples commence.
@@ -11,8 +12,10 @@ const EMOJI = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',system-ui
 export const CLASSES = { 6: 'CP', 7: 'CE1', 8: 'CE2', 9: 'CM1', 10: 'CM2' };
 const LOOK = {
   maths: ['🧮', '#7c5ae0'], francais: ['📖', '#ef5f7f'], dictee: ['✏️', '#f0913a'], histoire: ['🏰', '#d99a2b'],
+  images: ['🗺️', '#3f9be0'], ecoute: ['🎧', '#2aa7a0'],
   geographie: ['🌍', '#3f9be0'], sciences: ['🔬', '#36b35a'], anglais: ['💬', '#2aa7a0'], quotidien: ['🏠', '#e2725b'],
 };
+const SHORT = { maths: 'Maths', quotidien: 'Quotidien', ecoute: 'Écoute' }; // carte étroite (téléphone couché)
 const SMALLEST = 4; // un thème plus petit n'a pas son bouton : ses questions sont dans « Tout mélanger »
 
 export class QuizModeScene extends Scene {
@@ -35,14 +38,20 @@ export class QuizModeScene extends Scene {
     const review = p.missed.size && !subject ? [{ kind: 'gold', label: `Revoir mes erreurs (${p.missed.size})`, go: () => this._play(p.review(this.count), 'Mes erreurs') }] : [];
     const rows = subject
       ? p.topics(age, subject).filter((t) => t.endless || t.total >= SMALLEST).map((t) => ({ ...t, go: () => this._series(subject, t.id, t.label) }))
-      : p.subjects.map((s) => ({ id: s, label: SUBJECTS[s], look: LOOK[s], ...p.progress(age, s), go: () => this._open(s) }));
+      : [...p.subjects, ...Object.keys(p.modes)].map((s) => ({ id: s, label: this._name(s), look: LOOK[s], ...p.progress(age, s), go: () => this._open(s) }));
     this.cards = subject && rows.length < 2 ? [] : rows;
     this.wide = [{ kind: 'go', label: subject ? 'Tout mélanger' : 'Toutes les matières', go: () => this._series(subject, null, 'Questions mélangées') }, ...review];
     this.items = [...this.cards, ...this.wide];
     this.index = Math.min(this.index, this.items.length - 1);
   }
 
+  /** Nom d'une matière ou d'un mode. */
+  _name(id) {
+    return SUBJECTS[id] ?? this.practice.modes[id].label;
+  }
+
   _open(subject) {
+    if (subject === 'ecoute' && !Speech.has('en-GB')) return this.game.scenes.push(new MessageScene('Cet appareil n’a pas de voix anglaise. Un parent peut en ajouter une dans ses réglages : « Synthèse vocale ».'));
     this.subject = subject;
     this.index = 0;
     this._refresh();
@@ -109,7 +118,7 @@ export class QuizModeScene extends Scene {
     this.hits = [];
     const look = LOOK[this.subject];
     if (look) r.text(look[0], pad, tall ? 10 : 6, { size: tall ? 17 : 13, font: EMOJI });
-    r.fitText(this.subject ? SUBJECTS[this.subject] : 'Quiz', pad + (look ? (tall ? 25 : 20) : 0), tall ? 10 : 5, W - 60, { color: '#ffffff', size: tall ? 18 : 14, font: title, bold: true });
+    r.fitText(this.subject ? this._name(this.subject) : 'Quiz', pad + (look ? (tall ? 25 : 20) : 0), tall ? 10 : 5, W - 60, { color: '#ffffff', size: tall ? 18 : 14, font: title, bold: true });
 
     // Classes
     let y = tall ? 38 : 25;
@@ -135,7 +144,7 @@ export class QuizModeScene extends Scene {
     });
 
     // Matières ou thèmes
-    const cols = (this.cols = tall && this.subject ? 1 : tall || this.subject ? 2 : 4);
+    const cols = (this.cols = tall && this.subject ? 1 : tall || this.subject ? 2 : 5);
     const rows = Math.ceil(this.cards.length / cols) || 1;
     const gap = tall ? 5 : 4;
     const h = Math.min(this.subject ? 34 : 72, (foot - (tall ? 8 : 5) - y - gap * (rows - 1)) / rows);
@@ -164,10 +173,18 @@ export class QuizModeScene extends Scene {
       r.fitText(count, x + w - 6, ty + k, 32, { color: s.dim, size: 7.5 * k, font: s.font, align: 'right' });
       return this._bar(r, x + 6, y + h - 9 * k - 1, inside, c, color);
     }
+    if (h < 50 && w > 70) {
+      // Carte basse : l'icône à gauche, le nom à droite.
+      const e = Math.min(18, h * 0.46);
+      r.text(c.look[0], x + 5, y + (h - 9 - e) / 2, { size: e, font: EMOJI });
+      r.fitText(c.label, x + e + 10, y + (h - 9) / 2 - 4, w - e - 14, { color: s.text, size: 8.5, font: s.font, bold: true });
+      r.fitText(count, x + w - 6, y + h - 11.5, 34, { color: s.dim, size: 6.5, font: s.font, align: 'right' });
+      return this._bar(r, x + 6, y + h - 9.5, inside - 36, c, color);
+    }
     const icon = Math.min(24, h * 0.36);
     const top = y + (h - 2 - icon - 24) / 2;
     r.text(c.look[0], x + w / 2, top - 1, { size: icon, font: EMOJI, align: 'center' });
-    r.fitText(c.label, x + w / 2, top + icon + 2.5, w - 8, { color: s.text, size: Math.min(9.5, h * 0.18), font: s.font, bold: true, align: 'center' });
+    r.fitText((w < 64 && SHORT[c.id]) || c.label, x + w / 2, top + icon + 2.5, w - 8, { color: s.text, size: Math.min(9.5, h * 0.18), font: s.font, bold: true, align: 'center' });
     if (w < 64 && !c.endless) return this._bar(r, x + 6, y + h - 10, inside, c, color); // petite carte : la barre seule
     r.fitText(count, x + w - 6, y + h - 12.5, 34, { color: s.dim, size: 6.5, font: s.font, align: 'right' });
     this._bar(r, x + 6, y + h - 10.5, inside - 34, c, color);

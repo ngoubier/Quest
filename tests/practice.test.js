@@ -78,7 +78,7 @@ test('Mode Quiz : classe, matière, thème, série, puis retour ; tout tient à 
     fits();
     tap(scene.hits.find((b) => b.age === 10));
     assert.equal(scene.age, 10);
-    for (const s of p.subjects) {
+    for (const s of [...p.subjects, 'images']) {
       scene._open(s);
       step();
       fits();
@@ -113,4 +113,26 @@ test('Mode Quiz : les questions des parents passent en premier, et s’oublient 
   assert.equal(practice(saves).review().length, 1);
   saves.save('custom-x', []);
   assert.equal(practice(saves).review().length, 0);
+});
+
+test('Mode Quiz : « En images » garde les cartes des classes d’avant, et tout est en image', () => {
+  const p = practice();
+  assert.equal(p.pool(10, 'images', 'monde').length, 10);
+  for (const age of AGES) for (const t of p.topics(age, 'images')) for (const q of p.series({ age, subject: 'images', topic: t.id })) {
+    assert.equal(typeof q.image, 'object', `${t.id} ${q.id}`);
+    assert.equal(q.type, 'choice');
+  }
+  const all = p.modes.images;
+  for (const q of all.questions) assert.equal(all.topics.filter((t) => t.test(q)).length, 1, q.id);
+});
+
+test('Mode Quiz : « Écoute l’anglais » ne montre pas le mot avant la réponse', () => {
+  const p = practice();
+  for (const age of AGES) assert.ok(p.pool(age, 'ecoute').length >= 10, `${age}`);
+  for (const q of p.modes.ecoute.questions) {
+    assert.ok(q.listen && !/[…«»]/.test(q.listen), q.id);
+    assert.ok(!q.prompt.includes(`« ${q.listen}`) && !new RegExp(`\\b${q.listen.replace('?', '')}\\b`).test(q.prompt), q.id);
+    assert.equal(q.image, undefined);
+    assert.ok(q.choices.includes(q.answer) && new Set(q.choices).size === q.choices.length, `${q.id} ${q.choices}`);
+  }
 });

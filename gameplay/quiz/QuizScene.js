@@ -48,6 +48,7 @@ export class QuizScene extends Scene {
       const inside = (b) => b && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
       // Boutons gérés ici, dans le geste (exigé pour la voix).
       if (inside(this.sayButton)) return this._say();
+      if (inside(this.slowButton)) return this._say(0.5);
       if (this.phase !== 'ask') return;
       if (inside(this.hintButton)) return this._hint();
       if (this.q.type !== 'dictation') return;
@@ -79,6 +80,7 @@ export class QuizScene extends Scene {
       this.sel = 0;
       this.hintLevel = 0;
       this.hintMsg = '';
+      if (q.listen && this.i >= 0) this._say(); // question à l'oreille : dite d'elle-même, et autant de fois qu'on veut
     } else {
       const numeric = q.type !== 'dictation' && /^[\d\s.,]+$/.test(String(q.answer));
       // Dictée : Tab = écouter (ou voir), ? = indice.
@@ -131,10 +133,10 @@ export class QuizScene extends Scene {
   }
 
   /** Prononce le mot anglais ; la musique se tait jusqu'à la question suivante. */
-  _say() {
+  _say(rate = 0.8) {
     if (!this.english) return;
     this.musicLevel = 0;
-    Speech.speak(this.english, { lang: 'en-GB', rate: 0.8 });
+    Speech.speak(this.english, { lang: 'en-GB', rate });
   }
 
   /** « Pas de son ? » : image de l'objet si elle existe, sinon le mot quelques secondes. */
@@ -264,14 +266,36 @@ export class QuizScene extends Scene {
   get sayButton() {
     if (!this.english) return null;
     const p = this.panelBox;
+    if (this.ear) return { x: p.x + 10, y: p.y + (this.tall ? 14 : 7), w: (p.w - 26) * 0.6, h: this.tall ? 34 : 22 };
     const w = Math.min(this.game.width - 40, 150);
     const h = this.tall ? 22 : 15;
     const field = this.phase === 'ask' && this.q.type !== 'choice';
     return { x: Math.round(this.mid - w / 2), y: (field ? this.fieldY : p.y + p.h - 4) - h - 2, w, h };
   }
 
+  /** Question à l'oreille en cours : le mot ne doit pas être écrit. */
+  get ear() {
+    return !!this.q?.listen && this.phase === 'ask';
+  }
+
+  /** « Lentement », à côté du grand bouton d'écoute. */
+  get slowButton() {
+    const b = this.ear && this.sayButton;
+    return b ? { ...b, x: b.x + b.w + 6, w: this.panelBox.w - 26 - b.w } : null;
+  }
+
+  /** Bas de la place libre : le bouton « Écouter » d'une question écrite, sinon `y`. */
+  _floor(y) {
+    return this.ear ? y : (this.sayButton?.y ?? y);
+  }
+
   _drawSayButton(r, s) {
     const b = this.sayButton;
+    if (b && this.ear) {
+      const size = this.tall ? 11 : 9;
+      drawButton(r, b, '🔊 Écouter', { kind: 'main', size, font: s.font });
+      return drawButton(r, this.slowButton, '🐢 Lentement', { kind: 'plain', size: size - 1.5, font: s.font });
+    }
     if (b) drawButton(r, b, `🔊 Écouter « ${this.english} »`, { kind: 'main', size: 8, font: s.font });
   }
 
@@ -290,7 +314,7 @@ export class QuizScene extends Scene {
     if (this.hintMsg) {
       const W = isBig(this.q.image) && this.wide ? this.game.width * 0.54 : this.game.width;
       const p = this.panelBox;
-      const y = (this.sayButton?.y ?? (this.q.type === 'choice' ? p.y + p.h - 2 : this.fieldY)) - 18;
+      const y = this._floor(this.q.type === 'choice' ? p.y + p.h - 2 : this.fieldY) - 18;
       r.textBlock(this.hintMsg, this.mid, y, W - 36, { color: s.bad, size: 6.5, font: s.font, align: 'center', lineHeight: 8, maxLines: 2 });
     }
   }
@@ -319,7 +343,7 @@ export class QuizScene extends Scene {
     const input = this.input;
     if (this.closable && this.phase === 'ask' && input.pressed('start') && !input.pressed('confirm')) return this._finish(); // Échap
     if (input.pressed('select')) this._say(); // touche Tab
-    if (this.sayButton && input.tappedIn(this.sayButton)) input.consumeTaps(); // prononcé dans le geste (voir enter)
+    if ([this.sayButton, this.slowButton].some((b) => b && input.tappedIn(b))) input.consumeTaps(); // prononcé dans le geste (voir enter)
     if (this.phase === 'ask') {
       if (this.t > 0.2 && this.skipButton && input.takeTap(this.skipButton)) return this._answer(null);
       if (this.t > 0.2 && this.okButton && input.takeTap(this.okButton) && this.field.value.trim()) return this._answer(this.field.value);
@@ -474,6 +498,7 @@ export class QuizScene extends Scene {
   _drawQuestion(r, s, { x, y, w, h, W }) {
     const q = this.q;
     let ty = y + 8;
+    if (this.ear && this.sayButton) ty = this.sayButton.y + this.sayButton.h + 4;
     if (isBig(q.image) && this.wide) {
       // Écran large : l'image à gauche, la question et les réponses à droite.
       const pw = Math.round(w * 0.46);
@@ -554,13 +579,13 @@ export class QuizScene extends Scene {
       if (q.type === 'choice') {
         if (tall) ty += 8;
         // Les réponses se resserrent si la place manque au-dessus du bouton Indice.
-        const free = (this.sayButton?.y ?? y + h - 6) - (this.hintMsg ? 18 : 0) - 2 - ty;
+        const free = this._floor(y + h - 6) - (this.hintMsg ? 18 : 0) - 2 - ty;
         // Place trop juste (téléphone couché, avec une image) : deux colonnes, plus faciles à toucher.
         const half = (w - 20) / 2;
         const short = this.options.every((o) => r.measure(o, 8, s.font, true) < half - 8);
         const cols = (this.cols = free / this.options.length < 14 && short ? 2 : 1);
         const row = Math.min(tall ? 33 : 19, free / Math.ceil(this.options.length / cols));
-        const size = tall && row > 17 ? 11 : 8;
+        const size = q.kind === 'image' ? Math.min(20, row * 0.62) : tall && row > 17 ? 11 : 8;
         const barH = row - (row > 14 ? 3 : 1.5);
         const bw = cols === 2 ? half : w - 20;
         this.optionHits = this.options.map((o, i) => ({ x: x + 10 + (i % cols) * half, y: ty - 2 + Math.floor(i / cols) * row, w: bw, h: row }));
@@ -581,13 +606,13 @@ export class QuizScene extends Scene {
     const res = this.results[this.results.length - 1];
     const font = s.titleFont ?? s.font;
     const big = tall ? 24 : 15;
-    const as = tall ? 13 : 10;
+    const as = q.kind === 'image' ? (tall ? 40 : 24) : tall ? 13 : 10;
     const es = tall ? 9 : 7.5;
     const answer = this._wrapped(r, q.answer, w - 24, as);
     const explain = q.explain ? this._wrapped(r, q.explain, w - 28, es) : [];
     const lead = res.ok ? 0 : es + 4;
     const needed = big + 6 + lead + answer.length * (as + 3) + 6 + explain.length * (es + 3);
-    const floor = (this.sayButton?.y ?? y + h - 4) - 2;
+    const floor = this._floor(y + h - 4) - 2;
     let fy = Math.max(ty, Math.min(floor - needed, ty + Math.max(0, floor - ty - needed) * 0.4));
     const title = res.ok ? this.praise : res.given == null ? 'Pas grave !' : 'Presque !';
     r.fitText(title, mid, fy, w - 16, { color: res.ok ? s.good : '#c2561a', size: big, font, bold: true, align: 'center' });

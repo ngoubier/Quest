@@ -3,6 +3,7 @@
 // ou à celles qu'on calcule (nombres) ou qu'on prend à ses voisines (images à nommer, capitales).
 import { fmt, makeKind, MATHS_KINDS } from './maths.js';
 import { IMAGES_GENERATOR } from './images.js';
+import { englishOf } from '../../gameplay/quiz/english.js';
 import { parseNumber } from '../../gameplay/quiz/answers.js';
 
 // Mauvaises réponses écrites à la main : « id = mauvaise 1|mauvaise 2 ».
@@ -418,3 +419,57 @@ export function makeFor(topic, rng, age) {
   const kinds = MATHS_KINDS[age].filter((k) => topic.kinds?.includes(k));
   return kinds.length ? makeKind(rng.pick(kinds), rng) : null;
 }
+
+// ---------------------------------------------------------------- modes : « En images » et « Écoute l'anglais »
+const has = (...keys) => (q) => typeof q.image === 'object' && keys.some((k) => q.image[k] != null);
+
+/** Questions en images. Une carte simple reste utile aux grands : chaque classe a aussi celles des classes d'avant. */
+const imageMode = (bank) => ({
+  label: 'En images',
+  younger: true,
+  questions: bank.questions.filter((q) => q.image && typeof q.image === 'object'),
+  topics: [
+    { id: 'monde', label: 'Carte du monde', test: (q) => q.image.map === 'monde' },
+    { id: 'france', label: 'Carte de France', test: (q) => q.image.map === 'france' },
+    { id: 'drapeaux', label: 'Drapeaux et boussole', test: has('flag', 'compass') },
+    { id: 'frises', label: 'Frises du temps', test: has('timeline') },
+    { id: 'chaines', label: 'Qui mange qui ?', test: has('chain') },
+    { id: 'figures', label: 'Figures', test: has('shape') },
+    { id: 'horloges', label: 'L’heure et les pièces', kinds: ['clockHour', 'clockHalf', 'clockFive', 'moneyCoins', 'moneyNotes', 'moneyCents'], test: has('clock', 'money') },
+    { id: 'graphiques', label: 'Graphiques et fractions', images: true, test: has('bars', 'line', 'fraction') },
+  ],
+});
+
+/** Une question d'anglais à l'oreille : `listen` est dit par la voix, et n'est écrit qu'à la correction. */
+function toListen(q, spoken) {
+  const { text } = spoken;
+  const base = { ...q, id: `ecoute:${q.id}`, listen: text, image: undefined };
+  if (q.type === 'text') return { ...base, ages: [6, q.ages[1]], kind: 'image', prompt: 'Touche l’image du mot entendu.', answer: q.image, explain: `« ${text} »` };
+  if (spoken.now) return { ...base, kind: text.includes(' ') ? 'phrases' : 'sens', prompt: 'Que veut dire ce que tu entends ?', explain: `« ${text} »` };
+  const french = q.prompt.match(/^Comment dit-on « (.+?) »/)?.[1];
+  return french ? { ...base, kind: 'mots', prompt: 'Quel mot entends-tu ?', explain: `En français : ${french}.` } : null;
+}
+
+const listenMode = (bank) => {
+  const said = new Set();
+  const list = bank.questions.filter((q) => q.subject === 'anglais').map((q) => toListen(q, englishOf(q)));
+  const questions = list.filter((q) => q && !said.has(`${q.kind} ${q.listen}`) && said.add(`${q.kind} ${q.listen}`));
+  const pictures = questions.filter((q) => q.kind === 'image');
+  pictures.forEach((q, i) => {
+    q.type = 'choice';
+    q.choices = [0, 5, 11].map((d) => pictures[(i + d) % pictures.length].answer);
+  });
+  return {
+    label: 'Écoute l’anglais',
+    questions,
+    topics: [
+      { id: 'image', label: 'Trouve l’image' },
+      { id: 'sens', label: 'Trouve en français' },
+      { id: 'mots', label: 'Trouve le mot anglais' },
+      { id: 'phrases', label: 'Petites phrases' },
+    ].map((t) => ({ ...t, test: (q) => q.kind === t.id })),
+  };
+};
+
+/** Les modes à part, à côté des matières. */
+export const makeModes = (bank) => ({ images: imageMode(bank), ecoute: listenMode(bank) });
