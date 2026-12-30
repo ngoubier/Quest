@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MenuScene, DialogScene, Input, createRng } from '../engine/index.js';
+import { MenuScene, DialogScene, Input, createRng, keyboardShift } from '../engine/index.js';
 import { AdventureScene, GameState } from '../gameplay/index.js';
 import { QuizScene } from '../gameplay/quiz/QuizScene.js';
 import { frenchSchoolBank } from '../content/quiz/index.js';
+import { toChoice } from '../content/quiz/qcm.js';
+import { setButtons } from '../gameplay/script/buttons.js';
 import { EXPLICATIONS } from '../content/quiz/explications.js';
 
 // Écran de téléphone simulé : on dessine (pour connaître les zones), puis on touche.
@@ -177,4 +179,40 @@ test('Explications : chaque calcul a la sienne, et chaque texte correspond à un
     }
   }
   assert.ok(checked > 1000);
+});
+
+test('Aventure au doigt : les questions à écrire deviennent des QCM, l’originale est gardée pour les révisions', () => {
+  const bank = frenchSchoolBank();
+  const ask = (questions) => {
+    let quiz = null;
+    const adv = { __proto__: AdventureScene.prototype, state: new GameState(), cfg: { toChoice: (q) => toChoice(q, { rng: createRng(3), questions: bank.questions }) }, game: { scenes: { push: (s) => (quiz = s) } } };
+    adv._askQuestions(questions, null, () => {});
+    return { quiz };
+  };
+  const written = bank.questions.find((q) => q.id === 'fr-contr-grand');
+  const dictation = bank.questions.find((q) => q.type === 'dictation');
+  const parent = { id: 'c1', subject: 'francais', type: 'text', prompt: 'Le nom du chat ?', answer: 'Filou', custom: true };
+  try {
+    setButtons('touch');
+    const { quiz } = ask([written, dictation, parent]);
+    assert.deepEqual(quiz.questions.map((q) => q.type), ['choice', 'choice', 'text']); // un parent ne donne que la bonne réponse
+    const one = new QuizScene({ questions: quiz.questions.slice(0, 1) });
+    phone(one);
+    one._answer('gros');
+    assert.deepEqual([one.res.ok, one.res.question.type, one.res.question.source], [false, 'text', undefined]);
+    setButtons('keys');
+    assert.deepEqual(ask([written, dictation]).quiz.questions.map((q) => q.type), ['text', 'dictation']); // clavier : on écrit
+  } finally {
+    setButtons('keys');
+  }
+});
+
+test('Clavier du téléphone : l’écran remonte juste assez pour garder le champ et son bouton visibles', () => {
+  const view = (height, offsetTop = 0, scale = 1) => ({ height, offsetTop, scale });
+  assert.equal(keyboardShift(view(800), 500), 0); // pas de clavier
+  assert.equal(keyboardShift(view(450), 400), 0); // clavier, mais le champ est au-dessus
+  assert.equal(keyboardShift(view(450), 500), -50); // caché : on remonte
+  assert.equal(keyboardShift(view(450, 200), 500), 150); // le navigateur a trop fait défiler : la question revient
+  assert.equal(keyboardShift(view(450, 0, 2), 500), 0); // page agrandie
+  assert.equal(keyboardShift(undefined, 500), 0);
 });
