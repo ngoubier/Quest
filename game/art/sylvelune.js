@@ -3,7 +3,7 @@
 import { paintMap, poly, ell, box, stroke } from './royaume.js';
 
 const SKY = {
-  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128] },
+  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156] },
   sand: () => [222, 212, 250],
   near: () => 0,
   sea: [[38, 30, 88], [58, 48, 122], [104, 92, 184], [206, 198, 255]],
@@ -149,6 +149,38 @@ const ART = {
     stroke(c, '#2a2030', 0.6, (k) => { k.moveTo(13, -6.4); k.quadraticCurveTo(13.6, -9, 15.6, -9.4); });
     star(c, -14, -26, 1.4);
   },
+  // les arbres géants : deux troncs, un pont de singe, une liane et le nid de la chouette
+  sy_arbres(c) {
+    ell(c, 0, 0, 19, 3, 'rgba(20,40,50,.32)');
+    const trunk = (x, h, w) => {
+      poly(c, '#8a6250', [[x - w * 1.9, 0.6], [x - w * 0.9, -5], [x - w * 0.7, -h], [x + w * 0.7, -h], [x + w * 0.9, -5], [x + w * 1.9, 0.6]]);
+      poly(c, '#6a4844', [[x + w * 0.2, 0.6], [x + w * 0.25, -h], [x + w * 0.7, -h], [x + w * 0.9, -5], [x + w * 1.9, 0.6]]);
+    };
+    const crown = (x, y, s, dark, lit) => {
+      for (const [dx, dy, q] of [[-5, 1.4, 5], [5, 1.6, 5], [0, -1.6, 6.4]]) ell(c, x + dx * s, y + dy * s, q * s, q * 0.72 * s, dark);
+      for (const [dx, dy, q] of [[-5.4, 0.4, 4], [4.4, 0.6, 4], [-0.6, -2.8, 5.2]]) ell(c, x + dx * s, y + dy * s, q * s, q * 0.62 * s, lit);
+    };
+    trunk(-10, 21, 3);
+    trunk(9, 27, 3.6);
+    crown(-10, -23, 1, '#a8508c', '#e088b8');
+    crown(9, -29, 1.15, '#237a74', '#3fae96');
+    // le pont de singe
+    for (const [y, col, w] of [[-13, '#f2dcae', 0.7], [-10, '#c8965a', 1.5]]) stroke(c, col, w, (k) => { k.moveTo(-7.6, y); k.quadraticCurveTo(-0.6, y + 5, 6.4, y - 1); });
+    for (const [x, y] of [[-4.6, -11.2], [-0.8, -10.4], [3, -11.4]]) stroke(c, '#f2dcae', 0.6, (k) => { k.moveTo(x, y); k.lineTo(x, y + 2.8); });
+    // branche et liane
+    stroke(c, '#6a4844', 1.6, (k) => { k.moveTo(11, -17); k.lineTo(18, -19); });
+    stroke(c, '#5fbf5a', 1.1, (k) => { k.moveTo(17, -18.6); k.quadraticCurveTo(19, -11, 16, -5); });
+    ell(c, 15.9, -5, 1.3, 1, '#8fe07a');
+    // le nid et la petite chouette
+    ell(c, 9, -35, 5, 1.9, '#6a4844');
+    ell(c, 9, -35.8, 4.4, 1.2, '#c89a62');
+    ell(c, 9, -38.4, 2.7, 3, '#b8a0dc');
+    for (const s of [-1, 1]) { ell(c, 9 + s * 1.05, -39, 1.05, 1.15, '#fff4e4'); ell(c, 9 + s * 1.05, -38.9, 0.5, 0.6, '#3a2a4a'); poly(c, '#b8a0dc', [[9 + s * 0.8, -40.8], [9 + s * 2.3, -42.6], [9 + s * 2.4, -39.6]]); }
+    poly(c, '#f0a030', [[8.5, -38], [9.5, -38], [9, -36.9]]);
+    // la porte et les lucioles
+    ell(c, -10.2, -2.6, 1.5, 2.4, '#ffd98a');
+    for (const [x, y] of [[-1, -19], [-16, -13], [2, -4.6], [17.4, -26]]) glow(c, x, y, 0.8, 0.8);
+  },
   // les îles volantes, le pont de nuage et un petit dragon
   sy_iles(c) {
     ell(c, 0, 0, 18, 2.4, 'rgba(60,70,130,.28)');
@@ -225,6 +257,7 @@ export function paintSylvelune(r, zone, { open, lantern, ...view }) {
       const lit = (id, col = '#fff2d0') => (open.has(id) ? col : '#a79fc0');
       road('sylve', 'sy_ecole', 0, lit('sy_lac', '#a8e08a')); // le pont de liane
       road('sylve', 'sy_jardin', 0, lit('sy_jardin'));
+      road('sylve', 'sy_arbres', 0, lit('sy_arbres'));
       road('sy_ecole', 'sy_lac', 0.06, lit('sy_lac'));
       road('sy_ecole', 'sy_marais', 0.06, lit('sy_marais'));
       road('sy_ecole', 'sy_tour', 0, open.has('sy_tour') ? '#e0a8ff' : '#7a5a9c');

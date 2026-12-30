@@ -167,3 +167,10 @@ Même principe que le grand vol ; les deux scènes partagent `game/niveau3d.js` 
 - `minuscule.js` : l'histoire en étapes (`STAGES`), la marche, le saut, le vol, la poule, la caméra, les commandes. Le bouton d'action réagit dès que le doigt se pose : `click` n'arrive jamais tant qu'un autre doigt tient la manette.
 - `jardin.js` : le plan et le décor. `betes.js` : fourmis, coccinelle, poule, papillons.
 - Un lieu de la carte peut lancer un tel niveau : `play` au lieu de `mapId` (`game/data/worldmap.js`).
+
+## La cime des étoiles (`game/arbres/`)
+
+Même principe que Minuscule.
+
+- `foret.js` : le chemin (`ROUTE`, 37 étapes dans l'ordre) et le décor. Trois sortes d'appuis : `disc` (plateforme, champignon, nacelle), `strip` (branche, pont, corde) et les lianes (`vine` pour se balancer, `climb` pour grimper). C'est là qu'on change le niveau.
+- `arbres.js` : la marche, le saut, les lianes, le vent, la caméra, les commandes. Le saut vise tout seul l'appui le plus proche dans la direction tenue (`pick`, `plan`) ; on ne tombe d'une branche qu'en sautant.

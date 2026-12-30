@@ -160,6 +160,21 @@ export const SFX = {
   mini_push: rec(many('bois', 2), 0.4, { rate: [0.8, 0.9] }),
   mini_bird: rec(many('oiseau', 3), 0.18, { rate: [0.8, 1] }),
   mini_take: rec('ramasse', 0.6),
+  // ---------------------------------------------------------------- la cime des étoiles, dans les arbres géants (game/arbres/)
+  tree_step: rec(many('pas_herbe', 3), 0.16, { rate: [1.2, 1.5] }),
+  tree_wood: rec(many('pas_bois', 2), 0.24, { rate: [1, 1.3] }),
+  tree_jump: rec('tissu', 0.35, { rate: [1.2, 1.5] }),
+  tree_boing: rec('bulle', 0.6, { rate: [0.8, 1] }),
+  tree_wrong: rec('pop', 0.5, { rate: [0.6, 0.65] }),
+  tree_magic: rec('magie', 0.55),
+  tree_grab: { buzz: 15, voices: [rec('feuillage', 0.5, { rate: [1.2, 1.5] }), rec('tissu', 0.4)] },
+  tree_swing: rec('souffle', 0.14, { rate: [0.9, 1.1] }),
+  tree_wind: { buzz: 40, voices: [rec('souffle', 0.6, { rate: [0.45, 0.55] }), rec('feuillage', 0.5, { rate: [0.7, 0.8] })] },
+  tree_rope: rec(many('bois', 2), 0.18, { rate: [0.7, 0.85] }),
+  tree_ouch: rec('tissu', 0.7, { rate: [0.6, 0.7], buzz: 60 }),
+  tree_land: rec(many('feuilles', 2), 0.25, { rate: [1.1, 1.4] }),
+  tree_owl: rec('hibou', 0.5),
+  tree_take: rec('ramasse', 0.6),
   bark: rec(many('aboie', 2), 0.4, { rate: [1.25, 1.4] }),
 };
 
