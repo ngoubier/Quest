@@ -35,7 +35,8 @@ export class QuizModeScene extends Scene {
   /** Boutons de l'écran, calculés une fois par changement (et non à chaque image). */
   _refresh() {
     const { practice: p, age, subject } = this;
-    const review = p.missed.size && !subject ? [{ kind: 'gold', label: `Revoir mes erreurs (${p.missed.size})`, go: () => this._play(p.review(this.count), 'Mes erreurs') }] : [];
+    const wrong = p.review(Infinity, this.age).length;
+    const review = wrong && !subject ? [{ kind: 'gold', label: `Revoir mes erreurs (${wrong})`, go: () => this._play(p.review(this.count, this.age), 'Mes erreurs') }] : [];
     const rows = subject
       ? p.topics(age, subject).filter((t) => t.endless || t.total >= SMALLEST).map((t) => ({ ...t, go: () => this._series(subject, t.id, t.label) }))
       : [...p.subjects, ...Object.keys(p.modes)].map((s) => ({ id: s, label: this._name(s), look: LOOK[s], ...p.progress(age, s), go: () => this._open(s) }));

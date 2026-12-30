@@ -79,10 +79,13 @@ test('Maths générées : la réponse attendue est juste (vérifiée par calcul)
       if (typeof q.image === 'string') assert.equal([...q.image].length, Number(q.answer));
       if (q.image?.money && q.prompt.startsWith('Combien d’euros')) {
         const cents = q.image.money.reduce((t, v) => t + Math.round(v * 100), 0);
-        assert.equal(Math.round(parseNumber(q.answer) * 100), cents, q.answer);
+        const goal = q.prompt.match(/pour faire (\d+) €/); // combien manque-t-il ?
+        assert.equal(Math.round(parseNumber(q.answer) * 100), goal ? goal[1] * 100 - cents : cents, q.answer);
       }
       if (q.image?.clock) {
-        const [h, m] = q.image.clock;
+        const later = Number(q.prompt.match(/dans (\d+) minutes/)?.[1] ?? 0);
+        const total = q.image.clock[0] * 60 + q.image.clock[1] + later;
+        const [h, m] = [((Math.floor(total / 60) - 1) % 12) + 1, total % 60];
         assert.equal(q.answer, m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`);
         assert.equal(new Set(q.choices).size, q.choices.length, 'choix distincts');
       }

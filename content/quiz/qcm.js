@@ -356,11 +356,11 @@ export function toChoice(q, { rng, questions = [] }) {
 export const TOPICS = {
   maths: [
     { id: 'calcul', label: 'Additions et soustractions', kinds: ['add10', 'sub10', 'add20', 'hole20', 'complement10', 'add100', 'sub100', 'hundreds', 'add1000', 'sub1000', 'add10000', 'addBig', 'tens'] },
-    { id: 'tables', label: 'Multiplier et diviser', kinds: ['table9', 'timesHole', 'double', 'half', 'smallDouble', 'smallHalf', 'div', 'times10', 'bigMul', 'remainder'] },
+    { id: 'tables', label: 'Multiplier et diviser', kinds: ['table9', 'timesHole', 'double', 'half', 'smallDouble', 'smallHalf', 'div', 'divBig', 'times10', 'bigMul', 'mulTwo', 'remainder'] },
     { id: 'nombres', label: 'Les nombres', kinds: ['count', 'compare100', 'compare1000', 'compare10000', 'compareBig', 'compareHuge', 'digit1000', 'digit10000', 'digitBig', 'sequence'] },
     { id: 'fractions', label: 'Fractions et décimaux', kinds: ['addFraction', 'compareFraction', 'equalFraction', 'addFractionBig', 'fraction', 'fractionDecimal', 'fractionOf', 'addTenths', 'addHundredths', 'compareHundredths', 'compareThousandths', 'decimalTimes', 'decimalOver', 'halfOdd', 'divDecimal'] },
-    { id: 'problemes', label: 'Problèmes', kinds: ['problemAdd', 'problemSub', 'problemMul', 'problemShare', 'proportion'] },
-    { id: 'monnaie', label: 'L’heure et la monnaie', kinds: ['clockHour', 'clockHalf', 'clockFive', 'seconds', 'moneyCoins', 'moneyNotes', 'moneyChange', 'moneyCents'] },
+    { id: 'problemes', label: 'Problèmes', kinds: ['problemAdd', 'problemSub', 'problemMul', 'problemShare', 'problemSteps', 'proportion'] },
+    { id: 'monnaie', label: 'L’heure et la monnaie', kinds: ['clockHour', 'clockDemi', 'clockHalf', 'clockFive', 'clockLater', 'seconds', 'moneyCoins', 'moneySmall', 'moneyNotes', 'moneyChange', 'moneyCents', 'moneyMissing'] },
     { id: 'images', label: 'Lire un graphique', images: true },
     { id: 'figures', label: 'Figures et mesures', kinds: ['measures', 'perimeter', 'area'], ids: /./ },
   ],
@@ -410,8 +410,8 @@ export const TOPICS = {
   ],
 };
 
-/** Thème d'une question de la banque. */
-export const topicOf = (q) => TOPICS[q.subject]?.find((t) => t.ids?.test(q.id)) ?? null;
+/** Thème d'une question de la banque : le sien s'il est écrit (`topic`), sinon d'après son identifiant. */
+export const topicOf = (q) => TOPICS[q.subject]?.find((t) => (q.topic ? t.id === q.topic : t.ids?.test(q.id))) ?? null;
 
 /** Fabrique une question de maths de ce thème pour cet âge, ou null si la classe n'a rien dans ce thème. */
 export function makeFor(topic, rng, age) {
@@ -423,10 +423,9 @@ export function makeFor(topic, rng, age) {
 // ---------------------------------------------------------------- modes : « En images » et « Écoute l'anglais »
 const has = (...keys) => (q) => typeof q.image === 'object' && keys.some((k) => q.image[k] != null);
 
-/** Questions en images. Une carte simple reste utile aux grands : chaque classe a aussi celles des classes d'avant. */
+/** Questions en images : chaque classe a les siennes, de plus en plus difficiles dans un même thème. */
 const imageMode = (bank) => ({
   label: 'En images',
-  younger: true,
   questions: bank.questions.filter((q) => q.image && typeof q.image === 'object'),
   topics: [
     { id: 'monde', label: 'Carte du monde', test: (q) => q.image.map === 'monde' },
@@ -435,7 +434,7 @@ const imageMode = (bank) => ({
     { id: 'frises', label: 'Frises du temps', test: has('timeline') },
     { id: 'chaines', label: 'Qui mange qui ?', test: has('chain') },
     { id: 'figures', label: 'Figures', test: has('shape') },
-    { id: 'horloges', label: 'L’heure et les pièces', kinds: ['clockHour', 'clockHalf', 'clockFive', 'moneyCoins', 'moneyNotes', 'moneyCents'], test: has('clock', 'money') },
+    { id: 'horloges', label: 'L’heure et les pièces', kinds: ['clockHour', 'clockDemi', 'clockHalf', 'clockFive', 'clockLater', 'moneyCoins', 'moneySmall', 'moneyNotes', 'moneyCents', 'moneyMissing'], test: has('clock', 'money') },
     { id: 'graphiques', label: 'Graphiques et fractions', images: true, test: has('bars', 'line', 'fraction') },
   ],
 });
@@ -444,17 +443,33 @@ const imageMode = (bank) => ({
 function toListen(q, spoken) {
   const { text } = spoken;
   const base = { ...q, id: `ecoute:${q.id}`, listen: text, image: undefined };
-  if (q.type === 'text') return { ...base, ages: [6, q.ages[1]], kind: 'image', prompt: 'Touche l’image du mot entendu.', answer: q.image, explain: `« ${text} »` };
+  if (q.type === 'text') return { ...base, ages: [Math.max(6, q.ages[0] - 1), q.ages[1]], kind: 'image', prompt: 'Touche l’image du mot entendu.', answer: q.image, explain: `« ${text} »` };
   if (spoken.now) return { ...base, kind: text.includes(' ') ? 'phrases' : 'sens', prompt: 'Que veut dire ce que tu entends ?', explain: `« ${text} »` };
   const french = q.prompt.match(/^Comment dit-on « (.+?) »/)?.[1];
   return french ? { ...base, kind: 'mots', prompt: 'Quel mot entends-tu ?', explain: `En français : ${french}.` } : null;
 }
 
+/** CM1, CM2 : une phrase entière à comprendre, puis l'image à toucher. */
+const SENTENCES = [
+  [9, 'It lives in the water.', ['🐟', '🐦', '🐴'], 'Il vit dans l’eau.'],
+  [9, 'It has got long ears.', ['🐰', '🐟', '🐔'], 'Il a de longues oreilles.'],
+  [9, 'You can read it.', ['📖', '🍞', '🌳'], 'On peut le lire.'],
+  [9, 'You can drink it.', ['🥛', '🍎', '🧀'], 'On peut le boire.'],
+  [9, 'It can fly.', ['🐦', '🐶', '🐷'], 'Il peut voler.'],
+  [9, 'It is red and you can eat it.', ['🍎', '🧀', '🌳'], 'C’est rouge et ça se mange.'],
+  [10, 'We go there to learn.', ['🏫', '🏠', '🌳'], 'On y va pour apprendre.'],
+  [10, 'It gives us milk.', ['🐮', '🐔', '🐶'], 'Elle nous donne du lait.'],
+  [10, 'The cat is under the table, not the dog.', ['🐱', '🐶', '🐰'], 'Le chat est sous la table, pas le chien.'],
+  [10, 'You wear them on your feet.', ['👟', '🧤', '🎩'], 'On les porte aux pieds.'],
+  [10, 'You need it when it rains.', ['☂️', '🕶️', '🚲'], 'On en a besoin quand il pleut.'],
+  [10, 'It is faster than a car.', ['✈️', '🚲', '🐢'], 'C’est plus rapide qu’une voiture.'],
+].map(([age, listen, choices, french], i) => ({ id: `ecoute:phrase-${i}`, subject: 'anglais', type: 'choice', ages: [age, 10], kind: 'image', listen, prompt: 'Écoute, puis touche la bonne image.', choices, answer: choices[0], explain: `« ${listen} » ${french}` }));
+
 const listenMode = (bank) => {
   const said = new Set();
-  const list = bank.questions.filter((q) => q.subject === 'anglais').map((q) => toListen(q, englishOf(q)));
+  const list = [...bank.questions.filter((q) => q.subject === 'anglais').map((q) => toListen(q, englishOf(q))), ...SENTENCES];
   const questions = list.filter((q) => q && !said.has(`${q.kind} ${q.listen}`) && said.add(`${q.kind} ${q.listen}`));
-  const pictures = questions.filter((q) => q.kind === 'image');
+  const pictures = questions.filter((q) => q.kind === 'image' && !q.choices);
   pictures.forEach((q, i) => {
     q.type = 'choice';
     q.choices = [0, 5, 11].map((d) => pictures[(i + d) % pictures.length].answer);

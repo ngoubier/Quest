@@ -4,6 +4,7 @@ import { SUBJECTS } from './QuestionBank.js';
 // MODE QUIZ, sans l'aventure : les questions d'une classe, par matière et par thème, toujours en choix multiples.
 // À côté des matières, des modes (« En images », « Écoute l'anglais ») ont leurs propres questions et thèmes.
 // `content` : { topics, topicOf, makeFor, toChoice, makeModes } (voir content/quiz/qcm.js).
+// Un thème est adapté à la classe : on commence par ce qui est nouveau dans cette classe, puis on révise.
 // Les progrès ont leur propre sauvegarde, `quiz-<profil>` : { ok: [identifiants réussis], missed: { id: question } }.
 
 const MAX_MISSED = 60;
@@ -30,7 +31,7 @@ export class Practice {
     const mode = this.modes[subject];
     if (mode) {
       const t = mode.topics.find((x) => x.id === topic);
-      return mode.questions.filter((q) => age >= q.ages[0] && (mode.younger || age <= q.ages[1]) && (!t || t.test(q)));
+      return mode.questions.filter((q) => age >= q.ages[0] && age <= q.ages[1] && (!t || t.test(q)));
     }
     return [...this.bank.questions, ...this.custom].filter((q) => age >= q.ages[0] && age <= q.ages[1] && (!subject || q.subject === subject) && (!topic || (!q.custom && this.content.topicOf(q)?.id === topic)));
   }
@@ -55,14 +56,15 @@ export class Practice {
       .filter((t) => (t.kinds || t.images) && (!topic || t.id === topic) && this.content.makeFor(t, this.rng, age));
   }
 
-  /** Une série : quelques questions des parents, puis celles jamais réussies, puis les autres. */
+  /** Une série : quelques questions des parents, puis celles jamais réussies (d'abord les nouvelles de la classe), puis les autres. */
   series({ age, subject = null, topic = null, count = 10 }) {
     const { rng } = this;
     const mix = (list) => list.map((q) => [rng(), q]).sort((a, b) => a[0] - b[0]).map(([, q]) => q);
     const all = this.pool(age, subject, topic);
-    const fresh = mix(all.filter((q) => !this.ok.has(q.id)));
+    const steps = (list) => mix(list).sort((a, b) => (a.ages[0] === age ? 0 : 1) - (b.ages[0] === age ? 0 : 1));
+    const fresh = steps(all.filter((q) => !this.ok.has(q.id)));
     const parents = fresh.filter((q) => q.custom).slice(0, PARENTS);
-    const fixed = [...parents, ...fresh.filter((q) => !q.custom), ...mix(all.filter((q) => this.ok.has(q.id)))];
+    const fixed = [...parents, ...fresh.filter((q) => !q.custom), ...steps(all.filter((q) => this.ok.has(q.id)))];
     const makers = this._makers(age, subject, topic);
     // Toutes matières : les calculs ne prennent qu'une place sur huit, comme les autres matières.
     // En images : une sur trois. Matière de calculs : presque toutes.
@@ -74,14 +76,17 @@ export class Practice {
       if (!q) break;
       // Un parent n'écrit que la bonne réponse : sauf pour un nombre, sa question garde la réponse à écrire.
       const c = this.content.toChoice(q, { rng, questions: this.bank.questions }) ?? (q.custom ? q : null);
-      if (c && !out.some((o) => o.id === c.id)) out.push(c);
+      if (!c || out.some((o) => o.id === c.id)) continue;
+      // Au CP, trois réponses au plus : moins à lire.
+      const choices = age === 6 && c.choices?.length > 3 ? [c.answer, ...c.choices.filter((x) => x !== c.answer).slice(0, 2)] : c.choices;
+      out.push({ ...c, ...(choices && { choices }), age });
     }
     return out;
   }
 
-  /** Les erreurs à revoir, les plus anciennes d'abord. */
-  review(count = 10) {
-    return [...this.missed.values()].slice(0, count);
+  /** Les erreurs à revoir, les plus anciennes d'abord. Avec `age` : celles faites dans cette classe. */
+  review(count = 10, age = null) {
+    return [...this.missed.values()].filter((q) => !age || !q.age || q.age === age).slice(0, count);
   }
 
   /** Retient une série : une erreur se revoit jusqu'à ce qu'elle soit réussie. */
