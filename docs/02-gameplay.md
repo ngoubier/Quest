@@ -269,6 +269,14 @@ Bouton « Arène » de l'accueil : un lieu à part pour essayer tous les outils,
 - Nouveau monstre : il arrive tout seul, il faut seulement son nom dans `NAMES`. Nouveau boss : son conseil dans `BOSS_TIPS`.
 - Dans l'Arène, un boss touché comme il faut baisse son bouclier sans question (`noQuestions`), et la Pierre de Sève rend un cœur toutes les 10 secondes (`regenEvery`).
 
+## Tous les mondes (mode libre)
+
+Dans l'Espace parents : une carte où chaque lieu est ouvert, pour y jouer tout de suite (`game/libre.js`).
+
+- Chaque lieu a sa propre partie, gardée sous `libre` : celles des enfants ne sont ni lues ni changées, et ce mode n'entre pas dans la copie de sécurité.
+- On arrive équipé comme si les mondes d'avant étaient finis : `KINGDOM` et `SYLVELUNE` dans `game/data/libre.js`. Un nouveau lieu de la carte doit y être ajouté (un test le vérifie).
+- Super-pouvoirs, dans le menu Pause : vie infinie, tous les objets (`ALL_ITEMS`), questions passées, coups très forts, passe-muraille. Ils n'agissent pas dans les niveaux à part (jardin, arbres, vol).
+
 ## Les sorts
 
 `gameplay/objects/magic.js`. Un sort est un objet avec `tool: (adv, hero) => castSpell(adv, hero, 'grow')`. Il cherche devant le héros
