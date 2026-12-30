@@ -609,3 +609,17 @@ Le système de l'histoire d'ouverture (`StoryScene`) sert maintenant aussi dans 
 - **Corrections mobiles** : la carapace du Yéti n'a plus de traits noirs (pas de contour sur les boucliers) ;
   sur iPad en paysage, les boutons A et B ne sortent plus de l'écran, et le bouton Sac ne cache plus les pièces
   (il n'écrit que le nombre d'objets quand la barre manque de place).
+
+## 20. Sylvelune, le royaume des elfes (étape 1 sur 5 : le village et la rivière)
+
+Neuvième lieu, hors de l'histoire des six pierres : il s'ouvre avec **trois pierres**, n'importe lesquelles, et n'est jamais
+obligatoire. Données : `game/data/sylve.js` ; carte 46 × 32, déjà à sa taille définitive (la changer déplacerait ce que les
+parties ont mémorisé).
+
+- **Quête principale « Les arbres-lanternes »** : la reine Elenwë donne la baguette d'étoile (sort Croissance) ; faire pousser le
+  pont de lianes ; réveiller trois arbres-lanternes (au bord du chemin, sur l'île du lac, sous un buisson) ; Malombre apparaît ;
+  revenir voir la reine ; planter la graine d'étoile. Récompense : une maison où se reposer, et un cœur.
+- **Quête à côté « Les colliers de Brin »** : six pétales de lune, puis un calcul selon l'âge.
+- Faelan pose des questions sur la forêt (thème `foret`), Liora fait jouer aux clochettes. Trois trésors cachés.
+- **Prévu ensuite** : 2 le sorcier et les licornes, 3 le marais, 4 les îles volantes, 5 la tour de Malombre. La porte de la tour,
+  le rocher du nord (`R`) et la licorne Étoile attendent l'étape 2.

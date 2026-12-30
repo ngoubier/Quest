@@ -81,6 +81,8 @@ avec ses derniers intérieurs visités (`OUTSIDE` dans `choix.js`, `KEPT` dans `
   sables mouvants. Un trou creusé à la pelle s'ajoute tout seul (`dig`). Le soleil d'or du temple est l'indice des statues.
 - `marees.js` : la Plage des Marées, même contrat. Le sable descend sous l'eau (`level`) ; `beach` dessine la vague qui monte et mouille le
   sable, `sea` la couleur selon la profondeur, les rouleaux et l'écume. Hors de la carte, la mer continue (`COAST`). Rien n'y change en cours de partie.
+- `sylve.js` : Sylvelune, même contrat, d'après la forêt. Les ponts de lianes (`vine_bridge`) poussent sans refaire le décor. Les arbres-maisons et la
+  tour cachent loin derrière eux : leur hauteur est dans `CROWN` (`decor.js`).
 - `volcan.js` : le Volcan Noir, même contrat. `cinder` dessine la cendre, la chaussée et les fissures, `lava` la lave et sa croûte. La lueur vient
   de `lampMap` (dégradé autour de la lave, feux, cristaux). La cendre à creuser, le rocher à faire sauter et les dalles de lave refroidie sont déjà
   prêts : `sync` les cache ou les montre.

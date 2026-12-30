@@ -3,7 +3,7 @@ import { btn, help } from '../script/buttons.js';
 import { Scene } from '../../engine/index.js';
 import { extend, check, targetForAge } from './simon.js';
 
-// LE CHANT DES COQUILLAGES contre une habitante : elle chante une suite, l'enfant la répète.
+// LE CHANT DES COQUILLAGES (ou des clochettes) contre une habitante : elle chante une suite, l'enfant la répète.
 // 4 coquillages = 4 directions (Haut, Droite, Bas, Gauche) ; tactile : toucher le coquillage. B : abandonner.
 // onDone(result) : 'win' | 'lose' | 'quit'
 
@@ -15,7 +15,7 @@ const SHELLS = [
 ];
 
 export class SimonScene extends Scene {
-  constructor({ opponent = 'Habitante', age = 8, onDone, rand = Math.random } = {}) {
+  constructor({ opponent = 'Habitante', age = 8, onDone, rand = Math.random, what = 'coquillages' } = {}) {
     super();
     this.closable = true;
     this.transparent = true;
@@ -23,6 +23,7 @@ export class SimonScene extends Scene {
     this.opponent = String(opponent).split(',')[0];
     this.onDone = onDone;
     this.rand = rand;
+    this.what = what; // 'coquillages' ou 'clochettes' : le dessin et les mots
     this.target = targetForAge(age);
     this.seq = extend(extend([], rand), rand);
     this.inputs = [];
@@ -112,13 +113,26 @@ export class SimonScene extends Scene {
     const b = this.box;
     drawPanel(r, b.x, b.y, b.w, b.h, s);
     r.rect(b.x + 3, b.y + 3, b.w - 6, b.h - 8, '#0c2a4a');
-    r.fitText(`Le chant des coquillages de ${this.opponent}`, r.width / 2, b.y + 5, b.w - 8, { color: s.onDark.accent, size: 8, font: s.font, bold: true, align: 'center' });
-    const msg = this.phase === 'listen' ? 'Écoute bien...' : this.phase === 'play' ? `À toi ! (${this.inputs.length}/${this.seq.length})` : this.result === 'win' ? 'Bravo, tu chantes comme une sirène !' : 'Oups, ce n’était pas celui-là...';
+    r.fitText(`Le chant des ${this.what} de ${this.opponent}`, r.width / 2, b.y + 5, b.w - 8, { color: s.onDark.accent, size: 8, font: s.font, bold: true, align: 'center' });
+    const msg = this.phase === 'listen' ? 'Écoute bien...' : this.phase === 'play' ? `À toi ! (${this.inputs.length}/${this.seq.length})` : this.result === 'win' ? `Bravo, tu ${this.what === 'clochettes' ? 'joues comme un elfe' : 'chantes comme une sirène'} !` : `Oups, ce n’était pas ${this.what === 'clochettes' ? 'celle' : 'celui'}-là...`;
     r.fitText(msg, r.width / 2, b.y + 17, b.w - 8, { color: s.onDark.text, size: 7, font: s.font, align: 'center' });
     SHELLS.forEach((sh, k) => {
       const q = this.shellRect(k);
       const on = this.lit === k;
       const c = on ? sh.light : sh.col;
+      if (this.what === 'clochettes') {
+        // clochette : l'anneau, la cloche qui s'évase, le battant
+        const m = q.x + q.w / 2;
+        r.rect(m - 3, q.y, 6, 5, '#141414');
+        r.rect(m - 1, q.y + 1, 2, 3, c);
+        for (const [w, y, h] of [[12, 3, 6], [18, 6, 9], [24, 14, 6]]) r.rect(m - w / 2, q.y + y, w, h, '#141414');
+        r.rect(m - 3, q.y + 19, 6, 5, '#141414');
+        for (const [w, y, h] of [[8, 5, 4], [14, 8, 7], [20, 15, 3]]) r.rect(m - w / 2, q.y + y, w, h, c);
+        r.rect(m - 5, q.y + 8, 2, 7, on ? '#ffffff' : 'rgba(255,255,255,.55)');
+        r.rect(m - 1, q.y + 20, 2, 2, c);
+        if (on) r.strokeRect(q.x - 2, q.y - 2, q.w + 4, q.h + 4, '#ffffff', 2);
+        return;
+      }
       // coquillage en éventail
       r.rect(q.x + 4, q.y + 2, q.w - 8, q.h - 4, '#141414');
       r.rect(q.x + 2, q.y + 5, q.w - 4, q.h - 10, '#141414');
@@ -128,7 +142,7 @@ export class SimonScene extends Scene {
       r.rect(q.x + q.w / 2 - 3, q.y + q.h - 4, 6, 3, '#141414');
       if (on) r.strokeRect(q.x - 2, q.y - 2, q.w + 4, q.h + 4, '#ffffff', 2);
     });
-    r.fitText(`Manche : ${this.seq.length} coquillages · but : ${this.target}`, r.width / 2, b.y + b.h - 22, b.w - 8, { color: s.onDark.dim, size: 6, font: s.font, align: 'center' });
-    r.fitText(help('Touche les coquillages dans le bon ordre', `Flèches (ou toucher) : chanter · ${btn('back')} : abandonner`), r.width / 2, b.y + b.h - 12, b.w - 8, { color: s.onDark.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(`Manche : ${this.seq.length} ${this.what} · but : ${this.target}`, r.width / 2, b.y + b.h - 22, b.w - 8, { color: s.onDark.dim, size: 6, font: s.font, align: 'center' });
+    r.fitText(help(`Touche les ${this.what} dans le bon ordre`, `Flèches (ou toucher) : chanter · ${btn('back')} : abandonner`), r.width / 2, b.y + b.h - 12, b.w - 8, { color: s.onDark.dim, size: 6, font: s.font, align: 'center' });
   }
 }

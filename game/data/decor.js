@@ -3,6 +3,18 @@
 // corners : posé dans les coins des salles. clear : rien de solide (tirs, blocs à pousser) ; empty : rien du tout.
 
 export const DECOR = {
+  sylve: {
+    place: [
+      ['grand_arbre', 19, 20], ['maison_elfe', 8, 22], ['maison_elfe', 33, 21], ['tour_sorcier', 30, 7],
+      ['table_potions', 34, 10], ['lampe_elfe', 21, 27], ['lampe_elfe', 24, 25], ['lampe_elfe', 26, 21], ['lampe_elfe', 29, 21], ['lampe_elfe', 26, 16], ['lampe_elfe', 29, 16], ['lampe_elfe', 18, 12], ['lampe_elfe', 14, 23], ['lampe_elfe', 31, 23],
+      ['cristaux_lune', 3, 9], ['cristaux_lune', 13, 8], ['cristaux_lune', 42, 11], ['cristaux_lune', 7, 3], ['cristaux_lune', 15, 3], ['cristaux_lune', 39, 25],
+      ['giant_shroom', 15, 27], ['giant_shroom', 34, 28], ['log', 33, 26], ['moss_rock', 24, 16],
+      ['shrooms_glow', 10, 4], ['shrooms_glow', 12, 4], ['shrooms_glow', 35, 9], ['shrooms_glow', 37, 26], ['shrooms_glow', 12, 26],
+    ],
+    clear: [[10, 4, 12, 8], [26, 14, 29, 26], [29, 11, 34, 14], [11, 9, 13, 14], [15, 20, 18, 24], [22, 25, 30, 31]],
+    scatter: [['fern', 0.09], ['shrooms_glow', 0.016], ['tuft', 0.045], ['moss_rock', 0.01]],
+  },
+
   overworld: {
     place: [
       ['house_elder', 2, 2], ['house_blue', 21, 2], ['house_red', 10, 12], ['house_straw', 35, 9], ['house_red', 2, 17], ['windmill', 25, 1],

@@ -57,8 +57,8 @@ test('Action « minigame » : la suite dépend du résultat', () => {
   assert.deepEqual(run('quit'), [], 'abandon : rien ne se passe');
 });
 
-test('Carte du monde : 8 lieux ; le Volcan Noir ne s’ouvre qu’avec les 6 pierres', () => {
-  assert.equal(WORLD_NODES.length, 8);
+test('Carte du monde : 9 lieux ; Sylvelune s’ouvre avec 3 pierres, le Volcan Noir avec les 6', () => {
+  assert.equal(WORLD_NODES.length, 9);
   const st = new GameState();
   for (const n of WORLD_NODES) {
     if (n.mapId) {
@@ -71,6 +71,15 @@ test('Carte du monde : 8 lieux ; le Volcan Noir ne s’ouvre qu’avec les 6 pie
   assert.equal(WORLD_NODES.filter((n) => n.kind === 'stone').length, 6);
   STONES.forEach((k) => assert.ok(ITEMS[`stone_${k}`], `objet stone_${k}`));
   assert.equal(check(WORLD_MAP.when, st), false, 'pas de carte avant la légende de l’Ancien');
+  const sylve = WORLD_NODES.find((n) => n.id === 'sylve');
+  for (const [a, b, c] of [[0, 1, 2], [3, 4, 5], [0, 2, 5]]) {
+    const some = new GameState();
+    some.give(`stone_${STONES[a]}`, 1);
+    some.give(`stone_${STONES[b]}`, 1);
+    assert.equal(check(sylve.open, some), false, '2 pierres ne suffisent pas');
+    some.give(`stone_${STONES[c]}`, 1);
+    assert.equal(check(sylve.open, some), true, '3 pierres, n’importe lesquelles');
+  }
   const volcan = WORLD_NODES.find((n) => n.id === 'volcan');
   STONES.slice(0, 5).forEach((k) => st.give(`stone_${k}`, 1));
   assert.equal(check(volcan.open, st), false, '5 pierres ne suffisent pas');

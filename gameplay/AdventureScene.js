@@ -102,7 +102,7 @@ const longAgo = (time) => time > 0 && Date.now() - time >= RECAP_AFTER;
 // (back : où replacer le héros s'il la referme sans voyager).
 //
 // Types d'objets reconnus par défaut : warp, pickup, chest, npc, sign, block, plate,
-// gate, locked, lever, tileswitch, pet, brazier, icewall, target, boss, enemy (voir objects/ObjectFactory.js).
+// gate, locked, lever, tileswitch, sprout, lamptree, starplot, apparition (objects/magic.js), pet, brazier, icewall, target, boss, enemy (voir objects/ObjectFactory.js).
 // Tuile avec la propriété `fillable: 'autre_tuile'` : un bloc `sink` poussé dessus la comble (rondin dans l'eau).
 
 export class AdventureScene extends Scene {

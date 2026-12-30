@@ -10,6 +10,7 @@ import { MAREES_TILES, MAREES_OBJECT_FRAMES, paintMareesObject, MAREES_CHARS, pa
 import { SOLEIL_TILES, SOLEIL_OBJECT_FRAMES, paintSoleilObject, SOLEIL_CHARS, paintSoleilPerson, paintSoleilPersonHD, paintWorm } from './theme-soleil.js';
 import { TEMPS_TILES, TEMPS_OBJECT_FRAMES, paintTempsObject, TEMPS_CHARS, paintTempsPerson, paintTempsPersonHD, paintMinotaure } from './theme-temps.js';
 import { VOLCAN_TILES, VOLCAN_OBJECT_FRAMES, paintVolcanObject, VOLCAN_CHARS, paintVolcanPerson, paintVolcanPersonHD, paintMorgor } from './theme-volcan.js';
+import { SYLVE_TILES, SYLVE_OBJECT_FRAMES, paintSylveObject, SYLVE_CHARS, paintSylvePerson, paintSylvePersonHD, SYLVE_BIG, paintSylveBig, paintSylveBigHD } from './theme-sylve.js';
 import { HIDDEN_FRAMES, paintHidden } from './art/tresors.js';
 import { paintBossHD } from './art/bosses.js';
 import { paintHeroine, paintHeroineHD } from './art/heroine.js';
@@ -28,6 +29,8 @@ const LEVELS = [
   { tiles: SOLEIL_TILES, objects: SOLEIL_OBJECT_FRAMES, paintObject: paintSoleilObject, chars: SOLEIL_CHARS, paintChar: paintSoleilPerson, paintCharHD: paintSoleilPersonHD, boss: ['worm_0', 'worm_1', 'worm_shield', 'worm_under'], paintBoss: paintWorm },
   { tiles: MAREES_TILES, objects: MAREES_OBJECT_FRAMES, paintObject: paintMareesObject, chars: MAREES_CHARS, paintChar: paintMareesPerson, paintCharHD: paintMareesPersonHD, boss: ['kraken_0', 'kraken_1', 'kraken_shield'], paintBoss: paintKraken },
   { tiles: VOLCAN_TILES, objects: VOLCAN_OBJECT_FRAMES, paintObject: paintVolcanObject, chars: VOLCAN_CHARS, paintChar: paintVolcanPerson, paintCharHD: paintVolcanPersonHD, boss: ['morgor_0', 'morgor_1', 'morgor_shield', 'morgor_shield2'], paintBoss: paintMorgor },
+  // pas de boss (encore) à Sylvelune : ses grands arbres prennent la place, sur la feuille des images de deux cases
+  { tiles: SYLVE_TILES, objects: SYLVE_OBJECT_FRAMES, paintObject: paintSylveObject, chars: SYLVE_CHARS, paintChar: paintSylvePerson, paintCharHD: paintSylvePersonHD, boss: SYLVE_BIG, paintBoss: paintSylveBig, paintBossHD: paintSylveBigHD },
 ];
 
 /** Couleurs des 6 pierres : [couleur, reflet, ombre]. */
@@ -185,11 +188,11 @@ export const THEME = {
       ...boss,
       // La carapace de glace et les boucliers dessinés en détail sont translucides : pas de contour
       // (il ferait des traits noirs par-dessus le boss).
-      outline: (name, hd) => (name === 'yeti_shield' || (hd && /_(shield2?|under)$/.test(name)) ? null : boss.outline),
+      outline: (name, hd) => (name === 'yeti_shield' || /^(lamptree|starhouse)/.test(name) || (hd && /_(shield2?|under)$/.test(name)) ? null : boss.outline),
       frames: [...boss.frames, ...bossLevel.keys(), 'lightdoor'],
       paint: (c, name) => (name === 'lightdoor' ? paintLightDoor(c) : bossLevel.has(name) ? bossLevel.get(name).paintBoss(c, name) : boss.paint(c, name)),
       // PC : les boss des niveaux en dessins lisses (game/art/bosses.js).
-      paintHD: (c, name, i, k) => (name === 'lightdoor' ? false : bossLevel.has(name) ? k === 2 && paintBossHD(c, name) : boss.paintHD && fullHD() ? boss.paintHD(c, name, i, k) : false),
+      paintHD: (c, name, i, k) => (name === 'lightdoor' ? false : bossLevel.has(name) ? k === 2 && (bossLevel.get(name).paintBossHD ?? paintBossHD)(c, name) : boss.paintHD && fullHD() ? boss.paintHD(c, name, i, k) : false),
     },
   },
 };

@@ -11,6 +11,7 @@ export { Hero } from './actors/Hero.js';
 export { Enemy, BEHAVIORS } from './actors/Enemy.js';
 export { Effect } from './actors/Effect.js';
 export * from './objects/objects.js';
+export * from './objects/magic.js';
 export { Hideout, uncovered } from './objects/Hideout.js';
 export { Golden, spotNear } from './actors/golden.js';
 export { TreasureScene } from './ui/TreasureScene.js';

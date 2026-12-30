@@ -28,6 +28,15 @@ export const SONGS = {
       C: { chords: 'G A D D', melody: 'b5 - d6 - b5 - | c#6 - e6 - c#6 - | d6 - a5 - f#5 - | d5 - - - . .' },
     },
   },
+  // Sylvelune : une valse de lune, claire et rêveuse.
+  sylve: {
+    bpm: 84, steps: 6, form: 'A B A C', style: 'valse', lead: 'flute', leadVol: 0.16,
+    parts: {
+      A: { chords: 'D Bm G A', melody: 'a5 - d6 - f#5 - | f#5 - b5 - a5 - | g5 - b5 a5 d5 - | e5 - - - a5 -' },
+      B: { chords: 'G A F#m Bm', melody: 'b5 - d6 - b5 - | c#6 - a5 - e5 - | a5 - c#6 - f#5 - | b5 - a5 f#5 d5 -' },
+      C: { chords: 'G A D D', melody: 'd6 - b5 - g5 - | e5 - a5 - c#6 - | d6 - a5 - f#5 - | d5 - - - . .' },
+    },
+  },
   // Forêt des Murmures : mystérieuse mais gentille.
   seve: {
     bpm: 96, form: 'A B A C', style: 'arpege', lead: 'flute',

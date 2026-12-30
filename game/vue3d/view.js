@@ -8,6 +8,7 @@ import { REAL, lit, lookOf, setFocus, setLight } from './light.js';
 import { Mirror, flow, setWater } from './water.js';
 import { setRim } from './kit.js';
 import { STEPS, OUTSIDE, PLACES } from './realiste/choix.js';
+import { SparkCloud } from './etincelles.js';
 import { actors, listen, place, sweep, warm } from './actors.js';
 
 const TS = 16;
@@ -56,7 +57,7 @@ function quads(material, normal) {
 
 /** Ce qui fabrique le décor réaliste de chaque lieu de `PLACES` (realiste/choix.js). */
 const KEPT = 3; // intérieurs gardés en mémoire, en plus de celui où l'on est
-export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js'), seve: () => import('./realiste/seve.js'), aurore: () => import('./realiste/aurore.js'), temps: () => import('./realiste/temps.js'), soleil: () => import('./realiste/soleil.js'), marees: () => import('./realiste/marees.js'), volcan: () => import('./realiste/volcan.js'), volcan_chateau: () => import('./realiste/chateau.js'), cave: () => import('./realiste/grotte.js'), givre_temple: () => import('./realiste/temple-glace.js'), soleil_temple: () => import('./realiste/temple-soleil.js'), seve_chene: () => import('./realiste/chene.js'), aurore_egouts: () => import('./realiste/egouts.js'), temps_arene: () => import('./realiste/temps.js'), soleil_dune: () => import('./realiste/soleil.js'), marees_fond: () => import('./realiste/abysses.js'), marees_kraken: () => import('./realiste/abysses.js') };
+export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js'), seve: () => import('./realiste/seve.js'), sylve: () => import('./realiste/sylve.js'), aurore: () => import('./realiste/aurore.js'), temps: () => import('./realiste/temps.js'), soleil: () => import('./realiste/soleil.js'), marees: () => import('./realiste/marees.js'), volcan: () => import('./realiste/volcan.js'), volcan_chateau: () => import('./realiste/chateau.js'), cave: () => import('./realiste/grotte.js'), givre_temple: () => import('./realiste/temple-glace.js'), soleil_temple: () => import('./realiste/temple-soleil.js'), seve_chene: () => import('./realiste/chene.js'), aurore_egouts: () => import('./realiste/egouts.js'), temps_arene: () => import('./realiste/temps.js'), soleil_dune: () => import('./realiste/soleil.js'), marees_fond: () => import('./realiste/abysses.js'), marees_kraken: () => import('./realiste/abysses.js') };
 for (const id of PLACES) VILLAGES[id] ??= id.startsWith('seve_') && id !== 'seve_shop' ? VILLAGES.seve : () => import('./realiste/maison.js'); // les bois et la clairière ; les maisons et les boutiques
 
 export class View3D {
@@ -112,6 +113,7 @@ export class View3D {
     this.stand = quads(lit(new THREE.MeshLambertMaterial({ map, alphaTest: 0.35, side: THREE.DoubleSide })), [0, 0.75, 0.66]); // debout dans le décor
     this.lying = quads(lit(new THREE.MeshLambertMaterial({ map, transparent: true, alphaTest: 0.02, depthWrite: false })), [0, 1, 0]); // à plat au sol
     this.scene.add(this.stand, this.lying);
+    this.sparks = new SparkCloud(this.scene);
     this.labels = []; // personnages qui ont aussi un dessin 2D (repère, prénom, points de vie)
     this.pt = new THREE.Vector3();
     this.target = new THREE.Vector3();
@@ -277,7 +279,11 @@ export class View3D {
         v.work = null;
         v.ready = true;
         if (this.realism.lean) { v.light = true; v.made.lighten(); }
-      } else (v.made = value), (v.work = this._warm(v));
+      } else {
+        v.made = value;
+        v.made.root.renderOrder = -2; // comme le décor simple : d'abord le décor, puis les silhouettes de ceux qu'il cache, puis les personnages
+        v.work = this._warm(v);
+      }
     }
   }
 
@@ -382,7 +388,8 @@ export class View3D {
     sr.raw.setTransform(1, 0, 0, 1, 0, 0);
     sr.raw.clearRect(0, 0, sr.canvas.width, sr.canvas.height);
     const near = (e) => Math.hypot(e.cx / TS - fx, e.cy / TS - fz);
-    const list = world.entities.filter((e) => e.visible && !e.dead && Math.abs(e.cx / TS - fx) < 14 && Math.abs(e.cy / TS - fz) < 15).sort((a, b) => near(a) - near(b));
+    this.sparks.show(world.entities.filter((e) => e.sparks && !e.dead));
+    const list = world.entities.filter((e) => e.visible && !e.dead && !e.sparks && Math.abs(e.cx / TS - fx) < 14 && Math.abs(e.cy / TS - fz) < 15).sort((a, b) => near(a) - near(b));
     for (const m of [stand, lying]) m.count = 0;
     // cible au sol d'un boss : posée à plat là où elle est, pas sur lui
     for (const e of [...list]) {

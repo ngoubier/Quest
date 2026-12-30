@@ -18,6 +18,7 @@ export const MINIGAMES = {
   code: (opts) => new MastermindScene(opts), // Code secret
   gobelets: (opts) => new CupsScene(opts), // Les 3 gobelets
   coquillages: (opts) => new SimonScene(opts), // Le chant des coquillages (Simon)
+  clochettes: (opts) => new SimonScene({ ...opts, what: 'clochettes' }), // Le même, avec des clochettes
   plusoumoins: (opts) => new PlusMoinsScene(opts), // Plus ou moins
 };
 

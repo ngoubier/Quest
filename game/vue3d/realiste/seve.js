@@ -35,7 +35,7 @@ export function fern(n, seed) {
   const g = new THREE.BufferGeometry(); for (const [k, v, s] of [['position', p, 3], ['normal', no, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, s)); g.setIndex(idx); return g;
 }
 /** Le tronc du Grand Chêne : remplit son rectangle au sol par ses racines, puis se resserre. Centre (0, 0), demi-tailles a × b. */
-function oak(a, b, top, fine) {
+export function oak(a, b, top, fine) {
   const N = fine ? 200 : 130, R = fine ? 46 : 30, P = [], I = [];
   for (let j = 0; j <= R; j++) { const t = j / R, y = -0.15 + top * t ** 1.5, k = 1 - smooth(0, 1, Math.pow(max(0, y) / 2.6, 0.55)); for (let i = 0; i <= N; i++) { const an = (i % N) / N * 2 * PI, c = cos(an), s = sin(an);
     const e = 2 + 5 * k, box = 1 / ((abs(c) / a) ** e + (abs(s) / b) ** e) ** (1 / e), slim = 1 / hypot(c / (a * 0.56), s / (b * 0.66)); const flare = smooth(top * 0.75, top, y) * 0.35;

@@ -54,6 +54,9 @@ export const SFX = {
   gate_open: { voices: [rec('chaine', 0.4, { rate: [0.8, 0.85] }), rec('metal_1', 0.4, { at: 0.35 })] },
   gate_close: { voices: [rec('chaine', 0.3, { rate: [0.9, 0.95] }), rec('metal_0', 0.5, { at: 0.2 })] },
   switch: { voices: [rec('cloche', 0.4), tune('bell', 0.14, [[523, 0.07], [659, 0.07], [784, 0.07], [1047, 0.2]], { at: 0.05 })] },
+  // Magie : le sort part, la plante pousse.
+  spell: { voices: [rec('magie', 0.2, { rate: [1.25, 1.4] }), tune('bell', 0.14, [[1175, 0.06], [1568, 0.06], [2093, 0.18]])] },
+  grow: { voices: [rec('feuillage', 0.3, { rate: [1.1, 1.2] }), tune('harp', 0.22, [[392, 0.09], [494, 0.09], [587, 0.09], [784, 0.09], [988, 0.09], [1175, 0.32]])] },
   chime: rec('carillon', 0.4),
   dig: rec('creuse', 0.7, VARY),
   crack: rec(many('pierre', 2), 0.6, { rate: [1.1, 1.3] }),
@@ -134,7 +137,7 @@ export const SFX = {
 /** Voix d'un monstre battu, selon son image. */
 const CRIES = {
   goo: ['blob', 'jelly'], beast: ['wolf', 'lavawolf'], boar: ['boar'], small: ['squirrel', 'rat', 'shroom', 'imp'], wings: ['flyer', 'bat', 'vulture', 'firebat'], bee: ['wasp'],
-  hiss: ['snake', 'scorpion'], ghost: ['ghost', 'mummy'], bones: ['skeleton', 'crab'], metal: ['armor'], stone: ['golem'], snow: ['snowman', 'penguin'], water: ['eel', 'lantern', 'tentacle'], human: ['thief'],
+  hiss: ['snake', 'scorpion'], ghost: ['ghost', 'mummy', 'wisp'], bones: ['skeleton', 'crab'], metal: ['armor'], stone: ['golem'], snow: ['snowman', 'penguin'], water: ['eel', 'lantern', 'tentacle'], human: ['thief'],
 };
 const ROARS = { boss: 'goo', yeti: 'big', ronce: 'wood', masque: 'laugh', minotaure: 'bull', worm: 'sand', kraken: 'sea', morgor: 'dark' };
 export const cryOf = Object.fromEntries([
@@ -166,6 +169,7 @@ export const SCAPES = {
   givre_temple: { loops: [['fond_vent', 0.14]], spots: [{ files: ['glace'], every: [9, 22], vol: 0.2, rate: [0.8, 1] }] },
   seve: { loops: [['fond_foret', 0.34]], spots: [BIRDS, { files: ['feuillage'], every: [9, 20], vol: 0.2 }, { files: ['hibou'], every: [30, 60], vol: 0.14 }] },
   seve_chene: { loops: [['fond_vent', 0.08]], spots: [{ files: ['coffre_grince'], every: [14, 30], vol: 0.12, rate: [0.55, 0.7] }, { files: ['feuillage'], every: [8, 18], vol: 0.14 }] },
+  sylve: { loops: [['fond_foret', 0.22], ['fond_eau', 0.05]], spots: [BIRDS, { files: ['carillon'], every: [16, 34], vol: 0.07, rate: [1.1, 1.4] }, { files: ['hibou'], every: [40, 80], vol: 0.12 }] },
   aurore: { loops: [['fond_nuit', 0.13], ['fond_eau', 0.04]], spots: [{ files: ['hibou'], every: [16, 38], vol: 0.16 }] },
   aurore_egouts: { loops: [['fond_eau', 0.12]], spots: [DRIPS] },
   temps: { loops: [['fond_vent', 0.1]], spots: [{ files: ['horloge'], every: [10, 24], vol: 0.12 }] },

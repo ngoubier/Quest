@@ -3,6 +3,7 @@
 // qui parle, la sirène et Alia. Repère 16 × 16 (sol en y = 15), comme les personnages pixel ;
 // dir = 'down' (de face), 'up' (de dos), 'side' (de profil, vers la droite) ; step = pas de marche.
 import { fillOf, radial, ell, shape, line, twinkle } from './kit.js';
+import { SYLVE_FOLK } from './sylve.js';
 import { unit16 } from './monsters.js';
 import { drawAlia, RAINBOW } from '../data/story.js';
 
@@ -255,7 +256,7 @@ function diver(c, dir, step) {
   ell(c, side ? 14.4 : 12.6, -0.2 - step * 0.6, 0.35, 0.35, 'rgba(220,245,255,.7)');
 }
 
-export const FOLK_ART = { pingo, owl, cat, gnome, well, mermaid, alia, diver };
+export const FOLK_ART = { pingo, owl, cat, gnome, well, mermaid, alia, diver, ...SYLVE_FOLK };
 
 /** Image détaillée d'un habitant (PC) dans un carré 32 × 32. False si ce n'en est pas un. */
 export function paintFolkHD(c, who, dir, step) {

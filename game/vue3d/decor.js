@@ -37,6 +37,7 @@ const ROUND = new Set(['cave_rock', 'pine', 'peak', 'ice_pillar', 'lamp', 'pot',
 const FURNITURE = new Set(['shelf', 'counter', 'bookshelf', 'fireplace', 'table', 'bed', 'stall', 'crate', 'fountain', 'boat', 'forge', 'anvil', 'tower_wall', 'tower_clock']); // garde sa hauteur même devant un passage
 const LIQUID = new Set(['water', 'ice_water', 'river', 'canal', 'sea', 'sewer_water', 'lava', 'magma', 'boat' /* posé sur l'eau */]);
 const HOT = new Set(['lava', 'magma']); // brille tout seul
+const CROWN = { grand_arbre: 8, maison_elfe: 5.6, tour_sorcier: 7.2 };
 const TALL = { house_elder: 2.8, house_red: 2.6, house_blue: 2.6, house_straw: 2.6, windmill: 2.8, well: 1.7, apple_tree: 1.7, column: 1.2, topiary: 1.2, statue: 1.1 }; // ce qui peut cacher le héros
 const PROP_LIGHTS = { lantern: { y: 1.3, r: 4, color: '#ffd080' }, campfire: { y: 0.6, r: 4, color: '#ff9040' }, shrooms_glow: { y: 0.4, r: 2.5, color: '#8af0e0' } };
 const shades = (kind) => !/^(flowers|tuft|pebbles|snow_tuft|gears|carpets|shells|starfish|ember|bones|dry_grass|fern|seagrass)/.test(kind);
@@ -244,11 +245,14 @@ export function buildDecor(world, { mobile = false, shine = false, ripples = fal
   for (const l of Object.values(spots)) for (const [x, y] of l) top[y * W + x] = 1.2;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) top[y * W + x] = Math.max(top[y * W + x], housed[y * W + x] ? 2.6 : heightOf(x, y));
   for (const o of world.decor ?? []) if (TALL[o.kind]) for (let a = o.x; a < o.x + o.w; a++) top[(o.y + o.h - 1) * W + a] = TALL[o.kind];
+  // arbres-maisons et tour de Sylvelune : leur couronne dépasse d'une case de chaque côté, et cache loin derrière eux
+  const crown = new Float32Array(W * H);
+  for (const o of world.decor ?? []) if (CROWN[o.kind]) for (let a = Math.max(0, o.x - 1); a < Math.min(W, o.x + o.w + 1); a++) crown[(o.y + o.h - 1) * W + a] = CROWN[o.kind];
   // relief adouci : coins sombres au pied des murs, des arbres et des maisons (light.js), rives arrondies (water.js)
   const foot = Float32Array.from(top, (h, i) => (DOME[nameAt(i % W, Math.floor(i / W))] ? 0.5 : Math.min(1.7, h)));
   for (const o of world.decor ?? []) if (o.solid) for (let b = o.y; b < o.y + o.h; b++) for (let a = o.x; a < o.x + o.w; a++) foot[b * W + a] = Math.max(foot[b * W + a], o.w * o.h >= 4 && /^(house|windmill)/.test(o.kind) ? 1.5 : 0.7);
   const reliefMap = reliefTexture(W, H, (x, y) => foot[y * W + x], (x, y) => !LIQUID.has(nameAt(x, y)) && !isDeck(nameAt(x, y)));
-  const covered = (x, y) => { for (let k = 0; k < 3; k++) for (const a of [x - 0.3, x + 0.3]) { const i = Math.floor(a); if (i >= 0 && i < W && y + k >= 0 && y + k < H && top[(Math.floor(y) + k) * W + i] > 0.35 + k * 1.1 - 0.2) return true; } return false; };
+  const covered = (x, y) => { for (let k = 0; k < 8; k++) for (const a of [x - 0.3, x + 0.3]) { const i = Math.floor(a); if (i >= 0 && i < W && y + k >= 0 && y + k < H && Math.max(k < 3 ? top[(Math.floor(y) + k) * W + i] : 0, crown[(Math.floor(y) + k) * W + i]) > 0.35 + k * 1.1 - 0.2) return true; } return false; };
   const floor = lam({ map: gt });
   const water = buildWater({ W, H, nameAt, look: waterOf(world.adv?.mapId), canvas: gc, floor });
   if (water) root.add(water.root);
@@ -447,7 +451,7 @@ export function buildDecor(world, { mobile = false, shine = false, ripples = fal
 }
 
 const INSIDE = /_(shop|mairie|biblio|fernand|bleue|auberge|boulangerie|pelagie|bazar|chene|egouts|temple|arene|chateau)$/; // lieux fermés : rien autour
-const SKY = { overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16', givre: '#cfe0f4', givre_shop: '#1c2a48', givre_temple: '#1c2a48', seve: '#7fae72', seve_chene: '#1e1408', aurore: '#2c2448', aurore_egouts: '#0a1410', temps: '#8f86b8', temps_arene: '#2a1c34', soleil: '#f0d49a', soleil_temple: '#1e1206', marees: '#a8dcec', marees_fond: '#2a74ac', volcan: '#4a2420', volcan_chateau: '#140810' };
+const SKY = { sylve: '#9d92cc', overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16', givre: '#cfe0f4', givre_shop: '#1c2a48', givre_temple: '#1c2a48', seve: '#7fae72', seve_chene: '#1e1408', aurore: '#2c2448', aurore_egouts: '#0a1410', temps: '#8f86b8', temps_arene: '#2a1c34', soleil: '#f0d49a', soleil_temple: '#1e1206', marees: '#a8dcec', marees_fond: '#2a74ac', volcan: '#4a2420', volcan_chateau: '#140810' };
 export const isInside = (mapId) => mapId === 'shop' || INSIDE.test(mapId);
 /** Couleur du ciel (au-delà de la carte). */
 export const skyOf = ({ mapId, mapDef }) => SKY[mapId] ?? (INSIDE.test(mapId) ? '#1e1408' : SKY[mapDef?.level]) ?? SKY.overworld;

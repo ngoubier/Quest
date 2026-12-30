@@ -257,3 +257,11 @@ Bouton « Arène » de l'accueil : un lieu à part pour essayer tous les outils,
 - Nouvel outil ou nouvel objet à pouvoir : une ligne dans `TOOLS` ou `POWERS`. `tests/arene.test.js` échoue tant qu'il en manque un.
 - Nouveau monstre : il arrive tout seul, il faut seulement son nom dans `NAMES`. Nouveau boss : son conseil dans `BOSS_TIPS`.
 - Dans l'Arène, un boss touché comme il faut baisse son bouclier sans question (`noQuestions`), et la Pierre de Sève rend un cœur toutes les 10 secondes (`regenEvery`).
+
+## Les sorts
+
+`gameplay/objects/magic.js`. Un sort est un objet avec `tool: (adv, hero) => castSpell(adv, hero, 'grow')`. Il cherche devant le héros
+l'objet le plus proche qui a `onSpell(sort)`. Objets : `sprout` (graine de liane : change des cases en passage, `tiles`, `to`),
+`lamptree` (arbre-lanterne : `flag`, `counter`, `of`, `seed` si la graine est sous un buisson), `starplot` (terre où planter une
+graine : `seed`, `flag`), `apparition` (quelqu'un se montre, parle et disparaît : `sprite`, `name`, `say`, `flag`, `when`).
+Les étincelles (`Sparks`) se dessinent en 2D, et en 3D par `game/vue3d/etincelles.js`.

@@ -5,6 +5,7 @@ import * as THREE from './three.js';
 import { MODELS } from './models.js';
 import { tint } from './kit.js';
 import { HIDDEN_MODELS } from './tresors.js';
+import { SYLVE_OBJECTS } from './sylve.js';
 
 const { sin, cos, abs, PI } = Math;
 const still = () => {};
@@ -225,7 +226,7 @@ const OBJECTS = {
 };
 ['givre', 'seve', 'aurore', 'temps', 'soleil', 'marees'].forEach((n, i) => { OBJECTS[`stone_${n}`] = stone(['#18c4ea', '#12b04a', '#f4b800', '#8a30e0', '#f46a08', '#1a58f0'][i]); });
 
-Object.assign(OBJECTS, HIDDEN_MODELS);
+Object.assign(OBJECTS, HIDDEN_MODELS, SYLVE_OBJECTS);
 
 // ce qui est plat ou qui a un pied se couche un peu vers l'arrière : on le voit mieux d'en haut
 for (const n of ['royal_map', 'maze_map', 'treasure_map', 'letter', 'iris_shield', 'mushroom', 'nails', 'bow', 'ribbon', 'honey', 'egg']) OBJECTS[n][1] = { lean: 0.4 };

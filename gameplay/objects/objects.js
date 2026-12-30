@@ -379,7 +379,7 @@ export function drawMarker(r, cx, y, kind) {
 
 // ------------------------------------------------------------------ panneau
 export class Sign extends WorldObject {
-  /** props : { text, title?, sprite? (image de la planche 'objects', ex. un livre),
+  /** props : { text, title?, sprite? (image de la planche 'objects', ex. un livre), verb? ('read' si rien),
    *           byAge?: [[âge minimum, texte], ...] — texte adapté à l'âge (calcul plus ou moins dur) } */
   constructor({ x, y, uid, props }) {
     super({ x: x + 1, y: y + 6, w: 14, h: 10, uid, props, solid: true, tags: ['sign'] });
@@ -393,7 +393,7 @@ export class Sign extends WorldObject {
   }
 
   get verb() {
-    return 'read';
+    return this.props.verb ?? 'read';
   }
 
   talk() {

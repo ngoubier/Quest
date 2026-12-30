@@ -43,6 +43,11 @@ const LIST = {
     ['tr_ancre', 'ancre d’argent', 'marees', 1, 15, 'rock', 'Un rocher fissuré, à l’ouest de la plage.'],
     ['tr_etoile', 'étoile de mer', 'marees', 31, 21, 'mound', 'Du sable remué, au sud-est.'],
   ],
+  sylve: [
+    ['tr_harpe', 'petite harpe d’elfe', 'sylve', 6, 25, 'leaves', 'Un buisson à baies dorées, tout à l’ouest du village.'],
+    ['tr_miroir', 'miroir de lune', 'sylve', 4, 9, 'rock', 'Un rocher fissuré, au nord du lac de lune.'],
+    ['tr_lune', 'broche en croissant', 'sylve', 37, 21, 'mound', 'De la terre remuée, au nord-est du village, près de la rivière.'],
+  ],
   volcan: [
     ['tr_oeuf', 'œuf de dragon', 'volcan', 1, 10, 'leaves', 'Un buisson à baies dorées, au bord, à l’ouest.'],
     ['tr_rubis', 'rubis de feu', 'volcan', 38, 21, 'rock', 'Un rocher fissuré, au sud-est.'],

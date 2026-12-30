@@ -33,6 +33,8 @@ test('Prochaine aventure et repères de la carte du royaume', () => {
   for (const k of STONES) end.state.give(`stone_${k}`, 1);
   assert.equal(end.nextPlace.id, 'volcan');
   end.state.setFlag('alia_free');
+  assert.equal(end.nextPlace.id, 'sylve', 'après la fin, Sylvelune reste à découvrir');
+  end.quests.start('sylve');
   assert.equal(end.nextPlace, null);
 });
 

@@ -47,6 +47,9 @@ export const AMBIENCES = {
   seve: { tint: ['#e8f070', 0.22], sky: ['#fffef4', '#e8f2e0'], rays: ['#fff0a0', 0.2], vignette: 0.4, vignetteColor: '#0e2410', particles: ['leaf', 18] },
   seve_chene: { tint: ['#ffc060', 0.28], ambient: '#c4b090', heroLight: 52, glow: 0.3, vignette: 0.45, vignetteColor: '#1e1408', particles: ['firefly', 18] },
 
+  // Sylvelune : une lumière mauve et rose, des lucioles en plein jour.
+  sylve: { tint: ['#c8a0ff', 0.2], sky: ['#fbf4ff', '#e8e0f8'], rays: ['#ffd8f0', 0.16], glow: 0.35, vignette: 0.36, vignetteColor: '#1c1440', particles: ['firefly', 10] },
+
   // Bourg-Lanterne : le soir tombe, les lanternes s'allument.
   aurore: { tint: ['#ff9070', 0.26], sky: ['#f4e0ec', '#c8bce8'], ambient: '#a49cd0', heroLight: 44, glow: 0.45, vignette: 0.36, vignetteColor: '#1c1438', particles: ['firefly', 14] },
   aurore_egouts: { ...CAVE, tint: ['#60a080', 0.22], ambient: '#5e766e', vignetteColor: '#081812' },
