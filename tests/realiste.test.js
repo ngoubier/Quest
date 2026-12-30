@@ -7,6 +7,7 @@ import { ViewSwitch } from '../game/vue3d/switch.js';
 import { VILLAGES, View3D } from '../game/vue3d/view.js';
 import { REAL } from '../game/vue3d/light.js';
 import { MAPS } from '../game/data/index.js';
+import { thin, mow } from '../game/vue3d/realiste/sobre.js';
 
 const memory = (o = {}) => ({ getItem: (k) => o[k] ?? null, setItem: (k, v) => (o[k] = v), o });
 /** Joue `s` secondes à `ms` par image ; renvoie ce que la surveillance a décidé, avec l'heure. */
@@ -126,4 +127,15 @@ test('Décor réaliste : le monde du dehors attend pendant la visite de son int�
   assert.equal(go('seve'), null);
   go('overworld');
   assert.deepEqual([view.kept, gone.length], [[], 7]);
+});
+
+test('Décor réaliste : peu de petits détails, mais rien de solide ne disparaît ni ne bouge', () => {
+  const all = ['flowers', 'fern', 'pebbles', 'house_red', 'moss_rock'].flatMap((kind, i) => Array.from({ length: 900 }, (_, n) => ({ kind, x: n % 30, y: Math.floor(n / 30), solid: i > 2 })));
+  const left = thin(all), n = (list, kind) => list.filter((o) => o.kind === kind).length;
+  for (const kind of ['house_red', 'moss_rock']) assert.equal(n(left, kind), 900, kind);
+  for (const kind of ['flowers', 'fern', 'pebbles']) assert.ok(n(left, kind) > 45 && n(left, kind) < 270, `${kind} : ${n(left, kind)}`);
+  assert.ok(left.every((o) => all.includes(o))); // les mêmes objets, à la même place
+  assert.deepEqual(thin(undefined), []);
+  assert.equal(mow(Array(100).fill(0)).length, 75);
+  for (const file of ['prebois', 'givre', 'seve', 'aurore', 'temps', 'soleil', 'marees', 'volcan', 'sylve', 'grotte', 'abysses']) assert.match(readFileSync(new URL(`../game/vue3d/realiste/${file}.js`, import.meta.url), 'utf8'), /thin\(world\.decor\)/, file);
 });
