@@ -97,9 +97,37 @@ test('Accueil : « Jouer » reprend la partie du dernier joueur ; un nouveau ven
   assert.equal(title.last.name, 'Léo');
   const started = [];
   title.start = (p, load) => started.push([p.name, load]);
-  title.buttons[0].go();
+  title.buttons.find((b) => b.id === 'play').go();
   assert.deepEqual(started, [['Léo', true]]);
   step();
   for (const h of title.hits) assert.ok(h.x >= 0 && h.x + h.w <= 192 && h.y + h.h <= 416);
   assert.equal(stack.length, 1);
+});
+
+test('Accueil : la barre du bas tient à l’écran, sans que deux boutons se chevauchent ; le lieu de la partie est dit', () => {
+  for (const [w, h] of [[192, 416], [192, 300], [224, 180], [320, 192]]) for (const due of [false, true]) {
+    const saves = store();
+    const profiles = new ProfileStore(saves);
+    const { game, step, tap } = stage(w, h);
+    const title = new TitleScene({ makeAdventure: () => ({ saves, profiles }) });
+    game.scenes.push(title);
+    const fits = (n) => {
+      assert.equal(title.hits.length, n);
+      for (const b of title.hits) assert.ok(b.x >= 0 && b.y >= 0 && b.h >= 18 && b.x + b.w <= w && b.y + b.h <= h, `${w}x${h} ${JSON.stringify(b)}`);
+      for (const a of title.hits) for (const b of title.hits) if (a.index < b.index) assert.ok(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y || b.y + b.h <= a.y, `${w}x${h} ${JSON.stringify([a, b])}`);
+    };
+    step();
+    fits(2);
+    const p = profiles.add({ name: 'Zoé', age: 8, sex: 'f' });
+    assert.equal(title.buttons.find((b) => b.id === 'play').sub, '');
+    saves.save(autoSlot(profiles.slot(p.id)), { state: {}, mapId: 'givre' }, 1, '2026-12-28T10:00:00Z');
+    title.backupDue = due;
+    step();
+    fits(due ? 6 : 5);
+    assert.equal(title.buttons.find((b) => b.id === 'play').sub, 'Continuer : Le Mont Givré');
+    let opened = 0;
+    title.arena = () => opened++;
+    tap(title.hits.find((b) => title.buttons[b.index].id === 'arena'));
+    assert.equal(opened, 1);
+  }
 });
