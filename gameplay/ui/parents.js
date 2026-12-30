@@ -29,9 +29,10 @@ const DELAYS = [1, 2, 5, 10, 15, 30]; // minutes
  * @param {{ profileId: string, state: GameState }} [o.live]  partie en cours (si ouvert depuis le jeu)
  * @param {() => void} [o.saveLive]  sauvegarde la partie en cours (avant un export)
  * @param {() => void} [o.autosaveLive]  sauvegarde automatique de la partie en cours (avant une copie de sécurité)
+ * @param {{ label: string, onSelect: (m: object) => void }[]} [o.extra]  lignes propres au jeu, après les enfants
  * @param {boolean} [o.backup]  ouvrir tout de suite la copie de sécurité (rappel de l'écran titre)
  */
-export function openParentSpace({ game, saves, profiles, questDefs = [], reportWhen = 'end', live = null, defaultCooldown = 600, saveLive = null, autosaveLive = null, backup = false }) {
+export function openParentSpace({ game, saves, profiles, questDefs = [], reportWhen = 'end', live = null, defaultCooldown = 600, saveLive = null, autosaveLive = null, backup = false, extra = [] }) {
   const settings = () => parentSettings(saves);
 
   // État d'un profil : la partie en cours, ou celle sauvegardée.
@@ -205,6 +206,7 @@ export function openParentSpace({ game, saves, profiles, questDefs = [], reportW
   mainMenu.refresh = () => {
     mainMenu.items = [
       ...profiles.list().map((p) => ({ label: `${p.name} (${p.age} ans)`, onSelect: () => profileMenu(p) })),
+      ...extra,
       {
         label: () => `Attente après un échec : ${Math.round((settings().cooldown ?? defaultCooldown) / 60)} min`,
         onSelect: () => {

@@ -21,6 +21,7 @@ import { Realism } from './vue3d/realiste/choix.js';
 import { LoadingScreen } from './chargement.js';
 import { TitleScene } from './accueil.js';
 import { ArenaScene, arenaConfig } from './arene.js';
+import { FreeScene, freeConfig } from './libre.js';
 
 const TS = 16;
 // Profil d'affichage : 'mobile' (lisible) ou 'pc' (haute définition, vue large).
@@ -272,12 +273,13 @@ const config = () => ({
 });
 const makeAdventure = () => new AdventureScene(config());
 const makeArena = () => new ArenaScene(arenaConfig(config()));
+const makeFree = () => new FreeScene(freeConfig(config()));
 // Mode Quiz : les questions du jeu, par classe et par thème (gameplay/ui/QuizModeScene.js).
 const makeQuiz = (profile, saves) => new QuizModeScene({ profile, practice: new Practice({ bank, content: { ...QCM, topics: QCM.TOPICS }, saves, profile }) });
 
 // ------------------------------------------------------------------ écran d'accueil (game/accueil.js)
 // La vue 3D se prépare pendant l'accueil et l'histoire en images.
-const title = () => new TitleScene({ makeAdventure, makeArena, makeQuiz, onEnter: () => (showTool(null), views.prepare()) });
+const title = () => new TitleScene({ makeAdventure, makeArena, makeFree, makeQuiz, onEnter: () => (showTool(null), views.prepare()) });
 
 game.scenes.push(title());
 game.start();

@@ -162,6 +162,42 @@ export class SettingsScene extends MenuScene {
 
 /** Petits dessins blancs dans une pastille ronde, dans un carré de -1 à 1. */
 const GLYPHS = {
+  heart: (c) => {
+    c.beginPath();
+    c.moveTo(0, 0.55);
+    c.bezierCurveTo(-0.95, -0.1, -0.5, -0.75, 0, -0.28);
+    c.bezierCurveTo(0.5, -0.75, 0.95, -0.1, 0, 0.55);
+    c.fill();
+  },
+  bag: (c) => {
+    c.beginPath();
+    c.arc(0, -0.22, 0.25, Math.PI, 0);
+    c.stroke();
+    c.fillRect(-0.48, -0.2, 0.96, 0.7);
+  },
+  bulb: (c) => {
+    c.beginPath();
+    c.arc(0, -0.15, 0.38, 0, Math.PI * 2);
+    c.fill();
+    c.fillRect(-0.17, 0.2, 0.34, 0.35);
+  },
+  sword: (c) => {
+    c.beginPath();
+    c.moveTo(0.5, -0.5);
+    c.lineTo(-0.45, 0.45);
+    c.moveTo(-0.42, 0.02);
+    c.lineTo(-0.02, 0.42);
+    c.stroke();
+  },
+  ghost: (c) => {
+    c.beginPath();
+    c.arc(0, -0.12, 0.42, Math.PI, 0);
+    c.lineTo(0.42, 0.55);
+    c.lineTo(0.14, 0.36);
+    c.lineTo(-0.14, 0.55);
+    c.lineTo(-0.42, 0.36);
+    c.fill();
+  },
   note: (c) => (dot(c, -0.28, 0.42, 0.22), dot(c, 0.42, 0.28, 0.22), path(c, [[-0.08, 0.42], [-0.08, -0.45], [0.62, -0.58], [0.62, 0.28]])),
   speaker: (c) => (path(c, [[-0.6, -0.18], [-0.3, -0.18], [0.02, -0.48], [0.02, 0.48], [-0.3, 0.18], [-0.6, 0.18]], true), arc(c, 0.05, 0.32), arc(c, 0.05, 0.6)),
   buzz: (c) => (path(c, [[-0.24, -0.5], [0.24, -0.5], [0.24, 0.5], [-0.24, 0.5]], true), path(c, [[-0.52, -0.26], [-0.52, 0.26]]), path(c, [[0.52, -0.26], [0.52, 0.26]])),
