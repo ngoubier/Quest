@@ -168,11 +168,20 @@ Même principe que le grand vol ; les deux scènes partagent `game/niveau3d.js` 
 - `jardin.js` : le plan et le décor. `betes.js` : fourmis, coccinelle, poule, papillons.
 - Un lieu de la carte peut lancer un tel niveau : `play` au lieu de `mapId` (`game/data/worldmap.js`).
 
-## Le lac de lune (`game/dauphin/`)
+## La mer de Sylvelune (`game/dauphin/`)
 
 Même principe encore (`game/niveau3d.js`, `cover`).
 
 - `dauphin.js` : l'histoire en étapes (`STAGES`), la nage, le saut (il vise tout seul l'anneau proche), l'écho, la caméra, les commandes.
 - Le tuto de l'écho (`teach`, `S.tuto`) : la consigne reste affichée tant qu'on n'a pas essayé, dans les algues puis dans la grotte.
-- `lac.js` : la forme du lac (`floorAt`, `ceilAt` : quatre salles et trois passages), le décor, l'eau, et l'écho qui éclaire la roche (`U`). `corps.js` : les dauphins.
+- `trident.js` : la balade sur le dos de Perline (`ride`). Il ajoute le héros assis, le trident qui vise tout seul (`look`), les trois clés, le coffre et ses propres `STAGES` ; la nage reste celle de `dauphin.js`.
+- `lac.js` : la forme de la mer (`floorAt`, `ceilAt` : quatre salles et trois passages), le décor, l'eau, et l'écho qui éclaire la roche (`U`). `corps.js` : les dauphins.
+- `openAt` : là où un banc à fleur d'eau remplace la rive, pour voir l'horizon.
 - On glisse le long des parois (`slide`) : ni le dauphin, ni la caméra n'entrent dans la roche.
+
+## La cime des étoiles (`game/arbres/`)
+
+Même principe que Minuscule.
+
+- `foret.js` : le chemin (`ROUTE`, 37 étapes dans l'ordre) et le décor. Trois sortes d'appuis : `disc` (plateforme, champignon, nacelle), `strip` (branche, pont, corde) et les lianes (`vine` pour se balancer, `climb` pour grimper). C'est là qu'on change le niveau.
+- `arbres.js` : la marche, le saut, les lianes, le vent, la caméra, les commandes. Le saut vise tout seul l'appui le plus proche dans la direction tenue (`pick`, `plan`) ; on ne tombe d'une branche qu'en sautant.

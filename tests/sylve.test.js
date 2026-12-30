@@ -9,14 +9,15 @@ import { ITEMS, LEGEND, MAPS, QUESTS } from '../game/data/index.js';
 import { AZURINE_TOUR } from '../game/data/sylve-azurine.js';
 import { VolScene, keepFlight } from '../game/vol/VolScene.js';
 import { MinusculeScene } from '../game/minuscule/MinusculeScene.js';
-import { DauphinScene, keepSea } from '../game/dauphin/DauphinScene.js';
-import { EXIT, GATE, bubblesAt, ceilAt, floorAt, room } from '../game/dauphin/lac.js';
+import { ArbresScene } from '../game/arbres/ArbresScene.js';
 import { questionsFor } from '../game/vol/calculs.js';
 import * as parcours from '../game/vol/parcours.js';
 import { readFileSync } from 'node:fs';
 import { SFX } from '../game/sounds.js';
 import { HIDDEN } from '../game/data/treasures.js';
 import { ROLES, THEME } from '../game/themes.js';
+import { DauphinScene, keepSea } from '../game/dauphin/DauphinScene.js';
+import { EXIT, GATE, bubblesAt, ceilAt, floorAt, room } from '../game/dauphin/lac.js';
 
 const def = MAPS.sylve;
 const tower = MAPS.sylve_tour;
@@ -924,6 +925,36 @@ test('Minuscule : ses modules reçoivent ce qu’il faut, et ses bruitages exist
   for (const [, name] of code.matchAll(/'((?:mini|fly)_\w+)'/g)) assert.ok(SFX[name], name);
 });
 
+test('Arbres géants : ses modules reçoivent ce qu’il faut, et ses bruitages existent', async () => {
+  let opts = null;
+  const scene = new ArbresScene({ state: new GameState(), load: async () => [{ openScreen: () => ({ root: {}, host: { remove() {} } }) }, { climbTrees: (r, o) => ((opts = o), { close() {} }) }] });
+  Object.assign(scene, { game: { audio: {} }, manager: { stack: [scene] } });
+  scene.enter();
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(opts.age, 8);
+  assert.match(opts.portrait, /elfette\.webp$/);
+  const code = readFileSync(new URL('../game/arbres/arbres.js', import.meta.url), 'utf8');
+  const names = [...code.matchAll(/'(tree_\w+)'/g)].map((m) => m[1]);
+  assert.ok(names.length > 10);
+  for (const name of names) assert.ok(SFX[name], name);
+});
+
+test('Grand vol : tout est à portée d’Azurine, et chaque calcul a une seule bonne réponse', () => {
+  const { RINGS, LIGHTS, CLOUDS, SUMS, REACH, STORM, NOTES, TOTAL, starsFor } = parcours;
+  for (const o of [...RINGS, ...LIGHTS, ...CLOUDS]) assert.ok(Math.abs(o.u) <= REACH.u && o.v >= REACH.low && o.v <= REACH.high, JSON.stringify(o));
+  for (const c of CLOUDS) assert.ok(c.s > STORM[0] && c.s < STORM[1], 'les nuages noirs sont dans l’orage, où l’on peut souffler');
+  for (const s of SUMS) assert.ok(!RINGS.some((r) => r.s > s - 60 && r.s < s + 5 && r.s > s - 30), `la voie est libre devant le calcul ${s}`);
+  for (let i = 1; i < NOTES.length; i++) assert.ok(NOTES[i][0] > NOTES[i - 1][0]);
+  assert.deepEqual([0, TOTAL / 2, TOTAL].map(starsFor), [1, 2, 3]);
+  for (let age = 6; age <= 10; age++) for (let k = 0; k < 60; k++) for (const q of questionsFor(age, SUMS.length)) {
+    assert.equal(new Set(q.choices).size, 3, q.text);
+    assert.equal(q.choices.filter((c) => c === q.answer).length, 1);
+    assert.ok(q.choices.every((c) => c > 0));
+    const [a, op, b] = q.text.split(' ');
+    assert.equal({ '+': +a + +b, '−': a - b, '×': a * b, '÷': a / b }[op], q.answer, q.text);
+  }
+});
+
 test('Dauphin : Perline attend dans la mer, au bord de sa plage ; on devient dauphin, puis on monte sur son dos', () => {
   const beach = MAPS.sylve_plage, legend = { ...LEGEND, ...beach.legend };
   for (const [ch, o] of Object.entries(beach.objects)) legend[ch] = { tile: o.tile ?? 'sand', marker: o.type, props: o };
@@ -981,24 +1012,8 @@ test('Dauphin : ses modules reçoivent ce qu’il faut, et ses bruitages existen
   scene.enter();
   await new Promise((ok) => setTimeout(ok, 5));
   assert.equal(opts.age, 8);
-  const code = readFileSync(new URL('../game/dauphin/dauphin.js', import.meta.url), 'utf8');
+  const code = ['dauphin', 'trident'].map((n) => readFileSync(new URL(`../game/dauphin/${n}.js`, import.meta.url), 'utf8')).join('\n');
   const names = [...code.matchAll(/'((?:lac|fly)_\w+)'/g)].map((m) => m[1]);
   assert.ok(names.length > 6);
   for (const name of names) assert.ok(SFX[name], name);
-});
-
-test('Grand vol : tout est à portée d’Azurine, et chaque calcul a une seule bonne réponse', () => {
-  const { RINGS, LIGHTS, CLOUDS, SUMS, REACH, STORM, NOTES, TOTAL, starsFor } = parcours;
-  for (const o of [...RINGS, ...LIGHTS, ...CLOUDS]) assert.ok(Math.abs(o.u) <= REACH.u && o.v >= REACH.low && o.v <= REACH.high, JSON.stringify(o));
-  for (const c of CLOUDS) assert.ok(c.s > STORM[0] && c.s < STORM[1], 'les nuages noirs sont dans l’orage, où l’on peut souffler');
-  for (const s of SUMS) assert.ok(!RINGS.some((r) => r.s > s - 60 && r.s < s + 5 && r.s > s - 30), `la voie est libre devant le calcul ${s}`);
-  for (let i = 1; i < NOTES.length; i++) assert.ok(NOTES[i][0] > NOTES[i - 1][0]);
-  assert.deepEqual([0, TOTAL / 2, TOTAL].map(starsFor), [1, 2, 3]);
-  for (let age = 6; age <= 10; age++) for (let k = 0; k < 60; k++) for (const q of questionsFor(age, SUMS.length)) {
-    assert.equal(new Set(q.choices).size, 3, q.text);
-    assert.equal(q.choices.filter((c) => c === q.answer).length, 1);
-    assert.ok(q.choices.every((c) => c > 0));
-    const [a, op, b] = q.text.split(' ');
-    assert.equal({ '+': +a + +b, '−': a - b, '×': a * b, '÷': a / b }[op], q.answer, q.text);
-  }
 });

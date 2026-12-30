@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MinusculeScene, keepGarden } from '../game/minuscule/MinusculeScene.js';
+import { ArbresScene, keepNest } from '../game/arbres/ArbresScene.js';
 import { AdventureScene, GameState, QuestSystem, WorldMapScene, planMarks, doorTo } from '../gameplay/index.js';
 import { MAPS, QUESTS } from '../game/data/index.js';
 import { WORLD_MAP, WORLD_NODES, SYLVE_MAP, SYLVE_NODES, STONES, worldOf } from '../game/data/worldmap.js';
@@ -131,6 +132,31 @@ test('Minuscule : un lieu de la carte de Sylvelune, « Nouveau » tant qu’on n
   adv.openWorldMap();
   scenes.pop().cfg.onTravel(garden);
   assert.ok(scenes.at(-1) instanceof MinusculeScene, 'on y retourne quand on veut');
+});
+
+test('Arbres géants : « Nouveau » dès que la reine est aidée ; Plumeau au nid finit la quête, une meilleure partie rapporte encore', () => {
+  const trees = SYLVE_NODES.find((n) => n.id === 'sy_arbres');
+  const adv = adventure('sylve');
+  const { state } = adv;
+  state.setFlag('world_open');
+  const scenes = [];
+  adv.hero = { x: 300, y: 200 };
+  adv.parentSettings = () => ({});
+  adv.game = { ...adv.game, debug: {}, audio: { play() {} }, scenes: { push: (s) => scenes.push(s), fade: (f) => f() } };
+  const marks = () => adv.placeMarks(SYLVE_MAP).sy_arbres;
+  assert.equal(marks(), undefined, 'fermé : aucun repère');
+  state.quests.sylve = { status: 'done', step: 9 };
+  assert.deepEqual(marks(), { kind: '!', text: 'Nouveau' });
+  adv.openWorldMap();
+  scenes.pop().cfg.onTravel(trees);
+  assert.ok(scenes.at(-1) instanceof ArbresScene);
+  assert.equal(marks().kind, '?');
+  assert.equal(keepNest(state, { lights: 90, stars: 2 }), 20);
+  adv.quests.evaluate();
+  assert.equal(state.quests.arbres.status, 'done');
+  assert.equal(marks(), undefined);
+  assert.equal(keepNest(state, { lights: 150, stars: 3 }), 10);
+  assert.deepEqual([state.counter('arbres_lights'), state.counter('arbres_stars'), state.counter('mini_stars')], [150, 3, 0]);
 });
 
 test('Dauphin : la plage de Perline s’ouvre et se repère quand le petit d’Étoile est retrouvé', () => {
