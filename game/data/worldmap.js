@@ -1,5 +1,6 @@
 // LES CARTES DU MONDE — le royaume d'Iris (ses lieux, ses couleurs perdues) et, à part, Sylvelune, le royaume des elfes.
 import { enterGarden } from './sylve-minuscule.js';
+import { enterTrees } from './sylve-arbres.js';
 import { paintKingdom, placeOn } from '../art/royaume.js';
 import { paintSylvelune } from '../art/sylvelune.js';
 import { check } from '../../gameplay/index.js';
@@ -60,6 +61,7 @@ export const SYLVE_NODES = [
   { id: 'sy_iles', boss: 'orageon_defeated', name: 'Les îles volantes', tall: [0.27, 0.225], wide: [0.42, 0.36], sign: ['Îles volantes'], open: 'sy_zephyrin', closedText: 'Seul le phénix du lac de lune peut t’y emmener.', maps: ['sylve_iles', 'sylve_nid'], quests: ['iles', 'brouteur', 'vol'], mapId: 'sylve_iles', at: [22, 28], facing: 'up', openText: 'Les dragons ont besoin de toi', done: { quest: 'iles' }, doneText: 'Le ciel est aux dragons ✓' },
   { id: 'sy_tour', boss: 'malombre_defeated', name: 'La tour de Malombre', tall: [0.76, 0.27], wide: [0.84, 0.37], sign: ['Tour de', 'Malombre'], open: 'sy_tower', closedText: 'Aucun pont n’y mène. Il faudrait des ailes de dragon...', maps: ['sylve_malombre', 'sylve_cime'], quests: ['tour', 'lueurs'], mapId: 'sylve_malombre', at: [7, 50], facing: 'up', openText: 'Azurine t’y emmène', done: { quest: 'tour' }, doneText: 'La Grande Lanterne brille ✓' },
   { id: 'sy_jardin', name: 'Le jardin de Luciole', tall: [0.17, 0.735], wide: [0.17, 0.85], sign: ['Jardin de', 'Luciole'], open: { quest: 'sylve' }, closedText: 'Aide d’abord la reine des elfes.', maps: [], quests: ['minuscule'], play: enterGarden, fresh: { quest: 'minuscule', status: 'none' }, openText: 'Une potion pour devenir minuscule', done: 'sy_tiny', doneText: 'La clé est retrouvée ✓' },
+  { id: 'sy_arbres', name: 'Les arbres géants', tall: [0.76, 0.895], wide: [0.64, 0.89], sign: ['Arbres géants'], open: { quest: 'sylve' }, closedText: 'Aide d’abord la reine des elfes.', maps: [], quests: ['arbres'], play: enterTrees, fresh: { quest: 'arbres', status: 'none' }, openText: 'Un bébé chouette est tombé du nid', done: 'sy_owlet', doneText: 'Plumeau est dans son nid ✓' },
 ];
 
 export const SYLVE_MAP = {

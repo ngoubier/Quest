@@ -9,6 +9,7 @@ import { ITEMS, LEGEND, MAPS, QUESTS } from '../game/data/index.js';
 import { AZURINE_TOUR } from '../game/data/sylve-azurine.js';
 import { VolScene, keepFlight } from '../game/vol/VolScene.js';
 import { MinusculeScene } from '../game/minuscule/MinusculeScene.js';
+import { ArbresScene } from '../game/arbres/ArbresScene.js';
 import { questionsFor } from '../game/vol/calculs.js';
 import * as parcours from '../game/vol/parcours.js';
 import { readFileSync } from 'node:fs';
@@ -920,6 +921,20 @@ test('Minuscule : ses modules reçoivent ce qu’il faut, et ses bruitages exist
   assert.match(opts.portrait, /apprentie\.webp$/);
   const code = readFileSync(new URL('../game/minuscule/minuscule.js', import.meta.url), 'utf8');
   for (const [, name] of code.matchAll(/'((?:mini|fly)_\w+)'/g)) assert.ok(SFX[name], name);
+});
+
+test('Arbres géants : ses modules reçoivent ce qu’il faut, et ses bruitages existent', async () => {
+  let opts = null;
+  const scene = new ArbresScene({ state: new GameState(), load: async () => [{ openScreen: () => ({ root: {}, host: { remove() {} } }) }, { climbTrees: (r, o) => ((opts = o), { close() {} }) }] });
+  Object.assign(scene, { game: { audio: {} }, manager: { stack: [scene] } });
+  scene.enter();
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(opts.age, 8);
+  assert.match(opts.portrait, /elfette\.webp$/);
+  const code = readFileSync(new URL('../game/arbres/arbres.js', import.meta.url), 'utf8');
+  const names = [...code.matchAll(/'(tree_\w+)'/g)].map((m) => m[1]);
+  assert.ok(names.length > 10);
+  for (const name of names) assert.ok(SFX[name], name);
 });
 
 test('Grand vol : tout est à portée d’Azurine, et chaque calcul a une seule bonne réponse', () => {
