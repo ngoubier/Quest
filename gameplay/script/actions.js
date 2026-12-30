@@ -89,6 +89,7 @@ function exec(a, ctx, next) {
   else if ('maxHp' in a) s.setMaxHp(s.maxHp + a.maxHp, true);
   else if ('sound' in a) ctx.game?.audio.play(a.sound);
   else if ('toast' in a) ctx.toast(a.toast);
+  else if ('travel' in a) ctx.travel(a.travel); // { to: carte, at: [x, y], facing }
   else if ('call' in a) a.call(ctx);
   else throw new Error(`Action inconnue : ${JSON.stringify(a)}`);
   next();

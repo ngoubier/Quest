@@ -37,6 +37,15 @@ export const SONGS = {
       C: { chords: 'G A D D', melody: 'd6 - b5 - g5 - | e5 - a5 - c#6 - | d6 - a5 - f#5 - | d5 - - - . .' },
     },
   },
+  // Les îles volantes : une grande mélodie qui plane.
+  sylve_iles: {
+    bpm: 104, steps: 6, form: 'A B A C', style: 'valse', lead: 'flute', leadVol: 0.15,
+    parts: {
+      A: { chords: 'D A Bm G', melody: 'd5 - f#5 - a5 - | c#5 - e5 - a5 - | b5 - a5 f#5 d5 - | g5 - - - . .' },
+      B: { chords: 'G D Em A', melody: 'b5 - g5 - d5 - | a5 - f#5 - d5 - | g5 - e5 - b4 - | c#5 - e5 - a5 -' },
+      C: { chords: 'G A D D', melody: 'b4 - d5 - g5 - | a5 - g5 - e5 - | f#5 - e5 - d5 - | d5 - - - . .' },
+    },
+  },
   // Le marais aux chaudrons : une ronde de crapauds, un peu bancale.
   sylve_marais: {
     bpm: 92, steps: 6, form: 'A B A C', style: 'valse', lead: 'flute', leadVol: 0.15,

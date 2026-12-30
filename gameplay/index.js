@@ -12,6 +12,7 @@ export { Enemy, BEHAVIORS } from './actors/Enemy.js';
 export { Effect } from './actors/Effect.js';
 export * from './objects/objects.js';
 export * from './objects/magic.js';
+export * from './objects/echo.js';
 export * from './objects/levitation.js';
 export * from './objects/potions.js';
 export * from './actors/riding.js';

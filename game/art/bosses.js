@@ -507,6 +507,35 @@ function gobeluneShield(c, t) {
   for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU + t * 0.7; twinkle(c, 16 + Math.cos(a) * 13.4, 16.5 + Math.sin(a) * 12.4, 1.1, '#c8fff0', 0.9); }
 }
 
+// ------------------------------------------------------------------ Orageon, l'orage en colère (un mouton-nuage ensorcelé)
+function orageon(c, p, t) {
+  const b = p * 0.8 + Math.sin(t * 2.4) * 0.4;
+  groundShadow(c, 16, 13, 0.35);
+  for (const [x, w] of [[8, 0], [24, 1.6]]) shape(c, p ? '#fff2a0' : '#d8c850', [[x + 1, 21], [x - 2.4, 26], [x, 26], [x - 1.6 + w * 0.3, 30.4], [x + 3.4, 24.6], [x + 0.8, 24.6]]);
+  const puffs = [[6, 17, 5.6], [26, 17, 5.6], [10, 21, 5.4], [22, 21, 5.4], [16, 20, 8], [9, 10.4, 5.6], [23, 10.4, 5.6], [16, 8, 7]];
+  for (const [x, y, r] of puffs) ell(c, x, y + 1 - b * 0.4, r + b * 0.3, r * 0.94, '#2a2648');
+  for (const [x, y, r] of puffs) ell(c, x - 0.4, y - 0.4 - b * 0.4, r * 0.92, r * 0.84, radial(c, x - 1, y - 3, r * 1.6, ['#8a84b4', '#5c5688', '#443e6c']));
+  // des cornes de bélier, en spirale
+  for (const s of [-1, 1]) for (const [col, w] of [['#2a2030', 3.4], ['#c8b890', 2.4]]) line(c, col, w, [[16 + s * 5.4, 9 - b * 0.4], [16 + s * 9.6, 5.4 - b * 0.4], [16 + s * 12.4, 8.6 - b * 0.4], [16 + s * 10.4, 12 - b * 0.4], [16 + s * 8.6, 10.2 - b * 0.4]]);
+  // la face sombre, les yeux d'éclair
+  ell(c, 16, 15.2 - b * 0.4, 6.4, 6.6, fillOf(c, ['#3a3458', '#1e1a36'], 9, 21));
+  for (const s of [-1, 1]) {
+    ell(c, 16 + s * 2.9, 14 - b * 0.4, 1.9, 1.9, radial(c, 16 + s * 2.9, 14, 2, ['#ffffff', '#fff2a0', '#ffc83a']));
+    ell(c, 16 + s * 2.6, 14.2 - b * 0.4, 0.75, 1, '#1c1430');
+    line(c, '#8a84b4', 1.5, [[16 + s * 5.4, 10.6 - b * 0.4], [16 + s * 1.2, 12.4 - b * 0.4]]);
+  }
+  ell(c, 16, 18.8 - b * 0.4, 2.8, 1.2 + p * 0.7, '#0e0a1c');
+  for (const x of [14.4, 16, 17.6]) shape(c, '#ffffff', [[x - 0.5, 17.9 - b * 0.4], [x + 0.5, 17.9 - b * 0.4], [x, 18.9 - b * 0.4]]);
+  // de la foudre court dans la laine
+  for (const q of [[[5, 15], [7, 17], [5.6, 18.4], [8, 20.6]], [[26.6, 14], [24.6, 16.4], [26.4, 18], [24, 20.4]], [[12, 4.6], [14.6, 6], [16, 4.2], [19, 5.6]]]) line(c, p ? '#fff6b8' : '#b8a8ff', 0.7, q);
+}
+/** Un tourbillon de vent autour de lui. */
+function orageonShield(c, t) {
+  ell(c, 16, 16.5, 15, 14, radial(c, 16, 16.5, 15.5, ['rgba(190,220,255,0)', 'rgba(170,205,255,.08)', 'rgba(150,190,255,.42)']));
+  c.lineWidth = 0.9;
+  for (let k = 0; k < 5; k++) { const a = t * 2 + k * 1.3; c.strokeStyle = k % 2 ? 'rgba(255,255,255,.85)' : 'rgba(180,170,255,.8)'; c.beginPath(); c.ellipse(16, 5.5 + k * 5.2, 9 + Math.sin(k * 0.8) * 5.6, 2.4, 0, a, a + 3.6); c.stroke(); }
+}
+
 // ------------------------------------------------------------------ tableau des boss
 export const BOSS_ART = {
   yeti: { draw: yeti, shield: yetiShield },
@@ -516,6 +545,7 @@ export const BOSS_ART = {
   worm: { draw: worm, shield: wormShield, under: wormUnder },
   kraken: { draw: kraken, shield: krakenShield },
   gobelune: { draw: gobelune, shield: gobeluneShield },
+  orageon: { draw: orageon, shield: orageonShield },
   morgor: { draw: morgor, shield: morgorShield, shield2: (c, t) => morgorShield(c, t, ['#ff5a1a', '#ffb03a', '#ffd060']) },
 };
 

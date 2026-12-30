@@ -50,6 +50,8 @@ export const AMBIENCES = {
   // Sylvelune : une lumière mauve et rose, des lucioles en plein jour.
   sylve: { tint: ['#c8a0ff', 0.2], sky: ['#fbf4ff', '#e8e0f8'], rays: ['#ffd8f0', 0.16], glow: 0.35, vignette: 0.36, vignetteColor: '#1c1440', particles: ['firefly', 10] },
 
+  // Les îles volantes : plein ciel, lumière dorée, un peu de brise.
+  sylve_iles: { tint: ['#ffe0c0', 0.08], sky: ['#ffffff', '#e4f0ff'], vignette: 0.16, vignetteColor: '#1c3468', particles: ['mote', 16] },
   // Le marais aux chaudrons : brume verte, demi-jour, lucioles.
   sylve_marais: { tint: ['#80d8a8', 0.2], sky: ['#eef6f0', '#c8d8d4'], ambient: '#b8c8c4', heroLight: 50, glow: 0.45, vignette: 0.42, vignetteColor: '#0c1e20', particles: ['firefly', 16] },
 

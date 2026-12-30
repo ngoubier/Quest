@@ -15,6 +15,7 @@ import { Projectile } from './Projectile.js';
 //   decoys    il change de place dans la fumée, avec deux faux boss ; le vrai a les yeux rouges (Chef des Masques)
 //   sweep     un jet qui balaie la salle (Kraken, Morgor)
 //   tongue    une langue file tout droit vers le héros, puis revient (Gobe-Lune)
+//   thunder   la foudre tombe en ligne, trois fois : couchée, debout, en croix (Orageon)
 //   whirl     un tourbillon attire le héros (Kraken)
 //
 // Un coup : { wind: secondes d'annonce, go(boss), run(boss, dt) → true tant qu'il dure }.
@@ -161,6 +162,27 @@ export const BOSS_MOVES = {
     run: (b) => b.tongue.some((e) => !e.dead),
   },
 
+  thunder: {
+    wind: 0.4,
+    go(b) {
+      b.series = { n: 0, t: 0 };
+    },
+    run(b, dt) {
+      const s = b.series;
+      if ((s.t -= dt) > 0) return true;
+      const h = b.adv.hero;
+      const lines = [[[1, 0]], [[0, 1]], [[0.8, 0.6], [0.8, -0.6]]][s.n];
+      const at = new Set();
+      for (const [x, y] of lines) for (let i = -4; i <= 4; i++) at.add([Math.round(h.cx + x * i * 20), Math.round(h.cy + y * i * 20)].join());
+      for (const [i, p] of [...at].entries()) {
+        const [x, y] = p.split(',').map(Number);
+        b.world.add(new Spikes(x, y, { delay: 0.95 / b.pace, stay: 0.3, frame: 'bolt', sound: i ? null : 'thunder', color: '#3a2a6a' }));
+      }
+      s.t = 1.15 / b.pace;
+      return ++s.n < 3;
+    },
+  },
+
   whirl: {
     wind: 0.5,
     go(b) {
@@ -292,23 +314,26 @@ class Shockwave extends Actor {
 
 /** Ronces qui sortent du sol : la terre s'assombrit, puis elles piquent un court instant. */
 export class Spikes extends Actor {
-  constructor(cx, cy, { delay = 0.85, stay = 0.6, damage = 1, frame = 'bramble' } = {}) {
+  constructor(cx, cy, { delay = 0.85, stay = 0.6, damage = 1, frame = 'bramble', sound = 'cut', color = '#2a0a20' } = {}) {
     super({ x: cx - 7, y: cy - 6, w: 14, h: 12, tags: ['hazard'] });
-    Object.assign(this, { delay, stay, damage, frame, t: 0, foe: true, z: -1 });
+    Object.assign(this, { delay, stay, damage, frame, sound, color, t: 0, foe: true, z: -1 });
   }
 
   update(dt) {
     const before = this.t;
     this.t += dt;
     if (this.t < this.delay) return;
-    if (before < this.delay) (this.z = 0), this.world.game.audio.play('cut');
+    if (before < this.delay) {
+      this.z = 0;
+      if (this.sound) this.world.game.audio.play(this.sound);
+    }
     const h = this.world.adv.hero;
     if (h && !h.dead && rectsOverlap({ x: this.x + 1, y: this.y + 1, w: 12, h: 10 }, h)) h.hurt(this.damage, this);
     if (this.t > this.delay + this.stay) this.kill();
   }
 
   draw(r) {
-    if (this.t < this.delay) return mark(r, this.cx, this.cy, 4 + 6 * (this.t / this.delay), '#2a0a20', 0.55);
+    if (this.t < this.delay) return mark(r, this.cx, this.cy, 4 + 6 * (this.t / this.delay), this.color, 0.55);
     this.world.game.themes.current.sprites.objects.draw(r, this.frame, this.cx - 8, this.cy - 9);
   }
 }

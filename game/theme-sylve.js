@@ -3,7 +3,7 @@
 import { P, humanoid } from '../demos/01-moteur/themes.js';
 import { P as H, R, disc, tint, waterHD } from '../demos/02-gameplay/hd.js';
 import { characterHD } from '../demos/02-gameplay/hd-people.js';
-import { SYLVE_ART, SYLVE_FOLK, bog, burrow, lamptree, lilypads, mud, starhouse, toadling, tongue, wisp } from './art/sylve.js';
+import { SYLVE_ART, SYLVE_FOLK, bog, bolt, cloudTop, galeWind, nimbus, skyHole, zap, burrow, lamptree, lilypads, mud, starhouse, toadling, tongue, wisp } from './art/sylve.js';
 import { BOSS_ART, paintBossHD } from './art/bosses.js';
 import { unit } from './art/kit.js';
 import { paintRows } from './art/tresors.js';
@@ -28,6 +28,25 @@ export const SYLVE_TILES = {
     paint: (c, o) => (P(c, 0, 0, 16, 16, '#5a4828'), bog(c, o)),
     paintHD: (c, o) => (H(c, 0, 0, 32, 32, '#5a4828'), twice(c, (k) => bog(k, o))),
   },
+  /** Le ciel entre les îles : on y tombe, et le phénix rattrape (Hero._checkPit). Les tirs et les rochers passent au-dessus. */
+  sky: {
+    props: { pit: true, sky: true, low: true },
+    paint: (c, o) => (P(c, 0, 0, 16, 16, '#8fc4ee'), skyHole(c, o)),
+    paintHD: (c, o) => (H(c, 0, 0, 32, 32, '#8fc4ee'), twice(c, (k) => skyHole(k, o))),
+  },
+  /** Pont de nuages : soufflé par un mouton-nuage, ou déjà là. */
+  cloud: {
+    paint: (c, o) => (P(c, 0, 0, 16, 16, '#8fc4ee'), cloudTop(c, o)),
+    paintHD: (c, o) => (H(c, 0, 0, 32, 32, '#8fc4ee'), twice(c, (k) => cloudTop(k, o))),
+  },
+  /** Grand vent : on n'y tient qu'avec la potion de pierre. */
+  gale: {
+    frames: 2,
+    fps: 4,
+    props: { needs: 'stone', low: true },
+    paint: (c, o) => (P(c, 0, 0, 16, 16, '#8fc4ee'), cloudTop(c, o), galeWind(c, o)),
+    paintHD: (c, o) => (H(c, 0, 0, 32, 32, '#8fc4ee'), twice(c, (k) => (cloudTop(k, o), galeWind(k, o)))),
+  },
   /** Lianes tressées au-dessus de l'eau : elles poussent avec le sort Croissance. */
   vine_bridge: {
     frames: 2,
@@ -48,7 +67,7 @@ export const SYLVE_TILES = {
   },
 };
 
-export const SYLVE_OBJECT_FRAMES = [...Object.keys(SYLVE_ART), 'vine_seed', 'lamp_seed', 'soil_plot', 'rune_rock', 'magic_cauldron', 'wisp_0', 'wisp_1', 'toad_0', 'toad_1', 'mud_0', 'mud_1', 'burrow', 'burrow_shut', 'tongue', 'tongue_tip'];
+export const SYLVE_OBJECT_FRAMES = [...Object.keys(SYLVE_ART), 'vine_seed', 'lamp_seed', 'soil_plot', 'rune_rock', 'magic_cauldron', 'wisp_0', 'wisp_1', 'toad_0', 'toad_1', 'mud_0', 'mud_1', 'burrow', 'burrow_shut', 'tongue', 'tongue_tip', 'nimbus_0', 'nimbus_1', 'zap_0', 'zap_1', 'bolt'];
 
 export function paintSylveObject(c, name) {
   if (SYLVE_ART[name]) return paintRows(c, SYLVE_ART[name]);
@@ -62,6 +81,14 @@ export function paintSylveObject(c, name) {
     case 'mud_0':
     case 'mud_1':
       return void mud(c, name === 'mud_1' ? 1 : 0);
+    case 'nimbus_0':
+    case 'nimbus_1':
+      return void nimbus(c, name === 'nimbus_1' ? 1 : 0);
+    case 'zap_0':
+    case 'zap_1':
+      return void zap(c, name === 'zap_1' ? 1 : 0);
+    case 'bolt':
+      return void bolt(c);
     case 'burrow':
     case 'burrow_shut':
       return void burrow(c, name === 'burrow_shut');
@@ -122,6 +149,7 @@ const LOOKS = {
   sorcier: { skin: '#e8b890', hair: '#f0f0f4', body: '#33489a', bodyDark: '#24327a', legs: '#24327a', eye: '#2a3a6a', hat: '#33489a', band: '#e8c860', beard: true },
   apprentie: { skin: '#a8704a', hair: '#2a1a18', body: '#8a4a9a', bodyDark: '#643274', legs: '#4a2a54', eye: '#1c1010', hat: '#8a4a9a', band: '#f0c0f4', long: true },
   roselle: { skin: '#9ab86a', hair: '#7a4a8a', body: '#4a5a3a', bodyDark: '#34402a', legs: '#34402a', eye: '#2a1a10', hat: '#4a3a5a', band: '#a8d060', long: true },
+  zephyrin: { skin: '#e8c4a4', hair: '#e8f0f8', body: '#7ab0c8', bodyDark: '#4a7a98', legs: '#4a7a98', eye: '#2a4a6a', hat: '#e8f4fa', band: '#f0b85a', beard: true },
 };
 export const SYLVE_CHARS = [...Object.keys(LOOKS), ...Object.keys(SYLVE_FOLK)];
 
@@ -173,9 +201,10 @@ export function paintSylvePersonHD(c, who, dir, step) {
 }
 
 // ------------------------------------------------------------------ images de deux cases (feuille « boss »)
-export const SYLVE_BIG = ['lamptree_0', 'lamptree_1', 'starhouse', 'gobelune_0', 'gobelune_1', 'gobelune_shield'];
+export const SYLVE_BIG = ['lamptree_0', 'lamptree_1', 'starhouse', 'gobelune_0', 'gobelune_1', 'gobelune_shield', 'orageon_0', 'orageon_1', 'orageon_shield'];
 export const paintSylveBig = (c, name) => {
-  if (name.startsWith('gobelune')) return unit(c, 16, 30, 32, (k) => (name.endsWith('shield') ? BOSS_ART.gobelune.shield(k, 0) : BOSS_ART.gobelune.draw(k, Number(name.at(-1)), 0)));
+  const [who, pose] = name.split('_');
+  if (BOSS_ART[who]) return unit(c, 16, 30, 32, (k) => (pose === 'shield' ? BOSS_ART[who].shield(k, 0) : BOSS_ART[who].draw(k, Number(pose), 0)));
   return name === 'starhouse' ? starhouse(c) : lamptree(c, name === 'lamptree_1');
 };
 export const paintSylveBigHD = (c, name) => paintBossHD(c, name) || (twice(c, (k) => paintSylveBig(k, name)), true);

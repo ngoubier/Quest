@@ -72,6 +72,7 @@ export const TOOLS = {
   trident: 'Coup double, coupe les algues',
   iris_heart: 'Rayon arc-en-ciel, coup double',
   spell_lift: 'Soulève Gobe-Lune, le crapaud géant',
+  spell_echo: 'Renvoie son tonnerre à Orageon',
 };
 /** Objets magiques à garder sur soi (onglet « Pouvoirs »). */
 export const POWERS = {
@@ -90,7 +91,7 @@ const placed = [...Object.values(MAPS).flatMap((m) => Object.values(m.objects ??
 const NAMES = {
   blob: 'Gluant', goldblob: 'Doré', flyer: 'Volant', snowman: 'Bonhomme', wolf: 'Loup', penguin: 'Pingouin', boar: 'Sanglier', wasp: 'Guêpe', squirrel: 'Écureuil', shroom: 'Champignon',
   rat: 'Rat', bat: 'Chauve-souris', thief: 'Voleur', skeleton: 'Squelette', ghost: 'Fantôme', armor: 'Armure', snake: 'Serpent', scorpion: 'Scorpion', vulture: 'Vautour', mummy: 'Momie',
-  wisp: 'Feu follet', toad: 'Crapotin', crab: 'Crabe', jelly: 'Méduse', eel: 'Anguille', lantern: 'Lanterne', firebat: 'Chauve-feu', imp: 'Diablotin', lavawolf: 'Loup de lave', golem: 'Golem',
+  wisp: 'Feu follet', toad: 'Crapotin', nimbus: 'Petit orage', crab: 'Crabe', jelly: 'Méduse', eel: 'Anguille', lantern: 'Lanterne', firebat: 'Chauve-feu', imp: 'Diablotin', lavawolf: 'Loup de lave', golem: 'Golem',
 };
 
 /** Un exemplaire de chaque monstre de l'aventure : { kind, name, def }. Un nouveau monstre arrive ici tout seul. */
@@ -100,6 +101,7 @@ const BOSS_TIPS = {
   boss: 'Frappe-le, son bouclier tombe', yeti: 'Il craint le bâton de feu', ronce: 'Vise ses yeux avec l’arc', masque: 'Il craint le boomerang', minotaure: 'Fais-le foncer dans un mur',
   worm: 'Frappe quand il sort du sable', kraken: 'Attention à ses tourbillons', morgor: 'Seul le Cœur d’Iris le perce',
   gobelune: 'Le sort Lévitation le retourne',
+  orageon: 'Le sort Écho lui renvoie son tonnerre',
 };
 
 /** Les boss, sans ce qui les lie à leur donjon (réveil, gardiens, drapeau, présentation). */

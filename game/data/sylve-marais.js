@@ -298,6 +298,7 @@ export const MARAIS_MAPS = {
         sprite: 'gobedoux',
         showWhen: 'gobelune_defeated',
         dialogue: [{ do: [{ say: ['Gobe-Lune te lèche la joue, du menton jusqu’au front. C’est chaud, et ça colle.', 'Il a l’air très content. Et très désolé.'] }] }],
+        echo: [{ do: [{ say: ['Croââ. J’avais une lune dans le ventre. Ça chatouille, et ça empêche de dormir.', 'Le sort qui soulève, c’était rigolo. On recommence quand tu veux. Mais doucement.'] }] }],
       },
       M: {
         type: 'apparition',

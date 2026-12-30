@@ -36,7 +36,7 @@ test('Chaque monde : le bouton attend le boss, puis tous les monstres reviennent
     const state = new GameState();
     const { region } = MAPS[node.mapId];
     const seen = beatAll(state, region);
-    assert.equal(seen.boss, 1, node.id);
+    assert.equal(seen.boss, node.id === 'sylve' ? 2 : 1, node.id);
     const adv = adventure(state, node.id === 'prebois' ? 'givre' : 'overworld');
     assert.equal(adv.canRevive(node), true, node.id);
     state.setFlag(node.boss, false);

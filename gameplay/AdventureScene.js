@@ -561,6 +561,7 @@ export class AdventureScene extends Scene {
       minigame: (name, done) => this.minigame(name, done, speaker),
       announce: (item, n, next) => this.announce(item, n, next),
       questDone: (q) => this.questDone(q),
+      travel: (w) => this.warp({ ...w, uid: null }),
     };
   }
 

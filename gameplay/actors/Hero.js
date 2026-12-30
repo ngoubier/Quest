@@ -309,6 +309,8 @@ export class Hero extends Actor {
     if (tm.propAt(tx, ty, 'quicksand')) this.sinking = (this.sinking ?? 0) + dt;
     else this.sinking = 0;
     const sunk = this.sinking > 1.6;
+    const sky = tm.propAt(tx, ty, 'sky');
+    if (sky && this.feather > 0) return false; // léger comme une plume, on flotte au-dessus des nuages
     if (tm.propAt(tx, ty, 'pit') || sunk) {
       this.sinking = 0;
       this.game.audio.play('fall');
@@ -316,8 +318,9 @@ export class Hero extends Actor {
       if (back) (this.x = back.x), (this.y = back.y);
       this.slide = this.glide = null;
       this.invuln = 0;
-      this.hurt(1, null, { knockback: 0 });
-      this.adv.toast(sunk ? 'Les sables mouvants t’ont avalé ! Ne reste pas dedans.' : 'Tu es tombé dans un trou !');
+      if (!sky) this.hurt(1, null, { knockback: 0 });
+      else (this.invuln = 1), this.world.add(new Effect(this.cx, this.cy));
+      this.adv.toast(sky ? 'Hop ! Le phénix te rattrape au vol et te repose sur l’île.' : sunk ? 'Les sables mouvants t’ont avalé ! Ne reste pas dedans.' : 'Tu es tombé dans un trou !');
       return true;
     }
     let near = false;
