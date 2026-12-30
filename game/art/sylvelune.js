@@ -1,0 +1,213 @@
+// LA CARTE DE SYLVELUNE — le royaume des elfes a la sienne : une terre de lune, posée sur une mer d'étoiles.
+// Même façon de dessiner que la carte du royaume d'Iris (royaume.js) ; les lieux viennent de data/worldmap.js.
+import { paintMap, poly, ell, box, stroke } from './royaume.js';
+
+const SKY = {
+  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124] },
+  sand: () => [222, 212, 250],
+  near: () => 0,
+  sea: [[38, 30, 88], [58, 48, 122], [104, 92, 184], [206, 198, 255]],
+  stars: [255, 244, 196],
+};
+
+// ---------------------------------------------------------------- outils
+const star = (c, x, y, s, col = '#fff0a0') => poly(c, col, [[x, y - s], [x + s * 0.3, y - s * 0.3], [x + s, y], [x + s * 0.3, y + s * 0.3], [x, y + s], [x - s * 0.3, y + s * 0.3], [x - s, y], [x - s * 0.3, y - s * 0.3]]);
+/** Arbre elfe : tronc à racines et boules de feuilles. */
+const old = (c, x, y, s, a, b, hi) => {
+  poly(c, '#6a4a34', [[x - s * 0.13, y - s * 0.6], [x + s * 0.13, y - s * 0.6], [x + s * 0.15, y - s * 0.14], [x + s * 0.3, y + 0.5], [x - s * 0.3, y + 0.5], [x - s * 0.15, y - s * 0.14]]);
+  for (const [i, j, r] of [[-0.26, -0.72, 0.24], [0.26, -0.72, 0.24], [0, -0.92, 0.3], [0, -0.66, 0.24]]) ell(c, x + i * s, y + j * s + 0.7, r * s, r * s * 0.9, b);
+  for (const [i, j, r] of [[-0.28, -0.76, 0.2], [0.24, -0.76, 0.2], [-0.02, -0.96, 0.26]]) ell(c, x + i * s, y + j * s, r * s, r * s * 0.86, a);
+  for (const [i, j, r] of [[-0.34, -0.84, 0.08], [-0.1, -1.08, 0.1], [0.18, -0.84, 0.07]]) ell(c, x + i * s, y + j * s, r * s, r * s * 0.7, hi);
+};
+const TEAL = ['#5cab9c', '#2f6f6c', '#96dccb'], BLUE = ['#7f9ad8', '#475c9c', '#b8cbf6'], PINK = ['#e79ac4', '#a85a8c', '#ffd0e6'];
+const glow = (c, x, y, w = 0.95, h = 1.1, col = '#ffe69a') => (ell(c, x, y, w * 1.6, h * 1.5, 'rgba(255,220,120,.45)'), ell(c, x, y, w, h, col));
+const cloud = (c, x, y, s, col = '#ffffff', low = '#c3cdf0') => {
+  for (const [i, j, r] of [[-0.9, 0, 0.5], [0, 0.05, 0.62], [0.9, 0, 0.48]]) ell(c, x + i * s, y + j * s + s * 0.16, r * s, r * s * 0.72, low);
+  for (const [i, j, r] of [[-0.9, 0, 0.46], [-0.3, -0.24, 0.52], [0.4, -0.2, 0.5], [0.95, 0, 0.42]]) ell(c, x + i * s, y + j * s, r * s, r * s * 0.7, col);
+};
+function unicorn(c, x, y, s) {
+  c.save();
+  c.translate(x, y);
+  c.scale(s, s);
+  stroke(c, '#cfc6e2', 0.95, (k) => { for (const q of [-2.6, -1.4, 1.4, 2.5]) { k.moveTo(q, -3.4); k.lineTo(q + 0.1, 0); } });
+  stroke(c, '#c08af0', 1.4, (k) => { k.moveTo(-3.6, -4.8); k.quadraticCurveTo(-6, -4, -5.2, -1.2); });
+  ell(c, 0, -4.4, 3.9, 1.9, '#ffffff');
+  stroke(c, '#ffffff', 2, (k) => { k.moveTo(2.6, -5); k.lineTo(4.2, -8); });
+  ell(c, 5, -8.4, 1.9, 1.15, '#ffffff');
+  stroke(c, '#ff9ac8', 1.1, (k) => { k.moveTo(3.4, -9.3); k.quadraticCurveTo(1.6, -7.6, 1.7, -5.4); });
+  poly(c, '#ffcf4a', [[4.6, -9.2], [6.6, -13], [5.8, -9]]);
+  ell(c, 5.3, -8.6, 0.3, 0.35, '#2a2040');
+  c.restore();
+}
+
+// ---------------------------------------------------------------- un monument par lieu (sol en 0,0 ; ~40 de large)
+const ART = {
+  // l'arbre-maison de la reine, tout rose, et les maisons-champignons des elfes
+  sylve(c) {
+    ell(c, 0, 0, 20, 2.8, 'rgba(40,20,80,.28)');
+    old(c, -14, -6, 17, ...TEAL);
+    old(c, 15, -6, 16, ...BLUE);
+    old(c, 0, 0, 29, ...PINK);
+    ell(c, 0, -3.2, 2.1, 3.2, '#4a2c1c');
+    ell(c, 0, -3, 1.5, 2.6, '#c07a3e');
+    for (const [x, y] of [[-1.6, -9.4], [1.7, -11.4], [-1.2, -14]]) glow(c, x, y);
+    for (const [x, s, col, low] of [[-12, 1, '#e8586e', '#a83450'], [12.4, 0.9, '#5a8fe0', '#355fa8']]) {
+      box(c, x - 2.6 * s, 0.6 - 5 * s, 5.2 * s, 5 * s, '#fbeed6');
+      box(c, x + 0.8 * s, 0.6 - 5 * s, 1.8 * s, 5 * s, 'rgba(90,50,60,.16)');
+      c.fillStyle = low; c.beginPath(); c.ellipse(x, 0.6 - 4.6 * s, 5.4 * s, 5.2 * s, 0, Math.PI, 0); c.fill();
+      c.fillStyle = col; c.beginPath(); c.ellipse(x - 0.3 * s, 0.6 - 4.9 * s, 4.7 * s, 4.6 * s, 0, Math.PI, 0); c.fill();
+      for (const [i, j] of [[-2.4, -6.6], [0.4, -8], [2.3, -6.4]]) ell(c, x + i * s, 0.6 + j * s, 0.75 * s, 0.6 * s, '#fff6e6');
+      box(c, x - 1 * s, 0.6 - 2.9 * s, 1.9 * s, 2.9 * s, '#7a4a30');
+    }
+    for (const [x, y, s] of [[-8, -25, 1.6], [9.5, -23, 1.3]]) star(c, x, y, s);
+  },
+  // le lac de lune et les licornes
+  sy_lac(c) {
+    old(c, -15, -8, 15, ...BLUE);
+    old(c, 16, -8, 14, ...PINK);
+    ell(c, 0, -3.6, 21, 8, '#5b6fb8');
+    ell(c, 0, -4.2, 19.6, 7.1, '#7fb6ee');
+    ell(c, 0, -4.6, 15, 5, '#5f97e0');
+    ell(c, -7.5, -6, 4, 1.7, '#fff6c8');
+    ell(c, -6, -6.4, 3.3, 1.4, '#5f97e0'); // le croissant de lune, dans l'eau
+    for (const [x, y] of [[-13, -2.4], [6, -7.6], [12, -4]]) stroke(c, 'rgba(255,255,255,.75)', 0.5, (k) => { k.moveTo(x - 2, y); k.lineTo(x + 2, y); });
+    unicorn(c, 2, 1.4, 1.75);
+    unicorn(c, 14.4, 1.8, 0.85);
+    star(c, 13, -21, 1.6);
+    star(c, -4, -18, 1.2);
+  },
+  // la tour d'Ondin, son chapeau pointu et son chaudron
+  sy_ecole(c) {
+    ell(c, 0, 0, 17, 2.6, 'rgba(30,16,70,.3)');
+    old(c, 14, -4, 14, ...TEAL);
+    poly(c, '#d9d2f0', [[-6.4, 0], [-5, -17], [5, -17], [6.4, 0]]);
+    poly(c, '#aea2d8', [[1.6, 0], [1.4, -17], [5, -17], [6.4, 0]]);
+    for (const [x, y] of [[-4, -4], [-2.6, -9.6], [2.6, -7], [-3.6, -14]]) box(c, x, y, 2.3, 0.9, 'rgba(90,76,150,.28)');
+    ell(c, 0, -16.6, 8.6, 2.2, '#3f2f86');
+    poly(c, '#5a45b4', [[-7.2, -17], [-3, -27], [3.6, -35], [2.6, -27], [7.2, -17]]);
+    poly(c, '#46359a', [[1.4, -17], [1.4, -27], [3.6, -35], [2.6, -27], [7.2, -17]]);
+    box(c, -7, -18.6, 14, 1.7, '#ffcf4a');
+    star(c, -1.6, -22.6, 1.7, '#ffe27a');
+    star(c, 2.8, -21, 1.1, '#ffe27a');
+    star(c, 3.8, -35.4, 2.4);
+    ell(c, 0, -3.4, 2.6, 3.9, '#4a2c4c');
+    ell(c, 0, -3, 1.9, 3.2, '#b8743c');
+    glow(c, -2, -12.4, 1.3, 1.6);
+    glow(c, 2.4, -10.6, 1.2, 1.5);
+    // le chaudron
+    ell(c, -12.4, -2.4, 4.2, 3.4, '#2f2a44');
+    ell(c, -12.4, -4.8, 4.2, 1.3, '#4a4468');
+    ell(c, -12.4, -4.9, 3.3, 0.9, '#7ff0a0');
+    for (const [x, y, s] of [[-13.6, -8, 1.1], [-11, -10.6, 1.4], [-13, -14, 0.9]]) ell(c, x, y, s, s, 'rgba(150,255,180,.8)');
+  },
+  // le marais aux chaudrons et la cabane de Mère Roselle
+  sy_marais(c) {
+    ell(c, 0, -3, 21, 7.6, '#3c5a4c');
+    ell(c, 0, -3.4, 18.6, 6.2, '#4d7f68');
+    ell(c, 3, -3, 11, 3.4, '#5f9a78');
+    // saule tordu
+    stroke(c, '#4a3a3e', 2.4, (k) => { k.moveTo(-13, -4); k.quadraticCurveTo(-16.6, -10, -12, -15); });
+    for (const [x, y, r] of [[-15.6, -16, 4.4], [-10, -17.4, 4.8], [-12.6, -20, 4]]) ell(c, x, y, r, r * 0.76, '#6f8f58');
+    for (const x of [-19, -16.4, -13.6, -8.4, -6]) stroke(c, '#87a868', 0.9, (k) => { k.moveTo(x, -15.4); k.quadraticCurveTo(x - 0.8, -11, x, -7.6); });
+    // cabane sur pilotis
+    for (const x of [1, 5.4, 10]) box(c, x, -6, 1.2, 6, '#4a3226');
+    poly(c, '#8a5f42', [[-0.6, -5], [0.4, -13], [11, -13], [12, -5]]);
+    poly(c, '#6f4a34', [[7.6, -5], [7.4, -13], [11, -13], [12, -5]]);
+    poly(c, '#6a4a8c', [[-3, -12], [1.4, -18], [8.4, -26], [9, -19.4], [14.4, -12]]);
+    poly(c, '#533872', [[7.6, -12], [8, -19], [8.4, -26], [9, -19.4], [14.4, -12]]);
+    box(c, 4.4, -10, 2.8, 5, '#3a241c');
+    glow(c, 2.4, -9.4, 1.1, 1.2);
+    glow(c, 9.6, -9.4, 1.1, 1.2);
+    // champignons, nénuphars, bulles
+    for (const [x, y, s, col] of [[16, -2, 1.3, '#c77bea'], [18.6, -0.6, 0.9, '#ff8fc0'], [-18, -0.4, 1.1, '#c77bea']]) {
+      box(c, x - 0.6 * s, y - 3 * s, 1.2 * s, 3 * s, '#f3e4d4');
+      c.fillStyle = col; c.beginPath(); c.ellipse(x, y - 2.8 * s, 2.6 * s, 2.3 * s, 0, Math.PI, 0); c.fill();
+    }
+    for (const [x, y] of [[-6, -1.4], [-1.4, 0.6], [4, 1.4]]) { ell(c, x, y, 2.3, 0.9, '#8fcf6a'); ell(c, x + 0.4, y - 0.7, 0.7, 0.6, '#ffe0f0'); }
+    for (const [x, y, s] of [[-7, -6.4, 0.9], [-4.4, -8.6, 0.7], [15, -7, 0.8]]) ell(c, x, y, s, s, 'rgba(190,255,190,.75)');
+  },
+  // les îles volantes, le pont de nuage et un petit dragon
+  sy_iles(c) {
+    ell(c, 0, 0, 18, 2.4, 'rgba(60,70,130,.28)');
+    const isle = (x, y, w, h) => {
+      poly(c, '#8c6f94', [[x - w, y], [x - w * 0.62, y + h * 0.5], [x - w * 0.14, y + h], [x + w * 0.22, y + h * 0.66], [x + w * 0.7, y + h * 0.42], [x + w, y]]);
+      poly(c, '#6d5478', [[x + w * 0.1, y], [x - w * 0.14, y + h], [x + w * 0.22, y + h * 0.66], [x + w * 0.7, y + h * 0.42], [x + w, y]]);
+      ell(c, x, y, w, w * 0.24, '#4fa07c');
+      ell(c, x, y - 0.7, w * 0.96, w * 0.21, '#7fd08a');
+    };
+    cloud(c, -13, -3, 4.6);
+    isle(-9.6, -15, 10, 10);
+    old(c, -12.6, -15, 11, ...PINK);
+    box(c, -7, -19.6, 4.4, 4.6, '#fbeed6');
+    poly(c, '#4f7fd6', [[-8.4, -19.2], [-4.8, -23.6], [-1.2, -19.2]]);
+    glow(c, -5.8, -17.4, 0.7, 0.8);
+    isle(11.4, -21, 8, 8);
+    old(c, 14, -21, 8.6, ...TEAL);
+    stroke(c, '#ffffff', 1.8, (k) => { k.moveTo(0, -15.6); k.quadraticCurveTo(2.4, -16, 4.4, -20.4); });
+    cloud(c, 10.6, -7.6, 4.2);
+    // le dragon
+    c.save();
+    c.translate(-1, -30);
+    poly(c, '#3f78c8', [[-1, 0], [-7.4, -6], [-6, -0.6], [-3.4, 1]]);
+    poly(c, '#76b0f2', [[0.4, 0], [3, -7.6], [6.4, -3], [3.4, 0.8]]);
+    stroke(c, '#4f94e4', 2.4, (k) => { k.moveTo(-5.6, 3.4); k.quadraticCurveTo(-1, -1.4, 2.4, 1.4); k.quadraticCurveTo(5, 3, 6.4, -0.4); });
+    ell(c, 7.2, -1, 1.9, 1.4, '#4f94e4');
+    ell(c, 7.4, -1.4, 0.4, 0.45, '#1c2448');
+    stroke(c, '#f2e2b8', 0.6, (k) => { k.moveTo(6.4, -2); k.lineTo(5.6, -3.8); k.moveTo(7, -2.2); k.lineTo(6.8, -4); });
+    c.restore();
+  },
+  // la tour de Malombre
+  sy_tour(c, { tower }) {
+    ell(c, 0, 0, 20, 3, 'rgba(16,8,36,.42)');
+    poly(c, '#4a3c66', [[-19, 0], [-13, -7], [-7, -5], [-2, -9], [6, -6], [12, -9], [19, 0]]);
+    poly(c, '#362a50', [[2, 0], [6, -6], [12, -9], [19, 0]]);
+    poly(c, '#2c2146', [[-6, -3], [-4, -26], [4, -26], [6, -3]]);
+    poly(c, '#1e1634', [[1.4, -3], [1.2, -26], [4, -26], [6, -3]]);
+    for (const [s, y] of [[-1, -14], [1, -18]]) { poly(c, '#2c2146', [[s * 4, y + 4], [s * 9, y], [s * 9, y - 5], [s * 6, y - 3], [s * 4, y - 3]]); poly(c, '#7a3fc0', [[s * 5.4, y - 4.4], [s * 7.6, y - 10], [s * 9.8, y - 4.4]]); }
+    poly(c, '#3c2c60', [[-6, -25], [-7.4, -30], [-3, -27.6], [0, -32], [3, -27.6], [7.4, -30], [6, -25]]);
+    // l'orbe, entre les pointes
+    ell(c, 0, -34.6, 4.4, 4.4, 'rgba(190,90,255,.35)');
+    ell(c, 0, -34.6, 2.7, 2.7, '#c46cff');
+    ell(c, -0.8, -35.4, 0.9, 0.9, '#f4dcff');
+    for (const [x, y] of [[-1.6, -21], [1.4, -15.6], [-2.4, -11]]) { ell(c, x, y, 1.8, 2.2, 'rgba(200,110,255,.4)'); ell(c, x, y, 0.9, 1.4, '#e8a8ff'); }
+    ell(c, 0, -3.6, 2.7, 3.8, '#0e081c');
+    if (tower) ell(c, 0, -3.2, 1.9, 3, '#c46cff');
+    // ronces
+    for (const s of [-1, 1]) stroke(c, '#5e3f7c', 1.2, (k) => { k.moveTo(s * 17, 0.6); k.quadraticCurveTo(s * 13, -8, s * 9, -1.4); k.quadraticCurveTo(s * 7, 2, s * 5, -2); });
+    cloud(c, -13, -28, 4.4, '#5b4a86', '#3d3062');
+    poly(c, '#ffe27a', [[-13, -25], [-15.4, -20.6], [-13.4, -20.8], [-14.6, -16.6], [-10.6, -21.8], [-12.6, -21.8], [-11, -25]]);
+  },
+};
+
+/** @param {object} view voir paintMap ; `open` : lieux ouverts (les autres sont endormis, dans la brume) */
+export function paintSylvelune(r, zone, { open, ...view }) {
+  return paintMap(r, zone, view, {
+    id: 'sylvelune',
+    pal: SKY,
+    arts: ART,
+    awake: open,
+    opts: { tower: open.has('sy_tour') },
+    roads: ({ c, pos, road, W, size }) => {
+      // la rivière : elle sort du lac de lune, passe entre le village et la tour d'Ondin, et se perd dans le marais
+      const a = pos.sy_lac, b = pos.sy_marais;
+      const my = (pos.sylve.y - 30 * size + pos.sy_ecole.y + 13) / 2;
+      for (const [col, w] of [['#d9d0ff', 8], ['#5a78cc', 6.4], ['#86b4f0', 4.2]]) {
+        stroke(c, col, w * size, (q) => {
+          q.moveTo(a.x + 12 * size, a.y - 2);
+          q.bezierCurveTo(a.x + 26 * size, a.y + 14 * size, W * 0.3, my, (pos.sylve.x + pos.sy_ecole.x) / 2, my);
+          q.bezierCurveTo(W * 0.68, my, b.x - 34 * size, b.y + 4 * size, b.x - 10 * size, b.y - 2);
+        });
+      }
+      const lit = (id, col = '#fff2d0') => (open.has(id) ? col : '#a79fc0');
+      road('sylve', 'sy_ecole', 0, lit('sy_lac', '#a8e08a')); // le pont de liane
+      road('sy_ecole', 'sy_lac', 0.06, lit('sy_lac'));
+      road('sy_ecole', 'sy_marais', 0.06, lit('sy_marais'));
+      road('sy_ecole', 'sy_tour', 0, open.has('sy_tour') ? '#e0a8ff' : '#7a5a9c');
+      // on vole jusqu'aux îles : des étoiles à la place d'une route
+      for (let i = 1; i < 6; i++) {
+        const t = i / 6, a = pos.sy_lac, b = pos.sy_iles;
+        star(c, a.x + (b.x - a.x) * t + Math.sin(t * Math.PI) * 9 * size, a.y - 10 * size + (b.y - a.y + 10 * size) * t, 2.5 * size, lit('sy_iles', '#ffe27a'));
+      }
+    },
+  });
+}

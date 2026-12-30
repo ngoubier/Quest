@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AdventureScene, GameState, WorldMapScene, fallenMonsters, reviveMonsters } from '../gameplay/index.js';
 import { MAPS } from '../game/data/index.js';
-import { WORLD_MAP, WORLD_NODES } from '../game/data/worldmap.js';
+import { SYLVE_MAP, SYLVE_NODES, WORLD_MAP, WORLD_NODES } from '../game/data/worldmap.js';
 
 // Faire revenir les monstres d'un monde, une fois son boss vaincu.
 
@@ -36,7 +36,7 @@ test('Chaque monde : le bouton attend le boss, puis tous les monstres reviennent
     const state = new GameState();
     const { region } = MAPS[node.mapId];
     const seen = beatAll(state, region);
-    assert.equal(seen.boss, node.id === 'sylve' ? 2 : 1, node.id);
+    assert.equal(seen.boss, 1, node.id);
     const adv = adventure(state, node.id === 'prebois' ? 'givre' : 'overworld');
     assert.equal(adv.canRevive(node), true, node.id);
     state.setFlag(node.boss, false);
@@ -50,6 +50,20 @@ test('Chaque monde : le bouton attend le boss, puis tous les monstres reviennent
     for (const f of [node.boss, 'opened:x:1,1', 'cave_hall_cleared']) assert.equal(state.flag(f), true, f);
     assert.equal(adv.canRevive(node), false, 'plus rien à faire revenir');
   }
+});
+
+test('Sylvelune : chaque lieu fait revenir ses propres monstres', () => {
+  const state = new GameState();
+  const { enemy, boss } = beatAll(state, 'sylve');
+  assert.equal(boss, 2);
+  const adv = adventure(state, 'sylve');
+  const places = SYLVE_NODES.filter((n) => n.boss);
+  const counts = places.map((n) => fallenMonsters(MAPS, state, n.maps).length);
+  assert.equal(counts.reduce((a, b) => a + b), enemy, 'aucun monstre oublié');
+  const isles = places.find((n) => n.id === 'sy_iles');
+  assert.equal(adv.reviveWorld(isles), false, 'le héros est dans la forêt : il ne bouge pas');
+  assert.deepEqual(places.map((n) => adv.canRevive(n)), places.map((n) => n !== isles));
+  assert.equal(SYLVE_MAP.nodes, SYLVE_NODES);
 });
 
 test('Un seul monde change, et une vieille partie ne gêne pas', () => {

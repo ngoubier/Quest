@@ -1,5 +1,7 @@
-// LA CARTE DU ROYAUME D'IRIS — lieux et couleurs perdues du royaume.
+// LES CARTES DU MONDE — le royaume d'Iris (ses lieux, ses couleurs perdues) et, à part, Sylvelune, le royaume des elfes.
 import { paintKingdom, placeOn } from '../art/royaume.js';
+import { paintSylvelune } from '../art/sylvelune.js';
+import { check } from '../../gameplay/index.js';
 import { hiddenCount } from './treasures.js';
 import { STONE_COLORS } from '../themes.js';
 
@@ -20,9 +22,7 @@ export const WORLD_NODES = [
   { id: 'soleil', boss: 'worm_defeated', label: '6 · Le Désert des Mirages (Pierre du Soleil)', kind: 'stone', tall: [0.82, 0.555], wide: [0.85, 0.66], sign: ['Désert des', 'Mirages'], region: 'soleil', open: null, mapId: 'soleil', at: [20, 22], facing: 'up' },
   { id: 'marees', boss: 'kraken_defeated', label: '7 · Les Abysses de Corail (Pierre des Marées)', kind: 'stone', tall: [0.18, 0.645], wide: [0.14, 0.72], sign: ['Abysses', 'de Corail'], region: 'marees', open: null, mapId: 'marees', at: [20, 22], facing: 'up' },
   { id: 'volcan', boss: 'morgor_defeated', label: '8 · Le Volcan Noir (château de Morgor)', kind: 'final', tall: [0.5, 0.565], wide: [0.5, 0.6], sign: ['Volcan Noir'], color: '#ff5a1a', open: ALL_STONES, closedText: 'Fermé : il faut les 6 pierres.', mapId: 'volcan', at: [20, 22], facing: 'up', openText: 'Le château de Morgor est ouvert', done: 'alia_free', doneText: 'Alia est libre ✓' },
-  // Hors de l'histoire des pierres : s'ouvre avec trois d'entre elles, n'importe lesquelles, et n'est jamais obligatoire.
-  { id: 'sylve', boss: 'gobelune_defeated', label: '9 · Sylvelune, le royaume des elfes', kind: 'magic', tall: [0.6, 0.42], wide: [0.31, 0.62], sign: ['Sylvelune'], color: '#c89aff', open: SOME_STONES, closedText: 'Fermé : il faut 3 pierres.', mapId: 'sylve', at: [22, 29], facing: 'up', openText: 'Les elfes t’attendent', done: { quest: 'sylve' }, doneText: 'Les lanternes brillent ✓' },
-].map((n) => ({ ...n, name: n.label.replace(/^\d · |, le royaume.*$| \(.*\)$/g, '') })) // nom court, pour le journal des quêtes
+].map((n) => ({ ...n, name: n.label.replace(/^\d · | \(.*\)$/g, '') })) // nom court, pour le journal des quêtes
   .map((n) => (n.region ? { ...n, color: STONE_COLORS[n.region][0], done: { item: `stone_${n.region}` }, openText: `${n.label.match(/\((.*)\)/)[1]} à trouver`, doneText: `${n.label.match(/\((.*)\)/)[1]} trouvée ✓` } : n));
 
 const foundStones = (state) => new Set(STONES.filter((k) => state.count(`stone_${k}`) > 0));
@@ -43,8 +43,46 @@ export function colorLoss(adv) {
   return st.count(`stone_${region}`) > 0 ? 0 : 0.6;
 }
 
+// ------------------------------------------------------------------ Sylvelune
+// Le monde magique a sa propre carte. Hors de l'histoire des pierres : on y passe depuis la carte du royaume avec
+// trois pierres, n'importe lesquelles, et il n'est jamais obligatoire.
+export const SYLVE_WORLD = { id: 'sylve', name: 'Sylvelune', kind: 'magic', color: '#c89aff', open: SOME_STONES, closedText: 'Le royaume des elfes. Fermé : il faut 3 pierres.', openText: 'Le royaume des elfes : une autre carte', done: { quest: 'iles' }, doneText: 'Le royaume des elfes : une autre carte' };
+
+// maps : cartes du jeu qui font partie du lieu ; quests : quêtes qui s'y passent.
+// Un lieu s'ouvre quand on a trouvé comment y aller à pied (ou à dos de phénix).
+export const SYLVE_NODES = [
+  { id: 'sylve', boss: 'gobelune_defeated', name: 'Le village des elfes', tall: [0.4, 0.88], wide: [0.44, 0.885], sign: ['Village des elfes'], open: null, maps: ['sylve'], quests: ['sylve', 'moon_petals'], mapId: 'sylve', at: [22, 29], facing: 'up', openText: 'La reine Elenwë t’attend', done: { quest: 'sylve' }, doneText: 'Les lanternes brillent ✓' },
+  { id: 'sy_lac', name: 'Le lac de lune', tall: [0.19, 0.53], wide: [0.17, 0.6], sign: ['Lac de lune'], open: 'fill:sylve:27,18', closedText: 'De l’autre côté de la rivière. Le pont manque !', maps: [], quests: [], mapId: 'sylve', at: [16, 13], facing: 'left', openText: 'Une licorne attend au bord de l’eau', done: 'sy_foal', doneText: 'Les licornes sont réunies ✓' },
+  { id: 'sy_ecole', name: 'La tour d’Ondin', tall: [0.56, 0.56], wide: [0.6, 0.6], sign: ['Tour d’Ondin'], open: { all: ['fill:sylve:27,18', { quest: 'sylve' }] }, closedText: 'Ondin, le sorcier, est en voyage.', maps: ['sylve_tour'], quests: ['licornes', 'livres'], mapId: 'sylve', at: [31, 12], facing: 'up', openText: 'Une leçon de magie t’attend', done: { quest: 'licornes' }, doneText: 'Tu sais préparer les potions ✓' },
+  { id: 'sy_marais', boss: 'gobelune_defeated', name: 'Le marais aux chaudrons', tall: [0.8, 0.7], wide: [0.83, 0.84], sign: ['Marais aux', 'chaudrons'], open: { item: 'spell_fox' }, closedText: 'Trop de brume. Ondin connaît peut-être un sort.', maps: ['sylve_marais', 'sylve_mare'], quests: ['marais', 'crapotins'], mapId: 'sylve_marais', at: [1, 14], facing: 'right', openText: 'Une lune à retrouver', done: { quest: 'marais' }, doneText: 'Le marais est libre ✓' },
+  { id: 'sy_iles', boss: 'orageon_defeated', name: 'Les îles volantes', tall: [0.27, 0.225], wide: [0.42, 0.36], sign: ['Îles volantes'], open: 'sy_zephyrin', closedText: 'Seul le phénix du lac de lune peut t’y emmener.', maps: ['sylve_iles', 'sylve_nid'], quests: ['iles', 'brouteur'], mapId: 'sylve_iles', at: [22, 28], facing: 'up', openText: 'Les dragons ont besoin de toi', done: { quest: 'iles' }, doneText: 'Le ciel est aux dragons ✓' },
+  { id: 'sy_tour', name: 'La tour de Malombre', tall: [0.76, 0.27], wide: [0.84, 0.37], sign: ['Tour de', 'Malombre'], open: 'sy_tower', closedText: 'Fermée par un sort très noir. Pour l’instant...', maps: [], quests: [], mapId: null, at: null },
+];
+
+export const SYLVE_MAP = {
+  title: 'Sylvelune',
+  region: 'sylve', // la carte montrée quand le héros est dans cette région
+  world: SYLVE_WORLD,
+  nodes: SYLVE_NODES,
+  place: placeOn,
+  paint: (r, box, view) => paintSylvelune(r, box, { ...view, open: new Set(view.nodes.filter((n) => check(n.open, view.state)).map((n) => n.id)) }),
+  // les trois trésors cachés du royaume des elfes sont autour du village
+  treasures: (n, state) => (n.id === 'sylve' ? hiddenCount(state, 'sylve') : null),
+  currentNode: ({ mapId, hero, cfg }) => {
+    if (mapId !== 'sylve') return SYLVE_NODES.find((n) => n.maps.includes(mapId))?.id ?? 'sylve';
+    const ts = cfg.tileSize ?? 16;
+    if (!hero || hero.y >= 18 * ts) return 'sylve'; // au sud de la rivière
+    return hero.x < 22 * ts ? 'sy_lac' : 'sy_ecole';
+  },
+};
+
+/** Un monde par son nom : { name, open… } (les mondes du royaume, et Sylvelune). */
+export const worldOf = (id) => (id === SYLVE_WORLD.id ? SYLVE_WORLD : WORLD_NODES.find((n) => n.id === id));
+
 export const WORLD_MAP = {
   title: 'Royaume d’Iris',
+  others: [SYLVE_MAP], // les autres cartes : un bouton y mène
+  world: { id: 'iris', name: 'Royaume d’Iris', color: '#ffd35a', open: null, openText: 'La carte des huit mondes' },
   when: 'world_open',
   // Pour essayer les niveaux sans refaire l'introduction : touche F1 (ou adresse terminée par #essai).
   unlocked: (adv) => adv.game.debug.enabled || globalThis.location?.hash === '#essai',
@@ -55,5 +93,5 @@ export const WORLD_MAP = {
   // les 6 pierres, comptées en haut de l'écran
   tokens: (state) => STONES.map((k) => (state.count(`stone_${k}`) > 0 ? STONE_COLORS[k][0] : null)),
   treasures: (n, state) => hiddenCount(state, n.id),
-  currentNode: (adv) => WORLD_NODES.find((n) => n.mapId === adv.mapId || n.region === adv.mapDef.region || n.id === adv.mapDef.region)?.id ?? 'prebois',
+  currentNode: (adv) => WORLD_NODES.find((n) => n.mapId === adv.mapId || n.region === adv.mapDef.region || n.id === adv.mapDef.region)?.id ?? (adv.mapDef.region ? null : 'prebois'),
 };

@@ -304,6 +304,7 @@ export const ILES_MAPS = {
   // Au sud, l'île de Zéphyrin et du phénix ; au milieu, celle d'Azurine ; tout autour, six îles, chacune avec son chemin.
   sylve_iles: {
     name: 'Les îles volantes',
+    travel: true, // dehors : la carte de Sylvelune permet de voyager
     level: 'sylve_iles',
     region: 'sylve',
     camera: 'follow',

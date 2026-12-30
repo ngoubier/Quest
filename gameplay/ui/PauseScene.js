@@ -15,7 +15,7 @@ export class PauseScene extends MenuScene {
         { label: 'Quêtes', icon: 'scroll', onSelect: leave(() => adv.openQuests()) },
         { label: 'Sac', icon: 'bag', note: `${adv.bagItems().length} sur ${adv.bagCapacity()}`, onSelect: leave(() => adv.openBag()) },
         ...(adv.outsideMap ? [{ label: 'Plan', icon: 'map', onSelect: leave(() => adv.openPlan()) }] : []),
-        ...(adv.hasWorldMap ? [{ label: 'Royaume', icon: 'castle', onSelect: leave(() => adv.openWorldMap()) }] : []),
+        ...(adv.hasWorldMap ? [{ label: adv.worldMap?.region ? adv.worldMap.title : 'Royaume', icon: 'castle', onSelect: leave(() => adv.openWorldMap()) }] : []),
         ...(adv.cfg.daily ? [{ label: 'Défi du jour', icon: 'star', note: adv.dailyDone ? 'fait' : 'à faire', onSelect: leave(() => adv.openDaily()) }] : []),
         ...(adv.cfg.questionBank ? [{ label: 'Album', icon: 'album', note: `${cards} fiche${cards > 1 ? 's' : ''}`, onSelect: leave(() => adv.openAlbum()) }] : []),
         ...(adv.cfg.hidden ? [{ label: 'Trésors', icon: 'chest', note: `${adv.cfg.hidden.list.filter((t) => adv.state.count(t.item)).length} sur ${adv.cfg.hidden.list.length}`, onSelect: leave(() => adv.openTreasures()) }] : []),

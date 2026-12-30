@@ -5,7 +5,7 @@ import { AdventureScene, Practice, QuizModeScene, ACTION_COLORS, ON_OFF, check, 
 import { THEME, ROLES } from './themes.js';
 import { MAPS, LEGEND, ITEMS, QUESTS } from './data/index.js';
 import { GOLDEN, HIDDEN } from './data/treasures.js';
-import { WORLD_MAP, WORLD_NODES, STONES, colorLoss } from './data/worldmap.js';
+import { WORLD_MAP, STONES, worldOf, colorLoss } from './data/worldmap.js';
 import { ambienceFor, TILE_LIGHTS } from './ambience.js';
 import { END_STORY } from './data/story.js';
 import { frenchSchoolBank } from '../content/quiz/index.js';
@@ -222,7 +222,7 @@ const config = () => ({
     bubble: { item: 'stone_marees' }, // une bulle bloque un coup
     armor: { item: 'iris_armor' }, // dégâts de Morgor divisés par 2
   },
-  hidden: { list: HIDDEN, coins: 10, placeName: (id) => WORLD_NODES.find((n) => n.id === id).name, isOpen: (id, state) => id === 'prebois' || (check('world_open', state) && check(WORLD_NODES.find((n) => n.id === id).open, state)) }, // trésors cachés
+  hidden: { list: HIDDEN, coins: 10, placeName: (id) => worldOf(id).name, isOpen: (id, state) => id === 'prebois' || (check('world_open', state) && check(worldOf(id).open, state)) }, // trésors cachés
   golden: { def: GOLDEN, life: 18, first: 240, every: [600, 1080] }, // monstre doré (gameplay/actors/golden.js)
   reportWhen: 'always', // bilan parents disponible à tout moment
   saveNamespace: 'quete-alia',

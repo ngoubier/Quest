@@ -8,7 +8,7 @@ import { applyDecor } from '../gameplay/decor.js';
 import { DECOR_KINDS } from '../game/art/decor.js';
 import { GOLDEN, HIDDEN, hiddenCount } from '../game/data/treasures.js';
 import { ITEMS, LEGEND, MAPS } from '../game/data/index.js';
-import { WORLD_NODES } from '../game/data/worldmap.js';
+import { WORLD_NODES, worldOf } from '../game/data/worldmap.js';
 import { ROLES, THEME } from '../game/themes.js';
 
 const tileset = buildTileset(THEME, ROLES);
@@ -18,7 +18,7 @@ test('Trésors : trois par monde, avec un nom, un dessin, un modèle et un indic
   assert.equal(HIDDEN.length, 27);
   assert.equal(new Set(HIDDEN.map((t) => t.item)).size, 27);
   assert.equal(new Set(HIDDEN.map((t) => t.name)).size, 27);
-  for (const n of WORLD_NODES) assert.equal(HIDDEN.filter((t) => t.world === n.id).length, 3, n.id);
+  for (const id of [...WORLD_NODES.map((n) => n.id), 'sylve']) assert.equal(HIDDEN.filter((t) => t.world === id).length, 3, id);
   const frames = new Set(THEME.sprites.objects.frames);
   for (const t of HIDDEN) {
     assert.ok(ITEMS[t.item] && frames.has(t.item) && objectOf(t.item) && t.clue, t.item);
@@ -79,7 +79,7 @@ function adventure({ mapId = 'overworld', hidden = HIDDEN } = {}) {
   const said = [];
   const adv = {
     __proto__: AdventureScene.prototype, state, mapId, mapDef: MAPS[mapId], toasts: [], said, warping: false, power: () => false, game: { audio: { play() {} }, events: { emit() {} } },
-    cfg: { items: ITEMS, maps: MAPS, hidden: { list: hidden, coins: 10, placeName: (w) => WORLD_NODES.find((n) => n.id === w).name }, golden: { def: GOLDEN, life: 5, first: 10, every: [100, 100] } },
+    cfg: { items: ITEMS, maps: MAPS, hidden: { list: hidden, coins: 10, placeName: (w) => worldOf(w).name }, golden: { def: GOLDEN, life: 5, first: 10, every: [100, 100] } },
     actionContext: () => ({ state, collect: (i, n) => adv.collect(i, n, { force: true }), announce: (i, n, next) => (said.push(i), next()), say: (t, o) => (said.push(t), o?.onClose?.()) }),
   };
   Object.defineProperty(adv, 'bossHere', { value: null });

@@ -202,6 +202,7 @@ const heart = { type: 'pickup', item: 'heart' };
 export const MARAIS_MAPS = {
   sylve_marais: {
     name: 'Le marais aux chaudrons',
+    travel: true, // dehors : la carte de Sylvelune permet de voyager
     level: 'sylve_marais',
     region: 'sylve',
     camera: 'follow',

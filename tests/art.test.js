@@ -78,7 +78,7 @@ test('Histoire en images : chaque boss est présenté, chaque pierre termine son
     pages[0].paint(r, { x: 0, y: 0, w: 256, h: 140 }, 1.2);
     assert.ok(c.drawn > 50);
   }
-  assert.deepEqual(Object.keys(BACKDROPS).sort(), [...STONES, 'volcan', 'marais'].sort());
+  assert.deepEqual(Object.keys(BACKDROPS).sort(), [...STONES, 'volcan', 'marais', 'nuees'].sort());
   // le texte compte les pierres qui restent
   const state = (have) => ({ count: (item) => (have.includes(item.slice(6)) ? 1 : 0) });
   for (const k of STONES) assert.equal(typeof ITEMS[`stone_${k}`].story, 'function', k);

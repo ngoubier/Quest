@@ -107,6 +107,9 @@ const longAgo = (time) => time > 0 && Date.now() - time >= RECAP_AFTER;
 // gate, locked, lever, tileswitch, sprout, lamptree, starplot, apparition (objects/magic.js), pet, brazier, icewall, target, boss, enemy (voir objects/ObjectFactory.js).
 // Tuile avec la propriété `fillable: 'autre_tuile'` : un bloc `sink` poussé dessus la comble (rondin dans l'eau).
 
+/** Cette quête se passe-t-elle dans ce lieu ? `quests` : liste du lieu ; sinon le lieu est toute une région. */
+const placeOf = (node, quest, region) => (node.quests ? node.quests.includes(quest) : node.id === region);
+
 export class AdventureScene extends Scene {
   constructor(config) {
     super();
@@ -760,7 +763,7 @@ export class AdventureScene extends Scene {
     const goal = quest ? `${this.format(quest.goal)}.` : next ? `Partir à l’aventure dans un nouveau monde${next.openText && next.kind === 'stone' ? ` : la ${next.openText.replace(/ à trouver$/, '')} t’attend !` : '.'}` : 'Parler aux habitants : ils ont peut-être une quête pour toi.';
     lines.push({ title: 'Maintenant', text: goal.replace(/([.!?])\.$/, '$1'), icon: 'scroll' });
     const place = quest ? this.questPlace(quest.id) : next && { name: next.name ?? next.label, here: this.mapDef.region === next.id };
-    if (place) lines.push({ title: 'Où aller', text: place.here ? `${place.name} : tu y es déjà.` : `${place.name}${this.hasWorldMap ? ', sur la carte du royaume.' : '.'}`, icon: 'map' });
+    if (place) lines.push({ title: 'Où aller', text: place.here ? `${place.name} : tu y es déjà.` : `${place.name}${!this.hasWorldMap ? '.' : place.on ? `, sur la carte de ${place.on}.` : ', sur la carte du royaume.'}`, icon: 'map' });
     return lines;
   }
 
@@ -921,6 +924,17 @@ export class AdventureScene extends Scene {
     this.game.scenes.push(scene);
   }
 
+  /** Les cartes du monde : la principale, puis les autres (`others`), chacune avec ses lieux. */
+  get worldMaps() {
+    const wm = this.cfg.worldMap;
+    return wm ? [wm, ...(wm.others ?? [])] : [];
+  }
+
+  /** Celle du pays où se trouve le héros. */
+  get worldMap() {
+    return this.worldMaps.find((m) => m.region && m.region === this.mapDef?.region) ?? this.worldMaps[0];
+  }
+
   /** La carte du monde est-elle disponible ? */
   get hasWorldMap() {
     const wm = this.cfg.worldMap;
@@ -930,10 +944,12 @@ export class AdventureScene extends Scene {
   /**
    * Ouvre la carte du monde. Depuis une sortie (`from`) : on peut voyager ; si on la referme,
    * le héros revient sur la case `back`. Depuis le menu : voyage seulement depuis une carte
-   * marquée `worldExit: true` (un extérieur), sinon simple consultation.
+   * marquée `worldExit: true` ou `travel: true` (un extérieur), sinon simple consultation.
+   * @param {object} [o.map] une des cartes de `worldMaps` ; sans elle, celle du pays où l'on est
    */
-  openWorldMap({ from = null } = {}) {
-    const wm = this.cfg.worldMap;
+  openWorldMap({ from = null, map = this.worldMap } = {}) {
+    const wm = map;
+    const other = this.worldMaps.find((m) => m !== wm); // l'autre carte, à un bouton de celle-ci
     const back = () => {
       if (from?.back) {
         const ts = this.cfg.tileSize;
@@ -950,14 +966,19 @@ export class AdventureScene extends Scene {
         ...wm,
         state: this.state,
         current: wm.currentNode?.(this),
-        marks: this.placeMarks(),
-        travel: !!from || !!this.mapDef.worldExit,
+        marks: this.placeMarks(wm),
+        link: other?.world && { ...other.world, mark: Object.values(this.placeMarks(other))[0]?.kind },
+        onLink: () => {
+          this.game.audio.play('door');
+          this.game.scenes.fade(() => this.openWorldMap({ from, map: other }));
+        },
+        travel: !!from || !!this.mapDef.worldExit || !!this.mapDef.travel,
         hero: (cx, ground, size) => {
           const chars = this.game.themes.current.sprites.chars;
           chars.draw(this.game.renderer, this.hero.frameName('player_down_0'), cx - size / 2, ground - size, { scale: size / chars.frameW });
         },
         format: (t) => this.format(t),
-        openTreasures: this.cfg.hidden ? (node) => this.openTreasures(node.id) : null,
+        openTreasures: this.cfg.hidden ? (node) => this.openTreasures(map.region ?? node.id) : null,
         canRevive: (node) => this.canRevive(node),
         onRevive: (node) => this.reviveWorld(node, from),
         onTravel: (node) => {
@@ -971,7 +992,7 @@ export class AdventureScene extends Scene {
 
   /** Boss du monde vaincu, et des monstres à faire revenir ? */
   canRevive(node) {
-    return !!node.boss && this.state.flag(node.boss) && fallenMonsters(this.cfg.maps, this.state, this.cfg.maps[node.mapId].region).length > 0;
+    return !!node.boss && this.state.flag(node.boss) && fallenMonsters(this.cfg.maps, this.state, node.maps ?? this.cfg.maps[node.mapId].region).length > 0;
   }
 
   /**
@@ -980,8 +1001,8 @@ export class AdventureScene extends Scene {
    */
   reviveWorld(node, from = null) {
     const { region } = this.cfg.maps[node.mapId];
-    reviveMonsters(this.cfg.maps, this.state, region);
-    if (this.mapDef.region !== region) return this.autosave(), false;
+    reviveMonsters(this.cfg.maps, this.state, node.maps ?? region);
+    if (node.maps ? !node.maps.includes(this.mapId) : this.mapDef.region !== region) return this.autosave(), false;
     const at = from?.back ? { tx: from.back[0], ty: from.back[1], facing: 'up' } : this.entry;
     this.game.scenes.fade(() => {
       this.loadMap(this.mapId, at);
@@ -1005,30 +1026,36 @@ export class AdventureScene extends Scene {
   /** Lieu d'une quête : { name, here } (here : le héros y est), ou null. */
   questPlace(id) {
     const region = this.quests.def(id).region;
-    const node = region && this.cfg.worldMap?.nodes.find((n) => n.id === region);
-    return node ? { name: node.name ?? node.label, here: this.mapDef.region === region } : null;
+    for (const map of this.worldMaps) {
+      const node = map.nodes.find((n) => placeOf(n, id, region));
+      if (!node) continue;
+      const here = map.region ? this.mapDef.region === map.region && map.currentNode?.(this) === node.id : this.mapDef.region === region;
+      return { name: map.region ? `${node.name} (${map.title})` : (node.name ?? node.label), here, ...(map.region && { on: map.title }) };
+    }
+    return null;
   }
 
   /** Prochain monde à découvrir quand aucune quête principale n'est en cours, ou null. */
   get nextPlace() {
     if (!this.hasWorldMap || this.quests.journal().some((q) => q.status === 'active' && q.kind === 'main')) return null;
-    return this.cfg.worldMap.nodes.find((n) => n.kind !== 'start' && check(n.open, this.state) && !check(n.done, this.state)) ?? null;
+    const [main, ...others] = this.worldMaps; // un autre pays compte comme un seul lieu
+    return [...main.nodes, ...others.map((m) => m.world)].find((n) => n.kind !== 'start' && check(n.open, this.state) && !check(n.done, this.state)) ?? null;
   }
 
-  /** Repères de la carte du royaume : { [id du lieu]: { kind: '!' | '?', text } }. */
-  placeMarks() {
+  /** Repères d'une carte du monde : { [id du lieu]: { kind: '!' | '?', text } }. */
+  placeMarks(map = this.worldMaps[0]) {
     const marks = {};
-    for (const n of this.cfg.worldMap.nodes) {
-      const k = this.quests.journal().filter((q) => q.status === 'active' && this.quests.def(q.id).region === n.id).length;
+    for (const n of map.nodes) {
+      const k = this.quests.journal().filter((q) => q.status === 'active' && placeOf(n, q.id, this.quests.def(q.id).region)).length;
       if (k) marks[n.id] = { kind: '?', text: k > 1 ? `${k} quêtes en cours` : '1 quête en cours' };
     }
     const next = this.nextPlace;
-    if (next) marks[next.id] ??= { kind: '!', text: 'Ta prochaine aventure' };
+    if (next && (map.nodes.includes(next) || map.world === next)) marks[next.id] ??= { kind: '!', text: 'Ta prochaine aventure' };
     return marks;
   }
 
   /** Les trésors cachés, à partir du monde choisi ou de celui où l'on est. */
-  openTreasures(world = this.cfg.worldMap?.currentNode?.(this)) {
+  openTreasures(world = this.mapDef?.region) {
     this.game.audio.play('menu_ok');
     this.game.scenes.push(new TreasureScene(this, world));
   }

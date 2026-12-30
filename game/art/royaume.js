@@ -7,7 +7,7 @@ import { STONE_COLORS } from '../themes.js';
 const FONT = "'Iris Nunito', 'Nunito', 'Trebuchet MS', system-ui, sans-serif";
 const LAND = {
   prebois: [134, 207, 94], givre: [236, 243, 251], seve: [72, 160, 82], temps: [178, 170, 212],
-  marees: [92, 208, 212], soleil: [243, 210, 128], aurore: [188, 214, 108], volcan: [112, 80, 78], sylve: [150, 132, 214],
+  marees: [92, 208, 212], soleil: [243, 210, 128], aurore: [188, 214, 108], volcan: [112, 80, 78],
 };
 
 /** Position d'un lieu dans une carte de w × h : `tall` (téléphone droit) ou `wide` (écran large). */
@@ -48,7 +48,15 @@ const asleep = (rgb, k) => {
 };
 const SLEEP = 0.82;
 
-function terrain(nodes, W, H, k, awake) {
+/** Couleurs du sol et de la mer du royaume d'Iris. sea : large, fond clair, hauts-fonds, écume. */
+const IRIS = {
+  land: LAND,
+  sand: (n) => (n.id === 'marees' ? [206, 243, 236] : n.id === 'givre' ? [214, 228, 242] : [246, 226, 170]),
+  near: (n) => (n.id === 'volcan' ? 5 : 0),
+  sea: [[38, 116, 186], [66, 152, 212], [112, 200, 230], [226, 247, 252]],
+};
+
+function terrain(nodes, W, H, k, awake, { land: LANDS, sand: sandOf, near, sea, stars }) {
   const w = Math.round(W * k), h = Math.round(H * k);
   const cv = createCanvas(w, h);
   if (!cv) return null;
@@ -57,8 +65,8 @@ function terrain(nodes, W, H, k, awake) {
   const px = im.data;
   const spots = nodes.map((n) => {
     const p = placeOn(n, W, H), on = awake.has(n.id);
-    const sand = n.id === 'marees' ? [206, 243, 236] : n.id === 'givre' ? [214, 228, 242] : [246, 226, 170];
-    return { x: p.x, y: p.y - 13, near: n.id === 'volcan' ? 5 : 0, land: on ? LAND[n.id] : asleep(LAND[n.id], SLEEP), sand: on ? sand : asleep(sand, SLEEP * 0.7) };
+    const sand = sandOf(n);
+    return { x: p.x, y: p.y - 13, near: near(n), land: on ? LANDS[n.id] : asleep(LANDS[n.id], SLEEP), sand: on ? sand : asleep(sand, SLEEP * 0.7) };
   });
   const coast = field(W, H, (x, y) => noise(x / 22, y / 22, 3) * 0.7 + noise(x / 8, y / 8, 4) * 0.3);
   const bendX = field(W, H, (x, y) => (noise(x / 16, y / 16, 11) - 0.5) * 17);
@@ -74,9 +82,10 @@ function terrain(nodes, W, H, k, awake) {
       let col;
       if (d < 3.2) {
         // mer : fond, hauts-fonds, écume
-        col = d > -10.5 ? [66, 152, 212] : [38, 116, 186];
-        if (d > -5) col = mix(col, [112, 200, 230], step(-5, -4.4, d));
-        if (d > -1.4) col = mix(col, [226, 247, 252], step(-1.4, -0.9, d));
+        col = d > -10.5 ? sea[1] : sea[0];
+        if (stars && d < -6 && hash(x | 0, y | 0, 77) > 0.984) col = stars;
+        if (d > -5) col = mix(col, sea[2], step(-5, -4.4, d));
+        if (d > -1.4) col = mix(col, sea[3], step(-1.4, -0.9, d));
       }
       if (d > -0.3) {
         // région la plus proche, frontières ondulées
@@ -107,10 +116,10 @@ function terrain(nodes, W, H, k, awake) {
 }
 
 // ---------------------------------------------------------------- outils
-const poly = (c, col, pts) => { c.fillStyle = col; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill(); };
-const ell = (c, x, y, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); };
-const box = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
-const stroke = (c, col, w, f) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); f(c); c.stroke(); };
+export const poly = (c, col, pts) => { c.fillStyle = col; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill(); };
+export const ell = (c, x, y, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); };
+export const box = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+export const stroke = (c, col, w, f) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); f(c); c.stroke(); };
 function tree(c, x, y, s, a = '#3f9a3c', b = '#2a7030', hi = '#6cc25a') {
   ell(c, x, y, s * 0.5, s * 0.14, 'rgba(20,40,20,.25)');
   box(c, x - s * 0.09, y - s * 0.45, s * 0.18, s * 0.45, '#6e4526');
@@ -238,29 +247,6 @@ const ART = {
     for (const [x, y] of [[-17, -9], [17.4, -10], [-6, -12]]) stroke(c, '#d8f6ff', 0.7, (k) => { k.moveTo(x - 2.4, y); k.quadraticCurveTo(x - 1.2, y - 1.4, x, y); k.quadraticCurveTo(x + 1.2, y + 1.4, x + 2.4, y); });
     stroke(c, '#3fbf83', 1.2, (k) => { k.moveTo(-18, 1); k.quadraticCurveTo(-20, -3, -17.6, -6); k.moveTo(18, 1); k.quadraticCurveTo(20, -2, 18, -5); });
   },
-  sylve(c) {
-    ell(c, 0, 0, 20, 2.8, 'rgba(40,20,80,.28)');
-    const old = (x, y, s, a, b, hi) => {
-      poly(c, '#6a4a34', [[x - s * 0.13, y - s * 0.6], [x + s * 0.13, y - s * 0.6], [x + s * 0.15, y - s * 0.14], [x + s * 0.3, y + 0.5], [x - s * 0.3, y + 0.5], [x - s * 0.15, y - s * 0.14]]);
-      for (const [i, j, r] of [[-0.26, -0.72, 0.24], [0.26, -0.72, 0.24], [0, -0.92, 0.3], [0, -0.66, 0.24]]) ell(c, x + i * s, y + j * s + 0.7, r * s, r * s * 0.9, b);
-      for (const [i, j, r] of [[-0.28, -0.76, 0.2], [0.24, -0.76, 0.2], [-0.02, -0.96, 0.26]]) ell(c, x + i * s, y + j * s, r * s, r * s * 0.86, a);
-      for (const [i, j, r] of [[-0.34, -0.84, 0.08], [-0.1, -1.08, 0.1], [0.18, -0.84, 0.07]]) ell(c, x + i * s, y + j * s, r * s, r * s * 0.7, hi);
-    };
-    old(-14, -6, 17, '#5cab9c', '#2f6f6c', '#96dccb'); old(15, -6, 16, '#7f9ad8', '#475c9c', '#b8cbf6');
-    // l'arbre-maison de la reine, tout rose, et ses fenêtres
-    old(0, 0, 29, '#e79ac4', '#a85a8c', '#ffd0e6');
-    ell(c, 0, -3.2, 2.1, 3.2, '#4a2c1c'); ell(c, 0, -3, 1.5, 2.6, '#c07a3e');
-    for (const [x, y] of [[-1.6, -9.4], [1.7, -11.4], [-1.2, -14]]) { ell(c, x, y, 1.5, 1.6, 'rgba(255,220,120,.45)'); ell(c, x, y, 0.95, 1.1, '#ffe69a'); }
-    // une licorne, au pied
-    c.save(); c.translate(11.5, 0.6);
-    stroke(c, '#cfc6e2', 0.9, (k) => { for (const x of [-2.6, -1.4, 1.4, 2.5]) { k.moveTo(x, -3.4); k.lineTo(x + 0.1, 0); } });
-    stroke(c, '#c08af0', 1.3, (k) => { k.moveTo(-3.6, -4.8); k.quadraticCurveTo(-6, -4, -5.2, -1.2); });
-    ell(c, 0, -4.4, 3.9, 1.9, '#ffffff'); stroke(c, '#ffffff', 2, (k) => { k.moveTo(2.6, -5); k.lineTo(4.2, -8); }); ell(c, 5, -8.4, 1.9, 1.15, '#ffffff');
-    stroke(c, '#ff9ac8', 1.1, (k) => { k.moveTo(3.4, -9.3); k.quadraticCurveTo(1.6, -7.6, 1.7, -5.4); });
-    poly(c, '#ffcf4a', [[4.6, -9.2], [6.6, -13], [5.8, -9]]); ell(c, 5.3, -8.6, 0.3, 0.35, '#2a2040');
-    c.restore();
-    for (const [x, y, s] of [[-8, -25, 1.6], [9.5, -23, 1.3], [-17, -20.5, 1.1], [18, -20, 1.2]]) poly(c, '#fff0a0', [[x, y - s], [x + s * 0.3, y - s * 0.3], [x + s, y], [x + s * 0.3, y + s * 0.3], [x, y + s], [x - s * 0.3, y + s * 0.3], [x - s, y], [x - s * 0.3, y - s * 0.3]]);
-  },
   volcan(c, { open }) {
     ell(c, 0, 0, 25, 3.2, 'rgba(20,10,10,.35)');
     poly(c, '#4c383c', [[-25, 0], [-17, -10], [-8, -30], [8, -30], [17, -10], [25, 0]]);
@@ -282,14 +268,14 @@ const ART = {
   },
 };
 
-function monument(id, size, k, awake, opts) {
+function monument(art, size, k, awake, opts) {
   const w = Math.ceil(56 * size * k), h = Math.ceil(50 * size * k);
   const cv = createCanvas(w, h);
   if (!cv) return null;
   const c = cv.getContext('2d');
   c.scale(size * k, size * k);
   c.translate(28, 45);
-  ART[id](c, opts);
+  art(c, opts);
   if (!awake) {
     const im = c.getImageData(0, 0, w, h), d = im.data;
     for (let i = 0; i < d.length; i += 4) if (d[i + 3]) [d[i], d[i + 1], d[i + 2]] = asleep([d[i], d[i + 1], d[i + 2]], SLEEP * 0.9);
@@ -324,36 +310,43 @@ export function rounded(c, x, y, w, h, r) {
 }
 
 // La route fait le tour du royaume ; un chemin monte de Prébois au volcan (rouge tant qu'il est fermé).
-// Un sentier mène de la Forêt à Sylvelune, le royaume des elfes : il s'ouvre avec trois pierres.
-const MAGIC = 3;
 const LOOP = ['prebois', 'marees', 'seve', 'givre', 'temps', 'soleil', 'aurore'];
 const RAINBOW = ['#ff5d73', '#ffa14a', '#ffe15a', '#5fd86e', '#55a9ff', '#a77bff'];
 
-const cache = { key: '', ground: null, arts: null };
+const kept = new Map(); // une image gardée par carte (royaume d'Iris, Sylvelune)
 
 /**
- * Dessine la carte dans la zone `box` et renvoie les zones à toucher : [{ id, x, y, w, h }] (repère de l'écran).
- * @param {object} o
- * @param {object[]} o.nodes         lieux (data/worldmap.js)
- * @param {Set<string>} o.stones     pierres trouvées
- * @param {boolean} o.freed          Alia est libre : tout est en couleurs, avec un arc-en-ciel
- * @param {string} o.here            lieu où se trouve le héros
- * @param {string} o.selected        lieu choisi
- * @param {Object<string,{kind:string}>} [o.marks]  repères « ! » et « ? »
- * @param {(cx:number, ground:number, size:number) => void} [o.hero]  dessine le héros
+ * Dessine une carte dans la zone `box` et renvoie les zones à toucher : [{ id, x, y, w, h }] (repère de l'écran).
+ * @param {object} view
+ * @param {object[]} view.nodes         lieux (data/worldmap.js)
+ * @param {string} view.here            lieu où se trouve le héros
+ * @param {string} view.selected        lieu choisi
+ * @param {Object<string,{kind:string}>} [view.marks]  repères « ! » et « ? »
+ * @param {(cx:number, ground:number, size:number) => void} [view.hero]  dessine le héros
+ * @param {object} look                 ce qui distingue une carte d'une autre
+ * @param {string} look.id
+ * @param {object} look.pal             couleurs du sol (voir IRIS)
+ * @param {Object<string,Function>} look.arts  un monument par lieu
+ * @param {Set<string>} look.awake      lieux en couleurs
+ * @param {object} [look.opts]          donné aux monuments
+ * @param {(k:{ c, pos, size, W, H, road }) => void} look.roads  chemins, sous les monuments
+ * @param {(n) => string|null|undefined} [look.gem]  couleur de la pierre du lieu ; null : place vide ; undefined : pas de pierre
+ * @param {(n) => number} [look.heroAt] écart du héros à gauche du lieu
  */
-export function paintKingdom(r, box, { nodes, stones, freed, here, selected, marks = {}, hero }) {
+export function paintMap(r, box, { nodes, here, selected, marks = {}, hero }, { id, pal, arts, awake, opts = {}, roads, gem: gemOf, heroAt }) {
   const c = r.ctx;
   const { w: W, h: H } = box;
   const k = Math.min(r.scale || 1, 3);
-  const open = stones.size >= LOOP.length - 1;
   const size = W > H ? Math.min(1.05, H / 172) : Math.min(1, H / 225);
-  const awake = new Set(freed ? nodes.map((n) => n.id) : ['prebois', 'volcan', ...(stones.size >= MAGIC ? ['sylve'] : []), ...stones]);
-  const key = [W, H, k, [...awake].sort(), open].join('|');
-  if (cache.key !== key) {
-    cache.key = key;
-    cache.ground = terrain(nodes, W, H, k, awake);
-    cache.arts = Object.fromEntries(nodes.map((n) => [n.id, monument(n.id, size, r.scale || 1, awake.has(n.id), { open })]));
+  const key = [W, H, k, [...awake].sort(), JSON.stringify(opts)].join('|');
+  let cache = kept.get(id);
+  if (cache?.key !== key) {
+    cache = {
+      key,
+      ground: terrain(nodes, W, H, k, awake, pal),
+      arts: Object.fromEntries(nodes.map((n) => [n.id, monument(arts[n.id], size, r.scale || 1, awake.has(n.id), opts)])),
+    };
+    kept.set(id, cache);
   }
   const pos = Object.fromEntries(nodes.map((n) => [n.id, placeOn(n, W, H)]));
   const order = [...nodes].sort((a, b) => pos[a.id].y - pos[b.id].y); // de l'arrière vers l'avant
@@ -375,14 +368,7 @@ export function paintKingdom(r, box, { nodes, stones, freed, here, selected, mar
       });
     }
   };
-  LOOP.forEach((a, i) => road(a, LOOP[(i + 1) % LOOP.length], 0.04, '#fff0c8'));
-  road('seve', 'sylve', 0, awake.has('sylve') ? '#e6c8ff' : '#b8b0c4');
-  road('prebois', 'volcan', 0, open ? '#fff0c8' : '#c96a4a');
-  if (freed) {
-    c.globalAlpha = 0.85;
-    RAINBOW.forEach((col, i) => stroke(c, col, 2.6 * size, (q) => q.arc(pos.volcan.x, pos.volcan.y - 4, (44 - i * 2.5) * size, Math.PI, 0)));
-    c.globalAlpha = 1;
-  }
+  roads({ c, pos, size, W, H, road });
   // monuments
   for (const n of order) {
     const { x, y } = pos[n.id];
@@ -397,7 +383,7 @@ export function paintKingdom(r, box, { nodes, stones, freed, here, selected, mar
   const fs = 6.6, lh = 7.2;
   for (const n of order) {
     const { x, y } = pos[n.id];
-    const sel = n.id === selected, pad = n.region ? 8 : 0;
+    const sel = n.id === selected, stone = gemOf?.(n), pad = stone !== undefined ? 8 : 0;
     c.font = `bold ${fs}px ${FONT}`;
     c.textAlign = 'left';
     c.textBaseline = 'middle';
@@ -413,7 +399,7 @@ export function paintKingdom(r, box, { nodes, stones, freed, here, selected, mar
     c.stroke();
     c.fillStyle = sel ? '#2b1b10' : '#fff3d6';
     n.sign.forEach((t, i) => c.fillText(t, lx + 3.5 + pad, ly + 1.7 + lh * (i + 0.5)));
-    if (pad) gem(c, lx + 6.4, ly + h / 2, 4, stones.has(n.region) ? STONE_COLORS[n.region][0] : null);
+    if (pad) gem(c, lx + 6.4, ly + h / 2, 4, stone);
     const tw = Math.max(44 * size, w);
     hits.push({ id: n.id, x: box.x + x - tw / 2, y: box.y + y - 32 * size, w: tw, h: ly + h - y + 32 * size });
   }
@@ -433,11 +419,38 @@ export function paintKingdom(r, box, { nodes, stones, freed, here, selected, mar
   }
   // le héros, là où il se trouve
   if (hero && pos[here]) {
-    const x = pos[here].x - (here === 'volcan' || here === 'prebois' ? 18 : 13) * size;
+    const x = pos[here].x - (heroAt?.(here) ?? 13) * size;
     ell(c, x, pos[here].y + 1.6, 6 * size, 1.7 * size, 'rgba(20,20,10,.4)');
     c.imageSmoothingEnabled = false;
     hero(x, pos[here].y + 2.6, 21 * size);
   }
   c.restore();
   return hits;
+}
+
+/**
+ * La carte du royaume d'Iris.
+ * @param {object} o  voir paintMap, et :
+ * @param {Set<string>} o.stones     pierres trouvées
+ * @param {boolean} o.freed          Alia est libre : tout est en couleurs, avec un arc-en-ciel
+ */
+export function paintKingdom(r, box, { stones, freed, ...view }) {
+  const open = stones.size >= LOOP.length - 1;
+  return paintMap(r, box, view, {
+    id: 'iris',
+    pal: IRIS,
+    arts: ART,
+    awake: new Set(freed ? view.nodes.map((n) => n.id) : ['prebois', 'volcan', ...stones]),
+    opts: { open },
+    gem: (n) => (n.region ? (stones.has(n.region) ? STONE_COLORS[n.region][0] : null) : undefined),
+    heroAt: (id) => (id === 'volcan' || id === 'prebois' ? 18 : 13),
+    roads: ({ c, pos, size, road }) => {
+      LOOP.forEach((a, i) => road(a, LOOP[(i + 1) % LOOP.length], 0.04, '#fff0c8'));
+      road('prebois', 'volcan', 0, open ? '#fff0c8' : '#c96a4a');
+      if (!freed) return;
+      c.globalAlpha = 0.85;
+      RAINBOW.forEach((col, i) => stroke(c, col, 2.6 * size, (q) => q.arc(pos.volcan.x, pos.volcan.y - 4, (44 - i * 2.5) * size, Math.PI, 0)));
+      c.globalAlpha = 1;
+    },
+  });
 }
