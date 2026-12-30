@@ -81,9 +81,12 @@ const LIST = {
   ],
 };
 
-const PREFIX = { francais: 'fr', histoire: 'hist', geographie: 'geo', sciences: 'sci', quotidien: 'vq', anglais: 'en' };
+const PREFIX = { maths: 'math', francais: 'fr', histoire: 'hist', geographie: 'geo', sciences: 'sci', quotidien: 'vq', anglais: 'en' };
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24);
 
-export const QUESTIONS_CLASSES = Object.entries(LIST).flatMap(([subject, rows]) => rows.map(([topic, ages, prompt, choices, explain, image]) => ({
-  id: `${PREFIX[subject]}-classe-${topic}-${slug(choices[0])}`, subject, topic, ages, type: 'choice', prompt, choices, answer: choices[0], explain, ...(image && { image }),
+/** Transforme une liste { matière: [[thème, âges, question, réponses, explication, image?]] } en questions. */
+export const build = (list, tag) => Object.entries(list).flatMap(([subject, rows]) => rows.map(([topic, ages, prompt, choices, explain, image]) => ({
+  id: `${PREFIX[subject]}-${tag}-${topic}-${slug(choices[0])}`, subject, topic, ages, type: 'choice', prompt, choices, answer: choices[0], explain, ...(image && { image }),
 })));
+
+export const QUESTIONS_CLASSES = build(LIST, 'classe');
