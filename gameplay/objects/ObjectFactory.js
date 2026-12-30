@@ -1,4 +1,4 @@
-import { Pickup, Chest, LightDoor, Npc, Sign, PushBlock, PressurePlate, Gate, LockedDoor, Lever, TileSwitch, StrayPet, Brazier, IceWall, Target, CrystalSwitch, Spikes, ArrowTrap, Crumble, Buried, Statue, Drum, Post, Geyser } from './objects.js';
+import { Pickup, Chest, LightDoor, Npc, Sign, PuzzleTable, PushBlock, PressurePlate, Gate, LockedDoor, Lever, TileSwitch, StrayPet, Brazier, IceWall, Target, CrystalSwitch, Spikes, ArrowTrap, Crumble, Buried, Statue, Drum, Post, Geyser } from './objects.js';
 import { Sprout, LampTree, StarPlot, Apparition, Beacon } from './magic.js';
 import { Boulder, FlyingBook } from './levitation.js';
 import { CloudSheep } from './echo.js';
@@ -42,6 +42,7 @@ export function standardFactory() {
   f.register('lightdoor', (s) => new LightDoor(s));
   f.register('npc', (s) => new Npc(s));
   f.register('sign', (s) => new Sign(s));
+  f.register('puzzletable', (s) => new PuzzleTable(s));
   f.register('block', (s) => new PushBlock(s));
   f.register('plate', (s) => new PressurePlate(s));
   f.register('gate', (s) => new Gate(s));

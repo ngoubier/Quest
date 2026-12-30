@@ -34,6 +34,13 @@ const ART = {
   tr_miroir: '...gggggg...|..gyccccGg..|.gyccwwccGg.|.gccwwcccCg.|.gcwwccccCg.|.gcwccccCCg.|..gcccccCg..|...gGCCGg...|....gggg....|.....gG.....|.....gG.....|.....pP.....',
   tr_lune: '....ggg.....|..ggyyg.....|.ggyyg....w.|.gyyg....wsw|ggyyg.....w.|gyyyg.......|gyyygg......|ggyyygg...gg|.gyyyygggggg|.ggyyyyyyyG.|..gggyyygG..|....GGGG....',
   tr_rubis: '............|...rrrrrr...|..rmmrrrRR..|.rmmrrrrrRR.|.RRRRRRRRRR.|.rmrrrrrrRR.|..rmrrrrRR..|..rrrrrRRR..|...rrrrRR...|....rrRR....|.....rR.....|............',
+  // la table des énigmes (son hibou) et les objets enchantés
+  puzzle_table: '...N....N...|...NnnnnN...|..NnwnnwnN..|..NnknnknN..|..NnnggnnN..|...NiiiiN...|.nnnnnnnnnn.|.nbbnggnrrn.|.nnnnnnnnnn.|..NNNNNNNN..|...Nn..nN...|...NN..NN...',
+  ench_boots: '..nnnnn.....|..ggggg.....|..nonnN.....|..nonnN...cc|..nonnN.ccwc|..nonnNccwc.|..nonnncccc.|..nnonnnnN..|..nnnoonnnN.|..nnnnnnnnN.|..GGGGGGGGG.|..NNN..NNNN.',
+  ench_magnet: '..rrrrrrrr..|.rrmmrrrrrr.|.rmmrrrrrrR.|.rmrrRRrrrR.|.rmrR..RrrR.|.rmrR..RrrR.|.rmrR..RrrR.|.rrrR..RrrR.|.wwwS..wwwS.|.wwsS..wwsS.|............|..g..gg..g..',
+  ench_lens: '...gggg.....|..gcccCg....|.gcwwcccg...|.gcwccccg...|.gcccccCg...|.gCcccCCg...|..gcCCCg....|...gggggG...|......Gnn...|.......nnn..|........nnN.|.........NN.',
+  ench_purse: '....gGgg....|...gG..gg...|....pppp....|...GggggG...|..pppppppP..|.ppmpppppPP.|.pmppggppPP.|.pmpgggGpPP.|.pppgggGpPP.|.ppppgGppPP.|..pppppPPP..|...PPPPPP...',
+  ench_gem: '............|..cccccccc..|.cwwccccpCC.|cwwcccccppCC|CCCCCCCCCCCC|.cwccccpppC.|..cwcccppC..|...cwcppC...|....ccpC....|.....pC.....|......C.....|............',
   tr_casque: '......rr....|....rrrrr...|...rrsssrr..|..rssssssS..|..swssssssS.|..swssssssS.|..sddddddddS|..ssssssssS.|..sdsdsdsdS.|..ssssssssS.|...sssssSS..|....SSSSS...',
 };
 

@@ -3,6 +3,8 @@
 // la carte du royaume ; la reprendre ouvre la carte du monde et la quête des 6 pierres.
 // Uniquement des DONNÉES : toute la logique vient de gameplay/ et engine/.
 
+import { ENCHANTED } from '../../gameplay/logic/rewards.js';
+
 export const LEGEND = {
   '.': 'floor',
   ',': 'floor_alt',
@@ -26,6 +28,7 @@ const healUse = (n, label) => (adv) => {
 };
 
 export const ITEMS = {
+  ...Object.fromEntries(Object.values(ENCHANTED).map((o) => [o.id, { icon: o.id, name: o.name.toLowerCase(), description: `${o.power} Objet enchanté des énigmes du hibou.`, max: 1, quest: true, charm: true }])),
   coin: { icon: 'coin', word: 'coin', max: 999, sound: 'coin', bag: false },
   key: { icon: 'key', word: 'key', max: 9, bag: false },
   hint: { icon: 'hint', name: 'indice', plural: 'indices', max: 99, sound: 'secret', bag: false },
@@ -567,7 +570,7 @@ export const MAPS = {
       '#..........aaaa.............~~~~~~~~~~.#',
       '#.......N..eeee..bbb.........~~~~~~~~..#',
       '#..........wwQw..bnb.......Y...~~~~....#',
-      '#....A.....M..Z..b.b...................#',
+      '#....A.H...M..Z..b.b...................#',
       'V==P===========================......c.#',
       '#......=..............,..........m.....#',
       '#..S...=..G.......E....................#',
@@ -589,6 +592,7 @@ export const MAPS = {
     ],
     objects: {
       A: ELDER,
+      H: { type: 'puzzletable' }, // les énigmes du hibou
       // Sortie vers la carte du monde (fermée tant que l'Ancien n'a pas raconté la légende)
       V: { type: 'warp', tile: 'path', worldMap: true, back: [1, 6] },
       M: COOK,

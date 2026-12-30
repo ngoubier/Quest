@@ -270,6 +270,8 @@ export class Enemy extends Actor {
     this.adv.state.addCounter(`kills_${this.kind}`);
     this.game.events.emit('enemy:killed', { kind: this.kind, enemy: this });
     if (this.loot) this.adv.spawnPickup('coin', this.cx - 8, this.cy - 8, 15, this.loot);
+    // Bourse enchantée : une fois sur deux, une pièce de plus.
+    if (this.adv.power('purse') && Math.random() < 0.5) this.adv.spawnPickup('coin', this.cx - 2, this.cy - 10, 10);
     // Monstre doré : une gerbe de pièces tout autour.
     if (this.kind === 'goldblob') {
       for (let k = 0; k < 10; k++) {

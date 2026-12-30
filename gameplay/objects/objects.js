@@ -32,6 +32,8 @@ export class WorldObject extends Entity {
 }
 
 // ------------------------------------------------------------------ objet à ramasser
+const MAGNET = 72; // portée de l'aimant enchanté, en pixels de jeu
+
 export class Pickup extends WorldObject {
   /** props : { item, count?, hidden? (caché sous une tuile coupable), persist? } */
   constructor({ x, y, uid, props }) {
@@ -62,6 +64,12 @@ export class Pickup extends WorldObject {
     } else if (this.props.lifetime && this.t > this.props.lifetime) return this.kill();
     if (this.hidden) return;
     const hero = this.adv.hero;
+    // Aimant enchanté : le butin tombé d'un monstre ou d'un buisson vient au héros.
+    if (hero && this.props.lifetime && !this.carrier && this.t > 0.5 && ['coin', 'heart'].includes(this.props.item) && this.adv.power('magnet')) {
+      const [dx, dy] = [hero.cx - this.cx, hero.cy - this.cy];
+      const d = Math.hypot(dx, dy);
+      if (d > 1 && d < MAGNET) (this.x += (dx / d) * Math.min(d, 130 * dt)), (this.y += (dy / d) * Math.min(d, 130 * dt));
+    }
     if (hero && rectsOverlap(this, hero)) {
       // Sac plein : l'objet reste au sol.
       if (!this.adv.collect(this.props.item, this.props.count ?? 1, { feedback: true })) return;
@@ -414,6 +422,27 @@ export class Sign extends WorldObject {
   draw(r) {
     if (this.props.sprite) return objSheet(this).draw(r, this.props.sprite, this.x - 1, this.y - 6);
     this.world.game.themes.current.sprites.chars.draw(r, 'sign', this.x - 1, this.y - 6);
+  }
+}
+
+// ------------------------------------------------------------------ table des énigmes
+/** Ouvre les jeux de logique (ui/LogicScene.js). */
+export class PuzzleTable extends WorldObject {
+  constructor({ x, y, uid, props }) {
+    super({ x: x + 1, y: y + 6, w: 14, h: 10, uid, props, solid: true, tags: ['puzzletable'] });
+    this.shadow = 7;
+  }
+
+  get verb() {
+    return 'play';
+  }
+
+  talk() {
+    this.adv.openLogic();
+  }
+
+  draw(r) {
+    objSheet(this).draw(r, 'puzzle_table', this.x - 1, this.y - 6);
   }
 }
 

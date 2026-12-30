@@ -107,7 +107,7 @@ addEventListener('resize', relayout);
 /** Le grand bouton montre l'action qui va se passer ; `changed` : elle vient de changer, le bouton le signale (sauf retour à l'épée). */
 function showAction(id, word, changed = false) {
   lastAction = [id, word];
-  const icon = { talk: 'talk', open: 'chest', read: 'scroll', use: 'gear', look: 'bulb', ride: 'star', dismount: 'star', enter: 'chest', human: 'star', strike: 'sword' }[id];
+  const icon = { talk: 'talk', open: 'chest', read: 'scroll', use: 'gear', look: 'bulb', play: 'bulb', ride: 'star', dismount: 'star', enter: 'chest', human: 'star', strike: 'sword' }[id];
   controls?.setAction('action', word, game.pictures.url(`icons/${icon}`), { color: ACTION_COLORS[id], signal: changed && id !== 'strike' });
 }
 
@@ -225,6 +225,11 @@ const config = () => ({
     fireSword: { item: 'stone_soleil' }, // coups d'épée doubles
     bubble: { item: 'stone_marees' }, // une bulle bloque un coup
     armor: { item: 'iris_armor' }, // dégâts de Morgor divisés par 2
+    // Objets enchantés des jeux de logique (gameplay/logic/rewards.js)
+    swift: { item: 'ench_boots' }, // court plus vite
+    magnet: { item: 'ench_magnet' }, // attire le butin
+    lens: { item: 'ench_lens' }, // prévient près d'un trésor caché
+    purse: { item: 'ench_purse' }, // les monstres laissent plus de pièces
   },
   hidden: { list: HIDDEN, coins: 10, placeName: (id) => worldOf(id).name, isOpen: (id, state) => id === 'prebois' || (check('world_open', state) && check(worldOf(id).open, state)) }, // trésors cachés
   golden: { def: GOLDEN, life: 18, first: 240, every: [600, 1080] }, // monstre doré (gameplay/actors/golden.js)

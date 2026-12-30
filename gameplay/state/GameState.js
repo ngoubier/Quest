@@ -12,6 +12,7 @@ import { moveGauge, QUESTION_GAUGE, COMBAT_GAUGE } from '../difficulty.js';
 //  - difficulty : niveau des combats (-2 à +2) et sa jauge ; celui des questions est dans quiz (voir difficulty.js)
 //  - daily     : défi du jour { offered, done : derniers jours où il a été proposé / réussi, count : nombre de défis }
 //  - album     : fiches « Le savais-tu ? » gagnées (identifiants de questions, voir quiz/album.js)
+//  - logic     : jeux de logique { stars: { jeu: 0 à 3 } } (voir logic/rewards.js)
 //  - playTime  : temps de jeu (s) ; cooldowns : délais d'attente (en temps de jeu)
 // Chaque modification émet 'change' : les quêtes et les énigmes se réévaluent.
 
@@ -33,6 +34,7 @@ export class GameState {
     this.difficulty = { combat: 0, gauge: 0 };
     this.daily = { offered: null, done: null, count: 0 };
     this.album = [];
+    this.logic = { stars: {} };
     this.playTime = 0;
     this.cooldowns = {};
     this.bagSize = 10;
@@ -230,7 +232,7 @@ export class GameState {
 
   // --- sauvegarde
   toJSON() {
-    return structuredClone({ flags: this.flags, counters: this.counters, items: this.items, hp: this.hp, maxHp: this.maxHp, quests: this.quests, profile: this.profile, quiz: this.quiz, playTime: this.playTime, cooldowns: this.cooldowns, bagSize: this.bagSize, petTime: this.petTime, equipped: this.equipped, difficulty: this.difficulty, daily: this.daily, album: this.album, lastQuest: this.lastQuest });
+    return structuredClone({ flags: this.flags, counters: this.counters, items: this.items, hp: this.hp, maxHp: this.maxHp, quests: this.quests, profile: this.profile, quiz: this.quiz, playTime: this.playTime, cooldowns: this.cooldowns, bagSize: this.bagSize, petTime: this.petTime, equipped: this.equipped, difficulty: this.difficulty, daily: this.daily, album: this.album, logic: this.logic, lastQuest: this.lastQuest });
   }
 
   load(data) {
