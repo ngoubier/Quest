@@ -321,7 +321,7 @@ export const lava = ({ magma = false } = {}) => make(new THREE.MeshBasicMaterial
       diffuseColor.rgb = c;`,
   } });
 /** Salle de pierre : grandes dalles sombres et polies, usées, poussière de cendre. Zones comme `cinder` (r : allée, plus claire). */
-export const hall = () => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.55 }), 'hall', {
+export const hall = ({ night = false } = {}) => make(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.55 }), night ? 'hall-night' : 'hall', { // `night` : ardoise violette (tour de Malombre)
   frag: CELLS + 'vec3 gSl, gE; float gRo;\n', swaps: { opaque_fragment: 'outgoingLight += diffuseColor.rgb * lampAt(vW) + gE;\n#include <opaque_fragment>',
     color_fragment: `vec2 p = vW.xz; vec4 k = maskAt(p); float under = shade(p, 0.0);
       vec3 st = texture(tCol, vec3(p * 0.42, 3.0)).rgb * 2.0, rs = texture(tRel, vec3(p * 0.42, 3.0)).xyz, fine = texture(tCol, vec3(p * 1.3, 6.0)).rgb * 2.0, d = texture(tCol, vec3(p * 0.7, 2.0)).rgb * 2.0;
@@ -332,7 +332,7 @@ export const hall = () => make(new THREE.MeshStandardMaterial({ roughness: 1, en
       float heat = smoothstep(0.05, 0.28, texture2D(tLamp, p / gSize).r) * smoothstep(0.05, 0.4, k.b);
       gE = vec3(1.6, 0.30, 0.03) * crack * heat * (0.6 + 0.4 * sin(gTime * 0.9 + h * 20.0));
       gSl = vec3(rs.x - 0.5, 0.0, rs.y - 0.5) * 0.8 + (1.0 - joint) * vec3(e.x < e.y ? sign(f.x - 0.5) : 0.0, 0.0, e.x < e.y ? 0.0 : sign(f.y - 0.5)) * 0.5 + vec3(h - 0.5, 0.0, fract(h * 7.3) - 0.5) * 0.06;
-      gRo = mix(mix(0.42, 0.62, st.g * 0.5), 1.0, max(dust, 1.0 - joint)); diffuseColor.rgb = g0 * mix(vec3(1.0), vec3(0.40, 0.36, 0.44), under * 1.1);`,
+      gRo = mix(mix(0.42, 0.62, st.g * 0.5), 1.0, max(dust, 1.0 - joint)); diffuseColor.rgb = g0 * ${night ? 'vec3(1.18, 1.16, 1.85) *' : ''} mix(vec3(1.0), vec3(0.40, 0.36, 0.44), under * 1.1);`,
     roughnessmap_fragment: `float roughnessFactor = gRo;`,
     normal_fragment_maps: `normal = normalize((viewMatrix * vec4(normalize(vec3(0.0, 1.0, 0.0) - gSl), 0.0)).xyz);`,
   } });

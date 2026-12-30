@@ -30,7 +30,7 @@ const HEIGHT = { wall: [1.1], cliff: [1.5, 0.5], shop_wall: [1.3], shelf: [1.2],
   // forêt, Bourg-Lanterne
   oak_bark: [2], oak_wall: [1.2], oak_hole: [0], leaf_wall: [1.1, 0.3], house_inwall: [1.3], bookshelf: [1.3], fireplace: [1.2], table: [0.5], bed: [0.35], stall: [0.8], crate: [0.7], fountain: [0.45], flowerbed: [0.2], sewer_wall: [1.1], tower_wall: [2.6], tower_clock: [2.6],
   // labyrinthe (murs bas : on voit toujours où l'on est), désert, Marées, Volcan Noir
-  maze_wall: [0.45], cracked_wall: [0.45], hedge: [0.45], temple_wall: [1.2], temple_top: [1.7], boat: [0.4], reef: [1, 0.5], castle_wall: [1.8], castle_block: [1.2], secret_wall: [1.2], cracked_block: [1.2], cracked_rock: [0.9], forge: [0.8], anvil: [0.4] };
+  maze_wall: [0.45], cracked_wall: [0.45], hedge: [0.45], temple_wall: [1.2], temple_top: [1.7], boat: [0.4], reef: [1, 0.5], castle_wall: [1.8], castle_block: [1.2], secret_wall: [1.2], cracked_block: [1.2], tower_block: [1.3], tower_door: [0], cracked_rock: [0.9], forge: [0.8], anvil: [0.4] };
 const ROOF = { roof_eave: 1, awning: 1, roof_brown: 1, roof_green: 1, roof_red: 1, roof_blue: 1, hut_roof: 1 };
 const DOME = { igloo_roof: 1, igloo: 1, igloo_door: 1 }; // un groupe = un igloo rond
 const FACADE = { shopfront: 1, shop_entrance: 1, cabin_wall: 1, door: 1, house_wall: 1, house_door: 1, door_blue: 1, door_red: 1, hut_wall: 1 };
@@ -454,7 +454,7 @@ export function buildDecor(world, { mobile = false, shine = false, ripples = fal
 }
 
 const INSIDE = /_(shop|mairie|biblio|fernand|bleue|auberge|boulangerie|pelagie|bazar|chene|egouts|temple|arene|chateau|tour)$/; // lieux fermés : rien autour
-const SKY = { sylve: '#9d92cc', sylve_marais: '#5c6a7c', sylve_iles: '#9cccf0', sylve_nid: '#8c98cc', overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16', givre: '#cfe0f4', givre_shop: '#1c2a48', givre_temple: '#1c2a48', seve: '#7fae72', seve_chene: '#1e1408', aurore: '#2c2448', aurore_egouts: '#0a1410', temps: '#8f86b8', temps_arene: '#2a1c34', soleil: '#f0d49a', soleil_temple: '#1e1206', marees: '#a8dcec', marees_fond: '#2a74ac', volcan: '#4a2420', volcan_chateau: '#140810' };
+const SKY = { sylve: '#9d92cc', sylve_marais: '#5c6a7c', sylve_iles: '#9cccf0', sylve_nid: '#8c98cc', sylve_malombre: '#1c1a40', sylve_cime: '#2a2c60', overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16', givre: '#cfe0f4', givre_shop: '#1c2a48', givre_temple: '#1c2a48', seve: '#7fae72', seve_chene: '#1e1408', aurore: '#2c2448', aurore_egouts: '#0a1410', temps: '#8f86b8', temps_arene: '#2a1c34', soleil: '#f0d49a', soleil_temple: '#1e1206', marees: '#a8dcec', marees_fond: '#2a74ac', volcan: '#4a2420', volcan_chateau: '#140810' };
 export const isInside = (mapId) => mapId === 'shop' || INSIDE.test(mapId);
 /** Couleur du ciel (au-delà de la carte). */
 export const skyOf = ({ mapId, mapDef }) => SKY[mapId] ?? (INSIDE.test(mapId) ? '#1e1408' : SKY[mapDef?.level]) ?? SKY.overworld;

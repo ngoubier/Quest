@@ -6,6 +6,7 @@
 import { callMount, castSpell, drinkLynx } from '../../gameplay/index.js';
 import { FEATHER_RECIPE, MARAIS_ITEMS, MARAIS_MAPS, MARAIS_QUESTS } from './sylve-marais.js'; // étape 3
 import { ILES_ITEMS, ILES_MAPS, ILES_QUESTS, PHENIX, STONE_RECIPE } from './sylve-iles.js'; // étape 4
+import { CORBIN_HOME, MALOMBRE_HOME, QUEEN_TOUR, TOUR_ITEMS, TOUR_MAPS, TOUR_QUESTS } from './sylve-tour.js'; // étape 5
 
 export const SYLVE_ITEMS = {
   spell_grow: {
@@ -31,6 +32,7 @@ export const SYLVE_ITEMS = {
   },
   ...MARAIS_ITEMS,
   ...ILES_ITEMS,
+  ...TOUR_ITEMS,
   grimoire: { icon: 'grimoire', name: 'grimoire des potions', description: 'Les recettes d’Ondin. Toutes les mesures y sont, il faut juste savoir compter.', quest: true },
   star_berry: { icon: 'star_berry', name: 'baie d’étoile', plural: 'baies d’étoile', description: 'Une baie violette, avec une étoile dedans. On en presse le jus pour les potions.', max: 12, quest: true },
   moon_shroom: { icon: 'moon_shroom', name: 'champignon de lune', plural: 'champignons de lune', description: 'Il pousse sous les rochers magiques. On le réduit en poudre pour les potions.', max: 6, quest: true },
@@ -138,6 +140,7 @@ export const SYLVE_QUESTS = [
   },
   ...MARAIS_QUESTS,
   ...ILES_QUESTS,
+  ...TOUR_QUESTS,
 ];
 
 // ----------------------------------------------------------------- potions
@@ -231,7 +234,7 @@ const QUEEN = {
       do: [{ say: ['Tu as maintenant ta maison chez les elfes. Reviens t’y reposer quand tu veux.', 'Ondin le sorcier vient de rentrer de voyage ! Il connaît d’autres sorts, et les secrets des licornes. Sa tour est au nord de la rivière.'] }],
     },
     { when: { quest: 'licornes', status: 'active' }, do: [{ say: 'Ondin t’a confié nos licornes ? Alors elles sont en de bonnes mains.' }] },
-    { when: { quest: 'iles', status: 'done' }, do: [{ say: ['Des dragons dans mon ciel ! Le petit Brin court partout en battant des bras.', 'Malombre n’a plus que sa tour, {player}. Bientôt, tout Sylvelune t’y accompagnera.'] }] },
+    ...QUEEN_TOUR,
     { when: { quest: 'marais', status: 'done' }, do: [{ say: ['Le marais chante à nouveau, on l’entend jusqu’ici. Merci, {player}.', 'Il ne reste à Malombre que ses îles, et sa tour. Il a peur de toi, maintenant. Repose-toi bien.'] }] },
     { do: [{ say: ['J’ai vu passer Étoile, avec toi sur son dos ! Il y a si longtemps qu’une licorne n’avait plus galopé ici.', 'Mais Malombre a senti toute cette lumière. Il se cache dans le marais, au-delà de la forêt. Va voir Ondin, dans sa tour : il a préparé un nouveau sort.'] }] },
   ],
@@ -542,6 +545,7 @@ const FOAL = {
 export const SYLVE_MAPS = {
   ...MARAIS_MAPS,
   ...ILES_MAPS,
+  ...TOUR_MAPS,
   // La tour : la salle des potions, puis la bibliothèque. Un rocher ferme la niche du grimoire ; l'autre va sur la dalle, en deux vols.
   sylve_tour: {
     name: 'La tour d’Ondin',
@@ -608,8 +612,8 @@ export const SYLVE_MAPS = {
       'TTTTTTTT..........p........1=..........TTTTTTT',
       'TTTTTTTT..u................==..........TTTTTTT',
       'TTTTTTTT.........M.........==..........TTTTTTT',
-      'TTTTTT...............Q.....==............TTTTT',
-      'TTTTTT.p.........N.........==.......u..h.TTTTT',
+      'TTTTTT...............Q.....==.j..........TTTTT',
+      'TTTTTT.p.........N.........==...k...u..h.TTTTT',
       'TTTTTT....b..E.............==..uF...b....TTTTT',
       'TTTTTT........u.......=======............TTTTT',
       'TTTTTTTT.b............==..........p....TTTTTTT',
@@ -621,6 +625,8 @@ export const SYLVE_MAPS = {
     objects: {
       V: { type: 'warp', tile: 'path', worldMap: true, back: [22, 30] },
       Q: QUEEN,
+      j: MALOMBRE_HOME,
+      k: CORBIN_HOME,
       E: GUARD,
       F: { ...MUSICIAN, wander: true },
       G: KID,

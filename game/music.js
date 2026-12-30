@@ -37,6 +37,15 @@ export const SONGS = {
       C: { chords: 'G A D D', melody: 'd6 - b5 - g5 - | e5 - a5 - c#6 - | d6 - a5 - f#5 - | d5 - - - . .' },
     },
   },
+  // La tour de Malombre : une valse triste, sur la pointe des pieds. Sa deuxième partie se réchauffe : il y a eu de la lumière ici.
+  sylve_malombre: {
+    bpm: 92, steps: 6, form: 'A A B A C', style: 'valse', lead: 'flute', leadVol: 0.13,
+    parts: {
+      A: { chords: 'Am F Dm E', melody: 'e5 - - c5 b4 - | a4 - c5 f5 - - | d5 - - a4 d5 - | e5 - - g#4 b4 -' },
+      B: { chords: 'C G Am F', melody: 'g5 - e5 c5 - e5 | d5 - b4 g4 - b4 | c5 - e5 a5 - - | f5 - e5 c5 - -' },
+      C: { chords: 'Dm Am E Am', melody: 'f5 - d5 a4 - - | e5 - c5 a4 - - | b4 - d5 g#4 - b4 | a4 - - - . .' },
+    },
+  },
   // Les îles volantes : une grande mélodie qui plane.
   sylve_iles: {
     bpm: 104, steps: 6, form: 'A B A C', style: 'valse', lead: 'flute', leadVol: 0.15,

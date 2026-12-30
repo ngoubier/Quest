@@ -3,7 +3,7 @@
 import { P, humanoid } from '../demos/01-moteur/themes.js';
 import { P as H, R, disc, tint, waterHD } from '../demos/02-gameplay/hd.js';
 import { characterHD } from '../demos/02-gameplay/hd-people.js';
-import { SYLVE_ART, SYLVE_FOLK, bog, bolt, cloudTop, galeWind, nimbus, skyHole, zap, burrow, lamptree, lilypads, mud, starhouse, toadling, tongue, wisp } from './art/sylve.js';
+import { SYLVE_ART, SYLVE_FOLK, beacon, nightHole, umbra, bog, bolt, cloudTop, galeWind, nimbus, skyHole, zap, burrow, lamptree, lilypads, mud, starhouse, toadling, tongue, wisp } from './art/sylve.js';
 import { BOSS_ART, paintBossHD } from './art/bosses.js';
 import { unit } from './art/kit.js';
 import { paintRows } from './art/tresors.js';
@@ -11,6 +11,23 @@ import { paintRows } from './art/tresors.js';
 const WATER = { base: '#2f63c9', deep: '#2a58b8', light: '#9ac0f8' };
 
 const twice = (c, fn) => (c.save(), c.scale(2, 2), fn(c), c.restore());
+const towerStone = (c, s, rng) => {
+  P(c, 0, 0, 16, 16, '#1c1734');
+  for (let y = 0; y < 4; y++) for (let x = -1; x < 2; x++) {
+    const col = tint('#5a5284', rng ? rng.pick([0, 0.07, -0.07]) : ((x + y) % 2) * 0.06);
+    P(c, x * 8 + (y % 2) * 4 + 0.5, y * 4 + 0.5, 7, 3, col);
+    P(c, x * 8 + (y % 2) * 4 + 0.5, y * 4 + 0.5, 7, 0.6, tint(col, 0.22));
+  }
+};
+const towerSlab = (c, { rng }) => {
+  P(c, 0, 0, 16, 16, '#39335a');
+  for (const [x, y] of [[0, 0], [8, 0], [0, 8], [8, 8]]) { const col = tint('#474070', rng.pick([0, 0.05, -0.05])); P(c, x + 0.4, y + 0.4, 7.2, 7.2, col); P(c, x + 0.4, y + 0.4, 7.2, 0.5, tint(col, 0.14)); }
+};
+const vineWalk = (c, { rng }) => {
+  for (const x of [1, 4.8, 8.6, 12.2]) (P(c, x, 0, 3, 16, '#2f6a2c'), P(c, x + 0.5, 0, 1.7, 16, '#5a9a44'));
+  for (const y of [3, 11]) (P(c, 0, y, 16, 2, '#3f7a36'), P(c, 0, y, 16, 0.8, '#7ac05a'));
+  for (let i = 0; i < 5; i++) P(c, rng.int(1, 13), rng.int(1, 14), 2, 1.2, '#a8e07a');
+};
 export const SYLVE_TILES = {
   /** Nénuphars : ils ne portent qu'un renard (ou qui a bu la potion de plume). Les tirs passent au-dessus. */
   lily: {
@@ -53,6 +70,45 @@ export const SYLVE_TILES = {
     paint: (c, o) => (P(c, 0, 0, 16, 16, '#8fc4ee'), cloudTop(c, o), galeWind(c, o)),
     paintHD: (c, o) => (H(c, 0, 0, 32, 32, '#8fc4ee'), twice(c, (k) => (cloudTop(k, o), galeWind(k, o)))),
   },
+  // ---- la tour de Malombre
+  tower_block: { solid: true, props: { shadow: true }, paint: (c) => towerStone(c, 1), paintHD: (c, o) => twice(c, (k) => towerStone(k, 1, o.rng)) },
+  tower_floor: { paint: (c, o) => towerSlab(c, o), paintHD: (c, o) => twice(c, (k) => towerSlab(k, o)) },
+  tower_rug: {
+    paint: (c) => (P(c, 0, 0, 16, 16, '#4a3a86'), P(c, 1, 0, 1, 16, '#c8b060'), P(c, 14, 0, 1, 16, '#c8b060'), P(c, 7, 7, 2, 2, '#8ae0d8'), P(c, 7, 0, 2, 1, '#6a5aa8'), P(c, 7, 15, 2, 1, '#6a5aa8')),
+  },
+  /** L'escalier de la cime, dans son arche. */
+  tower_door: {
+    paint: (c) => {
+      towerStone(c, 1);
+      P(c, 2, 2, 12, 14, '#17122c');
+      for (let i = 0; i < 5; i++) P(c, 3 + i * 0.5, 13 - i * 2.4, 10 - i, 1.6, ['#8a82ac', '#756d98', '#605884', '#4c4570', '#3a345c'][i]);
+    },
+  },
+  /** Le vide, sous la tour : on y tombe, et Azurine rattrape (`caught` de la carte). */
+  night: {
+    props: { pit: true, sky: true, low: true },
+    paint: (c, o) => (P(c, 0, 0, 16, 16, '#1e1a44'), nightHole(c, o)),
+    paintHD: (c, o) => (H(c, 0, 0, 32, 32, '#1e1a44'), twice(c, (k) => nightHole(k, o))),
+  },
+  /** Le même vide, derrière un parapet : on n'y tombe pas. */
+  night_rim: {
+    props: { needs: 'wings', sky: true, low: true },
+    paint: (c, o) => (P(c, 0, 0, 16, 16, '#1e1a44'), nightHole(c, o)),
+    paintHD: (c, o) => (H(c, 0, 0, 32, 32, '#1e1a44'), twice(c, (k) => nightHole(k, o))),
+  },
+  /** Des lianes au-dessus du vide. */
+  vine_walk: {
+    paint: (c, o) => (P(c, 0, 0, 16, 16, '#1e1a44'), vineWalk(c, o)),
+    paintHD: (c, o) => (H(c, 0, 0, 32, 32, '#1e1a44'), twice(c, (k) => vineWalk(k, o))),
+  },
+  /** Le vent s'engouffre par les fenêtres : il faut la potion de pierre. */
+  tower_gale: {
+    frames: 2,
+    fps: 4,
+    props: { needs: 'stone', low: true },
+    paint: (c, o) => (towerSlab(c, o), galeWind(c, o)),
+    paintHD: (c, o) => twice(c, (k) => (towerSlab(k, o), galeWind(k, o))),
+  },
   /** Lianes tressées au-dessus de l'eau : elles poussent avec le sort Croissance. */
   vine_bridge: {
     frames: 2,
@@ -73,7 +129,7 @@ export const SYLVE_TILES = {
   },
 };
 
-export const SYLVE_OBJECT_FRAMES = [...Object.keys(SYLVE_ART), 'vine_seed', 'lamp_seed', 'soil_plot', 'rune_rock', 'magic_cauldron', 'wisp_0', 'wisp_1', 'toad_0', 'toad_1', 'mud_0', 'mud_1', 'burrow', 'burrow_shut', 'tongue', 'tongue_tip', 'nimbus_0', 'nimbus_1', 'zap_0', 'zap_1', 'bolt'];
+export const SYLVE_OBJECT_FRAMES = [...Object.keys(SYLVE_ART), 'vine_seed', 'lamp_seed', 'soil_plot', 'rune_rock', 'magic_cauldron', 'wisp_0', 'wisp_1', 'toad_0', 'toad_1', 'mud_0', 'mud_1', 'burrow', 'burrow_shut', 'tongue', 'tongue_tip', 'nimbus_0', 'nimbus_1', 'zap_0', 'zap_1', 'bolt', 'umbra_0', 'umbra_1'];
 
 export function paintSylveObject(c, name) {
   if (SYLVE_ART[name]) return paintRows(c, SYLVE_ART[name]);
@@ -93,6 +149,9 @@ export function paintSylveObject(c, name) {
     case 'zap_0':
     case 'zap_1':
       return void zap(c, name === 'zap_1' ? 1 : 0);
+    case 'umbra_0':
+    case 'umbra_1':
+      return void umbra(c, name === 'umbra_1' ? 1 : 0);
     case 'bolt':
       return void bolt(c);
     case 'burrow':
@@ -207,10 +266,11 @@ export function paintSylvePersonHD(c, who, dir, step) {
 }
 
 // ------------------------------------------------------------------ images de deux cases (feuille « boss »)
-export const SYLVE_BIG = ['lamptree_0', 'lamptree_1', 'starhouse', 'gobelune_0', 'gobelune_1', 'gobelune_shield', 'orageon_0', 'orageon_1', 'orageon_shield'];
+export const SYLVE_BIG = ['lamptree_0', 'lamptree_1', 'starhouse', 'gobelune_0', 'gobelune_1', 'gobelune_shield', 'orageon_0', 'orageon_1', 'orageon_shield', 'malombre_0', 'malombre_1', 'malombre_shield', 'beacon_0', 'beacon_1'];
 export const paintSylveBig = (c, name) => {
   const [who, pose] = name.split('_');
   if (BOSS_ART[who]) return unit(c, 16, 30, 32, (k) => (pose === 'shield' ? BOSS_ART[who].shield(k, 0) : BOSS_ART[who].draw(k, Number(pose), 0)));
+  if (who === 'beacon') return beacon(c, pose === '1');
   return name === 'starhouse' ? starhouse(c) : lamptree(c, name === 'lamptree_1');
 };
 export const paintSylveBigHD = (c, name) => paintBossHD(c, name) || (twice(c, (k) => paintSylveBig(k, name)), true);
