@@ -22,7 +22,8 @@ export const SYLVELUNE = [
   { opens: ['sy_lac', 'sy_ecole', 'sy_jardin', 'sy_arbres'], quests: ['licornes', 'livres', 'moon_petals'], flags: ['sy_petals', 'sy_ondin', 'sy_foal', 'sy_etoile', 'sy_books', 'sy_plate'], items: ['spell_lift', 'spell_fox', 'silver_flute', 'grimoire'], hearts: 1 },
   { opens: ['sy_marais', 'sy_plage'], quests: ['marais', 'crapotins'], flags: ['sy_roselle', 'sy_malombre2', 'gobelune_defeated', 'sy_marsh', 'sy_toadlets', 'sy_feather'], items: ['phoenix_feather'], hearts: 1 },
   { opens: ['sy_iles'], quests: ['iles', 'brouteur'], flags: ['sy_zephyrin', 'sy_azurine', 'sy_baby_1', 'sy_baby_2', 'sy_baby_3', 'sy_sky_plate', 'orageon_defeated', 'sy_malombre3', 'sy_skies', 'sy_sheep', 'sy_clue_1', 'sy_clue_2', 'sy_clue_3', 'sy_tower', ...fill('sylve_iles', [15, 14, 13, 12, 11], [14, 15]), ...fill('sylve_iles', [37, 38], [19, 20, 21, 22, 23])], counters: { sy_babies: 3, sy_clues: 3 }, items: ['spell_echo', 'dragon_scale'], hearts: 1 },
-  { opens: ['sy_tour'] },
+  { opens: ['sy_tour'], quests: ['tour', 'lueurs'], flags: ['sy_tw_lamp', 'sy_tw_plate_1', 'sy_tw_plate_2', 'sy_tw_fox', 'sy_crow_1', 'sy_crow_2', 'sy_crow_3', 'sy_password', 'malombre_defeated', 'sy_freed', 'sy_feast', 'sy_lights'], counters: { sy_tw_rocks: 2, sy_crows: 3 }, items: ['star_staff'], hearts: 1 },
+  { opens: ['sy_vol'] },
 ];
 
 /** Lieux où l'on ne va, dans l'aventure, qu'avec une quête reçue ailleurs : on l'a déjà en arrivant, avec ce que donnait l'habitant. */
