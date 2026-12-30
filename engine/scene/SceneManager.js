@@ -73,12 +73,12 @@ export class SceneManager {
     this.top?.update(dt);
   }
 
-  /** Toucher la croix : comme le bouton Annuler. */
+  /** Toucher la croix : comme le bouton Annuler, sauf si la scène a son propre `onCross`. */
   _tapCross() {
     const x = this.cross;
     if (!x || x.scene !== this.top) return;
     const input = this.game.input;
-    if (input.takeTap({ x: x.x - 14, y: x.y - 14, w: 28, h: 28 })) input.justPressed.add('secondary');
+    if (input.takeTap({ x: x.x - 14, y: x.y - 14, w: 28, h: 28 })) x.scene.onCross ? x.scene.onCross() : input.justPressed.add('secondary');
   }
 
   draw(r) {

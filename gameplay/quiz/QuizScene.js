@@ -20,8 +20,9 @@ export class QuizScene extends Scene {
    * @param {object} o
    * @param {{ left: () => number, spend: () => boolean }} [o.hints]
    *   indices du jeu (compteur) : 2 au plus par question, chacun coûte 1 indice
+   * @param {boolean} [o.quittable]  une croix arrête la série avant la fin (mode Quiz)
    */
-  constructor({ questions, speaker = null, portrait = null, onDone = null, hints = null }) {
+  constructor({ questions, speaker = null, portrait = null, onDone = null, hints = null, quittable = false }) {
     super();
     this.hints = hints;
     this.transparent = true;
@@ -31,6 +32,7 @@ export class QuizScene extends Scene {
     this.onDone = onDone;
     this.rng = createRng(Date.now() % 1e9);
     this.results = [];
+    if (quittable) (this.closable = 'screen'), (this.onCross = () => this._finish());
     this.optionHits = []; // zones des réponses à toucher, mises à jour par draw
   }
 
@@ -306,9 +308,16 @@ export class QuizScene extends Scene {
     this.game.audio.play(ok ? 'quiz_ok' : 'quiz_ko');
   }
 
+  /** Ferme l'écran et rend les réponses données. */
+  _finish() {
+    this.close();
+    this.onDone?.({ correct: this.correct, total: this.questions.length, results: this.results });
+  }
+
   update(dt) {
     this.t += dt;
     const input = this.input;
+    if (this.closable && this.phase === 'ask' && input.pressed('start') && !input.pressed('confirm')) return this._finish(); // Échap
     if (input.pressed('select')) this._say(); // touche Tab
     if (this.sayButton && input.tappedIn(this.sayButton)) input.consumeTaps(); // prononcé dans le geste (voir enter)
     if (this.phase === 'ask') {
@@ -344,8 +353,7 @@ export class QuizScene extends Scene {
       }
     } else if (this.phase === 'summary') {
       if (this.t > 0.4 && this._next) {
-        this.close();
-        this.onDone?.({ correct: this.correct, total: this.questions.length, results: this.results });
+        this._finish();
       }
     }
     input.consumeTaps();
@@ -392,15 +400,16 @@ export class QuizScene extends Scene {
     const font = s.titleFont ?? s.font;
     const n = Math.min(this.questions.length, 8);
     const rad = tall ? 6 : 5;
-    const starsW = n * rad * 2.3 + 4;
+    const cross = this.closable ? 22 : 0; // place de la croix
+    const starsW = n * rad * 2.3 + 4 + cross;
     const sub = `${SUBJECTS[this.q.subject] ?? this.q.subject}`;
     if (tall) {
-      r.fitText(this.speaker ?? '', x, 13, r.width - x - 6, { color: '#ffffff', size: 10, font, bold: true });
+      r.fitText(this.speaker ?? '', x, 13, r.width - x - 6 - cross, { color: '#ffffff', size: 10, font, bold: true });
       r.fitText(sub, x, 28, r.width - x - 6, { color: '#d6caf2', size: 8, font: s.font });
       this._drawStars(r, r.width - 10, 47, rad);
     } else {
       r.fitText(`${this.speaker ? `${this.speaker} · ` : ''}${sub}`, x, 7, r.width - x - starsW - 14, { color: '#ffffff', size: 9, font, bold: true });
-      this._drawStars(r, r.width - 10, 12, rad);
+      this._drawStars(r, r.width - 10 - cross, 12, rad);
     }
   }
 

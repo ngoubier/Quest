@@ -68,6 +68,8 @@ export { Bomb } from './actors/Bomb.js';
 export { MastermindScene } from './minigames/MastermindScene.js';
 export * as mastermind from './minigames/mastermind.js';
 export { MiniMapScene } from './ui/MiniMapScene.js';
+export { Practice } from './quiz/practice.js';
+export { QuizModeScene } from './ui/QuizModeScene.js';
 export { AlbumScene } from './ui/AlbumScene.js';
 export { earnCards, fillAlbum, albumPages, allCards } from './quiz/album.js';
 export { PlanScene, planMarks, doorTo } from './ui/PlanScene.js';

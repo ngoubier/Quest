@@ -1,0 +1,181 @@
+import { Scene, drawButton, drawNight, isTall, roundRect } from '../../engine/index.js';
+import { SUBJECTS } from '../quiz/QuestionBank.js';
+import { QuizScene } from '../quiz/QuizScene.js';
+import { onTouch } from '../script/buttons.js';
+
+// MODE QUIZ : on choisit sa classe, une matière, puis un thème ; une série de 10 questions à choix multiples commence.
+// Premier écran : les matières. Deuxième : les thèmes d'une matière. Au retour d'une série, les barres ont avancé.
+// Flèches : choisir · A : ouvrir · B ou la croix : retour. Au doigt : tout se touche.
+
+const EMOJI = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',system-ui,sans-serif";
+export const CLASSES = { 6: 'CP', 7: 'CE1', 8: 'CE2', 9: 'CM1', 10: 'CM2' };
+const LOOK = {
+  maths: ['🧮', '#7c5ae0'], francais: ['📖', '#ef5f7f'], dictee: ['✏️', '#f0913a'], histoire: ['🏰', '#d99a2b'],
+  geographie: ['🌍', '#3f9be0'], sciences: ['🔬', '#36b35a'], anglais: ['💬', '#2aa7a0'], quotidien: ['🏠', '#e2725b'],
+};
+const SMALLEST = 4; // un thème plus petit n'a pas son bouton : ses questions sont dans « Tout mélanger »
+
+export class QuizModeScene extends Scene {
+  /** @param {{ practice: import('../quiz/practice.js').Practice, profile: { age: number }, count?: number }} o */
+  constructor({ practice, profile, count = 10 }) {
+    super();
+    this.closable = 'screen';
+    this.practice = practice;
+    this.count = count;
+    this.age = Math.max(6, Math.min(10, profile.age ?? 8));
+    this.subject = null; // null : écran des matières
+    this.index = 0;
+    this.hits = [];
+    this._refresh();
+  }
+
+  /** Boutons de l'écran, calculés une fois par changement (et non à chaque image). */
+  _refresh() {
+    const { practice: p, age, subject } = this;
+    const review = p.missed.size && !subject ? [{ kind: 'gold', label: `Revoir mes erreurs (${p.missed.size})`, go: () => this._play(p.review(this.count), 'Mes erreurs') }] : [];
+    const rows = subject
+      ? p.topics(age, subject).filter((t) => t.endless || t.total >= SMALLEST).map((t) => ({ ...t, go: () => this._series(subject, t.id, t.label) }))
+      : p.subjects.map((s) => ({ id: s, label: SUBJECTS[s], look: LOOK[s], ...p.progress(age, s), go: () => this._open(s) }));
+    this.cards = subject && rows.length < 2 ? [] : rows;
+    this.wide = [{ kind: 'go', label: subject ? 'Tout mélanger' : 'Toutes les matières', go: () => this._series(subject, null, 'Questions mélangées') }, ...review];
+    this.items = [...this.cards, ...this.wide];
+    this.index = Math.min(this.index, this.items.length - 1);
+  }
+
+  _open(subject) {
+    this.subject = subject;
+    this.index = 0;
+    this._refresh();
+  }
+
+  _setAge(age) {
+    if (!CLASSES[age] || age === this.age) return;
+    this.age = age;
+    this._refresh();
+    this.game.audio.play('menu_move');
+  }
+
+  _series(subject, topic, title) {
+    this._play(this.practice.series({ age: this.age, subject, topic, count: this.count }), title);
+  }
+
+  _play(questions, title) {
+    if (!questions.length) return;
+    const scene = new QuizScene({
+      questions,
+      speaker: title,
+      quittable: true,
+      onDone: ({ results }) => {
+        this.practice.record(results);
+        this._refresh();
+      },
+    });
+    this.game.scenes.push(scene);
+  }
+
+  update() {
+    const i = this.input;
+    if (i.cancelled()) {
+      i.consume('start');
+      this.game.audio.play('menu_move');
+      return this.subject ? this._open(null) : this.close();
+    }
+    const n = this.items.length;
+    const cols = this.cols ?? 1;
+    const step = (d) => ((this.index = Math.max(0, Math.min(n - 1, this.index + d))), this.game.audio.play('menu_move'));
+    if (i.pressed('left')) step(-1);
+    if (i.pressed('right')) step(1);
+    if (i.pressed('up')) step(-cols);
+    if (i.pressed('down')) step(cols);
+    if (i.pressed('select')) this._setAge(this.age === 10 ? 6 : this.age + 1); // touche Tab
+    const hit = this.hits.find((b) => i.tappedIn(b));
+    i.consumeTaps();
+    if (hit?.age) return this._setAge(hit.age);
+    if (hit) this.index = hit.index;
+    if (!hit && !i.validated()) return;
+    i.consume('action');
+    i.consume('start');
+    this.game.audio.play('menu_ok');
+    this.items[this.index].go();
+  }
+
+  draw(r) {
+    const s = this.game.style;
+    const tall = isTall(r);
+    const title = s.titleFont ?? s.font;
+    const W = r.width;
+    const pad = 8;
+    drawNight(r);
+    this.hits = [];
+    const look = LOOK[this.subject];
+    if (look) r.text(look[0], pad, tall ? 10 : 6, { size: tall ? 17 : 13, font: EMOJI });
+    r.fitText(this.subject ? SUBJECTS[this.subject] : 'Quiz', pad + (look ? (tall ? 25 : 20) : 0), tall ? 10 : 5, W - 60, { color: '#ffffff', size: tall ? 18 : 14, font: title, bold: true });
+
+    // Classes
+    let y = tall ? 38 : 25;
+    const ch = tall ? 26 : 17;
+    const cw = (W - pad * 2 - 4 * 3) / 5;
+    Object.entries(CLASSES).forEach(([a, label], k) => {
+      const b = { age: Number(a), x: pad + k * (cw + 3), y, w: cw, h: ch };
+      this.hits.push(b);
+      drawButton(r, b, label, { kind: b.age === this.age ? 'gold' : 'main', size: tall ? 10 : 8.5, font: s.font });
+    });
+    y += ch + (tall ? 8 : 5);
+
+    // En bas : les boutons larges
+    const wh = tall ? 30 : 20;
+    const stack = tall ? this.wide.length : 1;
+    const foot = r.height - (tall ? 8 : 4) - stack * wh - (stack - 1) * 5;
+    const first = this.cards.length;
+    const ww = tall ? W - pad * 2 : (W - pad * 2 - 5 * (this.wide.length - 1)) / this.wide.length;
+    this.wide.forEach((b, k) => {
+      const box = { index: first + k, x: pad + (tall ? 0 : k * (ww + 5)), y: foot + (tall ? k * (wh + 5) : 0), w: ww, h: wh };
+      this.hits.push(box);
+      drawButton(r, box, b.label, { kind: b.kind, size: tall ? 12 : 9.5, font: title, focus: this._focus(box.index) });
+    });
+
+    // Matières ou thèmes
+    const cols = (this.cols = tall && this.subject ? 1 : tall || this.subject ? 2 : 4);
+    const rows = Math.ceil(this.cards.length / cols) || 1;
+    const gap = tall ? 5 : 4;
+    const h = Math.min(this.subject ? 34 : 72, (foot - (tall ? 8 : 5) - y - gap * (rows - 1)) / rows);
+    const w = (W - pad * 2 - gap * (cols - 1)) / cols;
+    this.cards.forEach((c, k) => {
+      const b = { index: k, x: pad + (k % cols) * (w + gap), y: y + Math.floor(k / cols) * (h + gap), w, h };
+      this.hits.push(b);
+      drawButton(r, b, '', { kind: 'plain', focus: this._focus(k) });
+      this._card(r, s, c, b, c.look?.[1] ?? look[1]);
+    });
+  }
+
+  /** Au doigt, rien ne semble choisi d'avance. */
+  _focus(k) {
+    return k === this.index && !onTouch();
+  }
+
+  /** Une matière (icône au-dessus) ou un thème (une ligne) : son nom, le nombre de questions, la barre des réussites. */
+  _card(r, s, c, { x, y, w, h }, color) {
+    const count = c.endless ? 'sans fin' : `${c.done} / ${c.total}`;
+    const inside = w - 12;
+    if (!c.look) {
+      const k = Math.min(1, h / 27);
+      const ty = y + h / 2 - (c.endless ? 6 : 9.5) * k; // sans barre : au milieu
+      r.fitText(c.label, x + 6, ty, inside - 34, { color: s.text, size: 9.5 * k, font: s.font, bold: true });
+      r.fitText(count, x + w - 6, ty + k, 32, { color: s.dim, size: 7.5 * k, font: s.font, align: 'right' });
+      return this._bar(r, x + 6, y + h - 9 * k - 1, inside, c, color);
+    }
+    const icon = Math.min(24, h * 0.36);
+    const top = y + (h - 2 - icon - 24) / 2;
+    r.text(c.look[0], x + w / 2, top - 1, { size: icon, font: EMOJI, align: 'center' });
+    r.fitText(c.label, x + w / 2, top + icon + 2.5, w - 8, { color: s.text, size: Math.min(9.5, h * 0.18), font: s.font, bold: true, align: 'center' });
+    if (w < 64 && !c.endless) return this._bar(r, x + 6, y + h - 10, inside, c, color); // petite carte : la barre seule
+    r.fitText(count, x + w - 6, y + h - 12.5, 34, { color: s.dim, size: 6.5, font: s.font, align: 'right' });
+    this._bar(r, x + 6, y + h - 10.5, inside - 34, c, color);
+  }
+
+  _bar(r, x, y, w, c, color) {
+    if (!c.total || c.endless) return;
+    roundRect(r, x, y, w, 4, 2, '#eadfc6');
+    if (c.done) roundRect(r, x, y, Math.max(4, (w * c.done) / c.total), 4, 2, color);
+  }
+}

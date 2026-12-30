@@ -1,7 +1,7 @@
 // LA QUÊTE D'ALIA — le jeu. Ce fichier branche les données (data/) et l'ambiance (themes.js)
 // sur la scène d'aventure réutilisable (gameplay/AdventureScene.js).
 import { Game, TouchControls, detectDisplay, clamp, SaveStore } from '../engine/index.js';
-import { AdventureScene, ACTION_COLORS, ON_OFF, check, setButtons } from '../gameplay/index.js';
+import { AdventureScene, Practice, QuizModeScene, ACTION_COLORS, ON_OFF, check, setButtons } from '../gameplay/index.js';
 import { THEME, ROLES } from './themes.js';
 import { MAPS, LEGEND, ITEMS, QUESTS } from './data/index.js';
 import { GOLDEN, HIDDEN } from './data/treasures.js';
@@ -9,6 +9,7 @@ import { WORLD_MAP, WORLD_NODES, STONES, colorLoss } from './data/worldmap.js';
 import { ambienceFor, TILE_LIGHTS } from './ambience.js';
 import { END_STORY } from './data/story.js';
 import { frenchSchoolBank } from '../content/quiz/index.js';
+import * as QCM from '../content/quiz/qcm.js';
 import { FONT, TITLE_FONT, loadFonts, UI_COLORS, creamPanel } from './art/ui.js';
 import { makePictures, TREASURES } from './art/pictures.js';
 import { DECOR_KINDS } from './art/decor.js';
@@ -254,10 +255,12 @@ const config = () => ({
 });
 const makeAdventure = () => new AdventureScene(config());
 const makeArena = () => new ArenaScene(arenaConfig(config()));
+// Mode Quiz : les questions du jeu, par classe et par thème (gameplay/ui/QuizModeScene.js).
+const makeQuiz = (profile, saves) => new QuizModeScene({ profile, practice: new Practice({ bank: frenchSchoolBank(), content: { ...QCM, topics: QCM.TOPICS }, saves, profile }) });
 
 // ------------------------------------------------------------------ écran d'accueil (game/accueil.js)
 // La vue 3D se prépare pendant l'accueil et l'histoire en images.
-const title = () => new TitleScene({ makeAdventure, makeArena, onEnter: () => (showTool(null), views.prepare()) });
+const title = () => new TitleScene({ makeAdventure, makeArena, makeQuiz, onEnter: () => (showTool(null), views.prepare()) });
 
 game.scenes.push(title());
 game.start();
