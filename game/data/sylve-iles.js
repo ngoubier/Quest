@@ -222,7 +222,7 @@ const AZURINE = {
   type: 'npc',
   name: 'Azurine, la grande dragonne',
   role: 'quest',
-  involved: ['iles'],
+  involved: ['iles', 'vol'],
   sprite: 'dragonne',
   carries: 'sylve_malombre',
   dialogue: [

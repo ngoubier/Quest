@@ -3,6 +3,7 @@
 // de l'est, où sont enfermées trois petites lumières (quête facultative). En haut, Malombre : un sort par partie du combat.
 import { StoryScene, castAny } from '../../gameplay/index.js';
 import { READY, fly, later, start } from './sylve-azurine.js';
+import { AFTER_TOWER, offerFlight } from './sylve-vol.js';
 import { sylveEnd } from './sylve-fin.js';
 import { FEATHER_RECIPE } from './sylve-marais.js';
 import { STONE_RECIPE } from './sylve-iles.js';
@@ -104,7 +105,8 @@ export const QUEEN_TOUR = [
       { call: (ctx) => ctx.game.scenes.push(new StoryScene({ pages: sylveEnd(ctx.state), onDone: () => ctx.game.scenes.pop() })) },
     ],
   },
-  { when: { quest: 'tour', status: 'done' }, do: [{ say: ['Regarde comme tout brille ! Sylvelune n’a jamais été aussi belle.', 'Tu seras toujours ici chez toi, {player}. Reviens te promener quand tu veux.'] }] },
+  { when: [AFTER_TOWER, { quest: 'vol', status: 'none' }], do: [{ say: ['Regarde comme tout brille ! Sylvelune n’a jamais été aussi belle.', 'Azurine voudrait te la montrer de là-haut. Souffle sur son écaille : elle te laissera la diriger !'] }, offerFlight] },
+  { when: AFTER_TOWER, do: [{ say: ['Regarde comme tout brille ! Sylvelune n’a jamais été aussi belle.', 'Tu seras toujours ici chez toi, {player}. Reviens te promener quand tu veux.'] }] },
   { when: READY, do: [{ say: ['Des dragons dans mon ciel ! Le petit Brin court partout en battant des bras.', 'Malombre n’a plus que sa tour. Souffle sur l’écaille d’Azurine, dans ton sac : elle t’y emmènera.'] }, start] },
   { when: { quest: 'tour', status: 'active' }, do: [{ say: ['Quatre étages, et quatre sorts. Tu es {g:prêt|prête}, {player}, j’en suis sûre.', 'Et si tu vois Malombre... Demande-lui pourquoi. Personne ne le lui a jamais demandé.'] }] },
 ];

@@ -136,6 +136,16 @@ export const SFX = {
   roar_sea: { buzz: 50, voices: [rec('bulles', 0.8, { rate: [0.6, 0.6] }), rec('rugit_1', 0.55, { rate: [0.75, 0.75] })] },
   roar_laugh: { buzz: 30, voices: [rec('rire', 0.6, { rate: [1.05, 1.05] })] },
   roar_dark: { buzz: 60, voices: [rec('rire', 0.75, { rate: [0.75, 0.75] }), rec('sourd', 0.6)] },
+  // ---------------------------------------------------------------- le grand vol sur Azurine (game/vol/)
+  fly_flap: rec('ailes', 0.2, { rate: [0.55, 0.65] }),
+  fly_breath: { voices: [rec('magie', 0.45, { rate: [0.9, 1.1] }), rec('souffle', 0.5, { rate: [0.9, 1] })] },
+  fly_poof: rec('souffle', 0.55, { rate: [1.1, 1.3] }),
+  fly_swoosh: rec('souffle', 0.5, { rate: [0.6, 0.7] }),
+  fly_bump: rec('tissu', 0.7, { rate: [0.6, 0.7], buzz: 40 }),
+  fly_roar: rec(['rugit_0', 'rugit_1'], 0.42, { rate: [1.05, 1.2] }),
+  fly_thunder: rec('tonnerre', 0.28, { rate: [0.8, 1] }),
+  fly_wrong: rec('pop', 0.5, { rate: [0.6, 0.65] }),
+  fly_spark: rec('pop', 0.18, { rate: [0.8, 1.3] }),
   bark: rec(many('aboie', 2), 0.4, { rate: [1.25, 1.4] }),
 };
 

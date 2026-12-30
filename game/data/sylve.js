@@ -7,6 +7,7 @@ import { callMount, castSpell, drinkLynx } from '../../gameplay/index.js';
 import { FEATHER_RECIPE, MARAIS_ITEMS, MARAIS_MAPS, MARAIS_QUESTS } from './sylve-marais.js'; // étape 3
 import { ILES_ITEMS, ILES_MAPS, ILES_QUESTS, PHENIX, STONE_RECIPE } from './sylve-iles.js'; // étape 4
 import { CORBIN_HOME, MALOMBRE_HOME, QUEEN_TOUR, TOUR_ITEMS, TOUR_MAPS, TOUR_QUESTS } from './sylve-tour.js'; // étape 5
+import { VOL_QUESTS } from './sylve-vol.js';
 
 export const SYLVE_ITEMS = {
   spell_grow: {
@@ -141,6 +142,7 @@ export const SYLVE_QUESTS = [
   ...MARAIS_QUESTS,
   ...ILES_QUESTS,
   ...TOUR_QUESTS,
+  ...VOL_QUESTS,
 ];
 
 // ----------------------------------------------------------------- potions

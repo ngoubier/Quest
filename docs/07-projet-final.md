@@ -648,5 +648,6 @@ parties ont mémorisé).
   bavarde (Écho ; un seul ordre possible, selon l'âge). À la cime, Malombre change de sort à chaque partie du combat. Vaincu, il raconte :
   il allumait les lanternes, il a perdu sa lumière et il a eu peur du noir. Il donne le bâton des étoiles, qui choisit tout seul le bon sort.
   Retour chez la reine, puis la fin en images (`sylve-fin.js`). Récompense : 60 pièces et un cœur. Malombre et Corbin habitent ensuite le village.
+- **Après la tour, « Le grand vol »** (`game/data/sylve-vol.js`, `game/vol/`) : Azurine laisse le joueur la diriger, deux minutes durant, de la vallée jusqu'à la Grande Lanterne. Anneaux, étoiles à ramasser, quatre calculs selon l'âge (niveau adapté en maths), un orage où l'on souffle sur les nuages noirs, une course avec les trois petits. On ne peut pas perdre. Le vol se refait en soufflant sur l'écaille ou chez Azurine ; la partie garde le record (`vol_lights`, `vol_stars`), chaque nouvelle étoile rapporte 10 pièces.
 - **Quête à côté « Les petites lumières »** : trois lumières à délivrer dans les salles de l'est (vide : potion de plume ; vent : potion de
   pierre ; salle noire), puis un calcul selon l'âge. Les ingrédients repoussent dans le laboratoire du 1er étage.
