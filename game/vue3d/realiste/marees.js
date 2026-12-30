@@ -43,7 +43,7 @@ const HUES = { // teintes d'origine → matière et couleur
 };
 
 /** Même contrat que `buildVillage` de prebois.js. */
-export function* buildVillage(view, adv, { mobile = false } = {}) {
+export function* buildVillage(view, adv, { mobile = false, extra = {}, hazy = '#cfe4ee' } = {}) {
   const world = adv.world, tm = world.tilemap, W = tm.width, H = tm.height, set = tm.tileset, data = tm.layers[0].data;
   const name = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? null : set.def(data[y * W + x]).name), find = (re) => { const l = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (re.test(name(x, y))) l.push([x, y]); return l; };
   const root = new THREE.Group(), env = skyEnv(view.gl, { near: [0.62, 0.6, 0.5], under: [0.35, 0.3, 0.2], low: [0.95, 1.1, 1.2], high: [0.12, 0.36, 0.85], cloud: [1.0, 1.15, 1.3] }), top = view.decor.top; yield;
@@ -71,7 +71,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   // objets du décor
   const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => { const x = o.x + o.w / 2 + o.dx, z = o.y + o.h + o.dy; return [x, 0.01, z, 1, 1, 1]; };
   const few = { shells: 0.35, starfish: 0.5 }; // moins de petits objets que dans la vue simple
-  for (const [kind, list] of Object.entries(kinds)) { if (/^(dry_grass|sand_stones)$/.test(kind)) continue; const l = list.filter((o) => hash(o.x, o.y, 76) < (few[kind] ?? 1)).map((o) => { const a = place(o); if (few[kind]) a[3] = a[4] = a[5] = 0.8; return a; }); if (!l.length) continue; const hue = HUES[kind] ?? PICK[kind], p = shop(hue ? (c) => hue(c) : null); yield* craft(MINE[kind] ?? OWN[kind] ?? PROPS[kind], p); yield; const { solid: a, glow } = yield* p.weave(); if (a) yield* many(a, mats.solid, l, { cell: 10 }); if (glow) yield* many(glow, mats.glow, l, { cast: false }); }
+  for (const [kind, list] of Object.entries(kinds)) { if (/^(dry_grass|sand_stones)$/.test(kind)) continue; const l = list.filter((o) => hash(o.x, o.y, 76) < (few[kind] ?? 1)).map((o) => { const a = place(o); if (few[kind]) a[3] = a[4] = a[5] = 0.8; return a; }); if (!l.length) continue; const hue = HUES[kind] ?? PICK[kind], p = shop(hue ? (c) => hue(c) : null); yield* craft(extra[kind] ?? MINE[kind] ?? OWN[kind] ?? PROPS[kind], p); yield; const { solid: a, glow } = yield* p.weave(); if (a) yield* many(a, mats.solid, l, { cell: 10 }); if (glow) yield* many(glow, mats.glow, l, { cast: false }); }
   yield* palms(many, mats, find(/^palm$/), mobile);
 
   // rochers du rivage : gros blocs serrés, socle mouillé, éclats au pied ; bas au sud pour voir derrière
@@ -89,7 +89,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   const sync = (now) => { for (let i = 0; i < now.length; i++) if (now[i] !== stamp[i]) return false; return true; };
   const lighten = () => { for (const m of thick) m.count >>= 1; };
   const dispose = () => { root.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); for (const m of Object.values(mats)) { m.map?.dispose(); m.dispose(); } mask.dispose(); dark.dispose(); env.dispose(); };
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, haze = new THREE.Color('#cfe4ee');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, haze = new THREE.Color(hazy);
   const frame = (time, look, far, sun) => { G.tMask.value = mask; G.tLamp.value = dark; G.gSize.value.set(W, H); G.gHaze.value.copy(haze); G.gExpo.value = 0.88; G.gTime.value = still ? 0 : time; G.gWind.value = still ? 0 : 1; G.gFocus.value.set(look.x, look.z, far); G.gSun.value.set(...sun); };
   return { root, sync, lighten, frame, dispose };
 }

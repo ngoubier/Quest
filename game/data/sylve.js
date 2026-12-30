@@ -9,6 +9,7 @@ import { ILES_ITEMS, ILES_MAPS, ILES_QUESTS, PHENIX, STONE_RECIPE } from './sylv
 import { CORBIN_HOME, MALOMBRE_HOME, QUEEN_TOUR, TOUR_ITEMS, TOUR_MAPS, TOUR_QUESTS } from './sylve-tour.js'; // étape 5
 import { VOL_QUESTS } from './sylve-vol.js';
 import { MINUSCULE_QUESTS } from './sylve-minuscule.js';
+import { DAUPHIN_MAPS, DAUPHIN_QUESTS } from './sylve-dauphin.js';
 import { ARBRES_QUESTS } from './sylve-arbres.js';
 
 export const SYLVE_ITEMS = {
@@ -146,6 +147,7 @@ export const SYLVE_QUESTS = [
   ...TOUR_QUESTS,
   ...VOL_QUESTS,
   ...MINUSCULE_QUESTS,
+  ...DAUPHIN_QUESTS,
   ...ARBRES_QUESTS,
 ];
 
@@ -671,4 +673,5 @@ export const SYLVE_MAPS = {
       h: { type: 'pickup', item: 'heart' },
     },
   },
+  ...DAUPHIN_MAPS,
 };

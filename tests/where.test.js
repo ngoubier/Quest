@@ -159,6 +159,19 @@ test('Arbres géants : « Nouveau » dès que la reine est aidée ; Plumeau au n
   assert.deepEqual([state.counter('arbres_lights'), state.counter('arbres_stars'), state.counter('mini_stars')], [150, 3, 0]);
 });
 
+test('Dauphin : la plage de Perline s’ouvre et se repère quand le petit d’Étoile est retrouvé', () => {
+  const adv = adventure('sylve'), { state } = adv, mark = () => adv.placeMarks(SYLVE_MAP).sy_plage;
+  state.setFlag('world_open');
+  assert.equal(mark(), undefined);
+  state.setFlag('sy_foal');
+  assert.deepEqual(mark(), { kind: '!', text: 'Nouveau' });
+  state.quests.dauphin = { status: 'active', step: 0 };
+  assert.equal(mark().kind, '?');
+  state.quests.dauphin = { status: 'done', step: 1 };
+  state.quests.tresor_perline = { status: 'done', step: 1 };
+  assert.equal(mark(), undefined);
+});
+
 test('Carte de Sylvelune : la croix atteint tous les lieux', () => {
   for (const [width, height] of [[192, 310], [192, 216], [256, 180], [320, 192]]) {
     const map = Object.assign(new WorldMapScene({ ...SYLVE_MAP, state: new GameState(), current: 'sylve' }), { game: { renderer: { width, height } } });

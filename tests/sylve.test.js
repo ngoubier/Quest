@@ -16,6 +16,8 @@ import { readFileSync } from 'node:fs';
 import { SFX } from '../game/sounds.js';
 import { HIDDEN } from '../game/data/treasures.js';
 import { ROLES, THEME } from '../game/themes.js';
+import { DauphinScene, keepSea } from '../game/dauphin/DauphinScene.js';
+import { EXIT, GATE, bubblesAt, ceilAt, floorAt, room } from '../game/dauphin/lac.js';
 
 const def = MAPS.sylve;
 const tower = MAPS.sylve_tour;
@@ -951,4 +953,67 @@ test('Grand vol : tout est à portée d’Azurine, et chaque calcul a une seule 
     const [a, op, b] = q.text.split(' ');
     assert.equal({ '+': +a + +b, '−': a - b, '×': a * b, '÷': a / b }[op], q.answer, q.text);
   }
+});
+
+test('Dauphin : Perline attend dans la mer, au bord de sa plage ; on devient dauphin, puis on monte sur son dos', () => {
+  const beach = MAPS.sylve_plage, legend = { ...LEGEND, ...beach.legend };
+  for (const [ch, o] of Object.entries(beach.objects)) legend[ch] = { tile: o.tile ?? 'sand', marker: o.type, props: o };
+  const { tilemap, markers } = Tilemap.fromAscii({ rows: beach.rows, legend, tileset });
+  applyDecor(beach, DECOR_KINDS, tilemap, markers);
+  const perline = markers.find((m) => m.props.sprite === 'perline'), state = new GameState();
+  assert.ok(!land().markers.some((m) => m.props.sprite === 'perline'), 'elle n’est plus au lac de lune');
+  assert.equal(tilemap.nameAt(perline.tx, perline.ty), 'sea', 'elle est dans l’eau');
+  const shore = walk(tilemap, [14, 14]);
+  for (const m of markers) assert.ok(beside(shore, m), `${m.name} en ${m.tx},${m.ty}`);
+  const adv = village(state), scenes = [];
+  let asked = null;
+  Object.assign(adv.ctx, { ask: (q, { choices }) => (asked = choices), game: { ...adv.game, scenes: { push: (s) => scenes.push(s) } } });
+  const talk = () => runActions(perline.props.dialogue.find((r) => !r.when || check(r.when, state)).do, adv.ctx);
+  talk();
+  assert.equal(state.quests.dauphin.status, 'active', 'même si on répond « Pas maintenant »');
+  assert.equal(asked.length, 2, 'd’abord, retrouver Plouf');
+  asked[1].onSelect();
+  assert.equal(scenes.length, 0);
+  talk();
+  asked[0].onSelect();
+  assert.ok(scenes[0] instanceof DauphinScene);
+  assert.equal(scenes[0].ride, false);
+  assert.equal(keepSea(state, { lights: 80, stars: 2 }), 20);
+  adv.quests.evaluate();
+  assert.equal(state.quests.dauphin.status, 'done');
+  talk();
+  assert.equal(state.quests.tresor_perline.status, 'active');
+  assert.equal(asked.length, 3);
+  asked[1].onSelect();
+  asked[0].onSelect();
+  assert.deepEqual(scenes.map((s) => s.ride), [false, false, true]);
+  assert.equal(keepSea(state, { lights: 50, stars: 1 }, true), 10);
+  adv.quests.evaluate();
+  assert.equal(state.quests.tresor_perline.status, 'done');
+  assert.equal(keepSea(state, { lights: 60, stars: 1 }), 0);
+  assert.deepEqual(['dolphin_lights', 'dolphin_stars', 'ride_lights', 'ride_stars'].map((n) => state.counter(n)), [80, 2, 50, 1], 'un record par niveau');
+});
+
+test('Dauphin : les trois bulles de chaque calcul sont dans l’eau libre, jamais dans la roche', () => {
+  for (const o of [GATE, EXIT]) {
+    const l = bubblesAt(o);
+    l.forEach(([x, y, z], i) => {
+      for (const d of [-1.2, 0, 1.2]) assert.ok(room(x + d, z) > 3, `bulle ${i} de la grille ${o.z}`);
+      assert.ok(y - 1.7 > floorAt(x, z) && y + 1.7 < ceilAt(x, z), `hauteur de la bulle ${i}, grille ${o.z}`);
+      if (i) assert.ok(x - l[i - 1][0] > 4);
+    });
+  }
+});
+
+test('Dauphin : ses modules reçoivent ce qu’il faut, et ses bruitages existent', async () => {
+  let opts = null;
+  const scene = new DauphinScene({ state: new GameState(), load: async () => [{ openScreen: () => ({ root: {}, host: { remove() {} } }) }, { dive: (r, o) => ((opts = o), { close() {} }) }] });
+  Object.assign(scene, { game: { audio: {} }, manager: { stack: [scene] } });
+  scene.enter();
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(opts.age, 8);
+  const code = ['dauphin', 'trident'].map((n) => readFileSync(new URL(`../game/dauphin/${n}.js`, import.meta.url), 'utf8')).join('\n');
+  const names = [...code.matchAll(/'((?:lac|fly)_\w+)'/g)].map((m) => m[1]);
+  assert.ok(names.length > 6);
+  for (const name of names) assert.ok(SFX[name], name);
 });

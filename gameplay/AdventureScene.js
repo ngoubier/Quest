@@ -1056,6 +1056,7 @@ export class AdventureScene extends Scene {
   /** Carte extérieure du monde où se trouve le héros (celle du plan), ou undefined. */
   get outsideMap() {
     const region = this.mapDef?.region;
+    if (this.mapDef?.worldExit) return this.mapId; // la carte d'un lieu à part (une plage) est son propre plan
     return region && Object.keys(this.cfg.maps).find((id) => this.cfg.maps[id].worldExit && this.cfg.maps[id].region === region);
   }
 

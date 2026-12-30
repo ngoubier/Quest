@@ -329,7 +329,29 @@ export function nightHole(c, o) {
   for (let i = 0; i < 3; i++) ell(c, r.int(1, 15), r.int(1, 15), 0.35, 0.35, i ? 'rgba(255,255,255,.55)' : '#bff4ff');
 }
 
-export const SYLVE_FOLK = { malombrelfe, corbeau, porte, lueur, licorne, licornevive, licorneau, cerf, renardlune, malombre, renardmoi, crapaud, gobedoux, dragonne, braisille, rafale, pepin, phenix, mouton, moutongris };
+/** Perline, la maman dauphin : dressée hors de l'eau, au milieu de ses ronds. */
+function perline(c, dir, step) {
+  const y = step * 0.4;
+  for (const [r, a] of [[6.6, 0.35], [5, 0.7]]) ell(c, 8, 13.8, r, r * 0.26, `rgba(230,250,255,${a})`);
+  if (dir === 'side') {
+    shape(c, '#b84a82', [[5.4, 7 + y], [2.6, 9.4 + y], [5.6, 10.6 + y]]);
+    shape(c, fillOf(c, ['#e888b8', '#d86aa0'], 3, 14), [[4.8, 14], [5, 7 + y], [7, 2.8 + y], [10, 2.6 + y], [11.6, 5 + y], [11.4, 14]]);
+    shape(c, '#fde6f0', [[9, 14], [9.8, 8 + y], [11.4, 6.6 + y], [11.6, 14]]);
+    shape(c, '#e888b8', [[10.8, 3.8 + y], [15.2, 5.4 + y], [15, 6.6 + y], [11, 6.8 + y]]);
+    line(c, '#b84a82', 0.35, [[11, 6.1 + y], [14.9, 6 + y]]);
+    shape(c, '#c85a92', [[8.4, 9 + y], [6.4, 12.6 + y], [9.6, 10.8 + y]]);
+    return eye(c, 9.9, 4.9 + y, 0.65);
+  }
+  for (const s of [-1, 1]) shape(c, '#c85a92', [[8 + s * 2.8, 8 + y], [8 + s * 6.2, 11.6 + y], [8 + s * 3, 11 + y]]);
+  shape(c, fillOf(c, ['#e888b8', '#d86aa0'], 3, 14), [[4.6, 14], [4.8, 7.4 + y], [5.6, 3.6 + y], [8, 2 + y], [10.4, 3.6 + y], [11.2, 7.4 + y], [11.4, 14]]);
+  if (dir === 'up') return shape(c, '#b84a82', [[7.2, 7 + y], [8, 5.4 + y], [8.8, 7 + y], [8, 11 + y]]);
+  ell(c, 8, 11.4 + y * 0.5, 2.3, 2.6, '#fde6f0');
+  ell(c, 8, 7.2 + y, 1.7, 1.5, '#f4a8cc');
+  line(c, '#b84a82', 0.4, [[6.7, 7.5 + y], [8, 8.1 + y], [9.3, 7.5 + y]]);
+  for (const s of [-1, 1]) eye(c, 8 + s * 2, 5 + y, 0.65);
+}
+
+export const SYLVE_FOLK = { malombrelfe, corbeau, porte, lueur, licorne, licornevive, licorneau, cerf, renardlune, malombre, renardmoi, crapaud, gobedoux, dragonne, braisille, rafale, pepin, phenix, mouton, moutongris, perline };
 
 /** Feu follet : une flamme bleue avec deux yeux. */
 export function wisp(c, step = 0) {

@@ -31,6 +31,7 @@ export const WATERS = {
   soleil: { ...POND, deep: '#0e6fa0', soak: [2.34, 0.8, 0.4], bed: '#d3c195', sky: '#8ac2f3', foam: 0.3, wave: 0.55 },
   marees: { ...POND, deep: '#0a56a4', soak: [1.99, 0.76, 0.29], bed: '#e0d6b1', slope: 0.75, sky: '#63b1f1', cloud: '#e4f4ff', mirror: 0.2, foam: 1, wave: 1.1, glint: 0.7 },
 };
+WATERS.sylve_plage = { ...WATERS.marees, deep: '#2a4ca8', sky: '#a8b0f4', cloud: '#ffe4f0' };
 WATERS.sylve_mare = WATERS.sylve_marais;
 export const waterOf = (mapId) => WATERS[mapId] ?? POND;
 
