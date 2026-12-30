@@ -3,7 +3,7 @@
 import { paintMap, poly, ell, box, stroke } from './royaume.js';
 
 const SKY = {
-  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176] },
+  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176], sy_vol: [140, 170, 238] },
   sand: () => [222, 212, 250],
   near: () => 0,
   sea: [[38, 30, 88], [58, 48, 122], [104, 92, 184], [206, 198, 255]],
@@ -236,6 +236,37 @@ const ART = {
     stroke(c, '#f2e2b8', 0.6, (k) => { k.moveTo(6.4, -2); k.lineTo(5.6, -3.8); k.moveTo(7, -2.2); k.lineTo(6.8, -4); });
     c.restore();
   },
+  // le grand vol : Azurine passe un anneau d'or, le héros sur son dos
+  sy_vol(c) {
+    ell(c, 0, 0, 17, 2.2, 'rgba(40,50,120,.26)');
+    cloud(c, -11, -4, 5);
+    cloud(c, 11, -2.6, 4.2);
+    const ring = (a, b) => { for (const [col, w] of [['#c07a18', 2.6], ['#ffd35a', 1.5]]) stroke(c, col, w, (k) => k.ellipse(9.4, -19, 5.2, 11, 0.1, a, b)); };
+    ring(-Math.PI / 2, Math.PI / 2);
+    // l'aile du fond, la queue, le corps, le cou et la tête
+    poly(c, '#5a9ae0', [[1, -18], [5, -31], [-2, -27.6], [-5, -29], [-5, -19]]);
+    stroke(c, '#2f68b8', 2, (k) => { k.moveTo(-7, -15.6); k.quadraticCurveTo(-14, -11.6, -18.6, -17); });
+    poly(c, '#ffc04a', [[-17.6, -16.2], [-21.6, -17.4], [-19.4, -20.6]]);
+    ell(c, -1, -16.4, 8.4, 3.9, '#3f7fd0');
+    ell(c, 0, -14.8, 6.4, 2.2, '#dfe6d2');
+    stroke(c, '#3f7fd0', 4.4, (k) => { k.moveTo(5, -17); k.quadraticCurveTo(10, -17.6, 11.6, -22); });
+    ell(c, 13.6, -23, 4, 2.7, '#4f94e4');
+    ell(c, 16.4, -22.2, 2, 1.5, '#76b0f2');
+    stroke(c, '#f2e2b8', 1, (k) => { k.moveTo(11.6, -24.8); k.quadraticCurveTo(10, -27, 10.8, -29); k.moveTo(13.4, -25.2); k.quadraticCurveTo(12.6, -27.4, 13.6, -29.2); });
+    ell(c, 13.9, -23.6, 1.05, 1.2, '#ffffff');
+    ell(c, 14.2, -23.5, 0.55, 0.75, '#1c2448');
+    // le héros : capuche verte
+    poly(c, '#2f8f4a', [[-2.6, -18.6], [-1.8, -24], [2, -24], [3, -18.6]]);
+    ell(c, 0.4, -25.8, 3, 3.1, '#3aa858');
+    poly(c, '#3aa858', [[-2.4, -26.4], [-6.4, -27.6], [-1.4, -23.8]]);
+    ell(c, 1.5, -25.4, 1.7, 1.9, '#ffd9b4');
+    ell(c, 2, -25.4, 0.4, 0.6, '#3a2418');
+    // l'aile de devant, tendue
+    poly(c, '#a8d2fb', [[0, -16.4], [-10, -32], [-12.6, -26], [-17, -24.4], [-15, -20], [-16, -15.6], [-8, -13.8]]);
+    for (const [x, y] of [[-10, -32], [-17, -24.4], [-16, -15.6]]) stroke(c, '#3f7fd0', 1.1, (k) => { k.moveTo(-0.6, -16); k.lineTo(x, y); });
+    ring(Math.PI / 2, Math.PI * 1.5);
+    for (const [x, y, s] of [[18.6, -30, 1.7], [-17, -31, 1.4], [19, -12, 1.2]]) star(c, x, y, s);
+  },
   // la tour de Malombre
   sy_tour(c, { tower, lantern }) {
     ell(c, 0, 0, 20, 3, 'rgba(16,8,36,.42)');
@@ -280,14 +311,15 @@ export function paintSylvelune(r, zone, { open, lantern, ...view }) {
         });
       }
       const lit = (id, col = '#fff2d0') => (open.has(id) ? col : '#a79fc0');
-      road('sylve', 'sy_ecole', 0, lit('sy_lac', '#a8e08a')); // le pont de liane
+      road('sylve', 'sy_ecole', 0, lit('sy_ecole', '#a8e08a')); // le pont de liane
       road('sylve', 'sy_jardin', 0, lit('sy_jardin'));
       road('sylve', 'sy_arbres', 0, lit('sy_arbres'));
       road('sy_ecole', 'sy_lac', 0.06, lit('sy_lac'));
       road('sy_ecole', 'sy_plage', 0.06, lit('sy_plage'));
       road('sy_ecole', 'sy_marais', 0.06, lit('sy_marais'));
       road('sy_ecole', 'sy_tour', 0, open.has('sy_tour') ? '#e0a8ff' : '#7a5a9c');
-      // on vole jusqu'aux îles : des étoiles à la place d'une route
+      // on vole jusqu'aux îles, et de la tour au grand vol : des étoiles à la place d'une route
+      for (let i = 1; i < 4; i++) star(c, pos.sy_tour.x + (pos.sy_vol.x - pos.sy_tour.x) * (0.3 + i * 0.1), pos.sy_tour.y + (pos.sy_vol.y - pos.sy_tour.y) * (0.3 + i * 0.1) - 3 * size, 2.3 * size, lit('sy_vol', '#ffe27a'));
       for (let i = 1; i < 6; i++) {
         const t = i / 6, a = pos.sy_lac, b = pos.sy_iles;
         star(c, a.x + (b.x - a.x) * t + Math.sin(t * Math.PI) * 9 * size, a.y - 10 * size + (b.y - a.y + 10 * size) * t, 2.5 * size, lit('sy_iles', '#ffe27a'));

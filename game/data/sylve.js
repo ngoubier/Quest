@@ -11,6 +11,7 @@ import { VOL_QUESTS } from './sylve-vol.js';
 import { MINUSCULE_QUESTS } from './sylve-minuscule.js';
 import { DAUPHIN_MAPS, DAUPHIN_QUESTS } from './sylve-dauphin.js';
 import { ARBRES_QUESTS } from './sylve-arbres.js';
+import { CITE_QUESTS } from './sylve-cite.js';
 
 export const SYLVE_ITEMS = {
   spell_grow: {
@@ -155,6 +156,7 @@ export const SYLVE_QUESTS = [
   ...MINUSCULE_QUESTS,
   ...DAUPHIN_QUESTS,
   ...ARBRES_QUESTS,
+  ...CITE_QUESTS,
 ];
 
 // ----------------------------------------------------------------- potions
