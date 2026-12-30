@@ -175,6 +175,20 @@ export class Tilemap {
     return false;
   }
 
+  /** Cases qui ne portent que certains (propriété `needs`) : vrai si `treads` n'a pas ce qu'il faut pour l'une d'elles. */
+  rectNeeds(x, y, w, h, treads) {
+    const ts = this.tileSize;
+    const x1 = Math.floor((x + w - 1e-6) / ts);
+    const y1 = Math.floor((y + h - 1e-6) / ts);
+    for (let ty = Math.floor(y / ts); ty <= y1; ty++) {
+      for (let tx = Math.floor(x / ts); tx <= x1; tx++) {
+        const need = this.propAt(tx, ty, 'needs');
+        if (need && !treads?.[need]) return true;
+      }
+    }
+    return false;
+  }
+
   /**
    * Dessine les tuiles visibles dans `view` ({x,y,w,h} en pixels monde).
    * Effets automatiques (selon les propriétés des tuiles) :

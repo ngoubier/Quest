@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Tilemap, buildTileset } from '../engine/index.js';
-import { AdventureScene, Apparition, Boulder, BrewScene, Cauldron, Chest, FlyingBook, GameState, Hero, LampTree, LynxEyes, Mount, Pickup, PressurePlate, brew, callMount, dismount, drinkLynx, QuestSystem, Sparks, Sprout, StarPlot, castSpell, runActions } from '../gameplay/index.js';
+import { AdventureScene, Apparition, Boss, Boulder, BrewScene, Burrow, Cauldron, FEATHER, changeShape, diveTick, shapeTick, Chest, FlyingBook, GameState, Hero, LampTree, LynxEyes, Mount, Pickup, PressurePlate, brew, callMount, dismount, drinkLynx, QuestSystem, Sparks, Sprout, StarPlot, castSpell, runActions } from '../gameplay/index.js';
 import { applyDecor } from '../gameplay/decor.js';
 import { DECOR_KINDS } from '../game/art/decor.js';
 import { ITEMS, LEGEND, MAPS, QUESTS } from '../game/data/index.js';
@@ -169,7 +169,7 @@ test('Les colliers de Brin : assez de pétales, et une question par âge avec un
 });
 
 // ------------------------------------------------------------------ étape 2 : le sorcier et les licornes
-const MORE = { ...KINDS, boulder: Boulder, flybook: FlyingBook, plate: PressurePlate, pickup: Pickup, mount: Mount };
+const MORE = { ...KINDS, boulder: Boulder, flybook: FlyingBook, plate: PressurePlate, pickup: Pickup, mount: Mount, burrow: Burrow };
 /** Une carte avec tous ses objets, et un vrai héros. */
 function place(mapId, at, state = new GameState()) {
   const map = MAPS[mapId];
@@ -187,7 +187,7 @@ function place(mapId, at, state = new GameState()) {
     remove(e) { e.dead = true; },
     query: (r, f) => world.entities.filter((e) => !e.dead && hit(r, e) && (!f || f(e))),
     byTag: (t) => world.entities.filter((e) => !e.dead && e.has(t)),
-    isBlocked: (x, y, w, h, self) => tilemap.rectHitsSolid(x, y, w, h) || world.entities.some((e) => e !== self && e.solid && !e.dead && hit({ x, y, w, h }, e)),
+    isBlocked: (x, y, w, h, self) => tilemap.rectHitsSolid(x, y, w, h) || tilemap.rectNeeds(x, y, w, h, self?.treads) || world.entities.some((e) => e !== self && e.solid && !e.dead && hit({ x, y, w, h }, e)),
     moveEntity: () => ({}),
   });
   for (const m of markers) if (MORE[m.name]) world.add(new MORE[m.name]({ x: m.x, y: m.y, uid: `${mapId}:${m.tx},${m.ty}`, props: m.props }));
@@ -273,7 +273,7 @@ test('Ingrédients : assez pour chaque recette, et tout repousse', () => {
 });
 
 test('Potions : à chaque âge des mesures entières, une explication utile, jamais la réponse', () => {
-  for (const r of tower.objects.C.recipes) for (const age of [6, 7, 8, 9, 10, 11]) for (let turn = 0; turn < 5; turn++) {
+  for (const r of [...tower.objects.C.recipes, ...marsh.objects.C.recipes]) for (const age of [6, 7, 8, 9, 10, 11]) for (let turn = 0; turn < 5; turn++) {
     const m = brew.measure(r, age, turn);
     assert.ok(m.good.every((n) => Number.isInteger(n) && n > 0 && n <= 24), `${r.id} ${age} ans : ${m.good}`);
     assert.notEqual(m.from, m.want);
@@ -386,4 +386,145 @@ test('Livres envolés : cinq, visibles seulement pendant la quête, et une seule
     const words = sort(q.ask.match(/« ([^»]+) »/g).map((w) => w.slice(2, -2)));
     assert.equal(q.choices.filter((c) => c.label === words.join(', ') || c.label === words[0]).length, 1, q.ask);
   }
+});
+
+// ------------------------------------------------------------------ étape 3 : le marais aux chaudrons
+/** Cases où l'on va, et à combien de pas. `treads` : ce que le héros peut fouler ; les terriers s'il est renard. */
+function roam({ world, state }, from, treads = {}, shut = []) {
+  const tm = world.tilemap;
+  const holes = world.entities.filter((e) => e instanceof Burrow);
+  const tile = (e) => [Math.floor(e.cx / 16), Math.floor(e.cy / 16)];
+  const out = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  const walls = new Set([...shut, ...holes.map(tile), ...world.entities.filter((e) => e instanceof Cauldron).map(tile)].map(String));
+  const seen = new Map([[String(from), 0]]);
+  const todo = [from];
+  while (todo.length) {
+    const [x, y] = todo.shift();
+    const next = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b]);
+    if (treads.fox && !treads.feather) for (const h of holes) if (!h.shut && next.some((n) => String(n) === String(tile(h)))) { const o = h.other, [a, b] = tile(o); next.push([a + out[o.props.out][0], b + out[o.props.out][1]]); if (o.props.shutBy) state.setFlag(o.props.shutBy); }
+    for (const [u, v] of next) {
+      const need = tm.inBounds(u, v) && tm.propAt(u, v, 'needs');
+      if (seen.has(`${u},${v}`) || walls.has(`${u},${v}`) || !tm.inBounds(u, v) || (need && !treads[need]) || (tm.isSolidTile(u, v) && !tm.propAt(u, v, 'cuttable'))) continue;
+      seen.set(`${u},${v}`, seen.get(`${x},${y}`) + 1);
+      todo.push([u, v]);
+    }
+  }
+  return seen;
+}
+const marsh = MAPS.sylve_marais;
+const spots = (item) => marsh.rows.flatMap((r, y) => [...r].flatMap((c, x) => (marsh.objects[c]?.item === item || c === item ? [[x, y]] : [])));
+const near = (seen, [x, y]) => beside(seen, { tx: x, ty: y });
+
+test('Marais : à pied la rive seulement ; en renard les nénuphars et les terriers ; léger comme une plume, la vase', () => {
+  const adv = place('sylve_marais', [1, 14]);
+  const people = ['R', 'B', 'S'].flatMap((c) => spots(c));
+  const foot = roam(adv, [1, 14], {}, people);
+  for (const c of ['R', 'B', 'S', 'C', '1', '6']) assert.ok(spots(c).some((s) => near(foot, s)), c);
+  for (const item of ['silver_lily', 'gold_moss']) for (const s of spots(item)) assert.ok(!foot.has(String(s)), `${item} ${s} : à pied`);
+  const fox = roam(adv, [1, 14], { fox: true }, people);
+  for (const [item, n] of [['silver_lily', 5], ['gold_moss', 3], ['toadlet', 5]]) {
+    assert.equal(spots(item).length, n, item);
+    for (const s of spots(item)) assert.ok(fox.has(String(s)), `${item} ${s} : en renard`);
+  }
+  assert.ok(!fox.has('36,13'), 'la vase arrête le renard');
+  assert.equal(adv.state.flag('sy_shortcut'), false);
+  // de la rive du milieu à l'autre : la potion dure assez, avec de la marge
+  const light = roam(adv, [24, 13], { fox: true, feather: true }, people);
+  const need = (light.get('33,13') * 16) / adv.hero.speed;
+  assert.ok(need < FEATHER * 0.72, `${need.toFixed(1)} s pour ${FEATHER} s`);
+  assert.ok(need > FEATHER * 0.25, 'un vrai détour');
+  // de l'autre côté sans potion : le raccourci ramène à la cabane, et reste ouvert
+  assert.ok(roam(adv, [36, 13], { fox: true }, people).has('8,11') || roam(adv, [36, 13], { fox: true }, people).has('7,12'));
+  assert.equal(adv.state.flag('sy_shortcut'), true);
+  assert.ok(roam(adv, [1, 14], { fox: true }, people).has('36,13'), 'ouvert dans les deux sens');
+  // la carte de la forêt mène au marais, avec la baguette seulement
+  assert.deepEqual(def.objects.Y.requires, { item: 'spell_fox' });
+  assert.ok([...walk(land().tilemap, [40, 14])].includes('45,14'));
+});
+
+test('Métamorphose : pas sur Étoile, pas au milieu de l’eau ; un terrier mène à l’autre, le raccourci s’ouvre de l’intérieur', () => {
+  const adv = place('sylve_marais', [9, 6]);
+  const { hero, state, world } = adv;
+  state.give('spell_fox', 1);
+  const [one, two, back, shut] = ['1', '2', '5', '6'].map((c) => world.entities.find((e) => e instanceof Burrow && [Math.floor(e.cx / 16), Math.floor(e.cy / 16)].join() === spots(c)[0].join()));
+  one.talk(hero);
+  assert.match(adv.said.at(-1), /Métamorphose/);
+  hero.ride = {};
+  changeShape(adv, hero);
+  assert.ok(!hero.fox, 'pas sur la licorne');
+  hero.ride = null;
+  hero.toolCooldown = 0;
+  changeShape(adv, hero);
+  assert.ok(hero.fox);
+  assert.equal(hero.nextAction, 'human');
+  one.talk(hero);
+  for (let t = 0; t < 1.5; t += 0.05) diveTick(hero, 0.05);
+  assert.ok(!hero.dive && Math.hypot(hero.cx - two.cx, hero.cy - two.cy) < 22 && !world.isBlocked(hero.x, hero.y, hero.w, hero.h, hero), 'sorti de l’autre côté');
+  // au milieu de l'eau : il reste renard
+  adv.at(16, 11);
+  assert.equal(world.isBlocked(hero.x, hero.y, hero.w, hero.h, hero), false);
+  hero.toolCooldown = 0;
+  changeShape(adv, hero);
+  assert.ok(hero.fox);
+  assert.match(adv.toasts.at(-1), /Pas ici/);
+  // reprise d'une partie sur un nénuphar : renard tout de suite
+  Object.assign(hero, { fox: false, landed: false });
+  shapeTick(hero, 0.05);
+  assert.ok(hero.fox);
+  shut.talk(hero);
+  assert.match(adv.said.at(-1), /de l’intérieur/);
+  assert.ok(!hero.dive);
+  back.talk(hero);
+  for (let t = 0; t < 1.5; t += 0.05) diveTick(hero, 0.05);
+  assert.ok(state.flag('sy_shortcut') && !shut.shut);
+  assert.ok(!world.isBlocked(hero.x, hero.y, hero.w, hero.h, hero));
+});
+
+test('Potion de plume : on flotte sur la vase, puis on revient sur la terre ferme, sans blessure', () => {
+  const adv = place('sylve_marais', [24, 13]);
+  const { hero, state, world } = adv;
+  const hp = state.hp;
+  shapeTick(hero, 0.05);
+  assert.equal(typeof ITEMS.feather_potion.use(adv), 'string');
+  adv.at(27, 13);
+  assert.equal(world.isBlocked(hero.x, hero.y, hero.w, hero.h, hero), false);
+  assert.ok(hero.up > 0);
+  for (let t = 0; t < FEATHER + 1; t += 0.05) shapeTick(hero, 0.05);
+  assert.ok(!hero.feather && hero.up === 0);
+  assert.deepEqual([Math.floor(hero.cx / 16), Math.floor(hero.cy / 16)], [24, 13]);
+  assert.equal(state.hp, hp);
+  // partie reprise au milieu de la vase : la terre la plus proche
+  adv.at(27, 13);
+  Object.assign(hero, { landed: false, dry: null });
+  shapeTick(hero, 0.05);
+  assert.equal(world.isBlocked(hero.x, hero.y, hero.w, hero.h, hero), false);
+});
+
+test('Gobe-Lune : l’épée rebondit, Lévitation pose la question, puis il flotte sans défense et retombe', () => {
+  const adv = place('sylve_mare', [5, 5]);
+  const { hero, world } = adv;
+  adv.ctx.input = null;
+  Object.assign(world.camera, { view: { x: 0, y: 0, w: 256, h: 176 }, mode: 'follow' });
+  const boss = world.add(new Boss({ x: 144, y: 80, uid: 'g', ...MAPS.sylve_mare.objects.G, intro: null }));
+  adv.noQuestions = true; // comme dans l'Arène : une bonne réponse, tout de suite
+  const hp = boss.hp;
+  boss.onSwordHit(hero);
+  assert.equal(boss.hp, hp);
+  assert.equal(boss.onSpell('grow', hero), false, 'seulement Lévitation');
+  assert.equal(boss.onSpell('lift', hero), true);
+  assert.ok(!boss.shield && boss.floaty);
+  boss.update(0.05);
+  for (let k = 0; k < 6; k++) boss.update(0.05);
+  assert.ok(boss.lift > 6, 'il flotte');
+  boss.onSwordHit(hero);
+  assert.equal(boss.hp, hp - 1);
+  for (let k = 0; k < 400 && !boss.shield; k++) boss.update(0.05);
+  for (let k = 0; k < 40; k++) (boss.move_ = null), (boss.moveTimer = 9), boss.update(0.05);
+  assert.ok(boss.shield && !boss.floaty, 'il retombe');
+  assert.ok(MAPS.sylve_mare.objects.A.appearWhen === 'gobelune_defeated');
+});
+
+test('Petits crapauds : un calcul à chaque âge', () => {
+  const text = JSON.stringify(marsh.objects.B.dialogue);
+  for (const t of ['60 mouches', '20 pattes', '3 petits']) assert.ok(text.includes(t), t);
 });

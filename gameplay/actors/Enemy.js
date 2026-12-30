@@ -38,7 +38,7 @@ export const BEHAVIORS = {
     const dx = h.cx - e.cx;
     const dy = h.cy - e.cy;
     const d = Math.hypot(dx, dy);
-    if (d < (e.sight ?? 72) && d > 1) {
+    if (d < (e.sight ?? 72) * (h.sly ? 0.4 : 1) && d > 1) {
       // Petite hésitation aléatoire pour ne pas être un missile parfait.
       e.jitter = (e.jitter ?? 0) + dt;
       const wob = Math.sin(e.jitter * 6) * 0.4;
@@ -76,7 +76,7 @@ export const BEHAVIORS = {
     let dx = h.cx - e.cx;
     let dy = h.cy - e.cy;
     const d = Math.hypot(dx, dy);
-    if (d > (e.sight ?? 80) || d < 1) {
+    if (d > (e.sight ?? 80) * (h.sly ? 0.4 : 1) || d < 1) {
       const a = e.rng() * Math.PI * 2;
       (dx = Math.cos(a)), (dy = Math.sin(a));
     } else (dx /= d), (dy /= d);

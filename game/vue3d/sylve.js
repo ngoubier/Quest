@@ -4,6 +4,8 @@ import * as THREE from './three.js';
 import { Kit, tint } from './kit.js';
 import { MODELS, PEOPLE, PEOPLE_LOOKS, TWO, beast, beastAnim, canine, ears, human, humanAnim } from './models.js';
 
+import { MARAIS_OBJECTS } from './marais.js'; // étape 3
+
 const { sin, cos, PI } = Math;
 const part = (k, n) => k.parts.find((p) => p.name === n);
 
@@ -45,6 +47,17 @@ model('sorcier', (k, c) => {
   star(b, 0.2, 0.2, 0.255, 0.04, '#ffe066', 0.3); star(b, -0.17, 0.3, 0.215, 0.032); star(b, -0.05, 0.13, 0.33, 0.035);
 }, { size: 1.08 });
 model('apprentie', (k, c) => { gown(k, c.body, '#f0c0f4'); wizardHat(k, '#8a4a9a', '#f0c0f4'); }, { size: 0.88 });
+
+// Mère Roselle : peau verte, long nez, chapeau de travers couvert de mousse et de champignons
+model('roselle', (k, c) => {
+  gown(k, c.body, '#a8d060'); wizardHat(k, '#4a3a5a', '#a8d060');
+  const h = part(k, 'head'), b = part(k, 'body');
+  h.tube('#8aa858', [[0, 0.86, 0.27], [0, 0.82, 0.4], [0, 0.75, 0.47]], 0.05, 0.026).ball('#6a8a44', 0.035, 0.815, 0.43, 0.02);
+  for (const [x, y, z, s, col] of [[0.24, 1.17, 0.26, 1, '#e0503a'], [0.33, 1.16, 0.16, 0.7, '#e88a3a']]) h.cyl('#f4ead6', x, y + 0.04 * s, z, 0.02 * s, 0.028 * s, 0.09 * s).ball(col, x, y + 0.1 * s, z, 0.07 * s, 0.05 * s, 0.07 * s);
+  h.ball('#6a9a4a', -0.27, 1.15, 0.2, 0.15, 0.04, 0.11).ball('#7aaa52', -0.12, 1.15, 0.31, 0.1, 0.035, 0.07);
+  b.ring('#7a5a34', 0, 0.36, 0, 0.27, 0.025, [PI / 2, 0, 0]); for (const [x, col] of [[-0.14, '#ff8ad8'], [0, '#8ad8ff'], [0.14, '#ffd35a']]) b.ball(col, x, 0.3, 0.27, 0.042, 0.05, 0.035, undefined, true).cyl('#a87a4a', x, 0.365, 0.27, 0.018, 0.02, 0.035);
+  staff(k, '#5a4030', '#b8f06a', 1.2);
+}, { size: 1.02 });
 
 // ------------------------------------------------------------------ licorne
 const MANE = { grise: ['#b8b4c4', '#a8a4b8', '#c8c4d4', '#9c98ac'], vive: ['#ff9ac8', '#c89aff', '#8ac8ff', '#a0f0dc'], or: ['#ffd06a', '#ffb0a0', '#fff0b0', '#ff9ac8'] };
@@ -168,6 +181,7 @@ const cauldron = (p) => {
   p.cyl('#a87a4a', 0.16, 0.95, -0.12, 0.022, 0.028, 0.72, [-0.25, 0, -0.35]);
 };
 export const SYLVE_OBJECTS = {
+  ...MARAIS_OBJECTS,
   spell_lift: obj((p) => { p.cyl('#7a4a2c', -0.12, 0.26, 0, 0.022, 0.036, 0.52, [0, 0, -0.5]); for (let i = 0; i < 7; i++) { const q = i / 6, w = 0.3 + 0.7 * sin(PI * (0.25 + q * 0.72)); for (const s of TWO) p.ball(i % 2 ? '#e4d0ff' : '#c8a0ff', 0.02 + q * 0.17 + s * 0.05 * w, 0.46 + q * 0.31 - s * 0.028 * w, s * 0.004, 0.1 * w, 0.04, 0.022, [0, 0, 1.0 - s * 0.55]); } p.tube('#ffffff', [[-0.02, 0.42, 0.015], [0.1, 0.6, 0.03], [0.22, 0.82, 0.01]], 0.015, 0.006).ball('#f4e4ff', 0.0, 0.43, 0.03, 0.05, 0.05, 0.04, undefined, true); }, { lean: 0.2 }),
   silver_flute: obj((p) => { p.cyl('#dfe6f4', 0, 0.42, 0, 0.05, 0.06, 0.92, [0, 0, -0.8]); for (let i = 0; i < 5; i++) { const t = -0.05 + i * 0.09; p.ball('#4a5068', t * 0.72, 0.42 + t * 0.7, 0.052, 0.022); } for (const t of [-0.4, 0.4]) p.ring('#f4dc8a', t * 0.72, 0.42 + t * 0.7, 0, 0.06, 0.018, [PI / 2, 0.8, 0]); p.ball('#a8f4ff', -0.2, 0.22, 0.07, 0.04, 0.04, 0.03, undefined, true); }),
   grimoire: obj((p) => { tome(p, '#5a2a7a', 0.4, 0.52, 0.66, 0.16); star(p, 0.02, 0.42, 0.1, 0.13); }, { lean: 0.15 }),

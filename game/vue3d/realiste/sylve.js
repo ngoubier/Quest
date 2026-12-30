@@ -1,7 +1,7 @@
 // Sylvelune en réaliste : la forêt des elfes. Feuillages de toutes les couleurs, arbres-maisons, tour du sorcier, ponts de lianes, lucioles.
 // Même façon de faire que la Forêt des Murmures (seve.js). Les étincelles des sorts sont à part : ../etincelles.js.
 import * as THREE from '../three.js';
-import { PROPS } from '../props.js';
+import { PROPS, crookedWillow, witchHut } from '../props.js';
 import { glowDots } from '../etincelles.js';
 import { G, L, blades, fernImage, leafImage, leaves, matter, pond, skyEnv, soil } from './matieres.js';
 import { OWN, PICK, boulder, craft, fbm, flower, foliage, hash, paint, range, shop, smooth, tuft, vnoise, weld, yard, zones } from './atelier.js';
@@ -11,7 +11,22 @@ const { sin, cos, PI, hypot, floor, min, max, abs } = Math;
 const geometry = (P, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
 
 const gem = (p, x, z, h, r, c, lean = 0) => p.cyl(c, x, h * 0.4, z, r * 0.85, r, h * 0.8, [0, 0, lean]).cyl('#e8f8ff', x - sin(lean) * h * 0.52, h * 0.4 + cos(lean) * h * 0.52, z, 0.004, r * 0.85, h * 0.26, [0, 0, lean], true);
+/** Ce qui change d'un lieu à l'autre : la forêt des elfes, et le marais (étape 3). */
+const FOREST = {
+  hues: ['#6f9a4c', '#4a9484', '#5a8c5a', '#8f7cc4', '#d58fb4', '#7fa2cf'], haze: '#b8aedc', expo: 0.95, heart: '#2c2a3c', pond: { shallow: [0.07, 0.15, 0.17], deep: [0.03, 0.055, 0.14] },
+  env: { near: [0.42, 0.40, 0.46], under: [0.10, 0.12, 0.10], low: [1.0, 0.82, 0.95], high: [0.34, 0.32, 0.8], cloud: [1.6, 1.3, 1.6] },
+  fly: ['#ffe9a0', '#a8f0ff'], ray: '#4a3a4e', rays: [[11, 4, 1.6], [5, 10, 1.4], [14, 12, 1.5], [21, 13, 1.2], [27, 12, 1.4], [38, 13, 1.4], [16, 25, 1.4], [30, 26, 1.5], [37, 24, 1.2], [23, 24, 1.3]],
+};
+const MARSH = {
+  hues: ['#5f7a44', '#4a7066', '#6e7c46', '#4f6c58', '#66703e', '#4f6478'], haze: '#7f9c96', expo: 0.92, heart: '#1c2624', pond: { shallow: [0.06, 0.12, 0.09], deep: [0.02, 0.05, 0.055] },
+  env: { near: [0.30, 0.36, 0.34], under: [0.07, 0.09, 0.07], low: [0.78, 0.86, 0.74], high: [0.26, 0.38, 0.46], cloud: [1.1, 1.2, 1.1] },
+  fly: ['#d8ff9a', '#8af0d8'], ray: '#33402e', rays: [[6, 8, 1.5], [10, 18, 1.4], [23, 13, 1.4], [35, 12, 1.5], [25, 3, 1.2], [30, 23, 1.3]],
+};
+const moodOf = (mapId) => (/^sylve_ma/.test(mapId) ? MARSH : FOREST);
+
 const MAGIC_PROPS = {
+  hutte_sorciere: (p) => p.as(L.bois, () => witchHut(p, (f) => p.as(L.chaume ?? L.feuillage, f))),
+  saule_tordu: (p) => p.as(L.ecorce, () => crookedWillow(p, (f) => p.as(L.feuillage, f))),
   cristaux_lune: (p) => p.as(L.verre, () => { gem(p, 0, -0.52, 1.05, 0.15, '#8fa4f0'); gem(p, -0.24, -0.42, 0.62, 0.11, '#b49af0', 0.35); gem(p, 0.24, -0.4, 0.74, 0.11, '#7ad0e8', -0.3); gem(p, 0.08, -0.22, 0.4, 0.08, '#b49af0', -0.12); }),
   lampe_elfe: (p) => { p.as(L.ecorce, () => p.tube('#8a6a4a', [[0, -0.05, -0.5], [-0.05, 0.5, -0.5], [0.02, 1.0, -0.5], [0.16, 1.3, -0.48], [0.32, 1.32, -0.44], [0.36, 1.2, -0.42]], 0.07, 0.025)).as(L.uni, () => { p.ball('#4a8a4a', 0.1, 1.29, -0.49, 0.1, 0.03, 0.06, [0, 0, 0.5]).cyl('#d8b860', 0.36, 1.16, -0.42, 0.015, 0.075, 0.06); }); p.ball('#ffe6a0', 0.36, 1.02, -0.42, 0.11, 0.14, 0.11, undefined, true); },
   table_potions: (p) => { p.as(L.bois, () => { p.box('#7a5636', 0, 0.55, -0.5, 1.8, 0.09, 0.72, undefined, 0.2); for (const x of [-0.75, 0.75]) for (const z of [-0.75, -0.25]) p.cyl('#5a3e26', x, 0.27, z, 0.05, 0.06, 0.54); }); for (const [x, z, c, s] of [[-0.62, -0.42, '#ff7ac8', 1], [-0.3, -0.6, '#7ae0ff', 1.25], [0.02, -0.4, '#b8f06a', 0.85], [0.66, -0.55, '#c89aff', 1.1]]) p.ball(c, x, 0.6 + 0.13 * s, z, 0.12 * s, 0.13 * s, 0.12 * s, undefined, true).as(L.uni, () => p.cyl('#dfe8f0', x, 0.6 + 0.29 * s, z, 0.04 * s, 0.045 * s, 0.13 * s).cyl('#8a6238', x, 0.6 + 0.38 * s, z, 0.045 * s, 0.04 * s, 0.05 * s)); p.as(L.uni, () => p.box('#7a2a4a', 0.34, 0.62, -0.42, 0.36, 0.05, 0.3, [0, 0.2, 0]).box('#f0e4c4', 0.34, 0.655, -0.42, 0.32, 0.03, 0.27, [0, 0.2, 0]).cyl('#f4ecd8', 0.86, 0.7, -0.35, 0.035, 0.04, 0.2)); p.ball('#ffcf6a', 0.86, 0.85, -0.35, 0.025, 0.05, 0.025, undefined, true); },
@@ -33,27 +48,43 @@ const MINE = { ...WOODS, ...MAGIC_PROPS };
 
 /** Même contrat que `buildVillage` de prebois.js. */
 export function* buildVillage(view, adv, { mobile = false } = {}) {
+  const mood = moodOf(adv.mapId);
   const world = adv.world, tm = world.tilemap, W = tm.width, H = tm.height, set = tm.tileset; let data = tm.layers[0].data;
   const name = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? null : set.def(data[y * W + x]).name), find = (re) => { const l = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (re.test(name(x, y))) l.push([x, y]); return l; };
   const frame0 = (l) => l.length && { x0: min(...l.map((c) => c[0])), x1: max(...l.map((c) => c[0])) + 1, y0: min(...l.map((c) => c[1])), y1: max(...l.map((c) => c[1])) + 1 };
-  const root = new THREE.Group(), env = skyEnv(view.gl, { near: [0.42, 0.40, 0.46], under: [0.10, 0.12, 0.10], low: [1.0, 0.82, 0.95], high: [0.34, 0.32, 0.8], cloud: [1.6, 1.3, 1.6] }), top = view.decor.top; yield;
+  const root = new THREE.Group(), env = skyEnv(view.gl, mood.env), top = view.decor.top; yield;
   const leaf0 = yield* leafImage(); yield; { const d = leaf0.image.data; for (let i = 0; i < d.length; i += 4) { const v = Math.min(255, Math.max(d[i], d[i + 1]) * 1.5); d[i] = d[i + 1] = d[i + 2] = v; } leaf0.needsUpdate = true; } yield; const fern0 = fernImage(); yield;
-  const mats = { solid: matter({ forest: true }), soil: soil({ forest: true }), blades: blades({ forest: true }), leaves: leaves(leaf0), fern: leaves(fern0), pond: pond({ shallow: [0.07, 0.15, 0.17], deep: [0.03, 0.055, 0.14] }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }), halo: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: 2, depthWrite: false }) };
+  const mats = { solid: matter({ forest: true }), soil: soil({ forest: true }), blades: blades({ forest: true }), leaves: leaves(leaf0), fern: leaves(fern0), pond: pond(mood.pond), glow: new THREE.MeshBasicMaterial({ vertexColors: true }), halo: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: 2, depthWrite: false }) };
   for (const m of Object.values(mats)) if (m.isMeshStandardMaterial) m.envMap = env; yield;
   const { add, many, tagged } = yard(root);
 
-  const wet = (n) => n === 'river' || n === 'vine_bridge', homes = world.decor.filter((o) => o.kind === 'grand_arbre' || o.kind === 'maison_elfe'), shoe = Float32Array.from(top, (t) => min(1.7, t));
+  const wet = (n) => n === 'river' || n === 'vine_bridge' || n === 'lily', mire = (n) => n === 'bog', homes = world.decor.filter((o) => o.kind === 'grand_arbre' || o.kind === 'maison_elfe'), shoe = Float32Array.from(top, (t) => min(1.7, t));
   for (const o of world.decor) if (o.solid) for (let b = o.y; b < o.y + o.h; b++) for (let a = o.x; a < o.x + o.w; a++) shoe[b * W + a] = max(shoe[b * W + a], 0.5);
-  const { mask, at } = yield* zones(W, H, (a, b) => { const n = name(a, b); return [n === 'path' || n === 'oak_door' ? 1 : 0, wet(n) ? 1 : 0, 0, shoe[b * W + a]]; }, [2, 3, 1, 4]); yield;
+  const { mask, at } = yield* zones(W, H, (a, b) => { const n = name(a, b); return [n === 'path' || n === 'oak_door' ? 1 : 0, wet(n) || mire(n) ? 1 : 0, mire(n) ? 1 : 0, shoe[b * W + a]]; }, [2, 3, 1, 4]); yield;
   const level = (x, z) => -0.55 * smooth(0.3, 0.85, at(1, x, z) + vnoise(x * 2.3, z * 2.3, 5) * 0.09) - 0.03 * smooth(0.35, 0.7, at(0, x, z)) + fbm(x * 0.8, z * 0.8, 8) * 0.035;
   { const e = 7, q = mobile ? 3 : 4, nx = (W + e * 2) * q, nz = (H + e * 2) * q, p = [], idx = []; for (let j = 0; j <= nz; j++) { for (let i = 0; i <= nx; i++) { const x = -e + i / q, z = -e + j / q; p.push(x, level(x, z), z); if (i < nx && j < nz) { const k = j * (nx + 1) + i; idx.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2); } } if (j % 6 === 5) yield; } add(geometry(p, idx), mats.soil, { cast: false }); }
   yield;
   { const p = [], idx = []; for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) { let n = false; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) n ||= wet(name(a + i, b + j)); if (!n) continue; const k = p.length / 3; p.push(a, -0.1, b, a + 1, -0.1, b, a + 1, -0.1, b + 1, a, -0.1, b + 1); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); } add(geometry(p, idx), mats.pond, { cast: false }); }
 
+  // la vase : une nappe brune et luisante, des croûtes, des bulles qui gonflent et éclatent
+  const bubbles = [], bogs = find(/^bog$/); let pop = null;
+  if (bogs.length) {
+    const p = [], idx = [], c = [], col = new THREE.Color(), q = 4; for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) { if (![-1, 0, 1].some((j) => [-1, 0, 1].some((i) => mire(name(a + i, b + j))))) continue; const k0 = p.length / 3; for (let j = 0; j <= q; j++) for (let i = 0; i <= q; i++) { const x = a + i / q, z = b + j / q, v = fbm(x * 1.3, z * 1.3, 61), w = vnoise(x * 0.6, z * 0.6, 62); p.push(x, -0.085 + v * 0.05, z); col.setRGB(0.115 + v * 0.05 + w * 0.03, 0.08 + v * 0.035 + w * 0.024, 0.035 + v * 0.012); c.push(col.r, col.g, col.b); } for (let j = 0; j < q; j++) for (let i = 0; i < q; i++) { const k = k0 + j * (q + 1) + i; idx.push(k, k + q + 1, k + 1, k + 1, k + q + 1, k + q + 2); } }
+    const g = geometry(p, idx); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); mats.bog = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0, envMap: env, envMapIntensity: 0.9 }); add(g, mats.bog, { cast: false }); yield;
+    const crust = []; for (const [a, b] of bogs) for (const i of range(3)) { const x = a + hash(a * 3 + i, b, 63), z = b + hash(a, b * 3 + i, 64); if (hash(x, z, 65) > 0.55) crust.push([x, -0.07, z, 0.12 + hash(x, z, 66) * 0.2, 0.035, 0.09 + hash(x, z, 67) * 0.13, hash(x, z, 68) * 6.28, 0, 0, new THREE.Color().setScalar(0.8 + hash(x, z, 69) * 0.5)]); } yield* many(paint(new THREE.SphereGeometry(1, 9, 6), '#5c4a2c', L.terre ?? L.uni), mats.solid, crust, { cast: false });
+    for (const [a, b] of bogs) if (hash(a, b, 70) > 0.45) bubbles.push([a + 0.2 + hash(a, b, 71) * 0.6, b + 0.2 + hash(a, b, 72) * 0.6, hash(a, b, 73) * 6, 0.07 + hash(a, b, 74) * 0.09]);
+    mats.bubble = new THREE.MeshStandardMaterial({ color: '#7a6236', roughness: 0.16, envMap: env }); pop = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), mats.bubble, bubbles.length); pop.frustumCulled = false; root.add(pop); yield;
+  }
+  // nénuphars : de grandes feuilles fendues, posées sur l'eau, une fleur ici et là
+  { const cut = 0.5, leafy = [0, 1].map((v) => { const P = [0, 0.012, 0], C = [0.75, 0.85, 0.6], I = [], n = 26; for (const [ring, r, y, c0] of [[1, 0.55, 0.004, 0.95], [2, 0.94, 0.02, 1], [3, 1, 0.055, 0.72]]) for (let i = 0; i <= n; i++) { const a = cut / 2 + (i / n) * (2 * PI - cut), e = r * (1 + 0.025 * sin(i * 2.1 + v * 3)), m = i % 3 === 0 ? 1.22 : 1; P.push(cos(a) * e, y, sin(a) * e); C.push(c0 * m, c0 * m, c0 * m); const o = 1 + (ring - 1) * (n + 1) + i; if (i < n) { if (ring === 1) I.push(0, o + 1, o); else I.push(o - n - 1, o - n, o, o, o - n, o + 1); } } const g = geometry(P, I); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; });
+    const pads = [[], []], blooms = []; for (const [a, b] of find(/^lily$/)) { let i = 0; for (const [u, w, r] of [[0.36, 0.38, 0.4], [0.72, 0.7, 0.33], [0.8, 0.2, 0.2], [0.2, 0.82, 0.21]]) { const x = a + u + (hash(a, b * 5 + i, 75) - 0.5) * 0.12, z = b + w + (hash(a * 5 + i, b, 76) - 0.5) * 0.12, h = hash(x, z, 77); pads[i % 2].push([x, -0.082 + i * 0.006, z, r * (0.95 + h * 0.2), 1, r * (0.95 + h * 0.2), h * 6.28, 0, 0, new THREE.Color(['#4f8a3e', '#5f9a48', '#3f7a44', '#76994a'][floor(hash(a + i, b, 78) * 4)])]); i++; } if (hash(a, b, 79) > 0.72) blooms.push([a + 0.78, -0.05, b + 0.24, 0.55, 0.5, 0.55, hash(a, b, 80) * 6]); }
+    if (pads[0].length) { mats.pads = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.7 }); for (const i of [0, 1]) yield* many(leafy[i], mats.pads, pads[i]); yield* many(flower('#e8a8c8', 5), mats.solid, blooms, { cast: false }); } }
+  yield;
+
   // le Grand Chêne
   const n = mobile ? 54 : 78, balls = [foliage(n, 1), (yield, foliage(n, 2)), (yield, foliage(n, 3))], bl = [[], [], []], hearts = [];
   // couleurs par bosquets : vert, turquoise, lilas, rose
-  const HUES = ['#6f9a4c', '#4a9484', '#5a8c5a', '#8f7cc4', '#d58fb4', '#7fa2cf'].map((c) => new THREE.Color(c));
+  const HUES = mood.hues.map((c) => new THREE.Color(c));
   const green = (x, z, k) => { const v = vnoise(x * 0.17 + 5, z * 0.2, 77) * 0.5 + 0.5 + (hash(x, z, 51) - 0.5) * 0.3, i = max(0, min(5, floor(v * 7 - 0.5))); return HUES[i].clone().multiplyScalar((0.88 + hash(x, z, 52) * 0.36) * k * 1.25); };
   const leaf = (x, y, z, rx, ry, k = 1, tint, tag) => { bl[floor(hash(x, z, 53) * 3)].push([x, y, z, rx * 1.06, ry * 1.06, rx * 1.06, hash(x, z, 54) * 6.28, 0, 0, tint ?? green(x, z, k), tag]); hearts.push([x, y, z, rx * 0.66, ry * 0.66, rx * 0.66, 0, 0, 0, undefined, tag]); };
   // les arbres-maisons des elfes : un vieux tronc, une porte ronde, des fenêtres allumées, une couronne de feuilles
@@ -89,7 +120,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   for (const [kind, list] of Object.entries(kinds)) { if (/^(flowers|flowers_blue|tuft|pebbles|moss_rock|fern|grand_arbre|maison_elfe)$/.test(kind)) continue; const p = shop(PICK[kind] ? (c) => PICK[kind](c) : null); yield* craft(MINE[kind] ?? OWN[kind] ?? PROPS[kind], p); yield; const { solid, glow } = yield* p.weave(), l = list.map((o) => { const q = place(o); if (/shroom/.test(kind)) q[3] = q[4] = q[5] = 0.9 + hash(o.x, o.y, 2) * 0.2; return q; }); if (solid) yield* many(solid, mats.solid, l, { cell: 10 }); if (glow) yield* many(glow, mats.glow, l, { cast: false, cell: 14 }); }
   // lueurs au sol, sous les champignons lumineux, les lanternes et le feu
   { const g = new THREE.BufferGeometry(), P = [0, 0, 0], C = [1, 1, 1], I = []; for (const [k, r, v] of [[1, 0.4, 0.36], [2, 0.72, 0.09], [3, 1, 0]]) for (const i of range(20)) { const a = (i / 20) * 2 * PI; P.push(cos(a) * r, 0, sin(a) * r); C.push(v, v, v); const j = (i + 1) % 20, o = 1 + (k - 1) * 20; if (k === 1) I.push(0, o + j, o + i); else I.push(o - 20 + i, o - 20 + j, o + i, o + i, o - 20 + j, o + j); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
-    const l = []; for (const [k, c, r] of [['shrooms_glow', '#1c5a50', 1.0], ['lampe_elfe', '#7a5420', 1.9], ['cristaux_lune', '#2c3a86', 1.4], ['tour_sorcier', '#6a4418', 2.6], ['maison_elfe', '#5a3c18', 2.4], ['grand_arbre', '#6a3c50', 3.2]]) for (const o of kinds[k] ?? []) { const [x, , z] = place(o); l.push([x, 0.07, z - 0.45, r, 1, r, 0, 0, 0, new THREE.Color(c)]); } for (const m of yield* many(g, mats.halo, l, { cast: false })) m.receiveShadow = false; }
+    const l = []; for (const [k, c, r] of [['shrooms_glow', '#1c5a50', 1.0], ['lampe_elfe', '#7a5420', 1.9], ['cristaux_lune', '#2c3a86', 1.4], ['tour_sorcier', '#6a4418', 2.6], ['maison_elfe', '#5a3c18', 2.4], ['hutte_sorciere', '#3c5a18', 2.6], ['grand_arbre', '#6a3c50', 3.2]]) for (const o of kinds[k] ?? []) { const [x, , z] = place(o); l.push([x, 0.07, z - 0.45, r, 1, r, 0, 0, 0, new THREE.Color(c)]); } for (const m of yield* many(g, mats.halo, l, { cast: false })) m.receiveShadow = false; }
 
   // rochers
   const rocks = []; for (const i of range(6)) { rocks.push(boulder((i % 3) + 1, i > 2)); yield; } const rl = rocks.map(() => []), rock = (x, z, r, flat = 0.75) => rl[floor(hash(x, z, 3) * 3) + (r > 0.15 ? 3 : 0)].push([x, level(x, z) + r * 0.25, z, r, r * flat, r * 0.9, hash(x, z, 4) * 6.28, 0, 0, new THREE.Color().setScalar(0.78 + hash(x, z, 6) * 0.35)]);
@@ -99,13 +130,13 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
 
   // arbres et buissons
   const trunks = [], crown = (x, y) => set.hasCrown(data[y * W + x]), open = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const d = set.def(data[y * W + x]); return !d.solid || !!d.props.cuttable; };
-  const tree = (x, y, v, far) => { const r = hash(x, y, 61), cx = x + 0.5 + (hash(x, y, 62) - 0.5) * 0.16, cz = y + 0.55 + (hash(x, y, 63) - 0.5) * 0.12, k = 0.95 + r * 0.3, t = green(x, y, r > 0.82 ? 1.22 : 1); if (r > 0.9) t.lerp(new THREE.Color(1.5, 1.05, 0.55), 0.35); trunks.push([cx, 0, cz, 0.9 + r * 0.4, v * 1.1, 0.9 + r * 0.4, r * 6.28]); leaf(cx, 1.2 * k * v, cz, 0.6 * k, 0.5 * k * v, 1, t); leaf(cx + 0.2, 1.68 * k * v, cz - 0.08, 0.45 * k, 0.42 * k * v, 1, t); leaf(cx - 0.25, 1.5 * k * v, cz + 0.1, 0.4 * k, 0.36 * k * v, 1, t); if (!far && !mobile) leaf(cx + 0.27, 1.05 * k * v, cz + 0.18, 0.34 * k, 0.28 * k * v, 1, t); };
+  const tree = (x, y, v, far) => { const r = hash(x, y, 61), cx = x + 0.5 + (hash(x, y, 62) - 0.5) * 0.16, cz = y + 0.55 + (hash(x, y, 63) - 0.5) * 0.12, k = 0.95 + r * 0.3, t = green(x, y, r > 0.82 ? 1.22 : 1); if (r > 0.9) t.lerp(new THREE.Color(1.5, 1.05, 0.55), mood === FOREST ? 0.35 : 0.1); trunks.push([cx, 0, cz, 0.9 + r * 0.4, v * 1.1, 0.9 + r * 0.4, r * 6.28]); leaf(cx, 1.2 * k * v, cz, 0.6 * k, 0.5 * k * v, 1, t); leaf(cx + 0.2, 1.68 * k * v, cz - 0.08, 0.45 * k, 0.42 * k * v, 1, t); leaf(cx - 0.25, 1.5 * k * v, cz + 0.1, 0.4 * k, 0.36 * k * v, 1, t); if (!far && !mobile) leaf(cx + 0.27, 1.05 * k * v, cz + 0.18, 0.34 * k, 0.28 * k * v, 1, t); };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (crown(x, y)) tree(x, y, y === H - 1 ? 0.4 : open(x, y - 1) ? 0.58 : 1.05); else if (name(x, y) === 'bush') { const t = green(x, y, 1.12), tag = y * W + x || W * H; leaf(x + 0.5, 0.27, y + 0.5, 0.46, 0.38, 1, t, tag); leaf(x + 0.3, 0.2, y + 0.68, 0.3, 0.26, 1, t, tag); } }
   const exit = range(W).filter((x) => open(x, H - 1));
   yield;
   for (let y = -4; y < H + 7; y++) for (let x = -4; x < W + 4; x++) if ((x < 0 || y < 0 || x >= W || y >= H) && !(y >= H && exit.some((e) => abs(e - x) < 1)) && hash(x, y, 66) > (y >= H ? 0.03 : 0.14)) tree(x + (hash(x, y, 67) - 0.5) * 0.5, y + (hash(x, y, 68) - 0.5) * 0.4, y >= H ? 0.42 + min(2, y - H) * 0.12 : 1.1, true);
   { const p = shop(); p.lite = true; p.as(L.ecorce, () => { p.tube('#66492f', [[0, -0.05, 0], [0.04, 0.45, 0.02], [-0.03, 0.9, 0], [0.02, 1.35, 0]], 0.14, 0.06); for (const i of range(4)) p.tube('#5e432b', [[cos(i * 1.6) * 0.07, 0.2, sin(i * 1.6) * 0.07], [cos(i * 1.6) * 0.19, 0.05, sin(i * 1.6) * 0.19], [cos(i * 1.6) * 0.36, -0.05, sin(i * 1.6) * 0.34]], 0.075, 0.025); }, 1); yield* many(p.geos().solid, mats.solid, trunks); }
-  for (const [i, g] of balls.entries()) yield* many(g, mats.leaves, bl[i]); yield* many(paint(weld(new THREE.IcosahedronGeometry(1, 1)), '#2c2a3c', L.feuillage), mats.solid, hearts, { cast: false });
+  for (const [i, g] of balls.entries()) yield* many(g, mats.leaves, bl[i]); yield* many(paint(weld(new THREE.IcosahedronGeometry(1, 1)), mood.heart, L.feuillage), mats.solid, hearts, { cast: false });
 
   // fougères, fleurs, feuilles mortes
   yield;
@@ -121,22 +152,24 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   // herbe, par plaques
   const lawn = [], per = mobile ? 26 : 44; for (let y = -2; y < H + 2; y++, yield) for (let x = -2; x < W + 2; x++) { const c = x < 0 || y < 0 || x >= W || y >= H; if (!c && homes.some((o) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h)) continue; for (const k of range(c || crown(x, y) ? per >> 2 : per)) { const a = x + hash(x * 7 + k, y, 81), b = y + hash(x, y * 7 + k, 82); const p = at(0, a, b) + vnoise(a * 5, b * 5, 83) * 0.09; if (p > 0.45 || at(1, a, b) > 0.36 || sin(a * 0.51 + sin(b * 0.36) * 1.7) * sin(b * 0.47 + a * 0.2) > 0.25 && hash(a, b, 89) > 0.35) continue; const s = (0.1 + hash(a, b, 84) * 0.07 + max(0, fbm(a * 0.7, b * 0.7, 85)) * 0.14) * (1 - smooth(0.15, 0.5, p) * 0.5); lawn.push([a, level(a, b) - 0.01, b, 0.95, s, 0.95, hash(a, b, 86) * 6.28, 0, 0, new THREE.Color().setRGB(0.88 + hash(a, b, 87) * 0.26, 0.9 + hash(a, b, 88) * 0.2, 0.85)]); } }
   const lone = []; for (const o of kinds.tuft ?? []) { const [x, , z] = place(o); for (const k of range(5)) lone.push([x + (hash(k, o.x) - 0.5) * 0.3, 0, z - 0.5 + (hash(k, o.y) - 0.5) * 0.3, 0.9, 0.3 + hash(k, o.x + o.y) * 0.12, 0.9, k]); }
-  for (let y = 0; y < H; y++, y % 6 || (yield)) for (let x = 0; x < W; x++) for (const k of range(4)) { const a = x + hash(x * 3 + k, y, 91), b = y + hash(x, y * 3 + k, 92), m = at(1, a, b); if (m > 0.34 && m < 0.6 && vnoise(a * 0.9, b * 0.9, 93) > 0.12 && abs(a - 28) > 1.4) lone.push([a, -0.12, b, 1, 0.4 + hash(a, b, 94) * 0.3, 1, k]); }
+  for (let y = 0; y < H; y++, y % 6 || (yield)) for (let x = 0; x < W; x++) for (const k of range(4)) { const a = x + hash(x * 3 + k, y, 91), b = y + hash(x, y * 3 + k, 92), m = at(1, a, b); if (m > 0.34 && m < 0.6 && vnoise(a * 0.9, b * 0.9, 93) > 0.12 && (mood !== FOREST || abs(a - 28) > 1.4) && at(2, a, b) < 0.5 && name(floor(a), floor(b)) !== 'lily') lone.push([a, -0.12, b, 1, 0.4 + hash(a, b, 94) * 0.3, 1, k]); }
   for (let i = lawn.length - 1; i > 0; i--) { const j = floor(hash(i, 3, 89) * (i + 1)), o = lawn[i]; lawn[i] = lawn[j]; lawn[j] = o; if (i % 8000 === 0) yield; } yield; // au hasard : alléger en retire un peu partout
   const thick = yield* many(tuft(mobile ? 8 : 12, mobile ? 1.35 : 1.1), mats.blades, lawn, { cast: false, cell: 6 }); yield* many(tuft(11), mats.blades, lone, { cast: false });
 
   // rayons de soleil entre les arbres
-  const rays = new THREE.Group(); { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0, 0, 0, 0.5, 0, 0, -0.42, 0.55, 0, 0, 0.55, 0, 0.42, 0.55, 0, -0.34, 1, 0, 0, 1, 0, 0.34, 1, 0], 3)); g.setAttribute('color', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); g.setIndex([0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4, 3, 4, 7, 3, 7, 6, 4, 5, 8, 4, 8, 7]); const l = []; for (const [x, z, w0] of [[11, 4, 1.6], [5, 10, 1.4], [14, 12, 1.5], [21, 13, 1.2], [27, 12, 1.4], [38, 13, 1.4], [16, 25, 1.4], [30, 26, 1.5], [37, 24, 1.2], [23, 24, 1.3]]) l.push([x, 0, z, w0, 6.5, 1, 0, -0.22, 0.5, new THREE.Color('#4a3a4e')]); const was = root.children.length; for (const m of yield* many(g, mats.halo, l, { cast: false })) m.receiveShadow = false; for (const m of root.children.slice(was)) rays.add(m); rays.renderOrder = 5; root.add(rays); }
+  const rays = new THREE.Group(); { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0, 0, 0, 0.5, 0, 0, -0.42, 0.55, 0, 0, 0.55, 0, 0.42, 0.55, 0, -0.34, 1, 0, 0, 1, 0, 0.34, 1, 0], 3)); g.setAttribute('color', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); g.setIndex([0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4, 3, 4, 7, 3, 7, 6, 4, 5, 8, 4, 8, 7]); const l = []; for (const [x, z, w0] of mood.rays.filter((r) => r[0] < W && r[1] < H)) l.push([x, 0, z, w0, 6.5, 1, 0, -0.22, 0.5, new THREE.Color(mood.ray)]); const was = root.children.length; for (const m of yield* many(g, mats.halo, l, { cast: false })) m.receiveShadow = false; for (const m of root.children.slice(was)) rays.add(m); rays.renderOrder = 5; root.add(rays); }
 
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // lucioles : un seul nuage de points
   const FLY = mobile ? 40 : 70, dots = new THREE.BufferGeometry(), dp = new Float32Array(FLY * 3), dc = new Float32Array(FLY * 3); dots.setAttribute('position', new THREE.BufferAttribute(dp, 3)); dots.setAttribute('color', new THREE.BufferAttribute(dc, 3));
   mats.dots = glowDots(0.24); const cloud = new THREE.Points(dots, mats.dots); cloud.frustumCulled = false; cloud.renderOrder = 6; root.add(cloud);
-  const flyC = [new THREE.Color('#ffe9a0'), new THREE.Color('#a8f0ff')]; let last = 0;
+  const flyC = mood.fly.map((c) => new THREE.Color(c)); let last = 0;
+  const bub = new THREE.Matrix4(), at0 = new THREE.Vector3(), turn0 = new THREE.Quaternion(), size0 = new THREE.Vector3();
   const twinkle = (time) => {
     const dt = min(0.1, max(0, time - last)); last = time;
     for (let i = 0; i < FLY; i++) { const x = hash(i, 1, 71) * W, z = hash(i, 2, 72) * H, ph = hash(i, 3, 73) * 6.28, t = still ? 0 : time, k = 0.35 + 0.35 * sin(t * 1.3 + ph), c = flyC[i % 2]; dp.set([x + sin(t * 0.3 + ph) * 0.8, 0.6 + hash(i, 4) * 1.3 + sin(t * 0.5 + ph * 2) * 0.25, z + cos(t * 0.24 + ph) * 0.8], i * 3); dc.set([c.r * k, c.g * k, c.b * k], i * 3); }
     dots.attributes.position.needsUpdate = dots.attributes.color.needsUpdate = true;
+    if (pop) { for (const [i, [x, z, ph, r]] of bubbles.entries()) { const q = ((still ? 2 : time) * 0.32 + ph) % 1.6, s = q < 1 ? r * (0.25 + 0.75 * q) : 0; bub.compose(at0.set(x, -0.08, z), turn0, size0.set(s, s * 0.8, s)); pop.setMatrixAt(i, bub); } pop.instanceMatrix.needsUpdate = true; }
     for (const v of vines) { if (v.grow < 1 && v.grown()) v.grow = min(1, v.grow + dt * 0.8); const e = smooth(0, 1, v.grow); v.group.visible = v.grow > 0; v.group.scale.set(1, 0.3 + 0.7 * e, max(0.01, e)); }
   };
 
@@ -145,7 +178,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   const sync = (now) => { for (let i = 0; i < now.length; i++) { if (now[i] === stamp[i]) continue; const was = set.def(stamp[i]).name, is = set.def(now[i]).name; if (is === 'vine_bridge') { stamp[i] = now[i]; data = now; continue; } if (!tagged[i] || (is !== 'bush' && was !== 'bush')) return false; stamp[i] = now[i]; data = now; for (const [m, k, at0] of tagged[i]) { m.setMatrixAt(k, is === 'bush' ? at0 : none); m.instanceMatrix.needsUpdate = true; } } return true; };
   const lighten = () => { rays.visible = false; for (const m of thick) m.count >>= 1; };
   const dispose = () => { root.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); for (const m of Object.values(mats)) { m.map?.dispose(); m.dispose(); } mask.dispose(); env.dispose(); };
-  const haze = new THREE.Color('#b8aedc');
-  const frame = (time, look, far, sun) => { twinkle(time); G.tMask.value = mask; G.gSize.value.set(W, H); G.gHaze.value.copy(haze); G.gExpo.value = 0.95; G.gTime.value = still ? 0 : time; G.gWind.value = still ? 0 : 1; G.gFocus.value.set(look.x, look.z, far); G.gSun.value.set(...sun); };
+  const haze = new THREE.Color(mood.haze);
+  const frame = (time, look, far, sun) => { twinkle(time); G.tMask.value = mask; G.gSize.value.set(W, H); G.gHaze.value.copy(haze); G.gExpo.value = mood.expo; G.gTime.value = still ? 0 : time; G.gWind.value = still ? 0 : 1; G.gFocus.value.set(look.x, look.z, far); G.gSun.value.set(...sun); };
   return { root, sync, lighten, frame, dispose };
 }

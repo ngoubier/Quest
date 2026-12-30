@@ -19,6 +19,7 @@ import { COMBAT_GAUGE } from '../difficulty.js';
 //           shots: 'snowball' — il lance ce projectile de temps en temps ;
 //           moves: ['leap', ...] — ses coups à lui, joués dans l'ordre (voir bossMoves.js) ; ils remplacent la ruée et
 //                                les tirs simples. `rest` : secondes entre deux coups ; `debris` : image des blocs qui tombent ;
+//           meltWith: 'lift'  — seul le sort Lévitation le retourne : il flotte, sans défense (Gobe-Lune) ;
 //           still: true       — il ne bouge pas (arbre enraciné) ;
 //           shieldText / resistText — ce qu'il dit quand le bouclier est touché / quand l'épée ne sert à rien ;
 //           defeatedText — message quand il est vaincu (« Ronce-Noire est vaincue ! ») ;
@@ -250,6 +251,17 @@ export class Boss extends Enemy {
       this.openTime -= dt;
       if (this.openTime <= 0 || this.hitsThisWindow >= 2) this._raiseShield();
     }
+    // Soulevé par un sort : il gigote en l'air tant que son bouclier est baissé, puis il retombe
+    if (this.floaty && !this.air) {
+      const high = this.shield ? 0 : 11 + Math.sin(this.game.time * 5) * 2;
+      this.lift += (high - this.lift) * Math.min(1, dt * 7);
+      if (this.shield && this.lift < 0.5) {
+        this.lift = 0;
+        this.floaty = false;
+        this.world.camera.shake(3, 0.3);
+        this.game.audio.play('boom');
+      }
+    }
     // Ruée vers le héros de temps en temps
     const hero = this.adv.hero;
     this.hintCooldown -= dt;
@@ -262,6 +274,8 @@ export class Boss extends Enemy {
     const wall = this.meltWith === 'wall';
     if (this.air) {
       // en plein bond : il passe au-dessus de tout
+    } else if (this.floaty) {
+      // en l'air : il ne touche plus le sol
     } else if (this.dizzy > 0) {
       // sonné contre un mur : il ne bouge plus
       this.dizzy -= dt;
@@ -295,7 +309,7 @@ export class Boss extends Enemy {
         this.game.audio.play('boss_dash');
       } else this.behavior(this, dt);
     }
-    if (hero && !hero.dead && !this.air && rectsOverlap(this, hero)) hero.hurt(this.damage, this);
+    if (hero && !hero.dead && !this.air && !this.floaty && rectsOverlap(this, hero)) hero.hurt(this.damage, this);
   }
 
   _raiseShield() {
@@ -328,6 +342,15 @@ export class Boss extends Enemy {
     this._challenge(hero);
   }
 
+  /** Sort du héros : celui que demande `meltWith` ('lift') le soulève. Renvoie false si le sort ne lui fait rien. */
+  onSpell(spell, hero) {
+    if (this.hidden || this.buried || this.air || this.asking) return true;
+    if (this.meltWith !== spell) return false;
+    if (this.guarded) return this._guardHint(), true;
+    if (this.shield) this._challenge(hero);
+    return true;
+  }
+
   /** Projectile du héros : blesse le boss sans bouclier ; fait fondre la carapace si c'est le bon. */
   onProjectile(p) {
     if (p.hostile) return false;
@@ -344,6 +367,8 @@ export class Boss extends Enemy {
   /** Le bouclier tombe pour quelques secondes. */
   _openShield() {
     this.shield = false;
+    this.floaty = this.meltWith === 'lift';
+    if (this.floaty) this.game.audio.play('lift');
     stopMoves(this);
     this.openTime = this.openMax;
     this.hitsThisWindow = 0;

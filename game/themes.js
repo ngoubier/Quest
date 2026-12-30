@@ -29,7 +29,7 @@ const LEVELS = [
   { tiles: SOLEIL_TILES, objects: SOLEIL_OBJECT_FRAMES, paintObject: paintSoleilObject, chars: SOLEIL_CHARS, paintChar: paintSoleilPerson, paintCharHD: paintSoleilPersonHD, boss: ['worm_0', 'worm_1', 'worm_shield', 'worm_under'], paintBoss: paintWorm },
   { tiles: MAREES_TILES, objects: MAREES_OBJECT_FRAMES, paintObject: paintMareesObject, chars: MAREES_CHARS, paintChar: paintMareesPerson, paintCharHD: paintMareesPersonHD, boss: ['kraken_0', 'kraken_1', 'kraken_shield'], paintBoss: paintKraken },
   { tiles: VOLCAN_TILES, objects: VOLCAN_OBJECT_FRAMES, paintObject: paintVolcanObject, chars: VOLCAN_CHARS, paintChar: paintVolcanPerson, paintCharHD: paintVolcanPersonHD, boss: ['morgor_0', 'morgor_1', 'morgor_shield', 'morgor_shield2'], paintBoss: paintMorgor },
-  // pas de boss (encore) à Sylvelune : ses grands arbres prennent la place, sur la feuille des images de deux cases
+  // Sylvelune : ses grands arbres et le crapaud géant sont sur la feuille des images de deux cases
   { tiles: SYLVE_TILES, objects: SYLVE_OBJECT_FRAMES, paintObject: paintSylveObject, chars: SYLVE_CHARS, paintChar: paintSylvePerson, paintCharHD: paintSylvePersonHD, boss: SYLVE_BIG, paintBoss: paintSylveBig, paintBossHD: paintSylveBigHD },
 ];
 
@@ -129,7 +129,7 @@ const TALL = { obstacle: ['floor', villageTree], forest_tree: ['floor', forestTr
 // Transitions entre terrains (engine/world/TerrainBlend.js) : priorité de chaque terrain ;
 // le plus haut déborde sur le plus bas avec un bord irrégulier (l'eau et la lave sont tout en bas : berges).
 const BLEND = {
-  water: 0, river: 0, canal: 0, sea: 0, ice_water: 0, sewer_water: 0, lava: 0, magma: 0,
+  water: 0, river: 0, lily: 0, bog: 0, canal: 0, sea: 0, ice_water: 0, sewer_water: 0, lava: 0, magma: 0,
   path: 1, snow_path: 1, ice: 1, sand_dug: 1, ash_soft: 1, quicksand: 1,
   sand: 2, ash: 2,
   floor: 3, floor_alt: 3, snow: 3, snow_alt: 3,

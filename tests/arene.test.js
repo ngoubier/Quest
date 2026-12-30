@@ -11,19 +11,19 @@ const config = () => arenaConfig({ items: ITEMS, legend: LEGEND, maps: MAPS, men
 
 test('Arène : tous les outils et tous les objets à pouvoir du jeu y sont', () => {
   const ids = (key) => Object.keys(ITEMS).filter((id) => ITEMS[id][key]).sort();
-  // la baguette n'est pas une arme : ses sorts réveillent des plantes, il n'y en a pas dans l'arène
-  assert.deepEqual(Object.keys(TOOLS).sort(), ids('tool').filter((id) => !id.startsWith('spell_') && id !== 'silver_flute'));
+  // les baguettes ne sont pas des armes, sauf Lévitation : elle seule retourne Gobe-Lune
+  assert.deepEqual(Object.keys(TOOLS).sort(), ids('tool').filter((id) => id === 'spell_lift' || (!id.startsWith('spell_') && id !== 'silver_flute')));
   assert.deepEqual(Object.keys(POWERS).sort(), [...ids('power'), 'iris_armor'].sort());
   const { startItems } = config();
   for (const id of [...Object.keys(TOOLS), ...Object.keys(POWERS)]) assert.equal(startItems[id], 1, id);
 });
 
-test('Arène : tous les monstres et les 8 boss, sans ce qui les lie à l’aventure', () => {
+test('Arène : tous les monstres et les 9 boss, sans ce qui les lie à l’aventure', () => {
   const kinds = new Set(Object.values(MAPS).flatMap((m) => Object.values(m.objects ?? {})).filter((o) => o.type === 'enemy' && !o.ofBoss).map((o) => o.kind));
   kinds.add('goldblob'); // le monstre doré n'est posé sur aucune carte
   assert.deepEqual(new Set(MONSTERS.map((m) => m.kind)), kinds);
   for (const m of MONSTERS) assert.notEqual(m.name, m.kind, `${m.kind} : nom français`);
-  assert.equal(BOSSES.length, 8);
+  assert.equal(BOSSES.length, 9);
   for (const b of BOSSES) {
     assert.ok(b.tip, b.sprite);
     for (const k of ['flag', 'intro', 'hiddenUntil', 'guardedBy']) assert.ok(!(k in b.def), `${b.sprite} ${k}`);

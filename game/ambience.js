@@ -50,6 +50,9 @@ export const AMBIENCES = {
   // Sylvelune : une lumière mauve et rose, des lucioles en plein jour.
   sylve: { tint: ['#c8a0ff', 0.2], sky: ['#fbf4ff', '#e8e0f8'], rays: ['#ffd8f0', 0.16], glow: 0.35, vignette: 0.36, vignetteColor: '#1c1440', particles: ['firefly', 10] },
 
+  // Le marais aux chaudrons : brume verte, demi-jour, lucioles.
+  sylve_marais: { tint: ['#80d8a8', 0.2], sky: ['#eef6f0', '#c8d8d4'], ambient: '#b8c8c4', heroLight: 50, glow: 0.45, vignette: 0.42, vignetteColor: '#0c1e20', particles: ['firefly', 16] },
+
   // Bourg-Lanterne : le soir tombe, les lanternes s'allument.
   aurore: { tint: ['#ff9070', 0.26], sky: ['#f4e0ec', '#c8bce8'], ambient: '#a49cd0', heroLight: 44, glow: 0.45, vignette: 0.36, vignetteColor: '#1c1438', particles: ['firefly', 14] },
   aurore_egouts: { ...CAVE, tint: ['#60a080', 0.22], ambient: '#5e766e', vignetteColor: '#081812' },

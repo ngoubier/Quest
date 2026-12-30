@@ -39,7 +39,7 @@ export class World {
 
   /** Une zone est bloquée par la carte ou par une entité solide (autre que `self`). */
   isBlocked(x, y, w, h, self = null) {
-    if (this.tilemap.rectHitsSolid(x, y, w, h)) return true;
+    if (this.tilemap.rectHitsSolid(x, y, w, h) || this.tilemap.rectNeeds(x, y, w, h, self?.treads)) return true;
     const r = { x, y, w, h };
     for (const e of this.entities) {
       if (e !== self && e.solid && !e.dead && rectsOverlap(r, e)) return true;

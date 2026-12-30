@@ -14,6 +14,7 @@ import { Projectile } from './Projectile.js';
 //   roots     des ronces sortent du sol sous les pieds du héros, trois fois (Ronce-Noire)
 //   decoys    il change de place dans la fumée, avec deux faux boss ; le vrai a les yeux rouges (Chef des Masques)
 //   sweep     un jet qui balaie la salle (Kraken, Morgor)
+//   tongue    une langue file tout droit vers le héros, puis revient (Gobe-Lune)
 //   whirl     un tourbillon attire le héros (Kraken)
 //
 // Un coup : { wind: secondes d'annonce, go(boss), run(boss, dt) → true tant qu'il dure }.
@@ -148,6 +149,16 @@ export const BOSS_MOVES = {
       s.t = 0.17 / b.pace;
       return --s.n > 0;
     },
+  },
+
+  tongue: {
+    wind: 0.3,
+    go(b) {
+      const a = angleTo(b, b.adv.hero);
+      b.tongue = Array.from({ length: 9 }, (_, i) => b.world.add(new TongueBit(b, a, i)));
+      b.game.audio.play('boss_dash');
+    },
+    run: (b) => b.tongue.some((e) => !e.dead),
   },
 
   whirl: {
@@ -303,6 +314,33 @@ export class Spikes extends Actor {
 }
 
 /** Bloc qui tombe du ciel (glace, pierre, boule de feu) : son ombre grandit, puis il s'écrase. */
+/** Un morceau de langue : une trace au sol prévient, elle jaillit, reste un instant et revient. */
+export class TongueBit extends Actor {
+  constructor(boss, angle, i) {
+    super({ x: boss.cx - 4, y: boss.cy - 3, w: 8, h: 7, tags: [] });
+    Object.assign(this, { boss, i, t: 0, wait: 0.5 / boss.pace, dir: [Math.cos(angle), Math.sin(angle)], from: [boss.cx, boss.cy + 2] });
+    this.visible = false;
+  }
+
+  update(dt) {
+    this.t += dt;
+    const k = this.t - this.wait;
+    if (this.boss.dead || !this.boss.shield || k > 0.55) return this.kill();
+    this.visible = true;
+    this.out = k < 0 ? 0 : k < 0.16 ? k / 0.16 : k < 0.3 ? 1 : Math.max(0, 1 - (k - 0.3) / 0.25);
+    const d = (10 + this.i * 10) * (this.out || 1);
+    this.x = this.from[0] + this.dir[0] * d - 4;
+    this.y = this.from[1] + this.dir[1] * d - 3;
+    const { hero } = this.adv;
+    if (this.out > 0.2 && hero && !hero.dead && rectsOverlap(this, hero)) hero.hurt(this.boss.damage, this.boss);
+  }
+
+  draw(r) {
+    if (!this.out) return mark(r, this.cx, this.cy, 5, '#8a1a4a', 0.38);
+    this.world.game.themes.current.sprites.objects.draw(r, this.i === 8 ? 'tongue_tip' : 'tongue', this.x - 4, this.y - 8);
+  }
+}
+
 export class FallingBlock extends Actor {
   constructor(cx, cy, { delay = 1.05, damage = 2, kind = 'fireball' } = {}) {
     super({ x: cx - 8, y: cy - 6, w: 16, h: 12, tags: ['hazard'] });

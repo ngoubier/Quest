@@ -15,6 +15,21 @@ export const DECOR = {
     scatter: [['fern', 0.09], ['shrooms_glow', 0.016], ['tuft', 0.045], ['moss_rock', 0.01]],
   },
 
+  sylve_marais: {
+    place: [
+      ['hutte_sorciere', 8, 7], ['saule_tordu', 11, 17], ['saule_tordu', 4, 7], ['saule_tordu', 23, 7], ['saule_tordu', 21, 14], ['saule_tordu', 36, 9], ['saule_tordu', 10, 23], ['saule_tordu', 25, 15],
+      ['lampe_elfe', 6, 10], ['lampe_elfe', 34, 12], ['lampe_elfe', 3, 15], ['log', 6, 18], ['stump', 3, 21], ['giant_shroom', 3, 18], ['giant_shroom', 32, 22], ['giant_shroom', 37, 17], ['moss_rock', 22, 8], ['barrel', 11, 13],
+      ['roseaux', 12, 13], ['roseaux', 13, 8], ['roseaux', 11, 21], ['roseaux', 21, 9], ['roseaux', 22, 17], ['roseaux', 11, 16], ['roseaux', 23, 21], ['roseaux', 17, 9], ['roseaux', 18, 19], ['roseaux', 24, 14], ['roseaux', 33, 15],
+      ['shrooms_glow', 23, 3], ['shrooms_glow', 27, 3], ['shrooms_glow', 28, 24], ['shrooms_glow', 32, 24],
+    ],
+    clear: [[14, 5, 20, 21], [22, 2, 27, 4], [27, 22, 32, 24], [9, 4, 9, 6], [2, 8, 5, 10], [23, 20, 25, 21]],
+    scatter: [['fern', 0.05], ['shrooms_glow', 0.03], ['tuft', 0.06], ['roseaux', 0.03]],
+  },
+  sylve_mare: {
+    place: [['roseaux', 4, 1], ['roseaux', 11, 1], ['roseaux', 3, 2], ['roseaux', 12, 2], ['roseaux', 3, 8], ['roseaux', 12, 8], ['roseaux', 4, 9], ['roseaux', 11, 9], ['shrooms_glow', 2, 7], ['shrooms_glow', 13, 7]],
+    empty: [[1, 3, 14, 7]],
+  },
+
   overworld: {
     place: [
       ['house_elder', 2, 2], ['house_blue', 21, 2], ['house_red', 10, 12], ['house_straw', 35, 9], ['house_red', 2, 17], ['windmill', 25, 1],

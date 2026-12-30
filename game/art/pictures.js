@@ -12,6 +12,7 @@ export const PORTRAITS = [
   'sabri', 'scholar', 'seller', 'teacher', 'woodcutter', 'worm', 'writer', 'yeti',
   'reine', 'elfe', 'elfette', 'elfion', 'licorne', 'cerf', 'renardlune', 'malombre',
   'sorcier', 'apprentie', 'licornevive', 'licorneau',
+  'roselle', 'crapaud', 'gobelune',
 ];
 
 /** Le héros (g) et l'héroïne (f) vus sous 8 angles, pour les faire tourner ; et l'affiche de l'accueil (écran droit, écran large). */
@@ -21,9 +22,9 @@ export const POSTERS = ['droit', 'large'];
 /** Grands moments : objets qui ont leur écran « Trésor trouvé ! », boss vaincus (b_…), héros et héroïne bras levés (win) ou assis (ko). */
 export const TREASURES = [
   'heart_container', 'royal_map', 'treasure_map', 'maze_map', 'spyglass', 'diving_suit', 'fire_staff', 'bow', 'boomerang', 'shovel', 'trident', 'bomb',
-  'spell_grow', 'spell_lift', 'silver_flute', 'iris_heart', 'iris_armor', 'stone_givre', 'stone_seve', 'stone_aurore', 'stone_temps', 'stone_soleil', 'stone_marees',
+  'spell_grow', 'spell_lift', 'spell_fox', 'silver_flute', 'iris_heart', 'iris_armor', 'stone_givre', 'stone_seve', 'stone_aurore', 'stone_temps', 'stone_soleil', 'stone_marees',
 ];
-export const BEATEN = ['boss', 'yeti', 'ronce', 'masque', 'minotaure', 'worm', 'kraken', 'morgor'];
+export const BEATEN = ['boss', 'yeti', 'ronce', 'masque', 'minotaure', 'worm', 'kraken', 'morgor', 'gobelune'];
 export const MOMENTS = [...TREASURES, ...BEATEN.map((b) => `b_${b}`), 'f_win', 'f_ko', 'g_win', 'g_ko', 'alia'];
 
 export const makePictures = (base = new URL('../img/', import.meta.url).href) => new Pictures(base, { icons: ICONS, portraits: PORTRAITS, heros: HEROES, accueil: POSTERS, moments: MOMENTS, decor: Object.keys(DECOR_KINDS) });

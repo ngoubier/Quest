@@ -37,7 +37,7 @@ export class InventoryScene extends Scene {
     const rowsFor = (cols) => Math.ceil(n / cols) + Math.ceil((all - n) / cols);
     // Les plus grandes cases qui tiennent à l'écran (téléphone couché : peu de hauteur).
     const { width, height } = this.game;
-    const sizes = (width >= 230 ? [[10, 22]] : [[5, 26], [7, 25], [8, 22]]).concat([[10, 18]]);
+    const sizes = (width >= 230 ? [[10, 22]] : [[5, 26], [7, 25], [8, 22]]).concat([[10, 18], [11, 16]]);
     const [cols, cell] = sizes.find(([k, size]) => rowsFor(k) * size + EXTRA + 13 <= height - 4) ?? sizes.at(-1);
     return { cell, cols, n, all, bagRows: Math.ceil(n / cols), rows: rowsFor(cols) };
   }

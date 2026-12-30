@@ -7,6 +7,7 @@ import { Projectile } from './Projectile.js';
 import { Boomerang } from './Boomerang.js';
 import { Bomb } from './Bomb.js';
 import { RIDE_SPEED, dismount, rideTick } from './riding.js';
+import { FOX_SPEED, diveTick, floating, shapeTick, treadsOf, turnBack } from './shape.js';
 import { isFoe, combatSettings, COMBAT_GAUGE } from '../difficulty.js';
 
 // LE HÉROS, réutilisable d'un jeu à l'autre.
@@ -64,6 +65,21 @@ export class Hero extends Actor {
     this.attack = this.lunge = this.slide = this.glide = null;
   }
 
+  /** Cases légères (nénuphar, vase) qui le portent en ce moment : voir shape.js. */
+  get treads() {
+    return treadsOf(this);
+  }
+
+  /** Hauteur au-dessus du sol (pixels), lue aussi par la vue 3D : la potion de plume le fait flotter. */
+  get up() {
+    return floating(this);
+  }
+
+  /** Les monstres le remarquent à peine. */
+  get sly() {
+    return !!this.fox;
+  }
+
   /** Touché : il bascule d'abord, puis il clignote. */
   get flashing() {
     return super.flashing && !(this.react && juiceOn(this.world));
@@ -86,7 +102,7 @@ export class Hero extends Actor {
 
   /** Bulle des Marées : elle bloque un coup (pas une chute), puis se recharge. */
   hurt(amount, from, opts) {
-    if (this.show) return false;
+    if (this.show || this.dive) return false;
     if (this.ride) {
       // à dos de monture : rien ne le touche, et un monstre bousculé s'envole
       if (from?.has?.('enemy') && !(from.invuln > 0)) from.hurt?.(1, this);
@@ -144,6 +160,8 @@ export class Hero extends Actor {
       return true;
     }
     this.toolHold = null;
+    // un renard ne tient ni arc ni baguette : il redevient soi d'abord
+    if (this.fox && !this.adv.itemDef(this.adv.equipped)?.shape && !turnBack(this)) return true;
     return this.adv.useTool();
   }
 
@@ -161,6 +179,9 @@ export class Hero extends Actor {
       } else if (s.t >= SHOW_END) this.show = null;
       return;
     }
+
+    if (diveTick(this, dt)) return;
+    shapeTick(this, dt);
 
     if (this.attack) {
       this.attack.t += dt;
@@ -202,7 +223,7 @@ export class Hero extends Actor {
       const keep = (this.facing === 'left' && x < 0) || (this.facing === 'right' && x > 0) || (this.facing === 'up' && y < 0) || (this.facing === 'down' && y > 0);
       if (!keep) this.facing = x < 0 ? 'left' : x > 0 ? 'right' : y < 0 ? 'up' : 'down';
       const len = Math.hypot(x, y);
-      const sp = (this.ride ? RIDE_SPEED : this.speed) * (this.sinking > 0 ? 0.35 : 1) * (this.adv.mapDef.underwater ? 0.85 : 1) * (this.windup > 0.15 ? 0.6 : 1);
+      const sp = (this.ride ? RIDE_SPEED : this.fox ? FOX_SPEED : this.speed) * (this.sinking > 0 ? 0.35 : 1) * (this.adv.mapDef.underwater ? 0.85 : 1) * (this.windup > 0.15 ? 0.6 : 1);
       const res = this.move((x / len) * sp * dt, (y / len) * sp * dt, { cornerAssist: 6 });
       this.anim.play(`walk_${animDir(this.facing)}`);
       this._footstep(sp * dt, res);
@@ -231,6 +252,7 @@ export class Hero extends Actor {
       input.consume('action');
       if (this.interact()) return;
       if (this.ride) dismount(this);
+      else if (this.fox) turnBack(this);
       else this.startAttack();
     }
   }
@@ -422,10 +444,10 @@ export class Hero extends Actor {
     return true;
   }
 
-  /** Ce que ferait le bouton Action maintenant, sans rien faire : 'talk', 'open', 'read', 'use', 'look', 'ride', 'dismount' ou 'strike'. */
+  /** Ce que ferait le bouton Action maintenant, sans rien faire : 'talk', 'open', 'read', 'use', 'look', 'ride', 'dismount', 'enter', 'human' ou 'strike'. */
   get nextAction() {
     const found = this._reachable();
-    return found ? (found.target.verb ?? 'look') : this.ride ? 'dismount' : 'strike';
+    return found ? (found.target.verb ?? 'look') : this.ride ? 'dismount' : this.fox ? 'human' : 'strike';
   }
 
   /**
@@ -575,7 +597,7 @@ export class Hero extends Actor {
   }
 
   draw(r) {
-    if (this.flashing) return;
+    if (this.flashing || this.dive) return;
     withPose(r, this, () => this._drawBody(r));
     if (!(this.sinking > 0) || this.attack) this._drawBubble(r);
   }
@@ -625,7 +647,8 @@ export class Hero extends Actor {
     const flipX = this.facing === 'left';
     const dir = animDir(this.facing);
     const sx = this.x - 3;
-    const sy = this.y - 8;
+    const sy = this.y - 8 - (SpriteSheet.spy ? 0 : floating(this));
+    if (this.fox && !this.ride) return th.chars.draw(r, `renardmoi_${dir}_${this.anim.frame.endsWith('1') ? 1 : 0}`, sx, sy, { flipX });
     if (this.ride) return this._drawRide(r, dir, sx, sy, flipX);
     if (this.attack?.spin) return this._drawSpin(r, sx, sy);
     if (this.attack) {

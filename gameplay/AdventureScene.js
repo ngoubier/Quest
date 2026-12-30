@@ -35,6 +35,7 @@ import { createMinigame } from './minigames/index.js';
 import { StoryScene } from './ui/StoryScene.js';
 import { Boss } from './actors/Boss.js';
 import { dismount } from './actors/riding.js';
+import { turnBack } from './actors/shape.js';
 import { PauseScene } from './ui/PauseScene.js';
 import { SettingsScene, ON_OFF } from './ui/SettingsScene.js';
 import { btn, onTouch } from './script/buttons.js';
@@ -42,9 +43,9 @@ import { btn, onTouch } from './script/buttons.js';
 export const SPIN_TIP = () => `Garde ${btn('action')} appuyé, puis relâche : coup tournoyant !`;
 
 /** Ce que dit le bouton Action (Hero.nextAction). */
-export const ACTION_WORDS = { talk: 'Parler', open: 'Ouvrir', read: 'Lire', use: 'Utiliser', look: 'Regarder', ride: 'Monter', dismount: 'Descendre', strike: 'Frapper' };
+export const ACTION_WORDS = { talk: 'Parler', open: 'Ouvrir', read: 'Lire', use: 'Utiliser', look: 'Regarder', ride: 'Monter', dismount: 'Descendre', enter: 'Entrer', human: 'Redevenir', strike: 'Frapper' };
 /** Sa couleur : vert pour l'épée, rose pour les gens, orange pour ce qu'on ouvre ou utilise, bleu canard pour ce qu'on regarde. */
-export const ACTION_COLORS = { talk: '#d2397f', open: '#c96a00', use: '#c96a00', read: '#0c8796', look: '#0c8796', ride: '#8a4ad8', dismount: '#8a4ad8', strike: '#36b35a' };
+export const ACTION_COLORS = { talk: '#d2397f', open: '#c96a00', use: '#c96a00', read: '#0c8796', look: '#0c8796', ride: '#8a4ad8', dismount: '#8a4ad8', enter: '#c96a00', human: '#8a4ad8', strike: '#36b35a' };
 
 const AUTOSAVE_EVERY = 20; // secondes de jeu entre deux sauvegardes automatiques
 const RECAP_AFTER = 3 * 3600 * 1000; // absence (ms) après laquelle on rappelle où on en était
@@ -338,6 +339,7 @@ export class AdventureScene extends Scene {
     }
     this.warping = true;
     dismount(this.hero, true);
+    turnBack(this.hero, true);
     this.game.audio.play('door');
     this.game.scenes.fade(() => {
       this.loadMap(w.to, { tx: w.at[0], ty: w.at[1], facing: w.facing ?? 'down' });

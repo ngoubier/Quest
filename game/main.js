@@ -105,7 +105,7 @@ addEventListener('resize', relayout);
 /** Le grand bouton montre l'action qui va se passer ; `changed` : elle vient de changer, le bouton le signale (sauf retour à l'épée). */
 function showAction(id, word, changed = false) {
   lastAction = [id, word];
-  const icon = { talk: 'talk', open: 'chest', read: 'scroll', use: 'gear', look: 'bulb', ride: 'star', dismount: 'star', strike: 'sword' }[id];
+  const icon = { talk: 'talk', open: 'chest', read: 'scroll', use: 'gear', look: 'bulb', ride: 'star', dismount: 'star', enter: 'chest', human: 'star', strike: 'sword' }[id];
   controls?.setAction('action', word, game.pictures.url(`icons/${icon}`), { color: ACTION_COLORS[id], signal: changed && id !== 'strike' });
 }
 

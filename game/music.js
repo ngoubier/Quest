@@ -37,6 +37,15 @@ export const SONGS = {
       C: { chords: 'G A D D', melody: 'd6 - b5 - g5 - | e5 - a5 - c#6 - | d6 - a5 - f#5 - | d5 - - - . .' },
     },
   },
+  // Le marais aux chaudrons : une ronde de crapauds, un peu bancale.
+  sylve_marais: {
+    bpm: 92, steps: 6, form: 'A B A C', style: 'valse', lead: 'flute', leadVol: 0.15,
+    parts: {
+      A: { chords: 'Am E Am Dm', melody: 'a4 - c5 - e5 - | g#4 - b4 - e5 - | c5 - e5 d5 c5 - | d5 - a4 - . .' },
+      B: { chords: 'F C Dm E', melody: 'f5 - e5 - c5 - | e5 - c5 - g4 - | f5 - d5 - a4 - | b4 - - - g#4 -' },
+      C: { chords: 'Dm E Am Am', melody: 'd5 - f5 - a5 - | g#5 - e5 - b4 - | c5 - b4 - a4 - | a4 - - - . .' },
+    },
+  },
   // Forêt des Murmures : mystérieuse mais gentille.
   seve: {
     bpm: 96, form: 'A B A C', style: 'arpege', lead: 'flute',

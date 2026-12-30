@@ -15,6 +15,7 @@ export * from './objects/magic.js';
 export * from './objects/levitation.js';
 export * from './objects/potions.js';
 export * from './actors/riding.js';
+export * from './actors/shape.js';
 export { BrewScene } from './ui/BrewScene.js';
 export * as brew from './ui/brew.js';
 export { Hideout, uncovered } from './objects/Hideout.js';

@@ -33,7 +33,6 @@ function adventure(state, mapId) {
 
 test('Chaque monde : le bouton attend le boss, puis tous les monstres reviennent, sauf le boss', () => {
   for (const node of WORLD_NODES) {
-    if (!node.boss) { assert.equal(node.id, 'sylve', 'seul Sylvelune n’a pas (encore) de boss'); continue; }
     const state = new GameState();
     const { region } = MAPS[node.mapId];
     const seen = beatAll(state, region);
