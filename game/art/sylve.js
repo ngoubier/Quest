@@ -6,7 +6,7 @@ const shadow = (c, rx = 5) => ell(c, 8, 15, rx, rx * 0.2, 'rgba(0,0,0,.28)');
 const eye = (c, x, y, r = 0.55) => (ell(c, x, y, r, r * 1.2, '#1c1830'), ell(c, x - r * 0.3, y - r * 0.5, r * 0.35, r * 0.35, '#ffffff'));
 
 /** Un animal à quatre pattes : de profil (vers la droite), de face ou de dos. */
-function beast(c, dir, step, { fur, dark, belly, muzzle, h = 0, head, tail }) {
+function beast(c, dir, step, { fur, dark, belly, muzzle, h = 0, low = 0, head, tail }) {
   shadow(c);
   const s = step ? 0.7 : 0;
   if (dir === 'side') {
@@ -23,31 +23,39 @@ function beast(c, dir, step, { fur, dark, belly, muzzle, h = 0, head, tail }) {
   if (dir === 'up') tail(c, 8, 9.4 - h * 0.6, 'up');
   ell(c, 8, 10 - h * 0.5, 3.3, 3.2, fillOf(c, [fur, belly], 7, 14));
   if (dir === 'up') tail(c, 8, 9.4 - h * 0.6, 'up');
-  head(c, 8, 5.6 - h, dir);
+  const y = (dir === 'up' ? 0 : low) - h; // low : tête plus basse de face, pour laisser la place d'une corne
+  head(c, 8, 5.6 + y, dir);
   if (dir === 'up') return;
-  ell(c, 8, 7.2 - h, 1.7, 1.3, muzzle);
-  for (const x of [6.4, 9.6]) eye(c, x, 5.4 - h);
+  ell(c, 8, 7.2 + y, 1.7, 1.3, muzzle);
+  for (const x of [6.4, 9.6]) eye(c, x, 5.4 + y);
 }
 
-function licorne(c, dir, step) {
-  const MANE = ['#b8b4c4', '#a29eb4', '#cac6d6'];
+/** Une licorne : couleurs de la crinière, de la corne et du poil. */
+const unicorn = (MANE, HORN, FUR) => (c, dir, step) => {
   const locks = (x, y, w) => MANE.forEach((m, i) => line(c, m, 1.3, [[x + (i - 1) * 0.5, y + i], [x - w, y + 2 + i], [x - w * 0.8, y + 4.6 + i * 0.8]]));
   beast(c, dir, step, {
-    fur: '#f1eff6', dark: '#d8d4e2', belly: '#dcd8e8', muzzle: '#f0d8e0', h: 1,
+    fur: FUR, dark: '#d8d4e2', belly: '#dcd8e8', muzzle: '#f0d8e0', h: 1, low: 2.4,
     tail: (k, x, y, d) => MANE.forEach((m, i) => line(k, m, 1.1, d === 'side' ? [[x, y], [x - 1.8 - i * 0.3, y + 1.4], [x - 1.5 + i * 0.4, y + 5]] : [[x, y], [x + (i - 1) * 0.9, y + 2.5], [x + (i - 1) * 1.1, y + 5]])),
     head: (k, x, y, d) => {
       if (d === 'side') locks(x - 1, y - 0.8, 1.4);
-      ell(k, x, y, d === 'side' ? 1.9 : 2.4, d === 'side' ? 1.7 : 2.5, '#f1eff6');
-      for (const s of d === 'side' ? [-0.8] : [-1.6, 1.6]) shape(k, '#f1eff6', [[x + s - 0.5, y - 1.4], [x + s * 1.1, y - 3.4], [x + s + 0.6, y - 1.5]]);
+      if (d === 'down') for (const s of [-1, 1]) MANE.forEach((m, i) => line(k, m, 1.3, [[x + s * 0.8, y - 1.8], [x + s * (2.9 - i * 0.3), y + 0.4 + i], [x + s * (3 - i * 0.5), y + 3 + i * 1.1]]));
+      ell(k, x, y, d === 'side' ? 1.9 : 2.4, d === 'side' ? 1.7 : 2.5, FUR);
+      for (const s of d === 'side' ? [-0.8] : [-1.6, 1.6]) shape(k, FUR, [[x + s - 0.5, y - 1.4], [x + s * 1.1, y - 3.4], [x + s + 0.6, y - 1.5]]);
       if (d === 'up') MANE.forEach((m, i) => line(k, m, 1.5, [[x + (i - 1) * 0.8, y - 2], [x + (i - 1) * 0.8, y + 4]]));
       else {
         const hx = d === 'side' ? x + 0.6 : x;
-        shape(k, '#98949f', [[hx - 0.55, y - 1.8], [hx + (d === 'side' ? 1 : 0), y - 5], [hx + 0.55, y - 1.8]]);
-        line(k, MANE[0], 1.1, [[x - 0.4, y - 2.1], [x - 1.2, y - 0.6]]);
+        const w = d === 'side' ? 0.55 : 0.8;
+        shape(k, HORN, [[hx - w, y - 1.8], [hx + (d === 'side' ? 1 : 0), y - (d === 'side' ? 5 : 6)], [hx + w, y - 1.8]]);
+        if (d === 'side') line(k, MANE[0], 1.1, [[x - 0.4, y - 2.1], [x - 1.2, y - 0.6]]);
+        else for (const s of [-1, 1]) line(k, MANE[s < 0 ? 0 : 2], 0.9, [[x + s * 0.9, y - 2.2], [x + s * 1.7, y - 1.1]]);
       }
     },
   });
-}
+};
+const licorne = unicorn(['#b8b4c4', '#a29eb4', '#cac6d6'], '#98949f', '#f1eff6');
+const licornevive = unicorn(['#ff8ac0', '#b888ff', '#7ac0ff'], '#ffce4a', '#fdfaff');
+const foal = unicorn(['#ffc65a', '#ffa494', '#fff0b0'], '#ffce4a', '#fffaf0');
+const licorneau = (c, dir, step) => (c.save(), c.translate(3, 5.6), c.scale(0.62, 0.62), foal(c, dir, step), c.restore());
 
 function cerf(c, dir, step) {
   beast(c, dir, step, {
@@ -103,7 +111,7 @@ function malombre(c, dir, step) {
   ell(c, 13.6, 3.2, 1, 1.2, '#6affd8');
 }
 
-export const SYLVE_FOLK = { licorne, cerf, renardlune, malombre };
+export const SYLVE_FOLK = { licorne, licornevive, licorneau, cerf, renardlune, malombre };
 
 /** Feu follet : une flamme bleue avec deux yeux. */
 export function wisp(c, step = 0) {
@@ -151,6 +159,15 @@ export function starhouse(c) {
 
 /** Objets : douze lignes de douze lettres (couleurs : art/tresors.js). */
 export const SYLVE_ART = {
+  spell_lift: '.....p......|....pPp.cc..|...pppPc.yc.|....ppp.cc..|.....p.n....|......nN....|.....nN.....|....nN......|...nN.......|..nN........|.nN.........|............',
+  silver_flute: '..........ww|.........wws|........wks.|.......wss..|......wks...|.....gss....|....wks.....|...wss......|..wks.......|.gss........|.gs.........|............',
+  grimoire: '............|..PPPPPPPP..|.PpppppppPi.|.PgpppppgPi.|.PpppygppPi.|.PppgyyggPi.|.PpppggppPi.|.PppgppgpPi.|.PgpppppgPi.|.PpppppppPi.|.PPPPPPPPPi.|..iiiiiiii..',
+  lost_book: '............|...BBBBBB...|..BbbbbbBi..|..BbggggBi..|..BbbbbbBi..|..BbbgbbBi..|..BbgggbBi..|..BbbgbbBi..|..BbbbbbBi..|..BBBBBBBi..|...iiiiii...|............',
+  fly_book: '............|............|.ii......ii.|iiii....iiii|isiii..iiisi|iisiiBBiisii|isiiiBBiiisi|BiisiBBisiiB|BBiiiBBiiiBB|..BBBBBBBB..|.....BB.....|............',
+  star_berry: '.....e......|....eEe.....|...eeE.e....|..ppp..ppp..|.pmpPppgpPp.|.pppPppppPp.|..pPpppPPp..|....pppp....|...pgppPp...|...ppppPp...|....pPPp....|............',
+  moon_shroom: '............|....cccc....|..cccwcccC..|.ccwcccccCC.|.cccccwccCC.|.CCiiiiiiCC.|....iiis....|....iiis.cc.|.cc.iiisccCC|cccCiiis.ii.|.ii.iiis.is.|.is.isss.is.',
+  friend_potion: '.....nn.....|.....nN.....|....wwss....|.....ww.....|....wccs....|...wmmmms...|..wmwmmmMs..|..wmmmgmMs..|..wmmmmmMs..|...wmmMMs...|....ssss....|............',
+  lynx_potion: '.....nn.....|.....nN.....|....wwss....|.....ww.....|.....wo.....|....wooO....|....wooO....|...wokoko...|...wooooO...|..woooyooO..|..wOooooOO..|...ssssss...',
   spell_grow: '.....g......|....gyg..e..|..ggyyygg...|...gyyyg..e.|...gg.gg....|......nN.e..|.....nNe....|....nNee....|...nNeE.....|..nN.E......|.nN.........|.N..........',
   moon_petal: '............|....www.....|...wssw.ww..|...wsswwssw.|....wwccwssw|..wwwccwww..|.wsswwwww...|.wssw.wssw..|..ww..wssw..|.......ww...|............|............',
   star_seed: '.....g......|....gyg.....|.gggyyyggg..|..gyyyyyg...|...gywyg....|..gyyyyyg...|..ggg.ggg...|...nnnnn....|..nNnnnNn...|..nnnNnnn...|...NnnnN....|....NNN.....',

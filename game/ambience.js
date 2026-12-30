@@ -73,7 +73,7 @@ export const AMBIENCES = {
 };
 
 /** Intérieurs de maisons et de boutiques (même niveau que l'extérieur, mais chaleureux et feutrés). */
-export const INTERIORS = new Set(['shop', 'givre_shop', 'seve_shop', 'aurore_mairie', 'aurore_biblio', 'aurore_fernand', 'aurore_bleue', 'aurore_auberge', 'aurore_boulangerie', 'aurore_pelagie', 'aurore_bazar']);
+export const INTERIORS = new Set(['shop', 'givre_shop', 'seve_shop', 'aurore_mairie', 'aurore_biblio', 'aurore_fernand', 'aurore_bleue', 'aurore_auberge', 'aurore_boulangerie', 'aurore_pelagie', 'aurore_bazar', 'sylve_tour']);
 
 /** L'ambiance d'une carte : celle de son intérieur, sinon celle de son niveau. */
 export function ambienceFor(mapId, def) {

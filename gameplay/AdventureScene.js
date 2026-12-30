@@ -34,6 +34,7 @@ import { PlanScene } from './ui/PlanScene.js';
 import { createMinigame } from './minigames/index.js';
 import { StoryScene } from './ui/StoryScene.js';
 import { Boss } from './actors/Boss.js';
+import { dismount } from './actors/riding.js';
 import { PauseScene } from './ui/PauseScene.js';
 import { SettingsScene, ON_OFF } from './ui/SettingsScene.js';
 import { btn, onTouch } from './script/buttons.js';
@@ -41,9 +42,9 @@ import { btn, onTouch } from './script/buttons.js';
 export const SPIN_TIP = () => `Garde ${btn('action')} appuyé, puis relâche : coup tournoyant !`;
 
 /** Ce que dit le bouton Action (Hero.nextAction). */
-export const ACTION_WORDS = { talk: 'Parler', open: 'Ouvrir', read: 'Lire', use: 'Utiliser', look: 'Regarder', strike: 'Frapper' };
+export const ACTION_WORDS = { talk: 'Parler', open: 'Ouvrir', read: 'Lire', use: 'Utiliser', look: 'Regarder', ride: 'Monter', dismount: 'Descendre', strike: 'Frapper' };
 /** Sa couleur : vert pour l'épée, rose pour les gens, orange pour ce qu'on ouvre ou utilise, bleu canard pour ce qu'on regarde. */
-export const ACTION_COLORS = { talk: '#d2397f', open: '#c96a00', use: '#c96a00', read: '#0c8796', look: '#0c8796', strike: '#36b35a' };
+export const ACTION_COLORS = { talk: '#d2397f', open: '#c96a00', use: '#c96a00', read: '#0c8796', look: '#0c8796', ride: '#8a4ad8', dismount: '#8a4ad8', strike: '#36b35a' };
 
 const AUTOSAVE_EVERY = 20; // secondes de jeu entre deux sauvegardes automatiques
 const RECAP_AFTER = 3 * 3600 * 1000; // absence (ms) après laquelle on rappelle où on en était
@@ -268,7 +269,7 @@ export class AdventureScene extends Scene {
     let start = null;
     for (const m of markers) {
       if (m.name === 'start') start = m;
-      else if (m.name === 'warp') this.warps.push({ rect: { x: m.x, y: m.y, w: ts, h: ts }, uid: `${mapId}:${m.tx},${m.ty}`, ...m.props });
+      else if (m.name === 'warp') this.warps.push({ rect: { x: m.x, y: m.y, w: ts, h: m.props.edge ?? ts }, uid: `${mapId}:${m.tx},${m.ty}`, ...m.props });
       else world.add(this.cfg.factory.create({ type: m.name, x: m.x, y: m.y, tx: m.tx, ty: m.ty, uid: `${mapId}:${m.tx},${m.ty}`, props: m.props }, this));
     }
 
@@ -336,6 +337,7 @@ export class AdventureScene extends Scene {
       this.toast(`Tu ouvres la porte avec : ${this.itemName(w.key)}.`);
     }
     this.warping = true;
+    dismount(this.hero, true);
     this.game.audio.play('door');
     this.game.scenes.fade(() => {
       this.loadMap(w.to, { tx: w.at[0], ty: w.at[1], facing: w.facing ?? 'down' });

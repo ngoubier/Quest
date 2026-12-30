@@ -1,5 +1,8 @@
 import { Pickup, Chest, LightDoor, Npc, Sign, PushBlock, PressurePlate, Gate, LockedDoor, Lever, TileSwitch, StrayPet, Brazier, IceWall, Target, CrystalSwitch, Spikes, ArrowTrap, Crumble, Buried, Statue, Drum, Post, Geyser } from './objects.js';
 import { Sprout, LampTree, StarPlot, Apparition } from './magic.js';
+import { Boulder, FlyingBook } from './levitation.js';
+import { Cauldron } from './potions.js';
+import { Mount } from '../actors/riding.js';
 import { Boss } from '../actors/Boss.js';
 import { Enemy } from '../actors/Enemy.js';
 
@@ -60,6 +63,10 @@ export function standardFactory() {
   f.register('lamptree', (s) => new LampTree(s));
   f.register('starplot', (s) => new StarPlot(s));
   f.register('apparition', (s) => new Apparition(s));
+  f.register('boulder', (s) => new Boulder(s));
+  f.register('flybook', (s) => new FlyingBook(s));
+  f.register('cauldron', (s) => new Cauldron(s));
+  f.register('mount', (s) => new Mount(s));
   f.register('boss', (s) => new Boss({ x: s.x, y: s.y, uid: s.uid, seed: s.tx * 31 + s.ty, ...s.props }));
   f.register('enemy', (s) => new Enemy({ x: s.x, y: s.y, uid: s.uid, seed: s.tx * 31 + s.ty, ...s.props }));
   return f;

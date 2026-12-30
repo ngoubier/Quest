@@ -29,7 +29,7 @@ export const SYLVE_TILES = {
   },
 };
 
-export const SYLVE_OBJECT_FRAMES = [...Object.keys(SYLVE_ART), 'vine_seed', 'lamp_seed', 'soil_plot', 'rune_rock', 'wisp_0', 'wisp_1'];
+export const SYLVE_OBJECT_FRAMES = [...Object.keys(SYLVE_ART), 'vine_seed', 'lamp_seed', 'soil_plot', 'rune_rock', 'magic_cauldron', 'wisp_0', 'wisp_1'];
 
 export function paintSylveObject(c, name) {
   if (SYLVE_ART[name]) return paintRows(c, SYLVE_ART[name]);
@@ -58,6 +58,18 @@ export function paintSylveObject(c, name) {
       P(c, 7, 8, 2, 1, '#ffe88a');
       P(c, 8, 7, 1, 3, '#ffe88a');
       return;
+    case 'magic_cauldron':
+      P(c, 3, 14, 10, 1, '#c85a1a');
+      P(c, 5, 13, 6, 1, '#ffb04a');
+      P(c, 2, 6, 12, 7, '#26222e');
+      P(c, 3, 12, 10, 2, '#26222e');
+      P(c, 3, 7, 10, 5, '#46424f');
+      P(c, 4, 7, 2, 4, '#6a6676');
+      P(c, 1, 4, 14, 2, '#5a5566');
+      P(c, 2, 4, 12, 1, '#ff8ad8');
+      for (const [x, y] of [[4, 3], [7, 2], [10, 3], [8, 0]]) P(c, x, y, 2, 2, '#ffc0ec');
+      P(c, 12, 0, 1, 5, '#a87a4a');
+      return;
     case 'rune_rock':
       P(c, 1, 13, 14, 2, 'rgba(0,0,0,.3)');
       P(c, 1, 5, 14, 9, '#5a5468');
@@ -76,13 +88,34 @@ const LOOKS = {
   elfe: { skin: '#e2b48c', hair: '#4a3020', body: '#2f7a68', bodyDark: '#1f5548', legs: '#4a3a2a', eye: '#1f4a2a', crown: '#8ad0a0' },
   elfette: { skin: '#f2c8a4', hair: '#c8643a', body: '#c06a9a', bodyDark: '#8a4270', legs: '#5a3a4a', eye: '#1f4a2a', crown: '#ff9ac8', long: true },
   elfion: { skin: '#f2c8a4', hair: '#e8c860', body: '#5a9a4a', bodyDark: '#3a6a34', legs: '#6b4423', eye: '#1f3a6a' },
+  sorcier: { skin: '#e8b890', hair: '#f0f0f4', body: '#33489a', bodyDark: '#24327a', legs: '#24327a', eye: '#2a3a6a', hat: '#33489a', band: '#e8c860', beard: true },
+  apprentie: { skin: '#a8704a', hair: '#2a1a18', body: '#8a4a9a', bodyDark: '#643274', legs: '#4a2a54', eye: '#1c1010', hat: '#8a4a9a', band: '#f0c0f4', long: true },
 };
 export const SYLVE_CHARS = [...Object.keys(LOOKS), ...Object.keys(SYLVE_FOLK)];
+
+/** Le grand chapeau étoilé, et la barbe d'Ondin. Repère 16 × 16 ; k : pixels par unité. */
+function wizard(c, dir, o, k) {
+  c.save();
+  c.scale(k, k);
+  if (o.beard && dir !== 'up') {
+    const x = dir === 'side' ? 8 : 6;
+    P(c, x, 7, 4, 2, o.hair);
+    P(c, x + 1, 9, 2, 2, o.hair);
+  }
+  P(c, 2, 3, 12, 1, tint(o.hat, -0.25));
+  P(c, 3, 2, 10, 1, o.hat);
+  P(c, 4, 1, 8, 1, o.band);
+  P(c, 5, 0, 6, 1, o.hat);
+  P(c, 6, -1, 5, 1, o.hat);
+  P(c, 7, 0, 1, 1, '#ffe066');
+  c.restore();
+}
 
 export function paintSylvePerson(c, who, dir, step) {
   if (SYLVE_FOLK[who]) return void SYLVE_FOLK[who](c, dir, step);
   const o = LOOKS[who];
   humanoid(c, dir, step, o);
+  if (o.hat) return wizard(c, dir, o, 1);
   // oreilles pointues, puis couronne ou fleurs
   for (const x of dir === 'side' ? [6] : [4, 11]) (P(c, x, 4, 1, 2, o.skin), P(c, x + (dir === 'side' ? -1 : x < 8 ? -1 : 1), 3, 1, 1, o.skin));
   if (o.long && dir !== 'side') (P(c, 4, 5, 1, 4, o.hair), P(c, 11, 5, 1, 4, o.hair));
@@ -94,6 +127,7 @@ export function paintSylvePersonHD(c, who, dir, step) {
   if (SYLVE_FOLK[who]) return false; // dessins lisses : art/folk.js
   const o = LOOKS[who];
   characterHD(c, dir, step, o, { longHair: o.long });
+  if (o.hat) return wizard(c, dir, o, 2), true;
   const dark = tint(o.skin, -0.18);
   const ears = dir === 'side' ? [[11, -1]] : [[7, -1], [24, 1]];
   for (const [x, s] of ears) for (let i = 0; i < 4; i++) (H(c, x + s * i, 9 - i, 1, 4 - i, o.skin), H(c, x + s * i, 12 - i * 2 > 9 - i ? 12 - i * 2 : 9 - i, 1, 1, dark));

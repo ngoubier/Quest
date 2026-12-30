@@ -6,11 +6,11 @@ import { WorldObject } from './objects.js';
 
 // LA MAGIE — les sorts du héros et ce qu'ils réveillent.
 // Un sort cherche devant le héros l'objet le plus proche qui a une méthode `onSpell(sort)` ; elle renvoie true si le sort lui va.
-// Sorts : 'grow' (Croissance). Pour en ajouter un : une couleur dans SPARKS, un texte dans MISS, un objet qui a `tool`.
+// Sorts : 'grow' (Croissance), 'lift' (Lévitation, levitation.js). Pour en ajouter un : une couleur dans SPARKS, un texte dans MISS, un objet qui a `tool`.
 
 /** Couleurs des étincelles. */
-export const SPARKS = { grow: ['#9aff5a', '#f0ffa8'], star: ['#ffe08a', '#a8f0ff'], shadow: ['#8a5ad8', '#5affd0'] };
-const MISS = { grow: 'Le sort Croissance ne réveille que les plantes magiques.' };
+export const SPARKS = { grow: ['#9aff5a', '#f0ffa8'], star: ['#ffe08a', '#a8f0ff'], shadow: ['#8a5ad8', '#5affd0'], lift: ['#c8a0ff', '#f4e4ff'], potion: ['#ff9ae0', '#ffe0f8'] };
+const MISS = { grow: 'Le sort Croissance ne réveille que les plantes magiques.', lift: 'Le sort Lévitation soulève les rochers gravés d’une plume et les livres envolés.' };
 const WAYS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const REACH = 46; // portée d'un sort (pixels)
 
@@ -70,7 +70,7 @@ export function castSpell(adv, hero, spell) {
   const [x, y] = near ? [near.e.cx, near.e.cy] : [hero.cx + dx * 26, hero.cy + dy * 26];
   adv.world.add(new Sparks(x, y, spell, { from: [hero.cx + dx * 6, hero.cy + dy * 6], h: 10, life: 0.9 }));
   adv.game.audio.play('spell');
-  if (near && !near.e.onSpell(spell)) adv.toast(MISS[spell]);
+  if (near && !near.e.onSpell(spell, hero)) adv.toast(MISS[spell]);
   return true;
 }
 

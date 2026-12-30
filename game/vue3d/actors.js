@@ -196,6 +196,7 @@ export function place(e, heardNow, world, dt, time, covered = null) {
       m.position.set((d.x + d.sheet.frameW / 2) / TS - e.cx / TS, c.slab ? -m.geometry.userData.foot : 0, 0);
       m.rotation.set(-(c.obj?.lean ?? 0), 0, 0);
       if (c.obj) paint(c, e.hitFlash > 0 ? MAT.flash : null);
+      if (e.up > 0) m.position.y += e.up / TS; // soulevé par un sort, ou en vol
       if (e.show) m.position.y += 0.35 + 1.25 * raised(e); // un trésor levé au-dessus de la tête
       else if (c.obj?.aim) m.rotation.y = Math.atan2(e.vx ?? 1, e.vy ?? 0); // pointe dans le sens du vol
       else if (c.obj?.spin) m.rotation.y = time * 16;

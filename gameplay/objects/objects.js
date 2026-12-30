@@ -225,6 +225,18 @@ export function npcMarker(props, state) {
   return null;
 }
 
+/** Les poses d'un personnage : debout et en marche, dans les trois sens. */
+export function npcAnims(s) {
+  const anims = {};
+  for (const d of ['down', 'up', 'side']) {
+    anims[`walk_${d}`] = { frames: [`${s}_${d}_0`, `${s}_${d}_1`], fps: 6 };
+    anims[`idle_${d}`] = { frames: [`${s}_${d}_0`], fps: 1 };
+  }
+  const anim = new Animator(anims);
+  anim.play('idle_down');
+  return anim;
+}
+
 export class Npc extends WorldObject {
   /**
    * props : { name: 'Margot, la cuisinière', sprite: 'npc', wander?: bool,
@@ -236,14 +248,7 @@ export class Npc extends WorldObject {
   constructor({ x, y, uid, props }) {
     super({ x: x + 3, y: y + 8, w: 10, h: 8, uid, props, solid: true, tags: ['npc'] });
     this.shadow = 6;
-    const s = props.sprite ?? 'npc';
-    const anims = {};
-    for (const d of ['down', 'up', 'side']) {
-      anims[`walk_${d}`] = { frames: [`${s}_${d}_0`, `${s}_${d}_1`], fps: 6 };
-      anims[`idle_${d}`] = { frames: [`${s}_${d}_0`], fps: 1 };
-    }
-    this.anim = new Animator(anims);
-    this.anim.play('idle_down');
+    this.anim = npcAnims(props.sprite ?? 'npc');
     this.facing = 'down';
     this.rng = createRng(x * 7 + y);
     this.timer = 0;

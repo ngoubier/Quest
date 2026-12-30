@@ -57,6 +57,8 @@ export const SFX = {
   // Magie : le sort part, la plante pousse.
   spell: { voices: [rec('magie', 0.2, { rate: [1.25, 1.4] }), tune('bell', 0.14, [[1175, 0.06], [1568, 0.06], [2093, 0.18]])] },
   grow: { voices: [rec('feuillage', 0.3, { rate: [1.1, 1.2] }), tune('harp', 0.22, [[392, 0.09], [494, 0.09], [587, 0.09], [784, 0.09], [988, 0.09], [1175, 0.32]])] },
+  lift: { voices: [rec('souffle', 0.22, { rate: [1.2, 1.3] }), tune('bell', 0.15, [[523, 0.1], [659, 0.1], [831, 0.1], [1047, 0.1], [1319, 0.4]])] },
+  flute: tune('flute', 0.3, [[784, 0.16], [988, 0.16], [1175, 0.24], [988, 0.12], [1319, 0.5]]),
   chime: rec('carillon', 0.4),
   dig: rec('creuse', 0.7, VARY),
   crack: rec(many('pierre', 2), 0.6, { rate: [1.1, 1.3] }),

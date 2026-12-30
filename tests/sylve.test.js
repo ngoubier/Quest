@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Tilemap, buildTileset } from '../engine/index.js';
-import { AdventureScene, Apparition, GameState, LampTree, QuestSystem, Sparks, Sprout, StarPlot, castSpell, runActions } from '../gameplay/index.js';
+import { AdventureScene, Apparition, Boulder, BrewScene, Cauldron, Chest, FlyingBook, GameState, Hero, LampTree, LynxEyes, Mount, Pickup, PressurePlate, brew, callMount, dismount, drinkLynx, QuestSystem, Sparks, Sprout, StarPlot, castSpell, runActions } from '../gameplay/index.js';
 import { applyDecor } from '../gameplay/decor.js';
 import { DECOR_KINDS } from '../game/art/decor.js';
 import { ITEMS, LEGEND, MAPS, QUESTS } from '../game/data/index.js';
@@ -10,6 +10,7 @@ import { HIDDEN } from '../game/data/treasures.js';
 import { ROLES, THEME } from '../game/themes.js';
 
 const def = MAPS.sylve;
+const tower = MAPS.sylve_tour;
 const tileset = buildTileset(THEME, ROLES);
 function land() {
   const legend = { ...LEGEND, ...def.legend };
@@ -26,7 +27,7 @@ function village(state = new GameState()) {
   const said = [];
   const adv = {
     mapId: 'sylve', state, said, toasts: [], warping: false,
-    game: { audio: { play() {} }, events: { emit() {} } },
+    game: { time: 0, audio: { play() {} }, events: { emit() {} } },
     toast: (t) => adv.toasts.push(t),
     say: (t) => said.push(t),
     collect: (i, n) => state.give(i, n),
@@ -65,7 +66,7 @@ const beside = (seen, { tx, ty }) => [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]].
 test('Sylvelune : la rivière et le lac arrêtent, puis les deux lianes ouvrent tout le passage', () => {
   const adv = village();
   const { markers } = land();
-  const north = markers.filter((m) => m.ty < 18 && !m.props?.sprite?.includes('rock') && m.name !== 'apparition');
+  const north = markers.filter((m) => m.ty < 18 && !(m.name === 'boulder' && m.ty === 5) && m.ty > 5 && m.name !== 'apparition');
   const people = markers.filter((m) => ['npc', 'sign', 'lamptree'].includes(m.name)).map((m) => [m.tx, m.ty]);
   let seen = walk(adv.world.tilemap, [22, 29], people);
   assert.ok(!north.some((m) => beside(seen, m)), 'le nord est fermé au départ');
@@ -165,4 +166,224 @@ test('Les colliers de Brin : assez de pétales, et une question par âge avec un
   assert.equal(ITEMS.moon_petal.max, 6);
   const text = JSON.stringify(def.objects.G.dialogue);
   for (const t of ['4 pétales', '3 colliers', '15 perles']) assert.ok(text.includes(t), t);
+});
+
+// ------------------------------------------------------------------ étape 2 : le sorcier et les licornes
+const MORE = { ...KINDS, boulder: Boulder, flybook: FlyingBook, plate: PressurePlate, pickup: Pickup, mount: Mount };
+/** Une carte avec tous ses objets, et un vrai héros. */
+function place(mapId, at, state = new GameState()) {
+  const map = MAPS[mapId];
+  const legend = { ...LEGEND, ...map.legend };
+  for (const [ch, o] of Object.entries(map.objects)) legend[ch] = { tile: o.tile ?? 'floor', marker: o.type, props: o };
+  const { tilemap, markers } = Tilemap.fromAscii({ rows: map.rows, legend, tileset });
+  applyDecor(map, DECOR_KINDS, tilemap, markers);
+  const adv = village(state);
+  Object.assign(adv, { mapId, mapDef: map, check: undefined, power: () => false, itemName: (i) => i, freezeTile() {}, warps: markers.filter((m) => m.name === 'warp').map((m) => ({ rect: { x: m.x, y: m.y, w: 16, h: m.props.edge ?? 16 } })) });
+  Object.assign(adv.game, { input: { pressed: () => false, down: () => false, axis: () => ({ x: 0, y: 0 }), consume() {} }, scenes: { push: (s) => (adv.scene = s) }, themes: { current: { sprites: { chars: { has: () => true } } } } });
+  const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  const world = (adv.world = {
+    adv, tilemap, game: adv.game, entities: [], camera: { shake() {} },
+    add(e) { e.world = world; e.dead = false; world.entities.push(e); e.added?.(); return e; },
+    remove(e) { e.dead = true; },
+    query: (r, f) => world.entities.filter((e) => !e.dead && hit(r, e) && (!f || f(e))),
+    byTag: (t) => world.entities.filter((e) => !e.dead && e.has(t)),
+    isBlocked: (x, y, w, h, self) => tilemap.rectHitsSolid(x, y, w, h) || world.entities.some((e) => e !== self && e.solid && !e.dead && hit({ x, y, w, h }, e)),
+    moveEntity: () => ({}),
+  });
+  for (const m of markers) if (MORE[m.name]) world.add(new MORE[m.name]({ x: m.x, y: m.y, uid: `${mapId}:${m.tx},${m.ty}`, props: m.props }));
+  adv.hero = world.add(new Hero(at[0] * 16 + 3, at[1] * 16 + 6));
+  adv.run = (s) => { for (let t = 0; t < s; t += 0.05) { for (const e of [...world.entities]) if (e !== adv.hero && !e.dead) e.update?.(0.05); world.entities = world.entities.filter((e) => !e.dead); } };
+  adv.cast = (spell = 'lift') => castSpell(adv, adv.hero, spell);
+  adv.rock = (x, y) => world.entities.find((e) => e instanceof Boulder && Math.round(e.x / 16) === x && Math.round(e.y / 16) === y);
+  return adv;
+}
+
+test('Tour d’Ondin : la porte reste fermée tant que les lanternes dorment, puis mène à la salle', () => {
+  const door = def.objects.W;
+  assert.deepEqual(door.requires, { quest: 'sylve' });
+  assert.equal(MAPS[door.to], tower);
+  const back = tower.objects.D;
+  assert.equal(MAPS[back.to], def);
+  assert.equal(def.rows[back.at[1] - 1][back.at[0]], 'W', 'on ressort devant la porte');
+  assert.ok(tower.rows.every((r) => r.length === 32) && tower.rows.length === 11);
+});
+
+test('Lévitation : le rocher s’envole droit devant, se pose, et le grand reste où on l’a mis', () => {
+  const adv = place('sylve_tour', [26, 3]);
+  const rock = adv.rock(27, 3);
+  adv.at(26, 3, 'right');
+  adv.cast('grow');
+  assert.ok(rock.t == null && adv.toasts.at(-1).includes('Croissance'), 'le mauvais sort s’explique');
+  adv.at(26, 3, 'right');
+  adv.cast();
+  adv.run(0.6);
+  assert.ok(rock.up > 15 && !rock.solid, 'en l’air, on passe dessous');
+  adv.run(1.2);
+  assert.deepEqual([rock.x / 16, rock.y / 16, rock.up, rock.solid], [30, 3, 0, true]);
+  const again = place('sylve_tour', [26, 3], adv.state);
+  assert.ok(again.rock(30, 3), 'toujours là au retour');
+  // pas la place : il retombe où il était
+  adv.at(30, 4, 'up');
+  adv.cast();
+  adv.run(2);
+  assert.ok(adv.rock(30, 1) || adv.rock(30, 2), 'il va jusqu’au mur');
+});
+
+test('Lévitation : aucun rocher ne peut enfermer le héros ni bloquer le passage du nord', () => {
+  const adv = place('sylve', [11, 6]);
+  adv.at(11, 6, 'up');
+  adv.cast();
+  adv.run(2);
+  assert.ok(adv.rock(11, 2));
+  for (const e of adv.world.entities.filter((o) => o instanceof Boulder)) {
+    const ways = [[0, -1], [0, 1], [-1, 0], [1, 0]].filter((d) => e.landing(d));
+    assert.ok(ways.length, `${e.uid} peut toujours bouger`);
+  }
+  const people = land().markers.filter((m) => ['npc', 'sign', 'lamptree', 'mount'].includes(m.name)).map((m) => [m.tx, m.ty]);
+  for (const [x, y] of [[27, 18], [28, 18], [27, 19], [28, 19]]) adv.world.tilemap.set('ground', x, y, 'vine_bridge');
+  const seen = walk(adv.world.tilemap, [22, 29], [...people, [11, 2]]);
+  for (const m of land().markers.filter((o) => ['boulder', 'chest', 'mount'].includes(o.name) || o.props?.item === 'star_berry' || o.props?.sprite === 'licorneau')) assert.ok(beside(seen, m), `${m.name} en ${m.tx},${m.ty}`);
+});
+
+test('Énigme de la dalle : deux vols, et la grille s’ouvre pour toujours', () => {
+  const adv = place('sylve_tour', [19, 5]);
+  adv.at(19, 5, 'right');
+  adv.cast();
+  adv.run(2);
+  assert.ok(adv.rock(23, 5));
+  adv.at(23, 4, 'down');
+  adv.cast();
+  adv.run(2);
+  assert.ok(adv.rock(23, 8) && adv.state.flag('sy_plate'));
+  assert.ok(place('sylve_tour', [19, 5], adv.state).state.flag('sy_plate'));
+});
+
+test('Ingrédients : assez pour chaque recette, et tout repousse', () => {
+  const count = (m) => land().markers.filter((o) => o.props?.item === m || o.props?.hides === m).length;
+  for (const r of tower.objects.C.recipes) for (const [item, n] of Object.entries(r.needs)) {
+    assert.ok(count(item) >= n, `${r.name} : ${item}`);
+    assert.ok(ITEMS[item].max >= n);
+  }
+  const adv = place('sylve', [9, 9]);
+  adv.at(9, 9, 'up');
+  adv.cast();
+  adv.run(2);
+  assert.ok(adv.world.entities.some((e) => e instanceof Pickup && e.props.item === 'moon_shroom'), 'le champignon était dessous');
+  assert.ok(place('sylve', [9, 9], adv.state).rock(9, 8), 'le petit rocher revient à sa place');
+});
+
+test('Potions : à chaque âge des mesures entières, une explication utile, jamais la réponse', () => {
+  for (const r of tower.objects.C.recipes) for (const age of [6, 7, 8, 9, 10, 11]) for (let turn = 0; turn < 5; turn++) {
+    const m = brew.measure(r, age, turn);
+    assert.ok(m.good.every((n) => Number.isInteger(n) && n > 0 && n <= 24), `${r.id} ${age} ans : ${m.good}`);
+    assert.notEqual(m.from, m.want);
+    if (age < 8) assert.ok(m.from === 1 && m.want <= 3);
+    if (age === 8 || age === 9) assert.ok(m.from === m.want * 2 || m.want === m.from * 2, 'la moitié ou le double');
+    if (age >= 10) assert.ok(m.base.every((n) => n % m.from === 0), 'une fiole, compte rond');
+    for (const i of [0, 1]) for (const tries of [1, 3]) {
+      const text = brew.explain(r, m, m.good.map((n, k) => (k === i ? n + 1 : n)), tries);
+      assert.ok(text.length < 130, text);
+      assert.ok(!text.includes(brew.amount(r.parts[i], m.good[i])) || m.good[i] === m.base[i] / m.from, `${text} donne la réponse ${m.good[i]}`);
+    }
+  }
+});
+
+test('Chaudron : une erreur ne coûte rien ; réussi, les ingrédients deviennent une potion', () => {
+  const adv = place('sylve_tour', [7, 5]);
+  const { state } = adv;
+  const pot = adv.world.add(new Cauldron({ x: 112, y: 64, uid: 'c', props: tower.objects.C }));
+  pot.talk();
+  assert.ok(adv.said.at(-1).includes('bulles'), 'pas encore de recette');
+  state.quests.licornes = { status: 'active', step: 2 };
+  pot.talk();
+  assert.match(adv.said.at(-1), /manque : 6 star_berry et 3 moon_shroom/);
+  state.give('star_berry', 7);
+  state.give('moon_shroom', 3);
+  state.profile = { age: 7 };
+  pot.talk();
+  const s = adv.scene;
+  assert.ok(s instanceof BrewScene);
+  Object.assign(s, { game: adv.game, close() { this.closed = true; } });
+  s.change(0, 1);
+  s.mix();
+  assert.equal(s.state, 'cloud');
+  assert.match(s.message, /Une fiole/);
+  assert.deepEqual([state.count('star_berry'), state.count('moon_shroom')], [7, 3], 'rien n’est perdu');
+  for (const [i, n] of s.m.good.entries()) while (s.values[i] < n) s.change(i, 1);
+  s.mix();
+  assert.equal(s.state, 'done');
+  s.finish(true);
+  assert.deepEqual([state.count('star_berry'), state.count('moon_shroom'), state.count('friend_potion')], [1, 0, 2]);
+});
+
+test('Étoile : le philtre la réveille ; on monte, rien ne blesse, on descend, et elle attend là', () => {
+  const adv = place('sylve', [15, 13]);
+  const { state, hero, world } = adv;
+  const star = world.byTag('mount')[0];
+  assert.equal(star.verb, 'talk');
+  assert.equal(callMount(adv, hero, { far: 'trop loin' }), true);
+  assert.equal(adv.toasts.at(-1), 'trop loin', 'pas encore apprivoisée');
+  state.setFlag('sy_etoile');
+  star.update(0.1);
+  assert.deepEqual([star.verb, star.props.sprite], ['ride', 'licornevive']);
+  star.talk(hero);
+  assert.ok(hero.ride === star && star.dead);
+  assert.equal(hero.nextAction === 'strike', false);
+  const hp = state.hp;
+  const foe = { cx: 0, cy: 0, has: (t) => t === 'enemy', hurt: () => (foe.out = true) };
+  assert.equal(hero.hurt(1, foe), false);
+  assert.ok(foe.out && state.hp === hp);
+  Object.assign(hero, { x: 20 * 16 + 3, y: 24 * 16 + 6 });
+  assert.equal(dismount(hero), true);
+  assert.ok(!hero.ride && !star.dead && star.solid && star.x === 20 * 16 + 3);
+  assert.ok(!world.isBlocked(hero.x, hero.y, hero.w, hero.h, hero), 'le héros est à côté, libre');
+  const back = place('sylve', [15, 13], state).world.byTag('mount')[0];
+  assert.deepEqual([back.x, back.y], [star.x, star.y], 'elle est restée là');
+  hero.toolCooldown = 0;
+  callMount(adv, hero, { far: '' });
+  assert.equal(hero.ride, star, 'la flûte l’appelle');
+});
+
+test('Partie reprise en selle : Étoile se décale, le héros n’est pas coincé', () => {
+  const state = new GameState();
+  state.setFlag('sy_etoile');
+  ['x', 'y'].forEach((k, i) => state.setCounter(`sylve:15,12:${k}`, [20 * 16 + 3, 24 * 16 + 6][i]));
+  const { world, hero } = place('sylve', [20, 24], state);
+  const star = world.byTag('mount')[0];
+  assert.deepEqual([star.uid, star.x, star.y], ['sylve:15,12', hero.x, hero.y]);
+  star.update(0.05);
+  assert.ok(!world.isBlocked(hero.x, hero.y, hero.w, hero.h, hero));
+});
+
+test('Potion de lynx : elle montre les trésors cachés, et ne se boit pas pour rien', () => {
+  const adv = place('sylve', [15, 13]);
+  assert.equal(drinkLynx(adv), false);
+  const chest = adv.world.add(new Chest({ x: 160, y: 200, uid: 'tresor:tr_lune', props: { item: 'tr_lune' } }));
+  assert.match(drinkLynx(adv), /Un trésor caché brille/);
+  adv.run(1);
+  assert.ok(adv.world.entities.some((e) => e instanceof LynxEyes));
+  adv.state.setFlag(`opened:${chest.uid}`);
+  adv.run(1.5);
+  assert.ok(!adv.world.entities.some((e) => e instanceof LynxEyes), 'plus rien à chercher');
+});
+
+test('Livres envolés : cinq, visibles seulement pendant la quête, et une seule bonne réponse par âge', () => {
+  const adv = place('sylve_tour', [18, 4]);
+  const books = adv.world.entities.filter((e) => e instanceof FlyingBook);
+  assert.equal(books.length, 5);
+  assert.ok(books.every((b) => b.asleep));
+  adv.state.quests.livres = { status: 'active', step: 0 };
+  adv.at(18, 3, 'up');
+  adv.cast();
+  adv.run(1.5);
+  assert.equal(adv.state.count('lost_book'), 1);
+  assert.equal(place('sylve_tour', [18, 4], adv.state).world.entities.filter((e) => e instanceof FlyingBook && !e.dead).length, 4);
+  const sort = (l) => [...l].sort((a, b) => a.localeCompare(b, 'fr'));
+  const all = [];
+  JSON.stringify(tower.objects.A.dialogue, (k, v) => (v?.ask?.startsWith('« ') && all.push(v), v));
+  assert.equal(all.length, 3);
+  for (const q of all) {
+    const words = sort(q.ask.match(/« ([^»]+) »/g).map((w) => w.slice(2, -2)));
+    assert.equal(q.choices.filter((c) => c.label === words.join(', ') || c.label === words[0]).length, 1, q.ask);
+  }
 });

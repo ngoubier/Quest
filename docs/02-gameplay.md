@@ -265,3 +265,20 @@ l'objet le plus proche qui a `onSpell(sort)`. Objets : `sprout` (graine de liane
 `lamptree` (arbre-lanterne : `flag`, `counter`, `of`, `seed` si la graine est sous un buisson), `starplot` (terre où planter une
 graine : `seed`, `flag`), `apparition` (quelqu'un se montre, parle et disparaît : `sprite`, `name`, `say`, `flag`, `when`).
 Les étincelles (`Sparks`) se dessinent en 2D, et en 3D par `game/vue3d/etincelles.js`.
+
+`gameplay/objects/levitation.js`, sort `lift` : `boulder` (rocher qui vole par-dessus une case ou deux, dans le sens du regard, et se
+pose sur la première place libre ; sa place est gardée ; il peut tenir une plaque enfoncée ou cacher quelque chose, `hides`) et `flybook`
+(livre qui flotte trop haut : le sort le fait descendre).
+
+## Les potions
+
+`cauldron` (`gameplay/objects/potions.js`) ouvre `BrewScene` avec la première recette disponible. Une recette (`RECIPES` de
+`game/data/sylve.js`) donne ses ingrédients, sa mesure par classe et combien de fioles préparer. Le calcul vit dans `gameplay/ui/brew.js`,
+sans rien d'affiché : additions répétées à 6 ans, multiplication, puis proportion. Une erreur fait un nuage, ne prend aucun ingrédient et
+donne une explication, jamais la réponse.
+
+## La monture
+
+`mount` (`gameplay/actors/riding.js`) : un personnage qui se monte une fois le drapeau `tame` posé. Action pour monter, Action sans rien
+devant pour descendre, `callMount` pour l'appeler avec un outil. En selle, on va plus vite, rien ne blesse, et les portes font descendre.
+La monture retient où elle attend. Si la partie est reprise au même endroit que le héros, elle se décale.

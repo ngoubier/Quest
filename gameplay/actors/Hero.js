@@ -6,6 +6,7 @@ import { SHOW, SHOW_END, Slash, raised, swingAngle, withPose, Whirl, ChargeGlow,
 import { Projectile } from './Projectile.js';
 import { Boomerang } from './Boomerang.js';
 import { Bomb } from './Bomb.js';
+import { RIDE_SPEED, dismount, rideTick } from './riding.js';
 import { isFoe, combatSettings, COMBAT_GAUGE } from '../difficulty.js';
 
 // LE HÉROS, réutilisable d'un jeu à l'autre.
@@ -58,6 +59,7 @@ export class Hero extends Actor {
 
   /** Lève un trésor au-dessus de sa tête, puis appelle `then` (le message). Rien ne peut le blesser pendant ce temps. */
   showItem(item, then) {
+    dismount(this);
     this.show = { t: 0, item, then };
     this.attack = this.lunge = this.slide = this.glide = null;
   }
@@ -85,6 +87,11 @@ export class Hero extends Actor {
   /** Bulle des Marées : elle bloque un coup (pas une chute), puis se recharge. */
   hurt(amount, from, opts) {
     if (this.show) return false;
+    if (this.ride) {
+      // à dos de monture : rien ne le touche, et un monstre bousculé s'envole
+      if (from?.has?.('enemy') && !(from.invuln > 0)) from.hurt?.(1, this);
+      return false;
+    }
     if (from && this.invuln <= 0 && !this.dead && (this.bubbleWait ?? 0) <= 0 && this.adv.power('bubble')) {
       this.bubbleWait = 20;
       this.invuln = this.invulnTime;
@@ -195,7 +202,7 @@ export class Hero extends Actor {
       const keep = (this.facing === 'left' && x < 0) || (this.facing === 'right' && x > 0) || (this.facing === 'up' && y < 0) || (this.facing === 'down' && y > 0);
       if (!keep) this.facing = x < 0 ? 'left' : x > 0 ? 'right' : y < 0 ? 'up' : 'down';
       const len = Math.hypot(x, y);
-      const sp = this.speed * (this.sinking > 0 ? 0.35 : 1) * (this.adv.mapDef.underwater ? 0.85 : 1) * (this.windup > 0.15 ? 0.6 : 1);
+      const sp = (this.ride ? RIDE_SPEED : this.speed) * (this.sinking > 0 ? 0.35 : 1) * (this.adv.mapDef.underwater ? 0.85 : 1) * (this.windup > 0.15 ? 0.6 : 1);
       const res = this.move((x / len) * sp * dt, (y / len) * sp * dt, { cornerAssist: 6 });
       this.anim.play(`walk_${animDir(this.facing)}`);
       this._footstep(sp * dt, res);
@@ -218,10 +225,13 @@ export class Hero extends Actor {
       this.pushTimer = 0;
     }
     this.anim.update(dt);
+    if (this.ride) rideTick(this, dt, !!(x || y));
 
     if (input.pressed('action')) {
       input.consume('action');
-      if (!this.interact()) this.startAttack();
+      if (this.interact()) return;
+      if (this.ride) dismount(this);
+      else this.startAttack();
     }
   }
 
@@ -412,10 +422,10 @@ export class Hero extends Actor {
     return true;
   }
 
-  /** Ce que ferait le bouton Action maintenant, sans rien faire : 'talk', 'open', 'read', 'use', 'look' ou 'strike'. */
+  /** Ce que ferait le bouton Action maintenant, sans rien faire : 'talk', 'open', 'read', 'use', 'look', 'ride', 'dismount' ou 'strike'. */
   get nextAction() {
     const found = this._reachable();
-    return found ? (found.target.verb ?? 'look') : 'strike';
+    return found ? (found.target.verb ?? 'look') : this.ride ? 'dismount' : 'strike';
   }
 
   /**
@@ -599,6 +609,16 @@ export class Hero extends Actor {
     else (body(), sword());
   }
 
+  /** À dos de monture. En 3D, un seul modèle porte les deux (monturem, monturef). */
+  _drawRide(r, dir, sx, sy, flipX) {
+    const { chars } = this.game.themes.current.sprites;
+    if (SpriteSheet.spy) return chars.draw(r, `${this.frameName('player_').startsWith('heroine') ? 'monturef' : 'monturem'}_${dir}_0`, sx, sy);
+    const horse = () => chars.draw(r, `${this.ride.props.sprite}_${dir}_${this.anim.frame.endsWith('1') ? 1 : 0}`, sx, sy, { flipX });
+    const rider = () => chars.draw(r, this.frameName(`player_${dir}_0`), sx + (dir === 'side' ? (flipX ? 2 : -2) : 0), sy - (dir === 'side' ? 6 : 7), { flipX });
+    if (dir === 'up') (horse(), rider());
+    else (rider(), horse());
+  }
+
   _drawBody(r) {
     if (this.show) return this._drawShow(r);
     const th = this.game.themes.current.sprites;
@@ -606,6 +626,7 @@ export class Hero extends Actor {
     const dir = animDir(this.facing);
     const sx = this.x - 3;
     const sy = this.y - 8;
+    if (this.ride) return this._drawRide(r, dir, sx, sy, flipX);
     if (this.attack?.spin) return this._drawSpin(r, sx, sy);
     if (this.attack) {
       // Épée derrière le héros quand il regarde vers le haut.

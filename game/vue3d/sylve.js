@@ -1,7 +1,7 @@
 // SYLVELUNE en vrai volume : la reine, les elfes, les animaux de la forêt, Malombre, et les objets de la magie.
 // Le visage regarde vers +z ; 1 = une case. Les objets (SYLVE_OBJECTS) sont ajoutés à OBJECTS par objects.js.
 import * as THREE from './three.js';
-import { tint } from './kit.js';
+import { Kit, tint } from './kit.js';
 import { MODELS, PEOPLE, PEOPLE_LOOKS, TWO, beast, beastAnim, canine, ears, human, humanAnim } from './models.js';
 
 const { sin, cos, PI } = Math;
@@ -13,8 +13,10 @@ Object.assign(PEOPLE, {
   elfe: { skin: '#e2b48c', hair: '#4a3020', body: '#2f7a68', bodyDark: '#1f5548', legs: '#4a3a2a' },
   elfette: { skin: '#f2c8a4', hair: '#c8643a', body: '#c06a9a', bodyDark: '#8a4270', legs: '#5a3a4a' },
   elfion: { skin: '#f2c8a4', hair: '#e8c860', body: '#5a9a4a', bodyDark: '#3a6a34', legs: '#6b4423' },
+  sorcier: { skin: '#e8b890', hair: '#f0f0f4', body: '#33489a', bodyDark: '#24327a', legs: '#24327a' },
+  apprentie: { skin: '#a8704a', hair: '#2a1a18', body: '#8a4a9a', bodyDark: '#643274', legs: '#4a2a54' },
 });
-Object.assign(PEOPLE_LOOKS, { reine: { longHair: true }, elfe: { longHair: true }, elfette: { longHair: true }, elfion: {} });
+Object.assign(PEOPLE_LOOKS, { reine: { longHair: true }, elfe: { longHair: true }, elfette: { longHair: true }, elfion: {}, sorcier: { beard: '#f0f0f4', brows: '#d8d8e0' }, apprentie: { glasses: '#d8b040', longHair: true } });
 
 const elfEars = (k, skin) => { const h = part(k, 'head'); for (const s of TWO) h.cyl(skin, s * 0.4, 1.02, -0.02, 0.004, 0.065, 0.3, [-0.15, 0, -s * 1.05]).cyl(tint(skin, -0.18), s * 0.385, 1.01, 0.015, 0.003, 0.035, 0.2, [-0.15, 0, -s * 1.05]); };
 const gown = (k, c, hem, h = 0.03) => { const b = part(k, 'body'); b.lathe(c, [[0.001, h], [0.37, h], [0.385, h + 0.04], [0.31, 0.22], [0.25, 0.42]], 0, 1, 0.9).lathe(hem, [[0.36, h - 0.005], [0.39, h], [0.392, h + 0.05], [0.37, h + 0.055]], 0, 1, 0.9); };
@@ -34,6 +36,16 @@ model('elfe', (k, c) => { elfEars(k, c.skin); part(k, 'back')?.box('#6a4220', 0,
 model('elfette', (k, c) => { elfEars(k, c.skin); gown(k, c.body, '#f4c8dc'); const h = part(k, 'head'); for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.42; h.ball(['#ffe066', '#ffffff', '#ff9ac8'][i % 3], sin(a) * 0.29, 1.16, cos(a) * 0.24, 0.05, 0.04, 0.05); } });
 model('elfion', (k, c) => elfEars(k, c.skin), { size: 0.8 });
 
+// ------------------------------------------------------------------ sorciers : la robe, le chapeau étoilé, le bâton
+const staff = (k, wood, gem, h = 1.35) => { const a = part(k, 'armL'); a.cyl(wood, -0.38, h / 2 - 0.05, 0.13, 0.024, 0.032, h).tube(wood, [[-0.38, h - 0.06, 0.13], [-0.5, h + 0.06, 0.13], [-0.4, h + 0.2, 0.13], [-0.29, h + 0.1, 0.13]], 0.024, 0.014).ball(gem, -0.39, h + 0.08, 0.13, 0.062, 0.075, 0.062, undefined, true); };
+const wizardHat = (k, c, band) => { const h = part(k, 'head'); h.cyl(c, 0, 1.13, -0.03, 0.44, 0.46, 0.035, [-0.08, 0, 0]).lathe(c, [[0.335, 1.12], [0.3, 1.24], [0.2, 1.46], [0.12, 1.64]], -0.03).tube(c, [[0, 1.6, -0.03], [0.05, 1.74, -0.06], [0.17, 1.84, -0.12], [0.28, 1.82, -0.16]], 0.125, 0.03).lathe(band, [[0.345, 1.135], [0.342, 1.2], [0.31, 1.2]], -0.03); star(h, 0.02, 1.3, 0.25, 0.062); star(h, -0.17, 1.42, 0.14, 0.04); star(h, 0.13, 1.5, 0.12, 0.034); };
+model('sorcier', (k, c) => {
+  gown(k, c.body, '#e8c860'); wizardHat(k, '#33489a', '#e8c860'); staff(k, '#6a4a2c', '#7af0ff');
+  const h = part(k, 'head'), b = part(k, 'body'); h.ball('#f0f0f4', 0, 0.55, 0.2, 0.1, 0.17, 0.07).ball('#e4e4ec', 0, 0.42, 0.2, 0.055, 0.1, 0.045);
+  star(b, 0.2, 0.2, 0.255, 0.04, '#ffe066', 0.3); star(b, -0.17, 0.3, 0.215, 0.032); star(b, -0.05, 0.13, 0.33, 0.035);
+}, { size: 1.08 });
+model('apprentie', (k, c) => { gown(k, c.body, '#f0c0f4'); wizardHat(k, '#8a4a9a', '#f0c0f4'); }, { size: 0.88 });
+
 // ------------------------------------------------------------------ licorne
 const MANE = { grise: ['#b8b4c4', '#a8a4b8', '#c8c4d4', '#9c98ac'], vive: ['#ff9ac8', '#c89aff', '#8ac8ff', '#a0f0dc'], or: ['#ffd06a', '#ffb0a0', '#fff0b0', '#ff9ac8'] };
 function unicorn(k, { mane, lit = true, fur = '#fbf8ff' }) {
@@ -49,6 +61,25 @@ function unicorn(k, { mane, lit = true, fur = '#fbf8ff' }) {
   const t = k.part('tail', 0, 0.86, -0.42); mane.forEach((c, i) => { const x = (i - 1.5) * 0.05; t.tube(c, [[x * 0.4, 0.88, -0.42], [x, 0.9, -0.6], [x * 1.6, 0.6, -0.76], [x * 2.1, 0.22, -0.72]], 0.06, 0.02); });
 }
 MODELS.licorne = [(k) => unicorn(k, { mane: MANE.grise, lit: false, fur: '#eeecf4' }), beastAnim, { size: 0.95 }];
+MODELS.licornevive = [(k) => unicorn(k, { mane: MANE.vive }), beastAnim, { size: 0.95 }];
+MODELS.licorneau = [(k) => unicorn(k, { mane: MANE.or }), beastAnim, { size: 0.56 }];
+/** Le héros (monturem) ou l'héroïne (monturef) sur le dos d'Étoile : les deux modèles ensemble, chacun garde ses gestes. */
+const LIFT = 0.66;
+for (const [name, who] of [['monturem', 'player'], ['monturef', 'heroine']]) MODELS[name] = [(k) => {
+  unicorn(k, { mane: MANE.vive });
+  for (const p of k.parts) p.name = `u_${p.name}`;
+  part(k, 'u_body').ball('#a83a6a', 0, 0.93, -0.08, 0.2, 0.09, 0.26).ring('#f4dc8a', 0, 0.9, -0.08, 0.2, 0.018, [PI / 2, 0, 0]);
+  const h = new Kit(); human(h, who);
+  for (const p of h.parts) { p.pivot[1] += LIFT; p.pivot[2] -= 0.1; k.parts.push(p); }
+}, (j, s) => {
+  const u = {}; for (const n in j) if (n.startsWith('u_')) u[n.slice(2)] = j[n];
+  beastAnim(u, s);
+  humanAnim(j, { ...s, move: 0, walk: 0, glide: 0 });
+  const up = Math.abs(sin(s.walk)) * 0.045 * s.move;
+  for (const n of ['body', 'head', 'armL', 'armR', 'legL', 'legR', 'back', 'cape', 'swing']) if (j[n]) j[n].position.y = j[n].userData.rest.y + up;
+  j.legL.rotation.set(-0.7, 0, -0.85); j.legR.rotation.set(-0.7, 0, 0.85);
+  j.armL.rotation.x = j.armR.rotation.x = -0.75;
+}, { size: 0.95 }];
 
 // ------------------------------------------------------------------ autres animaux, feu follet
 MODELS.cerf = [(k) => {
@@ -123,7 +154,30 @@ const rock = (p) => {
 };
 /** Trop grands pour une case : ils ont droit à toute leur hauteur. */
 export const TALL = new Set(['lamptree_0', 'lamptree_1', 'starhouse']);
+const cork = (p, y, s = 1) => p.cyl('#e8f0ff', 0, y, 0, 0.07 * s, 0.08 * s, 0.16).cyl('#a87a4a', 0, y + 0.11, 0, 0.065 * s, 0.075 * s, 0.09);
+/** Livre fermé, debout : couverture, tranche des pages, coins dorés. */
+const tome = (p, c, y, w, h, d) => { p.box(c, 0, y, 0, w, h, d, undefined, 0.12).box('#f4ecd4', 0.03, y, 0, w, h - 0.07, d - 0.06).box(c, -w / 2, y, 0, 0.05, h, d + 0.01, undefined, 0.3); for (const s of TWO) for (const e of TWO) p.box('#e8c860', s * (w / 2 - 0.05), y + e * (h / 2 - 0.05), 0, 0.1, 0.1, d + 0.012, undefined, 0.2); };
+const cauldron = (p) => {
+  p.lite = true;
+  for (const a of [0.5, 2.6, 4.7]) p.cyl('#26222e', cos(a) * 0.32, 0.1, sin(a) * 0.32, 0.035, 0.05, 0.24);
+  p.lathe('#38343f', [[0.001, 0.1], [0.26, 0.14], [0.42, 0.34], [0.43, 0.52], [0.35, 0.68], [0.4, 0.74], [0.36, 0.75], [0.31, 0.68]]).ring('#5a5566', 0, 0.73, 0, 0.375, 0.035, [PI / 2, 0, 0]).cyl('#ff8ad8', 0, 0.68, 0, 0.33, 0.33, 0.03, undefined, true);
+  for (const s of TWO) p.ring('#5a5566', s * 0.45, 0.52, 0, 0.075, 0.018, [0, 0, 0]);
+  for (let i = 0; i < 6; i++) p.cyl('#6a4a2c', cos(i * 1.05) * 0.2, 0.05, sin(i * 1.05) * 0.2, 0.04, 0.05, 0.4, [PI / 2, 0, i * 1.05]);
+  p.ball('#ff9a3a', 0, 0.09, 0.05, 0.17, 0.08, 0.15, undefined, true);
+  for (const [x, z, r] of [[0.12, 0.1, 0.07], [-0.15, 0.03, 0.05], [0.02, -0.14, 0.055], [-0.05, 0.18, 0.04], [0.2, -0.08, 0.035]]) p.ball('#ffc0ec', x, 0.71, z, r, r, r, undefined, true);
+  p.cyl('#a87a4a', 0.16, 0.95, -0.12, 0.022, 0.028, 0.72, [-0.25, 0, -0.35]);
+};
 export const SYLVE_OBJECTS = {
+  spell_lift: obj((p) => { p.cyl('#7a4a2c', -0.12, 0.26, 0, 0.022, 0.036, 0.52, [0, 0, -0.5]); for (let i = 0; i < 7; i++) { const q = i / 6, w = 0.3 + 0.7 * sin(PI * (0.25 + q * 0.72)); for (const s of TWO) p.ball(i % 2 ? '#e4d0ff' : '#c8a0ff', 0.02 + q * 0.17 + s * 0.05 * w, 0.46 + q * 0.31 - s * 0.028 * w, s * 0.004, 0.1 * w, 0.04, 0.022, [0, 0, 1.0 - s * 0.55]); } p.tube('#ffffff', [[-0.02, 0.42, 0.015], [0.1, 0.6, 0.03], [0.22, 0.82, 0.01]], 0.015, 0.006).ball('#f4e4ff', 0.0, 0.43, 0.03, 0.05, 0.05, 0.04, undefined, true); }, { lean: 0.2 }),
+  silver_flute: obj((p) => { p.cyl('#dfe6f4', 0, 0.42, 0, 0.05, 0.06, 0.92, [0, 0, -0.8]); for (let i = 0; i < 5; i++) { const t = -0.05 + i * 0.09; p.ball('#4a5068', t * 0.72, 0.42 + t * 0.7, 0.052, 0.022); } for (const t of [-0.4, 0.4]) p.ring('#f4dc8a', t * 0.72, 0.42 + t * 0.7, 0, 0.06, 0.018, [PI / 2, 0.8, 0]); p.ball('#a8f4ff', -0.2, 0.22, 0.07, 0.04, 0.04, 0.03, undefined, true); }),
+  grimoire: obj((p) => { tome(p, '#5a2a7a', 0.4, 0.52, 0.66, 0.16); star(p, 0.02, 0.42, 0.1, 0.13); }, { lean: 0.15 }),
+  lost_book: obj((p) => { tome(p, '#2a6a8a', 0.34, 0.42, 0.52, 0.13); p.ball('#ffe08a', 0.02, 0.36, 0.07, 0.07, 0.07, 0.02); }, { lean: 0.15 }),
+  fly_book: obj((p) => { for (const s of TWO) { p.box('#2a6a8a', s * 0.21, 0.34, -0.02, 0.42, 0.03, 0.52, [0, 0, s * 0.42], 0.2).box('#f4ecd4', s * 0.19, 0.37, -0.02, 0.36, 0.05, 0.46, [0, 0, s * 0.42], 0.2); for (const z of [-0.12, 0, 0.12]) p.box('#a89878', s * 0.2, 0.405, z, 0.22, 0.004, 0.018, [0, 0, s * 0.42]); } p.box('#1c4a62', 0, 0.26, -0.02, 0.07, 0.05, 0.53, undefined, 0.3); }, { lean: -0.5 }),
+  star_berry: obj((p) => { for (const [x, y] of [[-0.13, 0.32], [0.14, 0.34], [0, 0.18]]) { p.ball('#7a3ae0', x, y, 0, 0.13); star(p, x, y + 0.02, 0.125, 0.05); } p.tube('#4a8a3a', [[0, 0.3, 0], [0.02, 0.5, 0], [0.08, 0.6, 0]], 0.02).ball('#5aa84a', 0.16, 0.56, 0, 0.11, 0.04, 0.06, [0, 0, 0.4]); }),
+  moon_shroom: obj((p) => { for (const [x, z, s] of [[0, 0, 1], [0.2, 0.08, 0.62], [-0.17, 0.1, 0.5]]) { p.cyl('#f0ecff', x, 0.17 * s, z, 0.055 * s, 0.08 * s, 0.34 * s).ball('#8ab4ff', x, 0.36 * s, z, 0.21 * s, 0.17 * s, 0.21 * s).ball('#d8dcff', x, 0.31 * s, z, 0.17 * s, 0.05 * s, 0.17 * s); for (let i = 0; i < 5; i++) { const a = i * 1.257 + s; p.ball('#e8f8ff', x + sin(a) * 0.13 * s, 0.45 * s, z + cos(a) * 0.13 * s, 0.03 * s, 0.022 * s, 0.03 * s, undefined, true); } } }),
+  friend_potion: obj((p) => { p.ball('#ff7ac8', 0, 0.3, 0, 0.23, 0.22, 0.2).ball('#ffc8ec', -0.08, 0.38, 0.13, 0.05, 0.05, 0.03, undefined, true); cork(p, 0.54); star(p, 0, 0.28, 0.2, 0.08); }),
+  lynx_potion: obj((p) => { p.lathe('#f0a02a', [[0.001, 0.04], [0.2, 0.05], [0.22, 0.12], [0.1, 0.44], [0.08, 0.48]]).ball('#fff0b0', -0.06, 0.24, 0.14, 0.03, 0.06, 0.02, [0, 0, -0.3], true); cork(p, 0.54); for (const s of TWO) p.ball('#fff0b0', s * 0.06, 0.18, 0.185, 0.045, 0.03, 0.015, [0, 0, s * 0.3], true).ball('#2a1a08', s * 0.06, 0.18, 0.2, 0.01, 0.028, 0.008); }),
+  magic_cauldron: obj(cauldron),
   spell_grow: obj((p) => { p.cyl('#7a4a2c', -0.08, 0.32, 0, 0.022, 0.036, 0.62, [0, 0, -0.5]).tube('#6ac84a', [[-0.2, 0.12, 0.03], [-0.12, 0.26, 0.05], [-0.1, 0.36, -0.03], [0.02, 0.48, 0.04]], 0.014, 0.01).ball('#8ae86a', -0.02, 0.3, 0.05, 0.06, 0.025, 0.035, [0, 0, 0.6]); star(p, 0.1, 0.68, 0, 0.17, '#ffe066', 0.2); p.ball('#ffffff', 0.1, 0.68, 0.05, 0.045, 0.045, 0.03, undefined, true); }, { lean: 0.2 }),
   moon_petal: obj((p) => { for (let i = 0; i < 5; i++) { const a = i * 1.257; p.ball(i % 2 ? '#e4e0ff' : '#ffffff', sin(a) * 0.18, 0.42 + cos(a) * 0.18, 0, 0.1, 0.17, 0.05, [0, 0, -a]); } p.ball('#a8f4ff', 0, 0.42, 0.05, 0.075, 0.075, 0.05, undefined, true); }),
   star_seed: obj((p) => { p.ball('#a8743e', 0, 0.24, 0, 0.19, 0.22, 0.18).ball('#7a5028', 0, 0.36, 0, 0.2, 0.1, 0.19).cyl('#6ac84a', 0, 0.48, 0, 0.02, 0.03, 0.14); star(p, 0, 0.64, 0, 0.17); }),

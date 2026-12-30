@@ -63,6 +63,7 @@ REAL.seve_chene = { ...LOOKS.seve_chene, from: [-9, 13, 6], sun: '#ffdca4', powe
 REAL.aurore_egouts = { ...LOOKS.aurore_egouts, from: [-8, 13, 7], sun: '#b4d8cc', power: 1.6, sky: '#5c8c88', ground: '#3a4438', fill: 1.7 };
 REAL.marees_fond = REAL.marees_kraken = { ...LOOKS.marees_fond, from: [-6, 15, 5], sun: '#c8f0ec', power: 3.2, sky: '#5ca0dc', ground: '#2c5c80', fill: 2.1 };
 for (const id of ['shop', 'givre_shop', 'seve_shop', 'aurore_mairie', 'aurore_biblio', 'aurore_fernand', 'aurore_bleue', 'aurore_auberge', 'aurore_boulangerie', 'aurore_pelagie', 'aurore_bazar']) REAL[id] = { ...LOOKS.interieur, from: [-8, 12, 7], sun: '#ffe4bc', power: 2.9, sky: '#b8b8dc', ground: '#8a6a4c', fill: 1.35 };
+REAL.sylve_tour = { ...LOOKS.interieur, from: [-8, 12, 7], sun: '#ffe0cc', power: 2.8, sky: '#b4a8f0', ground: '#6a5a80', fill: 1.55 };
 /** Les réglages d'un lieu : le sien, celui des intérieurs, sinon celui de son niveau. */
 export const lookOf = (mapId, def, inside = false) => LOOKS[mapId] ?? (inside ? LOOKS.interieur : LOOKS[def?.level]) ?? LOOKS.prebois;
 
