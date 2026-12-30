@@ -29,6 +29,9 @@ pas choisie, le jeu le dit et passe en 2D (`switch.js`).
   une image sans modèle serait simplement épaissie (il n'en reste aucune ; un test le vérifie).
 - `objects.js` : les objets (cœurs, coffres, leviers, pierres, flèches…), un modèle par image du jeu. Nouvel objet = nouvelle ligne ici.
 - `furniture.js` : les tuiles qui sont des meubles ou des plantes (table, étal, champignons rouges…), une forme par case ou par rangée.
+- `pancartes.js` : les pancartes des toits, en relief, dans les deux décors. Noms et places : `game/data/pancartes.js` ; dessins, version 2D et
+  étiquettes de près (les mêmes en 2D et en 3D) : `game/art/pancartes.js`. Après avoir changé un nom de toit : `python3 tools/build-lettres.py`
+  (contours des lettres, `lettres.js`). Pas de pancarte sur les maisons privées de Bourg-Lanterne : les trouver est une énigme.
 - `three.js` : la bibliothèque three.js r188 (licence MIT), réduite aux classes utilisées. Pour la refaire :
   un fichier qui réexporte ces classes (la liste est l'`export` à la fin de `three.js`), puis
   `esbuild entree.js --bundle --minify --format=esm`.

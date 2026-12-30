@@ -1,6 +1,7 @@
 // Le Mont Givré en semi-réaliste : mêmes cases et mêmes objets que dans le jeu ; neige, glace, roche et sapins ont de vraies matières.
 import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
+import { hang } from '../pancartes.js';
 import { G, L, blades, firImage, icefield, leaves, matter, pond, skyEnv, snowfield } from './matieres.js';
 import { OWN, boulder, calm, craft, fbm, guess, hash, range, shop, smooth, tuft, vnoise } from './atelier.js';
 
@@ -119,6 +120,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
     const p = shop(), iw = x1 - x + 1, id = y1 - y + 1, cx = x + iw / 2; yield* igloo(p, iw, id, door == null ? null : door + 0.5 - cx, x + y); const m = add((yield* p.weave()).solid, mats.solid); m.position.set(cx, 0, y + id / 2); yield; } }
 
   // objets
+  yield* hang('givre', root, mats.solid, shop, L); // les pancartes des toits
   const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0.01, o.y + o.h + o.dy, 1, 1, 1];
   for (const [kind, list] of Object.entries(kinds)) { if (/^(snow_tuft|snow_stones|snow_bush)$/.test(kind)) continue; const p = shop(white); yield* craft(MINE[kind] ?? PROPS[kind], p); yield; const { solid, glow } = yield* p.weave(); if (solid) yield* many(solid, mats.solid, list.map(place), { cell: 10 }); if (glow) yield* many(glow, mats.glow, list.map(place), { cast: false, cell: 14 }); }
   { const p = shop(), l = []; shard(p, 0, 0, 1.3, 0.34, 0.03, 0.3); shard(p, -0.24, 0.16, 0.78, 0.18, -0.2, 0.8); shard(p, 0.26, 0.12, 0.92, 0.19, 0.2, 0.1); shard(p, 0.04, 0.3, 0.45, 0.13, 0.05, 1.1); p.as(L.neige, () => p.ball(SNOW, 0, -0.03, 0.06, 0.56, 0.12, 0.5)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (name(x, y) === 'ice_pillar') l.push([x + 0.5, 0, y + 0.5, 1, 0.88 + hash(x, y) * 0.22, 1, (hash(x, y, 2) - 0.5) * 1.4]); if (l.length) yield* many(p.geos().solid, mats.solid, l); }

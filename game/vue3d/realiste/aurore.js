@@ -2,6 +2,7 @@
 import * as THREE from '../three.js';
 import { FURNITURE } from '../furniture.js';
 import { PROPS } from '../props.js';
+import { hang } from '../pancartes.js';
 import { G, L, blades, lampMap, leafImage, leaves, matter, pond, skyEnv, street } from './matieres.js';
 import { OWN, PICK, boulder, craft, fbm, flower, foliage, hash, house, paint, range, shop, smooth, statue, tuft, vnoise, weld, yard, zones } from './atelier.js';
 
@@ -102,6 +103,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   for (const [x, y] of find(/^bridge$/)) { if (name(x, y - 1) === 'bridge') continue; let y1 = y; while (name(x, y1) === 'bridge') y1++; const p = solid, l = y1 - y + 0.4, m = Math.round(l / 0.17), wood = (k) => tone('#7c5c3e', k); p.as(L.bois, () => { for (const s of [0.1, 0.9]) p.box('#4e3826', x + s, -0.1, (y + y1) / 2, 0.12, 0.16, l + 0.1, undefined, 0.2); }, 2).as(L.bois, () => { for (const i of range(m)) p.box(wood(0.8 + hash(i, x) * 0.4), x + 0.5 + (hash(i, x, 2) - 0.5) * 0.03, 0.015, y - 0.2 + (i + 0.5) * (l / m), 1.0, 0.05, l / m - 0.015, undefined, 0.2); }, 0).as(L.bois, () => { for (const s of [-1, 1]) { for (const z of [y - 0.1, (y + y1) / 2, y1 + 0.1]) p.box('#553e2a', x + 0.5 + s * 0.53, 0.2, z, 0.09, 0.62, 0.09, undefined, 0.2); p.box('#664a32', x + 0.5 + s * 0.53, 0.5, (y + y1) / 2, 0.07, 0.06, l, undefined, 0.2); } }, 2); yield; }
 
   // objets du décor et de la carte
+  yield* hang('aurore', root, mats.solid, shop, L); // les pancartes des toits
   const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
   const fountain = find(/^fountain$/), spots = { ...Object.fromEntries(['lamp', 'stall', 'crate', 'flowerbed'].map((k) => [k, find(new RegExp(`^${k}$`)).map(([x, y]) => [x + 0.5, 0, y + 1, 1, 1, 1])])), fountain: fountain.length ? [[fountain.reduce((s, c) => s + c[0] + 0.5, 0) / fountain.length, 0, fountain[0][1] + 1, 1, 1, 1]] : [] };
   for (const [x, , z] of spots.lamp) lamps.push([x, z - 0.4, 3.4, 0.62]);
