@@ -75,6 +75,8 @@ avec ses derniers intérieurs visités (`OUTSIDE` dans `choix.js`, `KEPT` dans `
 - `atelier.js` : ce que les lieux partagent (formes, maisons, rochers, feuillages).
 - `sobre.js` : peu de petits détails, choix de Nicolas pour tous les mondes. `thin` garde une part des petits objets non solides (`SMALL`, environ un sur cinq),
   `rarer` et `fewer` ce qui est semé au hasard, `mow` les brins de pelouse. Un nouveau lieu lit son décor avec `thin(world.decor)`.
+- `voir.js` : rien d'utile caché derrière un arbre (terrier, objet, habitant). `treeCaps(world.entities)` rend la taille permise d'un arbre selon sa case ;
+  un nouveau lieu à grands arbres passe par lui, et `decor.js` (3D simple) aussi.
 - `givre.js` : le Mont Givré, même contrat que `prebois.js`. La neige se pose seule sur ce qui regarde le ciel (`matter({ snow: true })`).
 - `seve.js` : la Forêt des Murmures, même contrat. La mousse gagne l'écorce, le bois et le chaume (`matter({ forest: true })`), le sol a des feuilles mortes. Les rayons de soleil sont la première chose coupée par `lighten`.
 - `aurore.js` : Bourg-Lanterne au crépuscule, même contrat. `street` dessine pavés, dalles et pelouse ; `lampMap` est la carte de la lumière

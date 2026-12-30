@@ -9,6 +9,7 @@ import { FURNITURE as SHAPED, WIDE } from './furniture.js';
 import { glowTexture, sunBeams, halos, lit, reliefTexture } from './light.js';
 import { buildWater, isDeck, isWater, waterOf } from './water.js';
 import { simpleSigns } from './pancartes.js';
+import { treeCaps } from './realiste/voir.js';
 
 const TS = 16;
 export const PITCH = 0.86; // inclinaison de la caméra (radians sous l'horizon)
@@ -187,6 +188,7 @@ export function buildDecor(world, { mobile = false, shine = false, ripples = fal
   // On voit le monde depuis le sud : ce qui borde un passage au sud reste bas, pour ne cacher ni le héros ni une porte.
   const open = (x, y) => { const d = y < 0 || y >= H ? null : defAt(x, y); return !!d && (!d.solid || !!d.props.cuttable); };
   const hides = (x, y) => open(x, y - 1);
+  const low = treeCaps(world.entities ?? []); // un arbre ne cache rien d'utile (terriers, objets, habitants)
   const roomH = world.camera.mode === 'rooms' ? world.camera.roomHeight / TS : 0;
   const heightOf = (x, y) => {
     const d = x < 0 || y < 0 || x >= W || y >= H ? null : defAt(x, y);
@@ -242,7 +244,7 @@ export function buildDecor(world, { mobile = false, shine = false, ripples = fal
   }
   // cases où l'on peut encore être caché (derrière une maison, un arbre) : on y montre une silhouette (actors.js)
   const top = new Float32Array(W * H);
-  for (const [x, y] of trees) top[y * W + x] = hides(x, y) ? 1.2 : 1.9;
+  for (const [x, y] of trees) top[y * W + x] = 1.9 * low(x, y, hides(x, y) ? 0.62 : 1);
   for (const l of Object.values(spots)) for (const [x, y] of l) top[y * W + x] = 1.2;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) top[y * W + x] = Math.max(top[y * W + x], housed[y * W + x] ? 2.6 : heightOf(x, y));
   for (const o of world.decor ?? []) if (TALL[o.kind]) for (let a = o.x; a < o.x + o.w; a++) top[(o.y + o.h - 1) * W + a] = TALL[o.kind];
@@ -331,7 +333,7 @@ export function buildDecor(world, { mobile = false, shine = false, ripples = fal
     const cz = y + 0.55;
     const tint = 0.85 + r * 0.15;
     const k = 0.92 + r * 0.25;
-    const v = hides(x, y) ? 0.62 : 1; // un petit arbre au bord d'un chemin
+    const v = low(x, y, hides(x, y) ? 0.62 : 1); // un petit arbre au bord d'un chemin
     trunk.push([cx, 0.45 * v, cz, 1, v, 0]);
     leaf.push([cx, 1.15 * k * v, cz, 0.56 * k, 0.55 * k * v, r * 6, tint], [cx + 0.18, 1.55 * k * v, cz - 0.08, 0.4 * k, 0.4 * k * v, r * 9, tint], [cx - 0.22, 1.42 * k * v, cz + 0.12, 0.36 * k, 0.34 * k * v, r * 3, tint]);
   }

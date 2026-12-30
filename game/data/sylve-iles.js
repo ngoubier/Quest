@@ -35,7 +35,7 @@ export const ILES_QUESTS = [
       {
         goal: 'Rejoindre les îles volantes avec le phénix, et trouver Zéphyrin',
         done: 'sy_zephyrin',
-        hints: ['Le phénix t’attend au bord du lac de lune, à l’ouest de la tour d’Ondin.', 'Zéphyrin habite sur la première île, tout près de l’endroit où le phénix te pose.'],
+        hints: ['Le phénix t’attend sur la rive, à gauche de la tour d’Ondin. Sur la carte de Sylvelune, choisis « La tour d’Ondin », puis marche vers la gauche.', 'Zéphyrin habite sur la première île, tout près de l’endroit où le phénix te pose.'],
       },
       {
         goal: 'Parler à la grande dragonne, avec le sort Écho',

@@ -75,7 +75,7 @@ export const TEMPS_QUESTS = [
       {
         goal: 'Retrouver 3 sabliers ({item:hourglass}/3)',
         done: { item: 'hourglass', count: 3 },
-        hints: ['Ils sont tous derrière des murs fissurés : il faut des bombes.', 'Un dans la première galerie, un près des trous, un près des portes à horloge. Le plan du labyrinthe les montre en gris clair.'],
+        hints: ['Ils sont tous derrière des murs fissurés : il faut des bombes.', 'Un dans la première galerie, un près des trous, un dans le couloir aux flèches, après les portes à horloge. Le plan du labyrinthe les montre en gris clair.'],
       },
       { goal: 'Les rapporter à Lulu', done: { flag: 'sabliers_given' } },
     ],

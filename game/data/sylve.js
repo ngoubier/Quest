@@ -75,7 +75,7 @@ export const SYLVE_QUESTS = [
         goal: 'Réveiller les arbres-lanternes ({counter:sy_lamps}/3)',
         done: LAMPS,
         hints: [
-          'Un arbre-lanterne est tout près de la rivière, au bord du chemin. Attention aux feux follets !',
+          'Un arbre-lanterne est de l’autre côté de la rivière : passe le pont de lianes, monte jusqu’au grand chemin, puis va à gauche. Attention aux feux follets !',
           'Le deuxième est sur l’île du lac de lune, à l’ouest. Une autre graine de liane dort sur la rive.',
           'Le troisième n’a pas encore poussé : sa graine est cachée sous un buisson, tout à l’est. Coupe-le avec l’épée !',
         ],
@@ -626,7 +626,7 @@ export const SYLVE_MAPS = {
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
       'TTTTTTTT..........p........1=..........TTTTTTT',
-      'TTTTTTTT..u................==..........TTTTTTT',
+      'TTTTTTTT.....u.............==..........TTTTTTT',
       'TTTTTTTT.........M.........==..........TTTTTTT',
       'TTTTTT...............Q.....==.j..........TTTTT',
       'TTTTTT.p.........N.........==...k...u..h.TTTTT',
