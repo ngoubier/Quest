@@ -1,0 +1,116 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRng, Input } from '../engine/index.js';
+import { frenchSchoolBank } from '../content/quiz/index.js';
+import { MATHS_KINDS } from '../content/quiz/maths.js';
+import * as QCM from '../content/quiz/qcm.js';
+import { Practice, QuizModeScene, checkAnswer } from '../gameplay/index.js';
+
+const bank = frenchSchoolBank();
+const AGES = [6, 7, 8, 9, 10];
+function store() {
+  const m = new Map();
+  return { load: (k) => (m.has(k) ? { data: m.get(k) } : null), save: (k, d) => m.set(k, structuredClone(d)) };
+}
+const practice = (saves = store()) => new Practice({ bank, content: { ...QCM, topics: QCM.TOPICS }, saves, profile: { id: 'x' }, rng: createRng(4) });
+
+test('Mode Quiz : chaque question de la banque devient un QCM, avec une seule bonne réponse', () => {
+  const rng = createRng(1);
+  for (const q of bank.questions) {
+    const c = QCM.toChoice(q, { rng, questions: bank.questions });
+    assert.ok(c, `${q.id} : il manque des mauvaises réponses dans qcm.js`);
+    assert.ok(c.choices.includes(q.answer) && c.choices.length >= 2 && new Set(c.choices).size === c.choices.length, q.id);
+    if (q.type !== 'choice') for (const w of c.choices.filter((x) => x !== q.answer)) assert.ok(!checkAnswer(q, w), `${q.id} : « ${w} » est aussi juste`);
+  }
+});
+
+test('Mode Quiz : toutes les questions sont dans une classe et un thème', () => {
+  const p = practice();
+  const seen = new Set(AGES.flatMap((a) => p.pool(a)).map((q) => q.id));
+  assert.equal(seen.size, bank.questions.length);
+  for (const q of bank.questions) assert.ok(QCM.topicOf(q), q.id);
+  const known = new Set(QCM.TOPICS.maths.flatMap((t) => t.kinds ?? []));
+  for (const k of Object.values(MATHS_KINDS).flat()) assert.ok(known.has(k), `calcul sans thème : ${k}`);
+});
+
+test('Mode Quiz : une série respecte la classe et le thème, en QCM, sans doublon', () => {
+  const p = practice();
+  for (const age of AGES) for (const s of p.subjects) for (const t of [{ id: null }, ...p.topics(age, s)]) {
+    const list = p.series({ age, subject: s, topic: t.id });
+    assert.ok(list.length, `${age} ${s} ${t.id}`);
+    assert.equal(new Set(list.map((q) => q.id)).size, list.length);
+    for (const q of list) {
+      assert.equal(q.type, 'choice');
+      assert.equal(q.subject, s);
+      assert.ok(q.choices.includes(q.answer) && new Set(q.choices).size === q.choices.length, `${q.prompt} ${q.choices}`);
+      if (q.ages) assert.ok(age >= q.ages[0] && age <= q.ages[1]);
+    }
+  }
+});
+
+test('Mode Quiz : les progrès sont gardés ; une erreur se revoit jusqu’à être réussie', () => {
+  const saves = store();
+  const p = practice(saves);
+  const [a, b] = p.series({ age: 8, subject: 'histoire' });
+  p.record([{ id: a.id, ok: true, question: a }, { id: b.id, ok: false, question: b }]);
+  const again = practice(saves);
+  assert.equal(again.progress(8, 'histoire').done, 1);
+  assert.deepEqual(again.review().map((q) => q.id), [b.id]);
+  again.record([{ id: b.id, ok: true, question: b }]);
+  assert.equal(practice(saves).review().length, 0);
+});
+
+test('Mode Quiz : classe, matière, thème, série, puis retour ; tout tient à l’écran', () => {
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true });
+  for (const [width, height] of [[192, 416], [192, 300], [256, 180], [320, 192]]) {
+    const r = { width, height, ctx, measure: (t, k) => String(t).length * k * 0.5, withAlpha: (x, f) => f(), rect() {}, strokeRect() {}, text() {}, fitText() {}, textBlock: () => 10 };
+    const input = new Input({ target: { addEventListener() {} } });
+    const pushed = [];
+    const p = practice();
+    const scene = new QuizModeScene({ practice: p, profile: { age: 8 } });
+    scene.game = { input, width, height, time: 0, style: { font: 'x' }, audio: { play() {} }, scenes: { push: (s) => pushed.push(s) } };
+    const step = () => (input.update(), scene.update(1 / 60), scene.draw(r));
+    const tap = (b) => (input.addTap(b.x + b.w / 2, b.y + b.h / 2), step());
+    const fits = () => scene.hits.forEach((b) => assert.ok(b.x >= 0 && b.y >= 0 && b.h >= 14 && b.x + b.w <= width && b.y + b.h <= height, `${width}x${height} ${JSON.stringify(b)}`));
+    p.record([{ id: 'x', ok: false, question: { id: 'x' } }]); // le bouton « Revoir mes erreurs » prend sa place
+    scene._refresh();
+    step();
+    fits();
+    tap(scene.hits.find((b) => b.age === 10));
+    assert.equal(scene.age, 10);
+    for (const s of p.subjects) {
+      scene._open(s);
+      step();
+      fits();
+      scene._open(null);
+    }
+    step();
+    tap(scene.hits.find((b) => scene.items[b.index]?.id === 'maths'));
+    assert.equal(scene.subject, 'maths');
+    tap(scene.hits.find((b) => scene.items[b.index]?.id === 'tables'));
+    assert.equal(pushed.length, 1);
+    assert.equal(pushed[0].questions.length, 10);
+    assert.equal(pushed[0].closable, 'screen');
+  }
+});
+
+test('Mode Quiz : les questions des parents passent en premier, et s’oublient si elles sont supprimées', () => {
+  const saves = store();
+  const mine = [
+    { id: 'c-1', subject: 'maths', type: 'text', ages: [6, 10], custom: true, prompt: '7 × 8 ?', answer: '56' },
+    { id: 'c-2', subject: 'histoire', type: 'text', ages: [6, 10], custom: true, prompt: 'Notre rue ?', answer: 'Hugo' },
+  ];
+  saves.save('custom-x', mine);
+  const p = practice(saves);
+  const [m] = p.series({ age: 8, subject: 'maths' });
+  assert.equal(m.id, 'c-1');
+  assert.equal(m.type, 'choice');
+  const list = p.series({ age: 8, subject: 'histoire' });
+  assert.equal(list.length, 10);
+  assert.equal(list[0].type, 'text');
+  assert.ok(!p.pool(8, 'histoire', 'republique').some((q) => q.custom));
+  p.record([{ id: 'c-2', ok: false, question: list[0] }]);
+  assert.equal(practice(saves).review().length, 1);
+  saves.save('custom-x', []);
+  assert.equal(practice(saves).review().length, 0);
+});

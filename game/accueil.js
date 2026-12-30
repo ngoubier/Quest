@@ -1,5 +1,5 @@
 // ÉCRAN D'ACCUEIL — l'affiche du jeu et un seul gros bouton : « Jouer » reprend la partie du dernier joueur.
-// Autour : changer de joueur, Espace parents, Arène. À la création : prénom, fille ou garçon, âge.
+// Autour : changer de joueur, Espace parents, Quiz, Arène. À la création : prénom, fille ou garçon, âge.
 import { Scene, MenuScene, clamp, drawButton, drawPic, isTall } from '../engine/index.js';
 import { openParentSpace, PromptScene, HeroChoiceScene, MessageScene, StoryScene, keepData, needsBackup, openRestore, formatText, help } from '../gameplay/index.js';
 import { INTRO_STORY } from './data/story.js';
@@ -10,7 +10,7 @@ import { versionText } from './version.js';
 const CLASSES = { 6: 'CP', 7: 'CE1', 8: 'CE2', 9: 'CM1', 10: 'CM2' };
 
 export class TitleScene extends Scene {
-  /** @param {{ makeAdventure: () => object, makeArena: () => object, onEnter?: () => void }} o */
+  /** @param {{ makeAdventure: () => object, makeArena: () => object, makeQuiz: (profile: object, saves: object) => object, onEnter?: () => void }} o */
   constructor(o) {
     super();
     this.o = o;
@@ -44,8 +44,9 @@ export class TitleScene extends Scene {
       { id: 'play', label: 'Jouer', go: () => this.start(p, this.profiles.hasGame(p.id)) },
       { id: 'who', label: p.name, icon: `heros/${p.sex === 'f' ? 'f' : 'g'}0`, go: () => this.players() },
       parents,
+      { id: 'quiz', label: 'Quiz', icon: 'icons/bulb', go: () => this.game.scenes.push(this.o.makeQuiz(p, this.adv.saves)) },
       { id: 'arena', label: 'Arène', icon: 'icons/sword', go: () => this.arena(p) },
-      ...(this.backupDue ? [{ id: 'backup', label: 'Parents : copie à faire', go: () => this.parents(true) }] : []),
+      ...(this.backupDue ? [{ id: 'backup', label: 'Copie à faire', go: () => this.parents(true) }] : []),
     ];
   }
 
@@ -166,8 +167,8 @@ export class TitleScene extends Scene {
     const big = tall ? 40 : 30;
     const small = tall ? 26 : 20;
     const gap = 6;
-    const row = list.filter((b) => !['play', 'arena', 'backup'].includes(b.id));
-    const extra = list.filter((b) => b.id === 'arena' || b.id === 'backup'); // dernière ligne
+    const row = list.filter((b) => !['play', 'quiz', 'arena', 'backup'].includes(b.id));
+    const extra = list.filter((b) => ['quiz', 'arena', 'backup'].includes(b.id)); // dernière ligne
     let y = r.height - (tall ? 22 : 14) - small - gap - big - (extra.length ? small + gap - 4 : 0);
     this.hits = [];
     const place = (b, box) => {
@@ -192,7 +193,7 @@ export class TitleScene extends Scene {
     const ew = (w - gap * (extra.length - 1)) / extra.length;
     extra.forEach((b, k) => {
       box = { x: x + k * (ew + gap), y, w: ew, h: small - 4 };
-      drawButton(r, box, b.label, { kind: b.id === 'arena' ? 'main' : 'gold', size: tall ? 9.5 : 8.5, font: s.font, focus: place(b, box) });
+      drawButton(r, box, b.label, { kind: b.id === 'backup' ? 'gold' : 'main', size: tall ? 9.5 : 8.5, font: s.font, focus: place(b, box) });
       if (b.icon) this._icon(r, b, box, small - 7);
     });
     r.text(versionText(), r.width - 4, r.height - 9, { color: 'rgba(255,255,255,.95)', size: 5.5, font: s.font, align: 'right' });

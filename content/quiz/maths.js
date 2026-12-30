@@ -446,7 +446,8 @@ KINDS.proportion = (rng) => {
   return finish(rng, `${n} pains coûtent ${price} €. Combien coûtent ${n * k} pains (en euros) ?`, price * k, { spread: 6, explain: `${n * k} pains, c’est ${k} fois plus de pains, donc ${k} fois plus cher : ${price} × ${k} = ${price * k}.` });
 };
 
-const BY_AGE = {
+/** Types de questions de chaque âge. */
+export const MATHS_KINDS = {
   6: ['add10', 'sub10', 'add20', 'hole20', 'tens', 'smallDouble', 'smallHalf', 'count', 'compare100', 'complement10', 'sequence', 'moneyCoins'],
   7: ['add100', 'sub100', 'hundreds', 'table9', 'table9', 'timesHole', 'double', 'half', 'compare1000', 'digit1000', 'addFraction', 'compareFraction', 'problemAdd', 'problemSub', 'clockHour', 'moneyCoins', 'sequence'],
   8: ['add1000', 'sub1000', 'add10000', 'table9', 'timesHole', 'div', 'times10', 'bigMul', 'half', 'compare10000', 'digit10000', 'equalFraction', 'addFraction', 'problemMul', 'problemShare', 'clockHalf', 'moneyNotes', 'moneyChange', 'measures'],
@@ -458,7 +459,7 @@ export const MATHS_GENERATOR = {
   subject: 'maths',
   ages: [6, 10],
   make(rng, age) {
-    const kinds = BY_AGE[Math.max(6, Math.min(10, age))];
+    const kinds = MATHS_KINDS[Math.max(6, Math.min(10, age))];
     return KINDS[rng.pick(kinds)](rng);
   },
 };

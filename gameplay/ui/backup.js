@@ -31,7 +31,7 @@ export async function keepData(storage = globalThis.navigator?.storage) {
 export function backupData(saves, profiles) {
   const all = profiles.list().flatMap((p) => {
     const saved = saveOf(saves, p.id);
-    return saved ? [{ profile: { ...p }, savedAt: saved.savedAt, save: saved.data, custom: saves.load(`custom-${p.id}`)?.data ?? [] }] : [];
+    return saved ? [{ profile: { ...p }, savedAt: saved.savedAt, save: saved.data, custom: saves.load(`custom-${p.id}`)?.data ?? [], quiz: saves.load(`quiz-${p.id}`)?.data ?? null }] : [];
   });
   return { app: 'quest', v: 1, all };
 }
@@ -75,6 +75,7 @@ export function restore(obj, saves, profiles) {
     if (save.state?.profile) save.state.profile = { ...save.state.profile, id: np.id, name: np.name };
     saves.save(profiles.slot(np.id), save);
     if (x.custom?.length) saves.save(`custom-${np.id}`, x.custom);
+    if (x.quiz) saves.save(`quiz-${np.id}`, x.quiz);
     // Elle vient d'une copie : pas de rappel tout de suite.
     const last = lastBackup(saves) ?? { at: Date.now(), played: {} };
     saves.save('copie', { ...last, played: { ...last.played, [np.id]: save.state?.playTime ?? 0 } });
