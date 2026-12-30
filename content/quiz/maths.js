@@ -177,6 +177,7 @@ KINDS.problemShare = (rng) => {
 
 // ---------------------------------------------------------------- lire l'heure (QCM)
 const hm = (h, m) => (m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`);
+const hour = (n) => ((n - 1) % 12) + 1;
 function clockQuestion(rng, minutes) {
   const h = between(rng, 1, 12);
   const m = rng.pick(minutes);
@@ -189,8 +190,21 @@ function clockQuestion(rng, minutes) {
   return { id: `gen:maths:clock${h}:${m}`, subject: 'maths', type: 'choice', prompt: 'Quelle heure est-il ?', image: { clock: [h, m] }, choices: [...set], answer, explain: m ? `La grande aiguille est sur le ${m / 5} : 5 × ${m / 5} = ${m} minutes. La petite a dépassé le ${h} : ${h} heure${h > 1 ? 's' : ''}.` : `La grande aiguille est sur le 12 : l’heure est juste. La petite est sur le ${h}.` };
 }
 KINDS.clockHour = (rng) => clockQuestion(rng, [0]);
+KINDS.clockDemi = (rng) => clockQuestion(rng, [0, 30]);
 KINDS.clockHalf = (rng) => clockQuestion(rng, [0, 15, 30, 45]);
 KINDS.clockFive = (rng) => clockQuestion(rng, [5, 10, 20, 25, 35, 40, 50, 55, 15, 30, 45]);
+
+// CM2 : lire l'heure, puis avancer (en passant souvent à l'heure suivante).
+KINDS.clockLater = (rng) => {
+  const h = between(rng, 1, 12);
+  const m = 5 * between(rng, 1, 11);
+  const plus = rng.pick([20, 25, 35, 40, 45, 50]);
+  const at = (total) => hm(hour(h + Math.floor(total / 60)), total % 60);
+  const answer = at(m + plus);
+  const choices = [...new Set([answer, at(m + plus + 60), at(m + plus + 10), at(m + plus - 5)])];
+  const next = m + plus > 60 ? ` Jusqu’à ${hour(h + 1)} h : ${60 - m} min, puis encore ${m + plus - 60} min.` : '';
+  return { id: `gen:maths:later${h}:${m}+${plus}`, subject: 'maths', type: 'choice', prompt: `Quelle heure sera-t-il dans ${plus} minutes ?`, image: { clock: [h, m] }, choices, answer, explain: `Il est ${hm(h, m)}.${next || ` ${m} + ${plus} = ${m + plus}.`} Il sera ${answer}.` };
+};
 
 // ---------------------------------------------------------------- monnaie (euros)
 const euros = (cents) => (cents % 100 ? `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}` : String(cents / 100));
@@ -202,6 +216,7 @@ function moneyCount(rng, values, maxCount) {
   return q;
 }
 KINDS.moneyCoins = (rng) => moneyCount(rng, [1, 2], 4);
+KINDS.moneySmall = (rng) => moneyCount(rng, [1, 2, 5, 10], 3);
 KINDS.moneyNotes = (rng) => moneyCount(rng, [1, 2, 5, 10, 20], 4);
 KINDS.moneyChange = (rng) => {
   const note = rng.pick([5, 10, 20]);
@@ -209,6 +224,13 @@ KINDS.moneyChange = (rng) => {
   return finish(rng, `Tu achètes un livre à ${price} €. Tu paies avec un billet de ${note} €. Combien te rend-on ?`, note - price, { image: { money: [note] }, spread: 3, explain: `On rend la différence : ${note} − ${price} = ${note - price} €.` });
 };
 KINDS.moneyCents = (rng) => moneyCount(rng, [2, 1, 0.5, 0.2, 0.1], 4);
+
+KINDS.moneyMissing = (rng) => {
+  const q = moneyCount(rng, [5, 2, 1, 0.5, 0.2, 0.1], 4);
+  const cents = q.image.money.reduce((t, v) => t + Math.round(v * 100), 0);
+  const goal = 1000 * Math.ceil((cents + 1) / 1000);
+  return { ...q, id: `${q.id}<${goal}`, prompt: `Combien d’euros manque-t-il pour faire ${goal / 100} € ?`, answer: euros(goal - cents), explain: `Il y a ${euros(cents)} €. ${goal / 100} − ${euros(cents)} = ${euros(goal - cents)} €.` };
+};
 
 // ---------------------------------------------------------------- nombres, mesures, géométrie
 KINDS.complement10 = (rng) => {
@@ -335,6 +357,25 @@ KINDS.remainder = (rng) => {
   return finish(rng, `On range ${n} œufs dans des boîtes de ${d}. Combien d’œufs restent hors des boîtes pleines ?`, r, { spread: 2, explain: `${d} × ${q} = ${d * q} et ${n} − ${d * q} = ${r}. Il reste ${r} œuf${r > 1 ? 's' : ''}.` });
 };
 
+KINDS.mulTwo = (rng) => {
+  const a = between(rng, 12, 49);
+  const b = between(rng, 11, 29);
+  const [t, u] = [10 * Math.floor(b / 10), b % 10];
+  return finish(rng, `${a} × ${b} = ?`, a * b, { spread: 30, explain: u ? `${a} × ${t} = ${a * t} et ${a} × ${u} = ${a * u}. En tout : ${a * b}.` : `${a} × ${t / 10} = ${(a * t) / 10}, puis on multiplie par 10.` });
+};
+KINDS.divBig = (rng) => {
+  const d = between(rng, 3, 9);
+  const q = between(rng, 12, 60);
+  return finish(rng, `${d * q} ÷ ${d} = ?`, q, { spread: 8, explain: `On vérifie en multipliant : ${d} × ${q} = ${d * q}.` });
+};
+KINDS.problemSteps = (rng) => {
+  const n = between(rng, 3, 9);
+  const price = between(rng, 3, 8);
+  const book = between(rng, 9, 19);
+  const left = 100 - n * price - book;
+  return finish(rng, `J’ai 100 €. J’achète ${n} cahiers à ${price} € chacun et un livre à ${book} €. Combien d’euros me reste-t-il ?`, left, { explain: `${n} × ${price} = ${n * price}, plus ${book} : ${n * price + book} €. Et 100 − ${n * price + book} = ${left}.` });
+};
+
 // ---------------------------------------------------------------- fractions (toujours en QCM : pas de barre à taper)
 const sameDen = (rng, dens) => {
   const d = rng.pick(dens);
@@ -448,11 +489,11 @@ KINDS.proportion = (rng) => {
 
 /** Types de questions de chaque âge. */
 export const MATHS_KINDS = {
-  6: ['add10', 'sub10', 'add20', 'hole20', 'tens', 'smallDouble', 'smallHalf', 'count', 'compare100', 'complement10', 'sequence', 'moneyCoins'],
-  7: ['add100', 'sub100', 'hundreds', 'table9', 'table9', 'timesHole', 'double', 'half', 'compare1000', 'digit1000', 'addFraction', 'compareFraction', 'problemAdd', 'problemSub', 'clockHour', 'moneyCoins', 'sequence'],
+  6: ['add10', 'sub10', 'add20', 'hole20', 'tens', 'smallDouble', 'smallHalf', 'count', 'compare100', 'complement10', 'sequence', 'clockHour', 'moneyCoins'],
+  7: ['add100', 'sub100', 'hundreds', 'table9', 'table9', 'timesHole', 'double', 'half', 'compare1000', 'digit1000', 'addFraction', 'compareFraction', 'problemAdd', 'problemSub', 'clockDemi', 'moneySmall', 'sequence'],
   8: ['add1000', 'sub1000', 'add10000', 'table9', 'timesHole', 'div', 'times10', 'bigMul', 'half', 'compare10000', 'digit10000', 'equalFraction', 'addFraction', 'problemMul', 'problemShare', 'clockHalf', 'moneyNotes', 'moneyChange', 'measures'],
   9: ['table9', 'div', 'remainder', 'bigMul', 'times10', 'addBig', 'compareBig', 'digitBig', 'addFractionBig', 'fraction', 'fractionDecimal', 'addTenths', 'addHundredths', 'compareHundredths', 'proportion', 'problemMul', 'clockFive', 'moneyCents', 'perimeter', 'measures'],
-  10: ['table9', 'div', 'remainder', 'bigMul', 'compareHuge', 'digitBig', 'addFractionBig', 'fractionOf', 'addHundredths', 'compareThousandths', 'decimalTimes', 'decimalOver', 'halfOdd', 'divDecimal', 'proportion', 'seconds', 'problemShare', 'clockFive', 'moneyCents', 'area', 'measures'],
+  10: ['div', 'remainder', 'mulTwo', 'divBig', 'compareHuge', 'digitBig', 'addFractionBig', 'fractionOf', 'addHundredths', 'compareThousandths', 'decimalTimes', 'decimalOver', 'halfOdd', 'divDecimal', 'proportion', 'problemSteps', 'seconds', 'clockLater', 'moneyMissing', 'area', 'measures'],
 };
 
 export const MATHS_GENERATOR = {

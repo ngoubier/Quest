@@ -53,7 +53,7 @@ test('Images fabriquées : la réponse se lit bien sur l’image', () => {
       const v = Object.fromEntries(bars);
       const names = bars.map((b) => b[0]).filter((n) => q.prompt.includes(n));
       const max = Math.max(...bars.map((b) => b[1]));
-      const want = q.id.endsWith('max') ? null : names.length === 1 ? v[names[0]] : q.id.endsWith('total') ? v[names[0]] + v[names[1]] : Math.abs(v[names[0]] - v[names[1]]);
+      const want = q.id.endsWith('max') ? null : q.id.endsWith('tous') ? bars.reduce((t, b) => t + b[1], 0) : names.length === 1 ? v[names[0]] : q.id.endsWith('total') ? v[names[0]] + v[names[1]] : Math.abs(v[names[0]] - v[names[1]]);
       if (want === null) assert.equal(v[q.answer], max);
       else assert.equal(Number(q.answer), want, q.prompt);
       assert.equal(new Set(bars.map((b) => b[1])).size, bars.length, 'pas d’égalité');

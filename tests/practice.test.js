@@ -78,7 +78,7 @@ test('Mode Quiz : classe, matière, thème, série, puis retour ; tout tient à 
     fits();
     tap(scene.hits.find((b) => b.age === 10));
     assert.equal(scene.age, 10);
-    for (const s of p.subjects) {
+    for (const s of [...p.subjects, 'images']) {
       scene._open(s);
       step();
       fits();
@@ -113,4 +113,49 @@ test('Mode Quiz : les questions des parents passent en premier, et s’oublient 
   assert.equal(practice(saves).review().length, 1);
   saves.save('custom-x', []);
   assert.equal(practice(saves).review().length, 0);
+});
+
+test('Mode Quiz : chaque thème est adapté à la classe, avec au moins trois nouveautés par an', () => {
+  const p = practice();
+  for (const s of [...p.subjects, 'images', 'ecoute']) for (const t of p._topics(s)) for (const age of [7, 8, 9, 10]) {
+    const list = p.pool(age, s, t.id);
+    const kinds = (a) => MATHS_KINDS[a].filter((k) => t.kinds?.includes(k));
+    const newKinds = kinds(age).filter((k) => !kinds(age - 1).includes(k));
+    if (!list.length && !kinds(age).length) continue; // thème absent de cette classe
+    const fresh = list.filter((q) => q.ages[0] === age);
+    assert.ok(t.images || newKinds.length || fresh.length >= 3, `${s} ${t.id}, ${age} ans : ${fresh.length} question(s) nouvelle(s)`);
+    // Une série commence par les nouveautés de la classe.
+    if (!t.kinds && !t.images && fresh.length) assert.equal(p.series({ age, subject: s, topic: t.id })[0].ages[0], age);
+  }
+  for (const s of p.subjects) for (const q of p.series({ age: 6, subject: s })) assert.ok(q.choices.length <= 3, q.id);
+});
+
+test('Mode Quiz : on revoit les erreurs de sa classe', () => {
+  const p = practice();
+  const [a] = p.series({ age: 6, subject: 'images' });
+  const [b] = p.series({ age: 10, subject: 'images' });
+  p.record([a, b].map((q) => ({ id: q.id, ok: false, question: q })));
+  assert.deepEqual(p.review(10, 10).map((q) => q.id), [b.id]);
+  assert.equal(p.review().length, 2);
+});
+
+test('Mode Quiz : dans « En images », tout est en image', () => {
+  const p = practice();
+  for (const age of AGES) for (const t of p.topics(age, 'images')) for (const q of p.series({ age, subject: 'images', topic: t.id })) {
+    assert.equal(typeof q.image, 'object', `${t.id} ${q.id}`);
+    assert.equal(q.type, 'choice');
+  }
+  const all = p.modes.images;
+  for (const q of all.questions) assert.equal(all.topics.filter((t) => t.test(q)).length, 1, q.id);
+});
+
+test('Mode Quiz : « Écoute l’anglais » ne montre pas le mot avant la réponse', () => {
+  const p = practice();
+  for (const age of AGES) assert.ok(p.pool(age, 'ecoute').length >= 10, `${age}`);
+  for (const q of p.modes.ecoute.questions) {
+    assert.ok(q.listen && !/[…«»]/.test(q.listen), q.id);
+    assert.ok(!q.prompt.includes(`« ${q.listen}`) && !new RegExp(`\\b${q.listen.replace('?', '')}\\b`).test(q.prompt), q.id);
+    assert.equal(q.image, undefined);
+    assert.ok(q.choices.includes(q.answer) && new Set(q.choices).size === q.choices.length, `${q.id} ${q.choices}`);
+  }
 });
