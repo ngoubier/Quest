@@ -10,6 +10,9 @@ export const VOLCAN_ITEMS = {
     icon: 'iris_heart',
     name: 'Cœur d’Iris',
     description: 'Les 6 pierres réunies. Lance un rayon arc-en-ciel ({b:item}) : lui seul perce le bouclier noir de Morgor.',
+    role: 'Perce le bouclier noir de Morgor',
+    family: 'fight',
+    darkBack: true, // son cœur blanc se voit mieux sur un fond sombre
     quest: true,
     tool: (adv, hero) => hero.shoot('iris', { speed: 200, range: 170, cooldown: 0.5, sound: 'chime', damage: 2 }),
   },

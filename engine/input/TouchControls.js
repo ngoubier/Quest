@@ -95,14 +95,17 @@ export class TouchControls {
     return this.overlay && !this._land;
   }
 
-  /** Montre ou cache les commandes posées sur le jeu (menus, dialogues : tout se touche directement). */
-  show(on) {
+  /**
+   * Montre ou cache les commandes posées sur le jeu (menus, dialogues : tout se touche directement).
+   * hold : bouton que le doigt garde appuyé même caché (la liste des armes s'ouvre sous le doigt, qui glisse ensuite).
+   */
+  show(on, { hold = null } = {}) {
     if (on === this.shown) return;
     this.shown = on;
     this._visible();
     if (on || !this.over) return;
     // Un doigt encore posé ne doit pas laisser un bouton enfoncé.
-    for (const a of ['up', 'down', 'left', 'right', ...this.buttons.keys()]) this.input.setVirtual(a, false);
+    for (const a of ['up', 'down', 'left', 'right', ...this.buttons.keys()]) if (a !== hold) this.input.setVirtual(a, false);
     for (const { el } of this.buttons.values()) el.style.filter = el.style.transform = '';
   }
 

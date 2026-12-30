@@ -96,7 +96,7 @@ if (touch) {
   // (Téléphone couché : elles restent sur les côtés, le grand bouton valide.)
   game.events.on('scene', (top) => {
     const pad = !!top?.usesPad;
-    controls.show(pad && !loading?.on);
+    controls.show(pad && !loading?.on, { hold: top?.holdsButton });
     if (pad) showAction(...lastAction);
     else controls.setAction('action', 'OK', null, { color: ACTION_COLORS.strike });
   });
@@ -113,8 +113,15 @@ function showAction(id, word, changed = false) {
 
 /** Le bouton de l'outil montre l'outil équipé (null : pas de bouton). */
 function showTool(id, adv) {
+  for (const k of adv?.tools() ?? []) game.pictures.get(`moments/${k}`); // les dessins de la liste des armes, prêts d'avance
   if (!controls) return;
   if (!id) return controls.setIcon('item', null);
+  if (game.pictures.has(`moments/${id}`)) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = game.pictures.url(`moments/${id}`);
+    return controls.setIcon('item', img);
+  }
   const { objects } = game.themes.current.sprites;
   const k = objects.detail;
   const i = objects.index(adv.itemIcon(id));

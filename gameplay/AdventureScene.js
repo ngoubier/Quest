@@ -66,6 +66,7 @@ const longAgo = (time) => time > 0 && Date.now() - time >= RECAP_AFTER;
 //             planks: { ..., quest: true },                                    // objet de quête : ne se jette pas
 //             heart: { icon: 'heart', instant: (adv) => adv.state.heal(2) },
 //             fire_staff: { ..., tool: (adv, hero) => hero.shoot('fire') } },  // bouton Objet (appui court ; long : choisir)
+//                           role: 'Brûle, et fait fondre la glace', family: 'fight' | 'explore' | 'magic'   // sa ligne dans la liste des armes (ui/ToolScene.js)
 //   onAction: (id, word) => {},                // ce que ferait le bouton Action a changé ('talk', 'Parler')
 //   onQuit: (adv) => {},                       // « Quitter vers l'accueil » dans les réglages
 //   hud: { over: true, bottom: 70 }            // bandeau et boutons posés sur le monde ; bottom : hauteur cachée en bas
@@ -912,7 +913,7 @@ export class AdventureScene extends Scene {
   equip(item) {
     this.state.equipped = item;
     this.game.audio.play('menu_ok');
-    this.toast(`Objet équipé : ${this.itemName(item)}`);
+    this.toast(`En main : ${this.itemName(item)}`);
   }
 
   /** Objet équipé, s'il est toujours dans le sac. */

@@ -15,6 +15,8 @@ export const GIVRE_ITEMS = {
     icon: 'fire_staff',
     name: 'bâton de feu',
     description: 'Lance une flammèche ({b:item}). Fait fondre la glace, allume les braseros.',
+    role: 'Brûle, et fait fondre la glace',
+    family: 'fight',
     quest: true,
     tool: (adv, hero) => hero.shoot('fire'),
   },
