@@ -62,10 +62,39 @@ export class Game {
 
     // L'audio des navigateurs ne démarre qu'après une interaction utilisateur.
     // Toucher / clic sur l'écran de jeu (boutons du bandeau...), en pixels logiques.
-    this.canvas.addEventListener('pointerdown', (e) => {
+    // Une scène qui se feuillette (`swipes`) reçoit le glissement ; un toucher sans glisser n'y compte qu'au lever du doigt.
+    const at = (e) => {
       const r = this.canvas.getBoundingClientRect();
-      this.input.addTap(((e.clientX - r.left) * this.width) / r.width, ((e.clientY - r.top) * this.height) / r.height);
+      return { x: ((e.clientX - r.left) * this.width) / r.width, y: ((e.clientY - r.top) * this.height) / r.height };
+    };
+    let press = null;
+    this.canvas.addEventListener('pointerdown', (e) => {
+      const p = at(e);
+      const scene = this.scenes.top;
+      if (!scene?.swipes) return this.input.addTap(p.x, p.y);
+      if (press && press.scene === scene) return; // un deuxième doigt ne compte pas
+      press = { ...p, scene, id: e.pointerId, since: e.timeStamp, way: null };
+      this.canvas.setPointerCapture?.(e.pointerId);
     });
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== press?.id) return;
+      const p = at(e);
+      const [dx, dy] = [p.x - press.x, p.y - press.y];
+      if (!press.way && Math.hypot(dx, dy) > 6) press.way = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (press.way === 'x' && press.scene === this.scenes.top) press.scene.onDrag(dx);
+    });
+    const release = (e, lost) => {
+      if (e.pointerId !== press?.id) return;
+      const { x, scene, since, way, ...from } = press;
+      press = null;
+      if (scene !== this.scenes.top) return;
+      if (way === 'x') return scene.onDrag(lost ? 0 : at(e).x - x, { ms: e.timeStamp - since });
+      if (way || lost) return;
+      scene.onPress?.(x, from.y); // dans le geste même (exigé pour la voix)
+      this.input.addTap(x, from.y);
+    };
+    this.canvas.addEventListener('pointerup', (e) => release(e, false));
+    this.canvas.addEventListener('pointercancel', (e) => release(e, true));
 
     const unlock = () => this.audio.unlock();
     window.addEventListener('keydown', unlock);

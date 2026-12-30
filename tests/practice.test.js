@@ -1,3 +1,4 @@
+import { QUESTIONS_PROGRAMMES } from '../content/quiz/programmes.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRng, Input } from '../engine/index.js';
@@ -158,4 +159,12 @@ test('Mode Quiz : « Écoute l’anglais » ne montre pas le mot avant la répon
     assert.equal(q.image, undefined);
     assert.ok(q.choices.includes(q.answer) && new Set(q.choices).size === q.choices.length, `${q.id} ${q.choices}`);
   }
+});
+
+test('Programmes récents : réponses lisibles sur un petit écran, « Vivre ensemble » dans chaque classe', () => {
+  for (const q of QUESTIONS_PROGRAMMES) {
+    for (const c of q.choices) assert.ok(c.length <= 34, `${q.id} : ${c}`);
+    assert.ok(q.explain.length <= 110, q.id);
+  }
+  for (const age of AGES) assert.ok(QUESTIONS_PROGRAMMES.filter((q) => q.topic === 'citoyen' && q.ages[0] === age).length >= 5, `${age} ans`);
 });

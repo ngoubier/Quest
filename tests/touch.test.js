@@ -90,6 +90,48 @@ test('Questions : toucher une réponse la valide, toucher l’écran passe à la
   assert.deepEqual([end.correct, end.total], [1, 2]);
 });
 
+test('Mode Quiz : on feuillette en boucle, une réponse reste affichée, le bilan vient à la fin', () => {
+  let end = null;
+  const q = (id) => ({ id, subject: 'francais', type: 'choice', prompt: 'Il … un chien.', choices: ['a', 'à', 'as'], answer: 'a' });
+  const quiz = new QuizScene({ questions: [q('1'), q('2'), q('3')], quittable: true, onDone: (r) => (end = r) });
+  const { tap, step } = phone(quiz);
+  const settle = () => { for (let k = 0; k < 4; k++) step(); };
+  const swipe = (dx, ms = 300) => (quiz.onDrag(dx / 2), step(), quiz.onDrag(dx, { ms }), settle());
+  settle();
+  const order = [...quiz.options];
+  swipe(-10, 900); // trop court : on reste
+  assert.equal(quiz.i, 0);
+  swipe(80); // avant la première : la dernière
+  assert.equal(quiz.i, 2);
+  swipe(-80); // après la dernière : la première
+  assert.equal(quiz.i, 0);
+  assert.deepEqual(quiz.options, order);
+  tap(quiz.optionHits[quiz.options.indexOf('à')]);
+  assert.equal(quiz.phase, 'feedback');
+  swipe(-80);
+  assert.deepEqual([quiz.i, quiz.phase], [1, 'ask']);
+  swipe(80);
+  assert.deepEqual([quiz.i, quiz.phase, quiz.res.given], [0, 'feedback', 'à']); // toujours répondue
+  tap({ x: 90, y: 100, w: 2, h: 2 }); // toucher au milieu ne passe pas à la suite
+  assert.equal(quiz.i, 0);
+  swipe(80); // troisième, sans répondre à la deuxième
+  tap(quiz.optionHits[quiz.options.indexOf('a')]);
+  tap(quiz._foot('mid')); // Continuer : la question sans réponse
+  assert.deepEqual([quiz.i, quiz.phase], [1, 'ask']);
+  settle();
+  tap(quiz.optionHits[quiz.options.indexOf('a')]);
+  assert.ok(quiz.finished);
+  tap(quiz._foot('mid'));
+  assert.equal(quiz.phase, 'summary');
+  tap(quiz._foot('left')); // Revoir
+  assert.deepEqual([quiz.i, quiz.phase], [0, 'feedback']);
+  settle();
+  tap(quiz._foot('mid'));
+  step();
+  tap(quiz._foot('right')); // Terminer
+  assert.deepEqual([end.correct, end.total, end.results.length], [2, 3, 3]);
+});
+
 test('Menu pause de l’enfant : ni débogage, ni changement de classe', () => {
   let menu;
   const adv = {

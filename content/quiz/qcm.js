@@ -363,6 +363,7 @@ export const TOPICS = {
     { id: 'monnaie', label: 'L’heure et la monnaie', kinds: ['clockHour', 'clockDemi', 'clockHalf', 'clockFive', 'clockLater', 'seconds', 'moneyCoins', 'moneySmall', 'moneyNotes', 'moneyChange', 'moneyCents', 'moneyMissing'] },
     { id: 'images', label: 'Lire un graphique', images: true },
     { id: 'figures', label: 'Figures et mesures', kinds: ['measures', 'perimeter', 'area'], ids: /./ },
+    { id: 'hasard', label: 'Le hasard' },
   ],
   francais: [
     { id: 'images', label: 'Nommer une image', ids: /^img-/ },
@@ -400,12 +401,14 @@ export const TOPICS = {
   quotidien: [
     { id: 'temps', label: 'Jours, mois, saisons', ids: /^vq-(weekend|vendredi|mars|hiver|heures|minutes|semaines|jours|mois|saison|apres|avant|secondes|noel|matin|soir|fevrier|premier|dernier|rentree|trimestre|bissextile|quart|demi|midi|minuit)/ },
     { id: 'securite', label: 'Santé et sécurité', ids: /^vq-(pieton|passage|casque|112|pompiers|samu|mains|dents|ceinture|feu|dodo|eau-boire|inconnu|prise|trottoir|police|incendie|medicament|ecran|fruits-legumes|medecin|dentiste|internet)/ },
+    { id: 'citoyen', label: 'Vivre ensemble' },
     { id: 'maison', label: 'À la maison et en ville', ids: /./ },
   ],
   anglais: [
     { id: 'nombres', label: 'Nombres et couleurs', ids: /^en-(red|three|colors|number|(fr|en)-(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twenty|hundred|blue|yellow|green|black|white|pink|orange)$)/ },
     { id: 'jours', label: 'Jours et saisons', ids: /^en-(days|(fr|en)-(\w+day|summer|winter|spring|autumn)$)/ },
     { id: 'phrases', label: 'Petites phrases', ids: /^en-(prog|hello|iam|weather|thanks|bye|please|yes|no$|morning|night|name|old|how|like|heis|theyare|ihave|sunny)/ },
+    { id: 'culture', label: 'Fêtes et pays anglophones' },
     { id: 'mots', label: 'Mots de tous les jours', ids: /./ },
   ],
 };
@@ -441,6 +444,7 @@ const imageMode = (bank) => ({
 
 /** Une question d'anglais à l'oreille : `listen` est dit par la voix, et n'est écrit qu'à la correction. */
 function toListen(q, spoken) {
+  if (!spoken) return null; // rien à prononcer (repères culturels)
   const { text } = spoken;
   const base = { ...q, id: `ecoute:${q.id}`, listen: text, image: undefined };
   if (q.type === 'text') return { ...base, ages: [Math.max(6, q.ages[0] - 1), q.ages[1]], kind: 'image', prompt: 'Touche l’image du mot entendu.', answer: q.image, explain: `« ${text} »` };

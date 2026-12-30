@@ -67,8 +67,8 @@ export class Practice {
     const fixed = [...parents, ...fresh.filter((q) => !q.custom), ...steps(all.filter((q) => this.ok.has(q.id)))];
     const makers = this._makers(age, subject, topic);
     // Toutes matières : les calculs ne prennent qu'une place sur huit, comme les autres matières.
-    // En images : une sur trois. Matière de calculs : presque toutes.
-    const share = !subject ? 1 / 8 : this.modes[subject] ? 1 / 3 : 0.85;
+    // En images : une sur trois. Matière de calculs : presque toutes ; un thème qui a aussi des questions écrites : la moitié.
+    const share = !subject ? 1 / 8 : this.modes[subject] ? 1 / 3 : topic ? 0.5 : 0.85;
     const out = [];
     for (let tries = 0; out.length < count && tries < count * 30; tries++) {
       const made = makers.length && out.length >= parents.length && (!fixed.length || rng() < share);

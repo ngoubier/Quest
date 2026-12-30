@@ -8,6 +8,7 @@ export class Scene {
     this.manager = null;
     this.transparent = false;
     this.closable = false; // une croix dans le coin de la fenêtre : la toucher vaut « Annuler » ('screen' : coin de l'écran)
+    this.swipes = false; // se feuillette au doigt : onDrag(dx) pendant le geste, onDrag(dx, { ms }) à la fin
     this.usesPad = false; // la manette à l'écran sert dans cette scène (téléphone tenu droit)
     this.musicLevel = 1; // volume de la musique quand cette scène est affichée (0 = silence)
   }
