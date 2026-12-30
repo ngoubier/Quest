@@ -14,7 +14,7 @@ export const PORTRAITS = [
   'sorcier', 'apprentie', 'licornevive', 'licorneau',
   'roselle', 'crapaud', 'gobelune',
   'zephyrin', 'dragonne', 'braisille', 'rafale', 'pepin', 'phenix', 'mouton', 'moutongris', 'orageon',
-  'malombrelfe', 'corbeau', 'porte', 'lueur',
+  'malombrelfe', 'corbeau', 'porte', 'lueur', 'perline',
 ];
 
 /** Le héros (g) et l'héroïne (f) vus sous 8 angles, pour les faire tourner ; et l'affiche de l'accueil (écran droit, écran large). */

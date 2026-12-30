@@ -9,6 +9,7 @@ import { ILES_ITEMS, ILES_MAPS, ILES_QUESTS, PHENIX, STONE_RECIPE } from './sylv
 import { CORBIN_HOME, MALOMBRE_HOME, QUEEN_TOUR, TOUR_ITEMS, TOUR_MAPS, TOUR_QUESTS } from './sylve-tour.js'; // étape 5
 import { VOL_QUESTS } from './sylve-vol.js';
 import { MINUSCULE_QUESTS } from './sylve-minuscule.js';
+import { DAUPHIN_QUESTS, PERLINE } from './sylve-dauphin.js';
 
 export const SYLVE_ITEMS = {
   spell_grow: {
@@ -145,6 +146,7 @@ export const SYLVE_QUESTS = [
   ...TOUR_QUESTS,
   ...VOL_QUESTS,
   ...MINUSCULE_QUESTS,
+  ...DAUPHIN_QUESTS,
 ];
 
 // ----------------------------------------------------------------- potions
@@ -606,7 +608,7 @@ export const SYLVE_MAPS = {
       'TT..~~~~~~~....b....bT...p.....WWO.........TTT',
       'TT.~~B.~~~~2.........a.w......D..........c.TTT',
       'TT.~~..~~~~..U.L........I............S......TT',
-      'TT..~~~~~~~.====================......w..H.TTT',
+      'TT..~~~~~~d.====================......w..H.TTT',
       'TTT..u......=================================Y',
       'TTTTT...S.......b.......u..==.....u.......TTTT',
       'TTTTTTT......b...p.....w...==....w..b....TTTTT',
@@ -647,6 +649,7 @@ export const SYLVE_MAPS = {
       U: animal('Le petit d’Étoile', 'licorneau', 'Le licorneau saute partout autour d’Étoile. Il ne la quitte plus d’un sabot !', { showWhen: 'sy_foal', echo: chat('Quand je serai grand, je te porterai aussi sur mon dos ! Demain, peut-être ?') }),
       L: ETOILE,
       K: PHENIX,
+      d: PERLINE,
       N: animal('Le renard de lune', 'renardlune', 'Le renard de lune fait trois tours sur lui-même, puis il s’assoit. Sa queue brille.', { wander: true, echo: chat('Il paraît que tu te changes en renard ? Pas mal. Mais ta queue ne brille pas. La mienne, si.', 'Les renards connaissent tous les terriers. Même ceux du ciel. Je dis ça, je ne dis rien.') }),
       O: animal('Le cerf blanc', 'cerf', 'Le cerf blanc te regarde, puis il penche la tête. On dirait qu’il te dit bonjour.', { wander: true, echo: chat('Bonjour ! Je te le dis depuis le premier jour, en penchant la tête. Tu vois, tu avais compris.', 'La nuit, les lanternes de mes bois répondent aux étoiles. Elles se racontent des histoires.') }),
       1: { type: 'sprout', tile: 'path', tiles: [[27, 19], [28, 19], [27, 18], [28, 18]], to: 'vine_bridge' },

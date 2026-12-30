@@ -24,7 +24,7 @@ h1,h2{margin:0;font:600 clamp(38px,11vmin,68px)/1.05 'Iris Fredoka',sans-serif;c
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}.bonus{animation-duration:1.5s!important}}
 `;
 
-/** Pose un écran entier sur le jeu, dans un « shadow root ». Sert aussi à game/minuscule/. */
+/** Pose un écran entier sur le jeu, dans un « shadow root ». Sert aussi à game/minuscule/ et game/dauphin/. */
 export function cover(html) {
   const host = document.createElement('div');
   host.style.cssText = 'position:fixed;inset:0;z-index:50';

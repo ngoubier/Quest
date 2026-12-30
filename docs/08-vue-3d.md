@@ -167,3 +167,11 @@ Même principe que le grand vol ; les deux scènes partagent `game/niveau3d.js` 
 - `minuscule.js` : l'histoire en étapes (`STAGES`), la marche, le saut, le vol, la poule, la caméra, les commandes. Le bouton d'action réagit dès que le doigt se pose : `click` n'arrive jamais tant qu'un autre doigt tient la manette.
 - `jardin.js` : le plan et le décor. `betes.js` : fourmis, coccinelle, poule, papillons.
 - Un lieu de la carte peut lancer un tel niveau : `play` au lieu de `mapId` (`game/data/worldmap.js`).
+
+## Le lac de lune (`game/dauphin/`)
+
+Même principe encore (`game/niveau3d.js`, `cover`).
+
+- `dauphin.js` : l'histoire en étapes (`STAGES`), la nage, le saut (il vise tout seul l'anneau proche), l'écho, la caméra, les commandes.
+- `lac.js` : la forme du lac (`floorAt`, `ceilAt` : quatre salles et trois passages), le décor, l'eau, et l'écho qui éclaire la roche (`U`). `corps.js` : les dauphins.
+- On glisse le long des parois (`slide`) : ni le dauphin, ni la caméra n'entrent dans la roche.

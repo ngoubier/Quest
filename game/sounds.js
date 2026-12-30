@@ -160,6 +160,14 @@ export const SFX = {
   mini_push: rec(many('bois', 2), 0.4, { rate: [0.8, 0.9] }),
   mini_bird: rec(many('oiseau', 3), 0.18, { rate: [0.8, 1] }),
   mini_take: rec('ramasse', 0.6),
+  // ---------------------------------------------------------------- dauphin, dans le lac de lune (game/dauphin/)
+  lac_splash: { voices: [rec('bulles', 0.5, { rate: [1.2, 1.4] }), rec('souffle', 0.4, { rate: [1.2, 1.5] })] },
+  lac_out: { voices: [rec(many('goutte', 2), 0.5, { rate: [0.8, 1] }), rec('souffle', 0.32, { rate: [1.5, 1.7] })] },
+  lac_dash: rec('bulles', 0.35, { rate: [1.5, 1.7] }),
+  lac_wrong: rec('pop', 0.5, { rate: [0.6, 0.65] }),
+  lac_bump: rec('tissu', 0.6, { rate: [0.7, 0.8], buzz: 40 }),
+  lac_magic: rec('magie', 0.5, { rate: [0.95, 1.05] }),
+  lac_gate: rec('dalle', 0.6, { rate: [0.7, 0.8] }),
   bark: rec(many('aboie', 2), 0.4, { rate: [1.25, 1.4] }),
 };
 

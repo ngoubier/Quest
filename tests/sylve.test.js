@@ -9,6 +9,7 @@ import { ITEMS, LEGEND, MAPS, QUESTS } from '../game/data/index.js';
 import { AZURINE_TOUR } from '../game/data/sylve-azurine.js';
 import { VolScene, keepFlight } from '../game/vol/VolScene.js';
 import { MinusculeScene } from '../game/minuscule/MinusculeScene.js';
+import { DauphinScene, keepLake } from '../game/dauphin/DauphinScene.js';
 import { questionsFor } from '../game/vol/calculs.js';
 import * as parcours from '../game/vol/parcours.js';
 import { readFileSync } from 'node:fs';
@@ -920,6 +921,49 @@ test('Minuscule : ses modules reçoivent ce qu’il faut, et ses bruitages exist
   assert.match(opts.portrait, /apprentie\.webp$/);
   const code = readFileSync(new URL('../game/minuscule/minuscule.js', import.meta.url), 'utf8');
   for (const [, name] of code.matchAll(/'((?:mini|fly)_\w+)'/g)) assert.ok(SFX[name], name);
+});
+
+test('Dauphin : Perline vient au bord du lac quand le petit d’Étoile est retrouvé ; on plonge, et on replonge', () => {
+  const { tilemap, markers } = land();
+  const perline = markers.find((m) => m.props.sprite === 'perline'), state = new GameState();
+  assert.equal(tilemap.nameAt(perline.tx, perline.ty), 'river', 'elle est dans l’eau');
+  const shore = walk(tilemap, [16, 13]);
+  assert.ok(beside(shore, perline), 'on lui parle depuis la rive, sans pont de liane');
+  assert.equal(check(perline.props.showWhen, state), false);
+  state.setFlag('sy_foal');
+  assert.equal(check(perline.props.showWhen, state), true);
+  const adv = village(state), scenes = [];
+  let asked = null;
+  Object.assign(adv.ctx, { ask: (q, { choices }) => (asked = choices), game: { ...adv.game, scenes: { push: (s) => scenes.push(s) } } });
+  const talk = () => runActions(perline.props.dialogue.find((r) => check(r.when, state)).do, adv.ctx);
+  talk();
+  assert.equal(state.quests.dauphin.status, 'active', 'même si on répond « Pas maintenant »');
+  asked[1].onSelect();
+  assert.equal(scenes.length, 0);
+  talk();
+  asked[0].onSelect();
+  assert.ok(scenes[0] instanceof DauphinScene);
+  assert.equal(keepLake(state, { lights: 80, stars: 2 }), 20);
+  adv.quests.evaluate();
+  assert.equal(state.quests.dauphin.status, 'done');
+  talk();
+  asked[0].onSelect();
+  assert.equal(scenes.length, 2);
+  assert.equal(keepLake(state, { lights: 60, stars: 1 }), 0);
+  assert.deepEqual([state.counter('dolphin_lights'), state.counter('dolphin_stars')], [80, 2]);
+});
+
+test('Dauphin : ses modules reçoivent ce qu’il faut, et ses bruitages existent', async () => {
+  let opts = null;
+  const scene = new DauphinScene({ state: new GameState(), load: async () => [{ openScreen: () => ({ root: {}, host: { remove() {} } }) }, { dive: (r, o) => ((opts = o), { close() {} }) }] });
+  Object.assign(scene, { game: { audio: {} }, manager: { stack: [scene] } });
+  scene.enter();
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(opts.age, 8);
+  const code = readFileSync(new URL('../game/dauphin/dauphin.js', import.meta.url), 'utf8');
+  const names = [...code.matchAll(/'((?:lac|fly)_\w+)'/g)].map((m) => m[1]);
+  assert.ok(names.length > 6);
+  for (const name of names) assert.ok(SFX[name], name);
 });
 
 test('Grand vol : tout est à portée d’Azurine, et chaque calcul a une seule bonne réponse', () => {

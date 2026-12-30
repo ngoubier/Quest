@@ -89,6 +89,18 @@ function unicorn(k, { mane, lit = true, fur = '#fbf8ff' }) {
 MODELS.licorne = [(k) => unicorn(k, { mane: MANE.grise, lit: false, fur: '#eeecf4' }), beastAnim, { size: 0.95 }];
 MODELS.licornevive = [(k) => unicorn(k, { mane: MANE.vive }), beastAnim, { size: 0.95 }];
 MODELS.licorneau = [(k) => unicorn(k, { mane: MANE.or }), beastAnim, { size: 0.56 }];
+// ------------------------------------------------------------------ Perline, la maman dauphin : dressée hors de l'eau
+MODELS.perline = [(k) => {
+  const P = '#f08cc0', L = '#fff0f6', b = k.part('body', 0, 0.3, 0), h = k.part('head', 0, 0.78, 0.02, 'body'), w = k.part('rings', 0, 0, 0);
+  for (const [r, q] of [[0.36, 0.018], [0.47, 0.011]]) w.ring('#e8fbff', 0, 0.05, 0, r, q, [PI / 2, 0, 0]);
+  b.tube(P, [[0, -0.35, -0.16], [0, 0.1, -0.08], [0, 0.5, 0], [0, 0.86, 0.02]], 0.3, 0.25).ball(L, 0, 0.36, 0.1, 0.22, 0.46, 0.2, [0.12, 0, 0]);
+  b.tube(P, [[0, 0.56, -0.18], [0, 0.5, -0.38], [0, 0.36, -0.48]], 0.1, 0.02);
+  for (const s of TWO) b.tube('#c85a92', [[s * 0.22, 0.5, 0.06], [s * 0.42, 0.34, 0.12], [s * 0.5, 0.18, 0.12]], 0.09, 0.03);
+  h.ball(P, 0, 0.98, 0.05, 0.275, 0.27, 0.29).ball(L, 0, 0.87, 0.14, 0.2, 0.13, 0.19);
+  h.tube(P, [[0, 0.94, 0.24], [0, 0.95, 0.36], [0, 0.99, 0.46]], 0.12, 0.075).tube(L, [[0, 0.885, 0.24], [0, 0.89, 0.36], [0, 0.93, 0.455]], 0.105, 0.06).ball(P, 0, 0.99, 0.46, 0.08, 0.06, 0.05);
+  h.eyes(1.08, 0.235, 0.165, 0.07, { pupil: '#2c1830', look: 0.7 }); star(h, 0, 1.17, 0.215, 0.07, '#ffe066');
+}, (j, s) => { j.body.position.y = j.body.userData.rest.y + sin(s.t * 1.8) * 0.045; j.body.rotation.z = sin(s.t * 1.1) * 0.05; j.head.rotation.x = sin(s.t * 1.4) * 0.05; const r = 1 + (sin(s.t * 1.8) * 0.5 + 0.5) * 0.14; j.rings.scale.set(r, 1, r); }, { size: 1 }];
+
 /** Le héros (monturem) ou l'héroïne (monturef) sur le dos d'Étoile : les deux modèles ensemble, chacun garde ses gestes. */
 const LIFT = 0.66;
 for (const [name, who] of [['monturem', 'player'], ['monturef', 'heroine']]) MODELS[name] = [(k) => {
