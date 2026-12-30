@@ -38,6 +38,7 @@ function village(state = new GameState()) {
   const adv = {
     mapId: 'sylve', state, said, toasts: [], warping: false,
     game: { time: 0, audio: { play() {} }, events: { emit() {} } },
+    has: (i) => state.count(i) > 0,
     toast: (t) => adv.toasts.push(t),
     say: (t) => said.push(t),
     collect: (i, n) => state.give(i, n),

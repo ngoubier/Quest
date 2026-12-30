@@ -275,6 +275,8 @@ Dans l'Espace parents : une carte où chaque lieu est ouvert, pour y jouer tout 
 
 - Chaque lieu a sa propre partie, gardée sous `libre` : celles des enfants ne sont ni lues ni changées, et ce mode n'entre pas dans la copie de sécurité.
 - On arrive équipé comme si les mondes d'avant étaient finis : `KINGDOM` et `SYLVELUNE` dans `game/data/libre.js`. Un nouveau lieu de la carte doit y être ajouté (un test le vérifie).
+- Si, dans l'aventure, la quête d'un lieu est donnée par quelqu'un d'un autre lieu, l'ajouter à `STARTS` : on l'a déjà en arrivant. Sinon, personne ne la donne.
+- « Tous les objets » les prête : `adv.has(objet)` et `adv.means` (pouvoirs, passages) disent ce que le héros peut utiliser ; `state.count` ne compte que ce qu'il a trouvé, et c'est lui que regardent les quêtes. Un nouveau code qui demande « peut-il s'en servir ? » passe par `adv.has`.
 - Super-pouvoirs, dans le menu Pause : vie infinie, tous les objets (`ALL_ITEMS`), questions passées, coups très forts, passe-muraille. Ils n'agissent pas dans les niveaux à part (jardin, arbres, vol).
 
 ## Les sorts

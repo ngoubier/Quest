@@ -168,7 +168,7 @@ export class ToolScene extends Scene {
     const room = narrow ? full : full - tag;
     const mid = b.y + b.h / 2;
     const name = adv.itemName(id);
-    const title = name.charAt(0).toUpperCase() + name.slice(1) + (def.showCount ? ` × ${adv.state.count(id)}` : '');
+    const title = name.charAt(0).toUpperCase() + name.slice(1) + (def.showCount && adv.state.count(id) ? ` × ${adv.state.count(id)}` : '');
     const role = def.role ?? '';
     const small = b.h < 21;
     const rs = small ? 6 : 7;
