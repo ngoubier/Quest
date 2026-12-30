@@ -26,6 +26,18 @@ export const ceilAt = (x, z) => { const w = smooth(CAVE[0], CAVE[0] - 8, z) * sm
 
 // ------------------------------------------------------------------ la matière commune : reflets dansants, obscurité, écho
 const NOISE = 'float vh(vec2 p){p=fract(p*vec2(0.1031,0.1131));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(vh(i),vh(i+vec2(1,0)),f.x),mix(vh(i+vec2(0,1)),vh(i+vec2(1,1)),f.x),f.y);}\n';
+/** Les deux grilles de corail. */
+export const GATE = { x: 7.5, z: -166 }, EXIT = { x: 4, z: -305 };
+/** La hauteur d'eau où l'on peut nager. */
+export const room = (x, z) => min(ceilAt(x, z) - 1.1, -0.35) - floorAt(x, z) - 1;
+/** Où poser les trois bulles d'un calcul, devant une grille : au milieu de l'eau libre, jamais dans la roche. */
+export function bubblesAt(o) {
+  const z = o.z + 8, free = (x) => room(x, z) > 5; let a = o.x, b = o.x;
+  while (a > o.x - 14 && free(a - 0.5)) a -= 0.5;
+  while (b < o.x + 14 && free(b + 0.5)) b += 0.5;
+  const c = max(a + 6, min(b - 6, o.x));
+  return [-1, 0, 1].map((k) => { const x = c + k * 4.6, lo = floorAt(x, z), hi = min(-2.6, ceilAt(x, z)); return [x, max(lo + 3.4, min(hi - 2, (lo + hi) / 2)) + (k ? -0.4 : 0.9), z]; });
+}
 export const U = { time: { value: 0 }, echo: { value: new THREE.Vector4(0, 0, 0, -1) }, trail: { value: 0 }, under: { value: 1 }, deep: { value: new THREE.Color('#0e5c8c') }, glowK: { value: 0 }, me: { value: new THREE.Vector3() } };
 /** `sway` : ça ondule dans le courant ; `grain` : grain de la roche ; `lit` : brille un peu tout seul ; `dim` : part de lumière gardée dans la grotte. */
 export function sea(mat, { sway = 0, grain = 0, lit = 0, dim = 0.3, clear = 0 } = {}) {

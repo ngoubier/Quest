@@ -173,5 +173,6 @@ Même principe que le grand vol ; les deux scènes partagent `game/niveau3d.js` 
 Même principe encore (`game/niveau3d.js`, `cover`).
 
 - `dauphin.js` : l'histoire en étapes (`STAGES`), la nage, le saut (il vise tout seul l'anneau proche), l'écho, la caméra, les commandes.
+- Le tuto de l'écho (`teach`, `S.tuto`) : la consigne reste affichée tant qu'on n'a pas essayé, dans les algues puis dans la grotte.
 - `lac.js` : la forme du lac (`floorAt`, `ceilAt` : quatre salles et trois passages), le décor, l'eau, et l'écho qui éclaire la roche (`U`). `corps.js` : les dauphins.
 - On glisse le long des parois (`slide`) : ni le dauphin, ni la caméra n'entrent dans la roche.

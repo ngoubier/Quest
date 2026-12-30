@@ -10,6 +10,7 @@ import { AZURINE_TOUR } from '../game/data/sylve-azurine.js';
 import { VolScene, keepFlight } from '../game/vol/VolScene.js';
 import { MinusculeScene } from '../game/minuscule/MinusculeScene.js';
 import { DauphinScene, keepLake } from '../game/dauphin/DauphinScene.js';
+import { EXIT, GATE, bubblesAt, ceilAt, floorAt, room } from '../game/dauphin/lac.js';
 import { questionsFor } from '../game/vol/calculs.js';
 import * as parcours from '../game/vol/parcours.js';
 import { readFileSync } from 'node:fs';
@@ -951,6 +952,17 @@ test('Dauphin : Perline vient au bord du lac quand le petit d’Étoile est retr
   assert.equal(scenes.length, 2);
   assert.equal(keepLake(state, { lights: 60, stars: 1 }), 0);
   assert.deepEqual([state.counter('dolphin_lights'), state.counter('dolphin_stars')], [80, 2]);
+});
+
+test('Dauphin : les trois bulles de chaque calcul sont dans l’eau libre, jamais dans la roche', () => {
+  for (const o of [GATE, EXIT]) {
+    const l = bubblesAt(o);
+    l.forEach(([x, y, z], i) => {
+      for (const d of [-1.2, 0, 1.2]) assert.ok(room(x + d, z) > 3, `bulle ${i} de la grille ${o.z}`);
+      assert.ok(y - 1.7 > floorAt(x, z) && y + 1.7 < ceilAt(x, z), `hauteur de la bulle ${i}, grille ${o.z}`);
+      if (i) assert.ok(x - l[i - 1][0] > 4);
+    });
+  }
 });
 
 test('Dauphin : ses modules reçoivent ce qu’il faut, et ses bruitages existent', async () => {
