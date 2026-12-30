@@ -2,6 +2,7 @@
 // Nouveau sort : Écho (gameplay/objects/echo.js, et `echo` d'un Npc). Les animaux parlent ; les moutons-nuages soufflent des ponts.
 // Nouvelle potion : la pierre, qui rend trop lourd pour le vent. Boss : Orageon, à qui le sort Écho renvoie son propre tonnerre.
 import { castSpell, drinkStone } from '../../gameplay/index.js';
+import { AZURINE_TOUR, blowScale } from './sylve-azurine.js'; // étape 5
 
 export const ILES_ITEMS = {
   spell_echo: {
@@ -14,7 +15,7 @@ export const ILES_ITEMS = {
   cloud_wool: { icon: 'cloud_wool', name: 'laine de nuage', plural: 'laines de nuage', description: 'Un flocon perdu par un mouton-nuage. Elle ne pèse rien du tout.', max: 9, quest: true },
   wind_stone: { icon: 'wind_stone', name: 'pierre de vent', plural: 'pierres de vent', description: 'Le vent a essayé de la soulever pendant mille ans. Il a abandonné.', max: 6, quest: true },
   stone_potion: { icon: 'stone_potion', name: 'potion de pierre', plural: 'potions de pierre', description: 'Bois-la, et le vent ne te pousse plus pendant 16 secondes.', max: 3, use: drinkStone },
-  dragon_scale: { icon: 'dragon_scale', name: 'écaille d’Azurine', description: 'Un cadeau de la grande dragonne. Quand on souffle dessus, elle devient toute chaude.', quest: true },
+  dragon_scale: { icon: 'dragon_scale', name: 'écaille d’Azurine', description: 'Un cadeau de la grande dragonne. Souffle dessus, dehors, à Sylvelune : elle vient te chercher.', quest: true, keep: true, use: blowScale },
 };
 
 const BABIES = ['sy_baby_1', 'sy_baby_2', 'sy_baby_3'];
@@ -223,6 +224,7 @@ const AZURINE = {
   role: 'quest',
   involved: ['iles'],
   sprite: 'dragonne',
+  carries: 'sylve_malombre',
   dialogue: [
     { when: { quest: 'iles', step: 1 }, do: [{ say: 'GROAAAR ! Son souffle te décoiffe. Elle a l’air triste, pas méchante. Le sort Écho t’aiderait à la comprendre.' }] },
     { when: { quest: 'iles', step: 2 }, do: [{ say: 'Grrroû ? Elle regarde au loin, vers les îles. Il manque encore des bébés dragons.' }] },
@@ -259,6 +261,7 @@ const AZURINE = {
         { setFlag: 'sy_skies' },
       ],
     },
+    ...AZURINE_TOUR,
     { do: [{ say: ['Mes petits parlent de toi tous les soirs. Dans leurs histoires, tu craches du feu.', 'Repose-toi. Quand tu seras {g:prêt|prête} pour la tour de Malombre, je t’y emmènerai.'] }] },
   ],
 };

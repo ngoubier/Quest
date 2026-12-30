@@ -320,7 +320,7 @@ export class Hero extends Actor {
       this.invuln = 0;
       if (!sky) this.hurt(1, null, { knockback: 0 });
       else (this.invuln = 1), this.world.add(new Effect(this.cx, this.cy));
-      this.adv.toast(sky ? 'Hop ! Le phénix te rattrape au vol et te repose sur l’île.' : sunk ? 'Les sables mouvants t’ont avalé ! Ne reste pas dedans.' : 'Tu es tombé dans un trou !');
+      this.adv.toast(sky ? this.adv.mapDef.caught ?? 'Hop ! Le phénix te rattrape au vol et te repose sur l’île.' : sunk ? 'Les sables mouvants t’ont avalé ! Ne reste pas dedans.' : 'Tu es tombé dans un trou !');
       return true;
     }
     let near = false;

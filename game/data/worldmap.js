@@ -56,7 +56,7 @@ export const SYLVE_NODES = [
   { id: 'sy_ecole', name: 'La tour d’Ondin', tall: [0.56, 0.56], wide: [0.6, 0.6], sign: ['Tour d’Ondin'], open: { all: ['fill:sylve:27,18', { quest: 'sylve' }] }, closedText: 'Ondin, le sorcier, est en voyage.', maps: ['sylve_tour'], quests: ['licornes', 'livres'], mapId: 'sylve', at: [31, 12], facing: 'up', openText: 'Une leçon de magie t’attend', done: { quest: 'licornes' }, doneText: 'Tu sais préparer les potions ✓' },
   { id: 'sy_marais', boss: 'gobelune_defeated', name: 'Le marais aux chaudrons', tall: [0.8, 0.7], wide: [0.83, 0.84], sign: ['Marais aux', 'chaudrons'], open: { item: 'spell_fox' }, closedText: 'Trop de brume. Ondin connaît peut-être un sort.', maps: ['sylve_marais', 'sylve_mare'], quests: ['marais', 'crapotins'], mapId: 'sylve_marais', at: [1, 14], facing: 'right', openText: 'Une lune à retrouver', done: { quest: 'marais' }, doneText: 'Le marais est libre ✓' },
   { id: 'sy_iles', boss: 'orageon_defeated', name: 'Les îles volantes', tall: [0.27, 0.225], wide: [0.42, 0.36], sign: ['Îles volantes'], open: 'sy_zephyrin', closedText: 'Seul le phénix du lac de lune peut t’y emmener.', maps: ['sylve_iles', 'sylve_nid'], quests: ['iles', 'brouteur'], mapId: 'sylve_iles', at: [22, 28], facing: 'up', openText: 'Les dragons ont besoin de toi', done: { quest: 'iles' }, doneText: 'Le ciel est aux dragons ✓' },
-  { id: 'sy_tour', name: 'La tour de Malombre', tall: [0.76, 0.27], wide: [0.84, 0.37], sign: ['Tour de', 'Malombre'], open: 'sy_tower', closedText: 'Fermée par un sort très noir. Pour l’instant...', maps: [], quests: [], mapId: null, at: null },
+  { id: 'sy_tour', boss: 'malombre_defeated', name: 'La tour de Malombre', tall: [0.76, 0.27], wide: [0.84, 0.37], sign: ['Tour de', 'Malombre'], open: 'sy_tower', closedText: 'Aucun pont n’y mène. Il faudrait des ailes de dragon...', maps: ['sylve_malombre', 'sylve_cime'], quests: ['tour', 'lueurs'], mapId: 'sylve_malombre', at: [7, 50], facing: 'up', openText: 'Azurine t’y emmène', done: { quest: 'tour' }, doneText: 'La Grande Lanterne brille ✓' },
 ];
 
 export const SYLVE_MAP = {
@@ -65,7 +65,7 @@ export const SYLVE_MAP = {
   world: SYLVE_WORLD,
   nodes: SYLVE_NODES,
   place: placeOn,
-  paint: (r, box, view) => paintSylvelune(r, box, { ...view, open: new Set(view.nodes.filter((n) => check(n.open, view.state)).map((n) => n.id)) }),
+  paint: (r, box, view) => paintSylvelune(r, box, { ...view, open: new Set(view.nodes.filter((n) => check(n.open, view.state)).map((n) => n.id)), lantern: !!view.state?.flag('sy_freed') }),
   // les trois trésors cachés du royaume des elfes sont autour du village
   treasures: (n, state) => (n.id === 'sylve' ? hiddenCount(state, 'sylve') : null),
   currentNode: ({ mapId, hero, cfg }) => {

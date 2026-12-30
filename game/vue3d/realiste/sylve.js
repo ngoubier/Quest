@@ -31,7 +31,7 @@ const ISLES = {
 const STORM = { ...ISLES, hues: ['#6f8a5c', '#5a7a74', '#7a8a66', '#a08ab4', '#8a8ac0', '#8f9ac4'], haze: '#9aa2d4', expo: 0.92, env: { near: [0.44, 0.44, 0.6], under: [0.26, 0.26, 0.4], low: [0.95, 0.82, 1.0], high: [0.3, 0.32, 0.72], cloud: [1.1, 1.05, 1.35] }, fly: ['#c8b8ff', '#ffffff'], nest: true };
 const moodOf = (mapId) => (/^sylve_ma/.test(mapId) ? MARSH : mapId === 'sylve_iles' ? ISLES : mapId === 'sylve_nid' ? STORM : FOREST);
 
-const MAGIC_PROPS = {
+export const MAGIC_PROPS = {
   hutte_sorciere: (p) => p.as(L.bois, () => witchHut(p, (f) => p.as(L.chaume ?? L.feuillage, f))),
   saule_tordu: (p) => p.as(L.ecorce, () => crookedWillow(p, (f) => p.as(L.feuillage, f))),
   cristaux_lune: (p) => p.as(L.verre, () => { gem(p, 0, -0.52, 1.05, 0.15, '#8fa4f0'); gem(p, -0.24, -0.42, 0.62, 0.11, '#b49af0', 0.35); gem(p, 0.24, -0.4, 0.74, 0.11, '#7ad0e8', -0.3); gem(p, 0.08, -0.22, 0.4, 0.08, '#b49af0', -0.12); }),
@@ -52,6 +52,15 @@ const MAGIC_PROPS = {
   },
 };
 const MINE = { ...WOODS, ...MAGIC_PROPS };
+
+/** Pont de lianes sur `w` cases de large et `n` de long, de z = 0 (la graine) à z = -n. Sert aussi à la tour (tour.js). */
+export function* weaveVines(p, w, n) {
+  const h = w / 2 - 0.02, k8 = n * 4, zAt = (k) => 0.3 - (k / k8) * (n + 0.6);
+  p.as(L.ecorce, () => { for (const i of range(w * 9 >> 1)) { const x = -h + 0.12 + i * 0.22; p.tube(new THREE.Color('#5a8a42').multiplyScalar(0.75 + hash(i, 2) * 0.5), range(k8 + 1).map((k) => [x + sin(k * 1.5 + i * 2) * 0.13, 0.02 + sin(k * 1.9 + i) * 0.05 + (k === 0 || k === k8 ? -0.08 : 0.02), zAt(k)]), 0.13, 0.12); } }, 2); yield;
+  p.as(L.ecorce, () => { for (const s of [-1, 1]) for (const j of [0, 1]) p.tube('#6a9a4a', range(k8 + 1).map((k) => [s * h + sin(k * 2 + j * 3) * 0.08, 0.34 + sin((k / k8) * PI) * 0.12 + j * 0.1, zAt(k)]), 0.05, 0.04); }, 2); yield;
+  p.as(L.feuillage, () => { for (const i of range(n * 28)) { const x = (i % 2 ? h : -h) + (hash(i, 1) - 0.5) * 0.28; p.ball(new THREE.Color('#7ab84e').multiplyScalar(0.7 + hash(i, 3) * 0.6), x, 0.3 + hash(i, 4) * 0.28, 0.3 - hash(i, 2) * (n + 0.6), 0.13, 0.03, 0.075, [hash(i, 5) - 0.5, hash(i, 6) * 6, hash(i, 7) - 0.5]); } });
+  for (const i of range(n * 5)) p.ball(i % 2 ? '#ffd0f0' : '#fff0a8', i % 2 ? h : -h, 0.52 + hash(i, 8) * 0.12, 0.2 - (i / (n * 5)) * (n + 0.4), 0.06, 0.05, 0.06, undefined, true); yield;
+}
 
 /** Même contrat que `buildVillage` de prebois.js. */
 export function* buildVillage(view, adv, { mobile = false } = {}) {
@@ -113,11 +122,8 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   const vines = [];
   for (const { props, cx, cy } of world.entities.filter((e) => e.props?.to === 'vine_bridge')) {
     const xs = props.tiles.map((c) => c[0]), ys = props.tiles.map((c) => c[1]), box = { x0: min(...xs), x1: max(...xs) + 1, y0: min(...ys), y1: max(...ys) + 1 }, up = box.x1 - box.x0 <= box.y1 - box.y0 && (cy / 16 < box.y0 || cy / 16 > box.y1);
-    const w = up ? box.x1 - box.x0 : box.y1 - box.y0, n = up ? box.y1 - box.y0 : box.x1 - box.x0, far = up ? cy / 16 < box.y0 : cx / 16 < box.x0, p = shop(), h = w / 2 - 0.02, k8 = n * 4, zAt = (k) => 0.3 - (k / k8) * (n + 0.6);
-    p.as(L.ecorce, () => { for (const i of range(w * 9 >> 1)) { const x = -h + 0.12 + i * 0.22; p.tube(new THREE.Color('#5a8a42').multiplyScalar(0.75 + hash(i, 2) * 0.5), range(k8 + 1).map((k) => [x + sin(k * 1.5 + i * 2) * 0.13, 0.02 + sin(k * 1.9 + i) * 0.05 + (k === 0 || k === k8 ? -0.08 : 0.02), zAt(k)]), 0.13, 0.12); } }, 2); yield;
-    p.as(L.ecorce, () => { for (const s of [-1, 1]) for (const j of [0, 1]) p.tube('#6a9a4a', range(k8 + 1).map((k) => [s * h + sin(k * 2 + j * 3) * 0.08, 0.34 + sin((k / k8) * PI) * 0.12 + j * 0.1, zAt(k)]), 0.05, 0.04); }, 2); yield;
-    p.as(L.feuillage, () => { for (const i of range(n * 28)) { const x = (i % 2 ? h : -h) + (hash(i, 1) - 0.5) * 0.28; p.ball(new THREE.Color('#7ab84e').multiplyScalar(0.7 + hash(i, 3) * 0.6), x, 0.3 + hash(i, 4) * 0.28, 0.3 - hash(i, 2) * (n + 0.6), 0.13, 0.03, 0.075, [hash(i, 5) - 0.5, hash(i, 6) * 6, hash(i, 7) - 0.5]); } });
-    for (const i of range(n * 5)) p.ball(i % 2 ? '#ffd0f0' : '#fff0a8', i % 2 ? h : -h, 0.52 + hash(i, 8) * 0.12, 0.2 - (i / (n * 5)) * (n + 0.4), 0.06, 0.05, 0.06, undefined, true); yield;
+    const w = up ? box.x1 - box.x0 : box.y1 - box.y0, n = up ? box.y1 - box.y0 : box.x1 - box.x0, far = up ? cy / 16 < box.y0 : cx / 16 < box.x0, p = shop();
+    yield* weaveVines(p, w, n);
     const g = yield* p.weave(), solid = new THREE.Mesh(g.solid, mats.solid), group = new THREE.Group(); solid.castShadow = solid.receiveShadow = true; group.add(solid, new THREE.Mesh(g.glow, mats.glow));
     group.position.set(up ? (box.x0 + box.x1) / 2 : far ? box.x0 : box.x1, 0, up ? (far ? box.y0 : box.y1) : (box.y0 + box.y1) / 2); group.rotation.y = up ? (far ? PI : 0) : far ? -PI / 2 : PI / 2;
     root.add(group); const [x, y] = props.tiles[0]; vines.push({ group, box, grown: () => name(x, y) === 'vine_bridge', grow: name(x, y) === 'vine_bridge' ? 1 : 0 }); yield;

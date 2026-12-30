@@ -235,7 +235,101 @@ const sheep = (WOOL, SHADE, FACE) => (c, dir, step) => {
 const mouton = sheep('#ffffff', '#c2d4ee', '#6a6484');
 const moutongris = sheep('#c8c8da', '#8e8eac', '#4a4660');
 
-export const SYLVE_FOLK = { licorne, licornevive, licorneau, cerf, renardlune, malombre, renardmoi, crapaud, gobedoux, dragonne, braisille, rafale, pepin, phenix, mouton, moutongris };
+// ------------------------------------------------------------------ la tour de Malombre
+/** Malombre sans sa capuche : un vieil elfe à longue barbe, avec des feuilles neuves sur ses bois. */
+function malombrelfe(c, dir, step) {
+  shadow(c, 5.4);
+  for (const s of [-1, 1]) {
+    line(c, '#7a6268', 0.8, [[8 + s * 1.6, 2.8], [8 + s * 3, 1], [8 + s * 2.6, -1]]);
+    line(c, '#7a6268', 0.6, [[8 + s * 2.9, 1.2], [8 + s * 4.5, 0.2]]);
+    for (const [x, y] of [[2.6, -1.2], [4.8, 0]]) ell(c, 8 + s * x, y, 0.9, 0.5, '#8ad066', s * 0.5);
+  }
+  shape(c, '#4a3f7a', [[8, 6], [11.4, 8], [12.8 + step * 0.3, 15], [3.2 - step * 0.3, 15], [4.6, 8]]);
+  line(c, '#8ae0d8', 0.6, [[3.3, 14.5], [12.7, 14.5]]);
+  const x = dir === 'side' ? 9 : 8;
+  ell(c, 8, 5.2, 3.3, 3.1, '#d8d4e4');
+  if (dir === 'up') return ell(c, 8, 8, 2.8, 3, '#c8c4d8');
+  for (const s of dir === 'side' ? [-1] : [-1, 1]) shape(c, '#c8b0a8', [[x + s * 2, 5], [x + s * 4.6, 3.8], [x + s * 2.2, 6.4]]);
+  ell(c, x, 5.6, 2.4, 2.2, '#d6beb4');
+  shape(c, '#e6e2f0', [[x - 2.3, 6.4], [x, 7.2], [x + 2.3, 6.4], [x + 1.2, 10], [x, 11.6], [x - 1.2, 10]]);
+  for (const s of dir === 'side' ? [1] : [-1, 1]) (eye(c, x + s * 1, 5.4, 0.42), line(c, '#b8b4c8', 0.5, [[x + s * 0.5, 4.6], [x + s * 1.6, 4.4]]));
+}
+function corbeau(c, dir, step) {
+  shadow(c, 3.6);
+  line(c, '#7a6a82', 1, [[8, 15], [8, 10.6]]);
+  line(c, '#7a6a82', 1, [[4.4, 10.8], [11.6, 10.8]]);
+  const d = dir === 'side' ? 1 : 0;
+  shape(c, '#24243e', [[6.6 - d, 9], [9.4 - d, 9], [8.6 - d * 3.4, 13.4], [7 - d * 3.4, 13]]);
+  ell(c, 8, 7.6 - step * 0.2, 2.9, 3.4, fillOf(c, ['#4a4a72', '#2c2c48'], 4, 11));
+  if (dir === 'down') ell(c, 8, 8.2, 1.7, 2.3, '#6a6a9a');
+  for (const s of d ? [-0.2] : [-1, 1]) ell(c, 8 + s * 2.5, 7.8, 0.9, 2.7, '#24243e', s * 0.15);
+  ell(c, 8 + d, 3.8, 2.4, 2.3, '#3a3a5c');
+  for (const s of [-1, 0, 1]) line(c, '#24243e', 0.6, [[8 + s * 0.4, 1.8], [7.6 + s * 0.9, 0.2]]);
+  if (dir === 'up') return;
+  shape(c, '#e8b850', d ? [[11, 3.2], [14.4, 4.6], [11, 5]] : [[7.1, 4.4], [8.9, 4.4], [8, 6.8]]);
+  for (const s of d ? [0.6] : [-1, 1]) (ell(c, 8 + d + s * 1.05, 3.5, 0.8, 0.85, '#fff6d0'), ell(c, 8 + d + s * 0.95, 3.6, 0.38, 0.5, '#1c1830'));
+}
+/** La Porte bavarde : elle remplit toute sa case. */
+function porte(c, dir, step) {
+  P0(c, 0, -3, 16, 18.6, '#4a2c1e');
+  for (let i = 0; i < 4; i++) P0(c, 0.7 + i * 3.7, -2.4, 3.3, 17.4, i % 2 ? '#94643f' : '#865738');
+  for (const y of [-0.8, 12.6]) { P0(c, 0.4, y, 15.2, 1.5, '#6a6a8c'); for (const x of [2, 6, 10, 14]) ell(c, x, y + 0.75, 0.4, 0.4, '#b0b0cc'); }
+  if (dir === 'up') return;
+  for (const s of [-1, 1]) {
+    ell(c, 8 + s * 2.9, 3.8, 1.6, 1.7, '#fff6dc');
+    ell(c, 8 + s * 2.6, 4, 0.8, 1, '#1c1210');
+    line(c, '#3a2014', 0.8, [[8 + s * 1.4, 2], [8 + s * 4.4, 1.5 + step * 0.3]]);
+    line(c, '#6a6a8c', 0.9, [[8, 8.4], [8 + s * 3, 8.9], [8 + s * 5, 7.6]]);
+  }
+  ell(c, 8, 6.6, 1.5, 1.7, '#a8744c');
+  ell(c, 8, 10.4, 2.6, 0.9 + step * 0.3, '#2c1410');
+  ell(c, 8, 10.8, 1.5, 0.4, '#c8606a');
+}
+const P0 = (c, x, y, w, h, col) => ((c.fillStyle = col), c.fillRect(x, y, w, h));
+/** Une petite lumière ronde, avec trois rayons sur la tête. */
+function glim(c, x, y, r) {
+  ell(c, x, y, r * 2, r * 2, radial(c, x, y, r * 2, ['rgba(255,236,150,.75)', 'rgba(255,214,90,.25)', 'rgba(255,214,90,0)']));
+  for (const s of [-1, 0, 1]) line(c, '#ffe27a', r * 0.28, [[x + s * r * 0.4, y - r * 0.8], [x + s * r * 0.8, y - r * (s ? 1.4 : 1.7)]]);
+  ell(c, x, y, r, r, '#ffd35a');
+  ell(c, x, y - r * 0.05, r * 0.86, r * 0.82, '#fff4c0');
+}
+function lueur(c, dir, step) {
+  ell(c, 8, 14.8, 2.6, 0.5, 'rgba(0,0,0,.2)');
+  const y = 8.6 - step * 0.8;
+  glim(c, 8, y, 3.6);
+  if (dir === 'up') return;
+  const d = dir === 'side' ? 1.2 : 0;
+  for (const s of [-1, 1]) (eye(c, 8 + d + s * 1.3, y - 0.3, 0.55), ell(c, 8 + d + s * 2.1, y + 0.9, 0.5, 0.3, '#ffb08a'));
+  ell(c, 8 + d, y + 1.1, 0.5, 0.35, '#c86a3a');
+}
+/** Un éclat d'ombre : le tir de Malombre. */
+export function umbra(c, s) {
+  for (let i = 0; i < 5; i++) { const a = i * 1.257 + s * 0.6; line(c, '#5a3aa8', 1, [[8 + Math.cos(a) * 2, 8 + Math.sin(a) * 2], [8 + Math.cos(a + 0.5) * 4.6, 8 + Math.sin(a + 0.5) * 4.6], [8 + Math.cos(a + 1) * 5.8, 8 + Math.sin(a + 1) * 5.8]]); }
+  ell(c, 8, 8, 3.8, 3.8, '#2c1c5c');
+  ell(c, 8, 8, 1.9, 1.9, radial(c, 8, 8, 2, ['#d8fff4', '#6affd8']));
+}
+/** La Grande Lanterne (32 × 32). */
+export function beacon(c, lit) {
+  if (lit) ell(c, 16, 15, 16, 15, radial(c, 16, 15, 16, ['rgba(255,236,160,.8)', 'rgba(255,214,110,.3)', 'rgba(255,214,110,0)']));
+  const G = lit ? '#e8c050' : '#8a8294';
+  ell(c, 16, 30, 9, 1.8, 'rgba(0,0,0,.3)');
+  shape(c, '#5a5474', [[7.6, 30.4], [24.4, 30.4], [22, 26.4], [10, 26.4]]);
+  shape(c, '#7a7296', [[10.4, 27], [21.6, 27], [18.6, 22.4], [13.4, 22.4]]);
+  shape(c, G, [[8.6, 20.6], [23.4, 20.6], [20, 23.2], [12, 23.2]]);
+  ell(c, 16, 14.4, 6.2, 6.6, lit ? radial(c, 16, 14, 7, ['#ffffff', '#fff0b0', '#ffc84a']) : fillOf(c, ['#6a6682', '#45415c'], 8, 21));
+  for (const x of [8.6, 13, 19, 23.4]) line(c, G, 0.9, [[16 + (x - 16) * 0.86, 20.6], [x, 14.4], [16 + (x - 16) * 0.86, 8.4]]);
+  shape(c, G, [[8.4, 8.8], [23.6, 8.8], [22.6, 7.4], [9.4, 7.4]]);
+  shape(c, lit ? '#4a6ac0' : '#4a4668', [[8.4, 7.6], [23.6, 7.6], [19, 4.4], [16.6, 0.6], [15.4, 0.6], [13, 4.4]]);
+  ell(c, 16, 0.8, 1, 1, G);
+}
+/** Le ciel de nuit, sous la tour : des étoiles et un peu de brume. */
+export function nightHole(c, o) {
+  const r = o.rng;
+  for (let i = 0; i < 2; i++) { const x = r.int(0, 15), y = r.int(0, 15); ell(c, x, y, r.int(4, 8), 1.8, 'rgba(120,110,200,.2)'); }
+  for (let i = 0; i < 3; i++) ell(c, r.int(1, 15), r.int(1, 15), 0.35, 0.35, i ? 'rgba(255,255,255,.55)' : '#bff4ff');
+}
+
+export const SYLVE_FOLK = { malombrelfe, corbeau, porte, lueur, licorne, licornevive, licorneau, cerf, renardlune, malombre, renardmoi, crapaud, gobedoux, dragonne, braisille, rafale, pepin, phenix, mouton, moutongris };
 
 /** Feu follet : une flamme bleue avec deux yeux. */
 export function wisp(c, step = 0) {
@@ -305,6 +399,8 @@ export const SYLVE_ART = {
   wind_stone: '............|............|....ssss....|...swwwss...|..swwssssn..|..swsccssn..|.ssscsscssn.|.sssscsssnn.|.nsssssssnn.|..nnsssnnn..|...nnnnnn...|............',
   stone_potion: '.....nn.....|.....nN.....|....wwss....|.....ww.....|....wnns....|...wnynns...|..wnynnnNs..|..wnnnnnNs..|..wnnynnNs..|...wnnnNs...|....ssss....|............',
   dragon_scale: '............|...cccccc...|..cwwccccb..|.cwwccccccb.|.cwccccccbb.|.cccyyyccbb.|.ccccyccbbb.|..ccccccbb..|..cccccbbb..|...cccbbb...|....cbbb....|.....bb.....',
+  little_light: '.....y......|...y.y..y...|............|....gyyg....|..yygwwgyy..|...gywwyg...|...yywwyy...|...gyyyyg...|..y.gggg.y..|............|....y..y....|............',
+  star_staff: '.....y...g..|..p.yyy.....|....yywyy...|..nyywwyyy..|..n.yywyy...|..nn.yyy..c.|...nn.y.....|....nn......|...nN.......|..nN........|.nN.........|............',
   star_seed: '.....g......|....gyg.....|.gggyyyggg..|..gyyyyyg...|...gywyg....|..gyyyyyg...|..ggg.ggg...|...nnnnn....|..nNnnnNn...|..nnnNnnn...|...NnnnN....|....NNN.....',
 };
 

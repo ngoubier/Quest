@@ -536,6 +536,37 @@ function orageonShield(c, t) {
   for (let k = 0; k < 5; k++) { const a = t * 2 + k * 1.3; c.strokeStyle = k % 2 ? 'rgba(255,255,255,.85)' : 'rgba(180,170,255,.8)'; c.beginPath(); c.ellipse(16, 5.5 + k * 5.2, 9 + Math.sin(k * 0.8) * 5.6, 2.4, 0, a, a + 3.6); c.stroke(); }
 }
 
+// ------------------------------------------------------------------ Malombre, le sorcier noir de Sylvelune
+function malombre(c, p, t) {
+  const b = Math.sin(t * 1.8) * 0.4 + p * 0.5, G = '#6affd8';
+  groundShadow(c, 16, 12, 0.35);
+  for (const s of [-1, 1]) for (const [col, w] of [['#2a2030', 2.4], ['#7a6488', 1.5]]) {
+    line(c, col, w, [[16 + s * 3.4, 7 - b], [16 + s * 7, 4 - b], [16 + s * 8, 0.6 - b], [16 + s * 6.4, -1.6 - b]]);
+    line(c, col, w * 0.7, [[16 + s * 7.4, 3.4 - b], [16 + s * 10.6, 1.6 - b]]);
+  }
+  shape(c, '#17102e', [[16, 4], [23.6, 12], [28 + p, 30.6], [4 - p, 30.6], [8.4, 12]]);
+  shape(c, fillOf(c, ['#43347e', '#241a48'], 8, 30), [[16, 5], [22.8, 12.4], [26.8 + p, 30], [5.2 - p, 30], [9.2, 12.4]]);
+  for (const x of [-7, -3.4, 0, 3.4, 7]) line(c, '#1c1438', 0.9, [[16 + x * 0.6, 15], [16 + x, 29.6]]);
+  // les manches, et le bâton dans la main gauche
+  for (const s of [-1, 1]) (line(c, '#2c2056', 4, [[16 + s * 7, 13.6], [16 + s * 10.4, 17.4], [16 + s * 10.6, 20.4 - (s > 0 ? p : 0)]]), ell(c, 16 + s * 10.6, 21.6 - (s > 0 ? p : 0), 1.4, 1.3, '#8a9ab0'), ell(c, 16 + s * 6.8, 12.6, 3, 2.2, '#4c3c8a'), shape(c, '#8ae0d8', [[16 + s * 7.4, 11], [16 + s * 10.4, 8], [16 + s * 9, 12]]));
+  line(c, '#4a3a4c', 1.3, [[5.4, 30.4], [5.4, 9]]);
+  line(c, '#4a3a4c', 1, [[5.4, 9.4], [2.6, 7], [4.6, 3.6], [7.4, 5.4]]);
+  ell(c, 5.2, 6.6, 3.2, 3.2, radial(c, 5.2, 6.6, 3.2, ['rgba(106,255,216,.8)', 'rgba(106,255,216,0)']));
+  ell(c, 5.2, 6.6, 1.3, 1.6, '#c8fff0');
+  // la capuche, et deux yeux dans le noir
+  ell(c, 16, 9.4 - b, 6.4, 6.6, '#35286a');
+  ell(c, 16, 10 - b, 4.8, 5, '#0a0618');
+  for (const s of [-1, 1]) (ell(c, 16 + s * 2, 9.6 - b, 1.3, 0.85, G, s * 0.4), ell(c, 16 + s * 1.9, 9.6 - b, 0.5, 0.5, '#ffffff'));
+  ell(c, 16, 17.6, 1.7, 1.8, '#c8a850');
+  ell(c, 16, 17.6, 1, 1.2, G);
+}
+/** Des ombres qui tournent, avec un liseré vert d'eau. */
+function malombreShield(c, t) {
+  ell(c, 16, 16, 15, 15, radial(c, 16, 16, 15.5, ['rgba(60,40,130,0)', 'rgba(60,40,130,.12)', 'rgba(70,50,160,.55)']));
+  c.lineWidth = 1;
+  for (let k = 0; k < 6; k++) { const a = t * 1.6 + k * 1.1; c.strokeStyle = k % 2 ? 'rgba(106,255,216,.85)' : 'rgba(40,26,90,.9)'; c.beginPath(); c.ellipse(16, 4 + k * 4.8, 8 + Math.sin(k * 0.65) * 6.6, 2.2, 0, a, a + 3); c.stroke(); }
+}
+
 // ------------------------------------------------------------------ tableau des boss
 export const BOSS_ART = {
   yeti: { draw: yeti, shield: yetiShield },
@@ -546,6 +577,7 @@ export const BOSS_ART = {
   kraken: { draw: kraken, shield: krakenShield },
   gobelune: { draw: gobelune, shield: gobeluneShield },
   orageon: { draw: orageon, shield: orageonShield },
+  malombre: { draw: malombre, shield: malombreShield },
   morgor: { draw: morgor, shield: morgorShield, shield2: (c, t) => morgorShield(c, t, ['#ff5a1a', '#ffb03a', '#ffd060']) },
 };
 

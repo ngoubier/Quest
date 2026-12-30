@@ -72,6 +72,7 @@ export const TOOLS = {
   trident: 'Coup double, coupe les algues',
   iris_heart: 'Rayon arc-en-ciel, coup double',
   spell_lift: 'Soulève Gobe-Lune, le crapaud géant',
+  spell_grow: 'Ses lianes attrapent les bois de Malombre',
   spell_echo: 'Renvoie son tonnerre à Orageon',
 };
 /** Objets magiques à garder sur soi (onglet « Pouvoirs »). */
@@ -102,6 +103,7 @@ const BOSS_TIPS = {
   worm: 'Frappe quand il sort du sable', kraken: 'Attention à ses tourbillons', morgor: 'Seul le Cœur d’Iris le perce',
   gobelune: 'Le sort Lévitation le retourne',
   orageon: 'Le sort Écho lui renvoie son tonnerre',
+  malombre: 'Croissance, Lévitation, puis Écho',
 };
 
 /** Les boss, sans ce qui les lie à leur donjon (réveil, gardiens, drapeau, présentation). */

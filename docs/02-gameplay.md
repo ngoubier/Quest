@@ -301,7 +301,11 @@ pierre, 16 secondes aussi (grand vent). Une tuile `pit` + `sky` : on tombe sans 
 Un boss avec `meltWith: 'lift'` perd son bouclier quand on lui lance Lévitation (`onSpell`) ; le mouvement `tongue` est une langue qui
 s'étire en ligne droite, annoncée avant de partir.
 
-`meltWith: 'echo'` marche de même ; le mouvement `thunder` fait tomber la foudre en ligne, annoncée par des ombres au sol.
+`meltWith: 'echo'` marche de même ; le mouvement `thunder` fait tomber la foudre en ligne, annoncée par des ombres au sol. `meltWith` peut changer à chaque partie du combat (`phases`) : Malombre demande
+`grow`, puis `lift`, puis `echo`.
+
+Un objet du sac avec `use` et `keep: true` sert autant qu'on veut (l'écaille d'Azurine). `castAny` : outil qui essaie tous les sorts sur ce qui
+est devant. `beacon` : une lampe géante, allumée quand son `flag` est posé. Une carte peut dire ce qui se passe quand on tombe (`caught`).
 
 ## Plusieurs cartes du monde
 

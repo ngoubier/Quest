@@ -6,6 +6,7 @@ import { MODELS, PEOPLE, PEOPLE_LOOKS, TWO, beast, beastAnim, canine, ears, huma
 
 import { MARAIS_OBJECTS } from './marais.js'; // étape 3
 import { ILES_OBJECTS } from './iles.js'; // étape 4
+import { TOUR_OBJECTS } from './tour.js'; // étape 5
 
 const { sin, cos, PI } = Math;
 const part = (k, n) => k.parts.find((p) => p.name === n);
@@ -118,6 +119,21 @@ MODELS.renardlune = [(k) => { canine(k, { fur: '#6472c8', belly: '#e8ecff', leg:
 MODELS.wisp = [(k) => { const b = k.part('body', 0, 0.62, 0); b.ball('#4a5ae0', 0, 0.62, 0, 0.22, 0.24, 0.22, undefined, true).cyl('#7a8aff', 0, 0.94, -0.02, 0.004, 0.15, 0.42, [-0.12, 0, 0], true).cyl('#7a8aff', 0.12, 0.84, 0, 0.004, 0.09, 0.28, [0, 0, -0.4], true).cyl('#7a8aff', -0.12, 0.84, 0, 0.004, 0.09, 0.28, [0, 0, 0.4], true).ball('#c8d8ff', 0, 0.56, 0.1, 0.15, 0.14, 0.13, undefined, true).ball('#14183a', -0.07, 0.62, 0.23, 0.036, 0.05, 0.02).ball('#14183a', 0.07, 0.62, 0.23, 0.036, 0.05, 0.02).ball('#14183a', 0, 0.52, 0.235, 0.045, 0.02, 0.015); }, (j, s) => { j.body.position.y = j.body.userData.rest.y + sin(s.t * 4) * 0.08; j.body.scale.set(1 + sin(s.t * 13) * 0.04, 1 + sin(s.t * 11) * 0.07, 1); }, { size: 0.95 }];
 
 
+// ------------------------------------------------------------------ Malombre, le vieil elfe, une fois la capuche tombée
+PEOPLE.malombrelfe = { skin: '#c8b0a8', hair: '#d8d4e4', body: '#4a3f7a', bodyDark: '#342a5c', legs: '#342a5c' };
+PEOPLE_LOOKS.malombrelfe = { beard: '#dcd8e8', brows: '#b8b4c8', longHair: true };
+model('malombrelfe', (k, c) => {
+  elfEars(k, c.skin); gown(k, c.body, '#8ae0d8');
+  const h = part(k, 'head'), b = part(k, 'body');
+  for (const s of TWO) {
+    h.tube('#7a6268', [[s * 0.18, 1.12, -0.02], [s * 0.34, 1.32, -0.05], [s * 0.38, 1.56, 0], [s * 0.3, 1.74, 0.05]], 0.05, 0.014).tube('#7a6268', [[s * 0.36, 1.42, -0.03], [s * 0.54, 1.56, 0]], 0.032, 0.01);
+    // de jeunes feuilles sur ses bois
+    for (const [x, y] of [[0.3, 1.76], [0.55, 1.58], [0.4, 1.52]]) h.ball('#7ac05a', s * x, y, 0.03, 0.07, 0.03, 0.045, [0, 0, s * 0.6]).ball('#a0dc78', s * (x + 0.05), y + 0.05, 0.03, 0.05, 0.022, 0.035, [0, 0, s * 0.9]);
+    b.ball(c.bodyDark, s * 0.2, 0.68, -0.02, 0.14, 0.1, 0.15);
+  }
+  b.ball(c.bodyDark, 0, 0.68, -0.17, 0.24, 0.13, 0.12).ball('#6affd8', 0, 0.62, 0.21, 0.035, 0.045, 0.03, undefined, true);
+}, { size: 1.08 });
+
 // ------------------------------------------------------------------ Malombre, le sorcier noir
 MODELS.malombre = [(k) => {
   const C = '#2c2050', D = '#1c1438';
@@ -178,7 +194,7 @@ const rock = (p) => {
   for (const [x, y] of [[-0.05, 0.38], [0.0, 0.47], [0.05, 0.55]]) for (const s of TWO) p.tube('#d0b8ff', [[x, y, 0.505], [x + s * 0.07 - 0.02, y + 0.09 - s * 0.03, 0.49]], 0.014, 0.008, true);
 };
 /** Trop grands pour une case : ils ont droit à toute leur hauteur. */
-export const TALL = new Set(['lamptree_0', 'lamptree_1', 'starhouse', 'bolt']);
+export const TALL = new Set(['lamptree_0', 'lamptree_1', 'starhouse', 'bolt', 'beacon_0', 'beacon_1']);
 const cork = (p, y, s = 1) => p.cyl('#e8f0ff', 0, y, 0, 0.07 * s, 0.08 * s, 0.16).cyl('#a87a4a', 0, y + 0.11, 0, 0.065 * s, 0.075 * s, 0.09);
 /** Livre fermé, debout : couverture, tranche des pages, coins dorés. */
 const tome = (p, c, y, w, h, d) => { p.box(c, 0, y, 0, w, h, d, undefined, 0.12).box('#f4ecd4', 0.03, y, 0, w, h - 0.07, d - 0.06).box(c, -w / 2, y, 0, 0.05, h, d + 0.01, undefined, 0.3); for (const s of TWO) for (const e of TWO) p.box('#e8c860', s * (w / 2 - 0.05), y + e * (h / 2 - 0.05), 0, 0.1, 0.1, d + 0.012, undefined, 0.2); };
@@ -195,6 +211,7 @@ const cauldron = (p) => {
 export const SYLVE_OBJECTS = {
   ...MARAIS_OBJECTS,
   ...ILES_OBJECTS,
+  ...TOUR_OBJECTS,
   spell_lift: obj((p) => { p.cyl('#7a4a2c', -0.12, 0.26, 0, 0.022, 0.036, 0.52, [0, 0, -0.5]); for (let i = 0; i < 7; i++) { const q = i / 6, w = 0.3 + 0.7 * sin(PI * (0.25 + q * 0.72)); for (const s of TWO) p.ball(i % 2 ? '#e4d0ff' : '#c8a0ff', 0.02 + q * 0.17 + s * 0.05 * w, 0.46 + q * 0.31 - s * 0.028 * w, s * 0.004, 0.1 * w, 0.04, 0.022, [0, 0, 1.0 - s * 0.55]); } p.tube('#ffffff', [[-0.02, 0.42, 0.015], [0.1, 0.6, 0.03], [0.22, 0.82, 0.01]], 0.015, 0.006).ball('#f4e4ff', 0.0, 0.43, 0.03, 0.05, 0.05, 0.04, undefined, true); }, { lean: 0.2 }),
   silver_flute: obj((p) => { p.cyl('#dfe6f4', 0, 0.42, 0, 0.05, 0.06, 0.92, [0, 0, -0.8]); for (let i = 0; i < 5; i++) { const t = -0.05 + i * 0.09; p.ball('#4a5068', t * 0.72, 0.42 + t * 0.7, 0.052, 0.022); } for (const t of [-0.4, 0.4]) p.ring('#f4dc8a', t * 0.72, 0.42 + t * 0.7, 0, 0.06, 0.018, [PI / 2, 0.8, 0]); p.ball('#a8f4ff', -0.2, 0.22, 0.07, 0.04, 0.04, 0.03, undefined, true); }),
   grimoire: obj((p) => { tome(p, '#5a2a7a', 0.4, 0.52, 0.66, 0.16); star(p, 0.02, 0.42, 0.1, 0.13); }, { lean: 0.15 }),
