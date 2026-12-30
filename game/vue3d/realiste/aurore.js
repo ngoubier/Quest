@@ -5,6 +5,7 @@ import { PROPS } from '../props.js';
 import { hang } from '../pancartes.js';
 import { G, L, blades, lampMap, leafImage, leaves, matter, pond, skyEnv, street } from './matieres.js';
 import { OWN, PICK, boulder, craft, fbm, flower, foliage, hash, house, paint, range, shop, smooth, statue, tuft, vnoise, weld, yard, zones } from './atelier.js';
+import { mow, thin } from './sobre.js';
 
 const { sin, cos, PI, floor, min, max, abs } = Math;
 const geometry = (P, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
@@ -104,7 +105,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
 
   // objets du décor et de la carte
   yield* hang('aurore', root, mats.solid, shop, L); // les pancartes des toits
-  const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
+  const kinds = {}; for (const o of thin(world.decor)) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
   const fountain = find(/^fountain$/), spots = { ...Object.fromEntries(['lamp', 'stall', 'crate', 'flowerbed'].map((k) => [k, find(new RegExp(`^${k}$`)).map(([x, y]) => [x + 0.5, 0, y + 1, 1, 1, 1])])), fountain: fountain.length ? [[fountain.reduce((s, c) => s + c[0] + 0.5, 0) / fountain.length, 0, fountain[0][1] + 1, 1, 1, 1]] : [] };
   for (const [x, , z] of spots.lamp) lamps.push([x, z - 0.4, 3.4, 0.62]);
   for (const [kind, list] of Object.entries(kinds)) if (!/^(flowers|flowers_blue|tuft|pebbles|moss_rock|topiary|apple_tree)$/.test(kind)) spots[kind] = list.map(place);
@@ -138,7 +139,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   const lawn = [], per = mobile ? 26 : 44; for (let y = -2; y < H + 2; y++, yield) for (let x = -2; x < W + 2; x++) { const out = x < 0 || y < 0 || x >= W || y >= H; if (!out && !/^(floor|lamp|obstacle|bush|cobble)$/.test(name(x, y))) continue; for (const k of range(out ? per >> 2 : per)) { const a = x + hash(x * 7 + k, y, 81), b = y + hash(x, y * 7 + k, 82), hard = max(at(0, a, b), at(2, a, b)) + vnoise(a * 5, b * 5, 83) * 0.05; if (hard > 0.42 || at(1, a, b) > 0.4) continue; const s = 0.085 + hash(a, b, 84) * 0.05 + max(0, fbm(a * 0.7, b * 0.7, 85)) * 0.07; lawn.push([a, level(a, b) - 0.01, b, 0.95, s, 0.95, hash(a, b, 86) * 6.28, 0, 0, new THREE.Color().setRGB(0.88 + hash(a, b, 87) * 0.26, 0.9 + hash(a, b, 88) * 0.2, 0.9)]); } }
   const lone = []; for (const o of kinds.tuft ?? []) { if (hash(o.x, o.y, 78) > 0.5) continue; const [x, , z] = place(o); for (const k of range(5)) lone.push([x + (hash(k, o.x) - 0.5) * 0.3, 0, z - 0.5 + (hash(k, o.y) - 0.5) * 0.3, 0.9, 0.26 + hash(k, o.x + o.y) * 0.1, 0.9, k]); }
   for (let i = lawn.length - 1; i > 0; i--) { const j = floor(hash(i, 3, 89) * (i + 1)), o = lawn[i]; lawn[i] = lawn[j]; lawn[j] = o; if (i % 8000 === 0) yield; } yield;
-  const thick = yield* many(tuft(mobile ? 8 : 12, mobile ? 1.35 : 1.1), mats.blades, lawn, { cast: false, cell: 6 }); yield* many(tuft(11), mats.blades, lone, { cast: false });
+  const thick = yield* many(tuft(mobile ? 8 : 12, mobile ? 1.35 : 1.1), mats.blades, mow(lawn), { cast: false, cell: 6 }); yield* many(tuft(11), mats.blades, lone, { cast: false });
   const lampTex = yield* lampMap(W, H, lamps); yield;
 
   const stamp = data.slice(), none = new THREE.Matrix4().makeScale(0, 0, 0);

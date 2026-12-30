@@ -3,6 +3,7 @@ import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
 import { G, L, blades, desert, fernImage, leaves, matter, pond, skyEnv } from './matieres.js';
 import { OWN, PICK, boulder, brokenColumn, campfire, column, craft, fbm, geometry, hash, jar, palms, range, rowboat, shaft, shop, smooth, tone, tuft, vnoise, yard, zones } from './atelier.js';
+import { mow, thin } from './sobre.js';
 
 const { sin, cos, PI, floor, min, max, abs, hypot } = Math;
 const SAND = '#b58a58', GOLD = '#c08a2c', BONE = '#cdbd9c', CACTUS = '#4b6b3a';
@@ -89,7 +90,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   }
 
   // objets du décor
-  const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => { const x = o.x + o.w / 2 + o.dx, z = o.y + o.h + o.dy; return [x, 0, z, 1, 1, 1]; }, spots = {};
+  const kinds = {}; for (const o of thin(world.decor)) (kinds[o.kind] ??= []).push(o); const place = (o) => { const x = o.x + o.w / 2 + o.dx, z = o.y + o.h + o.dy; return [x, 0, z, 1, 1, 1]; }, spots = {};
   for (const [kind, list] of Object.entries(kinds)) if (!/^(dry_grass|sand_stones)$/.test(kind)) spots[kind] = list.filter((o) => kind !== 'desert_bloom' || hash(o.x, o.y, 76) > 0.55).map(place);
   for (const [kind, l] of Object.entries(spots)) { if (!l.length) continue; const p = shop(PICK[kind] ? (c) => PICK[kind](c) : null); yield* craft(MINE[kind] ?? OWN[kind] ?? PROPS[kind], p); yield; const { solid: a, glow } = yield* p.weave(); if (a) yield* many(a, mats.solid, l, { cell: 10 }); if (glow) yield* many(glow, mats.glow, l, { cast: false }); }
 
@@ -105,7 +106,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   const lawn = [], per = mobile ? 40 : 70, tint = (a, b) => new THREE.Color().setRGB(0.9 + hash(a, b, 87) * 0.26, 0.92 + hash(a, b, 88) * 0.2, 0.85);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let n = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) n ||= near(x + a, y + b); if (!n || !/^(sand|palm|water)$/.test(name(x, y))) continue; for (const k of range(per)) { const a = x + hash(x * 7 + k, y, 81), b = y + hash(x, y * 7 + k, 82), u = at(2, a, b) + vnoise(a * 2.2, b * 2.2, 83) * 0.3, g = at(1, a, b); if (u < 0.42 + hash(a, b, 85) * 0.3 || g > 0.46) continue; const reed = g > 0.22 && hash(floor(a * 1.5), floor(b * 1.5), 90) > 0.6; lawn.push([a, level(a, b) - 0.02, b, reed ? 1.2 : 1, reed ? 0.4 + hash(a, b, 84) * 0.25 : 0.12 + hash(a, b, 84) * 0.12, reed ? 1.2 : 1, hash(a, b, 86) * 6.28, 0, 0, tint(a, b)]); } } yield;
   for (let i = lawn.length - 1; i > 0; i--) { const j = floor(hash(i, 3, 89) * (i + 1)), o = lawn[i]; lawn[i] = lawn[j]; lawn[j] = o; } yield;
-  const thick = yield* many(tuft(mobile ? 8 : 12, mobile ? 1.35 : 1.1), mats.blades, lawn, { cast: false, cell: 6 });
+  const thick = yield* many(tuft(mobile ? 8 : 12, mobile ? 1.35 : 1.1), mats.blades, mow(lawn), { cast: false, cell: 6 });
   { const l = []; for (const o of kinds.dry_grass ?? []) { if (hash(o.x, o.y, 78) > 0.6) continue; const [x, , z] = place(o); for (const k of range(4)) { const a = x + (hash(k, o.x) - 0.5) * 0.24, b = z - 0.5 + (hash(k, o.y) - 0.5) * 0.24; l.push([a, level(a, b) - 0.02, b, 1.1, 0.24 + hash(k, o.x + o.y) * 0.14, 1.1, k, 0, 0, new THREE.Color().setRGB(1.7, 1.45, 1.1)]); } } for (const m of yield* many(tuft(11), mats.straw, l, { cast: false })) m.receiveShadow = false; }
 
   // trous creusés à la pelle : prêts, montrés quand la carte change

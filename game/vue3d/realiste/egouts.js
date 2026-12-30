@@ -3,6 +3,7 @@ import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
 import { G, L, lampMap, matter, pond, skyEnv, street } from './matieres.js';
 import { OWN, auras, boulder, craft, flatFloor, hash, range, shop, tone, wallFaces, yard, zones } from './atelier.js';
+import { thin } from './sobre.js';
 import { MINE } from './grotte.js';
 
 const { sin, cos, PI, floor, max, min } = Math;
@@ -42,7 +43,7 @@ export function* buildVillage(view, adv) {
   const lamps = []; for (const [x, y] of find(/^stairs_down$/)) { p.as(L.roche, () => { for (const j of range(4)) p.box(tone('#8c897c', 0.8 + j * 0.1), x + 0.5, -0.06 + j * 0.07, y + 0.12 + j * 0.25, 1, 0.14, 0.26, undefined, 0.15); }); lamps.push([x + 0.5, y + 0.4, 4, 0.65]); }
   for (const [x, , z] of spots) lamps.push([x, z + 0.8, 2.6, 0.12]);
 
-  const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
+  const kinds = {}; for (const o of thin(world.decor)) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
   for (const [kind, list] of Object.entries(kinds)) { if (kind === 'pebbles') continue; const q = shop(); yield* craft(OURS[kind] ?? OWN[kind] ?? PROPS[kind], q); yield; const { solid, glow } = yield* q.weave(), l = list.map(place); if (solid) yield* many(solid, mats.solid, l, { cell: 16 }); if (glow) yield* many(glow, mats.glow, l, { cast: false, cell: 16 }); }
   { const g = boulder(2, false), l = []; for (const o of kinds.pebbles ?? []) { const [x, , z] = place(o); for (const [a, b, r] of [[-0.18, -0.4, 0.09], [0.12, -0.55, 0.12], [0.2, -0.32, 0.055]]) l.push([x + a, r * 0.25, z + b, r, r * 0.7, r * 0.9, hash(x, z) * 6]); } yield* many(g, mats.solid, l, { cell: 16 }); }
   yield* auras(many, mats.halo, (kinds.shrooms_glow ?? []).map((o) => { const [x, , z] = place(o); return [x, z - 0.42, 1.5, '#123c3a']; }));

@@ -3,6 +3,7 @@ import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
 import { G, L, cinder, lampMap, lava, matter, skyEnv } from './matieres.js';
 import { OWN, PICK, boulder, campfire, craft, fbm, geometry, hash, range, shop, smooth, tone, vnoise, yard, zones } from './atelier.js';
+import { rarer, thin } from './sobre.js';
 
 const { sin, cos, PI, floor, min, max, abs, hypot } = Math;
 const STONE = '#4a4249', IRON = '#26242a', BONE = '#b8a890', WOOD = '#4a3428';
@@ -109,14 +110,14 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   { const l = find(/^dead_tree$/); for (const v of [0, 1]) { const p = shop(); snag(p, v); yield; yield* many(p.geos().solid, mats.solid, l.filter((c) => (hash(...c, 9) > 0.5 ? 1 : 0) === v).map(([x, y]) => [x + 0.5, 0, y + 0.55, 1, 0.95 + hash(x, y) * 0.15, 1, hash(x, y, 2) * 6.28])); } }
 
   // objets du décor
-  const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0.01, o.y + o.h + o.dy, 1, 1, 1];
+  const kinds = {}; for (const o of thin(world.decor)) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0.01, o.y + o.h + o.dy, 1, 1, 1];
   for (const [kind, list] of Object.entries(kinds)) { if (/^(ash_stones|ember_cracks)$/.test(kind)) continue; const p = shop(PICK[kind] ? (c) => PICK[kind](c) : null); yield* craft(MINE[kind] ?? OWN[kind] ?? PROPS[kind], p); yield; const { solid: a, glow } = yield* p.weave(); if (a) yield* many(a, mats.solid, list.map(place), { cell: 10 }); if (glow) yield* many(glow, mats.glow, list.map(place), { cast: false }); }
 
   // roches : pointes serrées sur le pourtour, plus basses quand il y a un passage juste derrière
   { const big = [[], [], []], small = []; for (const [x, y] of find(/^volcanic_rock$/)) { const r = hash(x, y, 12), s = hash(x, y, 13), up = y > 0 ? name(x, y - 1) : null, k = y === H - 1 ? 0.62 : up && !/^(volcanic_rock|lava|castle_wall)$/.test(up) ? 0.8 : 1.15 + r * 0.6, c = tone('#ffffff', 0.62 + hash(x, y, 18) * 0.4).lerp(new THREE.Color('#8a5a4c'), 0.25);
       big[floor(r * 3)].push([x + 0.5 + (s - 0.5) * 0.12, k * 0.3, y + 0.52, 0.66 + s * 0.12, k * 0.9, 0.64, r * 6.28, 0, (s - 0.5) * 0.16, c]); for (const i of range(2)) { const a = hash(x + i, y, 14) * 6.28, d = 0.4 + hash(i, x + y, 15) * 0.14, q = 0.2 + hash(x, y + i, 16) * 0.14; big[(floor(r * 3) + 1 + i) % 3].push([x + 0.5 + cos(a) * d, k * 0.12, y + 0.55 + sin(a) * d, q, k * 0.42, q, a, 0, 0, c]); } }
     for (const o of kinds.ash_stones ?? []) { if (hash(o.x, o.y, 77) > 0.55) continue; const [x, , z] = place(o); for (const [a, b, r] of [[-0.17, -0.42, 0.11], [0.14, -0.54, 0.14], [0.2, -0.28, 0.07]]) small.push([x + a, r * 0.22, z + b, r, r * 0.7, r * 0.9, hash(x, z) * 6]); }
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (const k of range(3)) { const a = x + hash(x * 5 + k, y, 41), b = y + hash(x, y * 5 + k, 42), m = at(1, a, b); if (m > 0.2 && m < 0.42 && hash(a, b, 43) > 0.45) { const r = 0.06 + hash(a, b, 44) ** 2 * 0.13; small.push([a, r * 0.2, b, r, r * 0.7, r * 0.9, hash(a, b) * 6]); } }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (const k of range(3)) { const a = x + hash(x * 5 + k, y, 41), b = y + hash(x, y * 5 + k, 42), m = at(1, a, b); if (m > 0.2 && m < 0.42 && hash(a, b, 43) > rarer(0.45)) { const r = 0.06 + hash(a, b, 44) ** 2 * 0.13; small.push([a, r * 0.2, b, r, r * 0.7, r * 0.9, hash(a, b) * 6]); } }
     const dark = (g) => { const c = g.attributes.color, k = new THREE.Color('#554b4e'); for (let i = 0; i < c.count; i++) c.setXYZ(i, k.r, k.g, k.b); return g; };
     for (const [i, l] of big.entries()) { yield; yield* many(dark(crag(i + 2)), mats.solid, l); } yield; yield* many(dark(boulder(3, false)), mats.solid, small); }
 

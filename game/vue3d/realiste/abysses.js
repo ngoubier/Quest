@@ -3,6 +3,7 @@ import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
 import { G, L, matter, seabed, skyEnv, stream } from './matieres.js';
 import { boulder, calm, cliffs, craft, fbm, geometry, hash, jar, range, shop, tone, yard, zones } from './atelier.js';
+import { thin } from './sobre.js';
 
 const { sin, cos, PI, floor, max, min } = Math;
 const WAYS = { current_up: [0, -1], current_down: [0, 1], current_left: [-1, 0], current_right: [1, 0] };
@@ -51,7 +52,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   // le haut de la corde
   for (const [x, y] of find(/^rope_top$/)) { const p = shop(); p.as(L.chaume, () => { p.tube('#b09a6c', [[x + 0.5, 0.05, y + 0.7], [x + 0.46, 0.7, y + 0.6], [x + 0.54, 1.5, y + 0.4], [x + 0.5, 3.6, y - 0.4]], 0.04); for (const i of range(3)) p.ball('#b09a6c', x + 0.48 + (i % 2) * 0.03, 0.5 + i * 0.5, y + 0.64 - i * 0.1, 0.07); }, 1).as(L.enduit, () => p.cyl('#a83028', x + 0.5, 0.1, y + 0.72, 0.17, 0.2, 0.2).cyl('#c8c0b0', x + 0.5, 0.13, y + 0.72, 0.186, 0.19, 0.06)); add(p.geos().solid, mats.solid); }
 
-  const kinds = {}; for (const o of world.decor ?? []) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
+  const kinds = {}; for (const o of thin(world.decor)) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
   for (const [kind, list] of Object.entries(kinds)) { if (kind === 'sand_stones') continue; const p = shop(HUES[kind]); yield* craft(OURS[kind] ?? PROPS[kind], p); yield; const { solid } = yield* p.weave(), l = list.map((o) => { const q = place(o); if (kind === 'seagrass') { q[3] = q[5] = 1.1; q[4] = 0.8 + hash(o.x, o.y, 2) * 0.5; } return q; }); if (solid) yield* many(solid, mats.solid, l); }
   { const g = boulder(2, false), l = [], stone = (x, z, r) => l.push([x, r * 0.25, z, r, r * 0.7, r * 0.9, hash(x, z) * 6]); for (const o of kinds.sand_stones ?? []) { const [x, , z] = place(o); for (const [a, b, r] of [[-0.18, -0.4, 0.1], [0.12, -0.55, 0.13], [0.2, -0.32, 0.06]]) stone(x + a, z + b, r); }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (wall(x, y)) for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) if (name(x + dx, y + dy) === 'seabed') for (const i of range(2)) if (hash(x + i, y - dx, 23) > 0.4) { const o = hash(x + i * 7, y + dx * 3 + dy, 22) - 0.5; stone(x + 0.5 + dx * 0.5 + (dy && o), y + 0.5 + dy * 0.5 + (dx && o), 0.05 + hash(x * 4 + i, y * 4 + dx, 21) ** 2 * 0.13); }

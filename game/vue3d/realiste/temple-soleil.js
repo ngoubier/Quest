@@ -3,6 +3,7 @@ import * as THREE from '../three.js';
 import { PROPS } from '../props.js';
 import { G, L, lampMap, matter, skyEnv, tomb } from './matieres.js';
 import { boulder, craft, geometry, hash, range, shop, tone, wallFaces, yard, zones } from './atelier.js';
+import { thin } from './sobre.js';
 import { torch } from './chateau.js';
 import { MINE, sandPit } from './soleil.js';
 
@@ -40,7 +41,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   { const p = shop(); torch(p); const { solid, glow } = p.geos(); yield* many(solid, mats.solid, fires, { cell: 16 }); yield* many(glow, mats.glow, fires, { cast: false, cell: 16 }); } yield;
 
   // objets du décor
-  const kinds = {}; for (const o of world.decor) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
+  const kinds = {}; for (const o of thin(world.decor)) (kinds[o.kind] ??= []).push(o); const place = (o) => [o.x + o.w / 2 + o.dx, 0, o.y + o.h + o.dy, 1, 1, 1];
   for (const [kind, list] of Object.entries(kinds)) { if (kind === 'sand_stones') continue; const p = shop(); yield* craft(MINE[kind] ?? PROPS[kind], p); yield; const { solid, glow } = yield* p.weave(); if (solid) yield* many(solid, mats.solid, list.map(place), { cell: 16 }); if (glow) yield* many(glow, mats.glow, list.map(place), { cast: false, cell: 16 }); }
   { const g = boulder(2, false), l = []; g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); for (const o of kinds.sand_stones ?? []) { const [x, , z] = place(o); for (const [a, b, r] of [[-0.18, -0.4, 0.1], [0.12, -0.55, 0.13], [0.2, -0.32, 0.06]]) l.push([x + a, r * 0.25, z + b, r, r * 0.7, r * 0.9, hash(x, z) * 6, 0, 0, tone('#a07c56', 0.9)]); } yield* many(g, mats.solid, l, { cell: 16 }); }
   const glare = yield* lampMap(W, H, lamps); yield;
