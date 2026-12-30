@@ -250,6 +250,13 @@ Réglages (`gameplay/ui/SettingsScene.js`) : « Musique » et « Bruits » (brui
 
 Les enregistrements sont dans `game/sons/`, tous libres de droits (CC0, origine dans `game/sons/CREDITS.md`). Pour en ajouter un : une ligne dans `tools/build-sounds.mjs` (extrait, durée), relancer l'outil, puis utiliser son nom dans `game/sounds.js`. `tests/sounds.test.js` vérifie que chaque fichier existe et sert, que chaque carte a une ambiance et que chaque sol a un bruit de pas.
 
+## Le mode Quiz
+
+Bouton « Quiz » de l'accueil : toutes les questions, par classe, matière et thème, en choix multiples, par séries de 10. Pas de pièces ; les progrès (`quiz-<profil>`) sont à part de la partie. `gameplay/ui/QuizModeScene.js` (écrans), `gameplay/quiz/practice.js` (séries, progrès), `content/quiz/qcm.js` (mauvaises réponses, thèmes).
+
+- Nouvelle question à écrire ou nouvelle dictée : une ligne `id = mauvaise 1|mauvaise 2` dans `qcm.js`. Nouveau calcul : son nom dans un thème de `TOPICS.maths`. `tests/practice.test.js` échoue tant qu'il en manque.
+- Question des parents : dans « Tout mélanger » de sa matière ; en choix multiples si la réponse est un nombre, sinon à écrire.
+
 ## L'Arène
 
 Bouton « Arène » de l'accueil : un lieu à part pour essayer tous les outils, les pouvoirs, les monstres et les boss. Rien n'est sauvegardé et la partie du joueur ne change pas. `game/arene.js` adapte `AdventureScene` (`ArenaScene`, et l'écran de choix `ArenaPanel`) ; la carte et les listes sont dans `game/data/arene.js`.

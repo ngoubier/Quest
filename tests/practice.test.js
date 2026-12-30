@@ -93,3 +93,24 @@ test('Mode Quiz : classe, matière, thème, série, puis retour ; tout tient à 
     assert.equal(pushed[0].closable, 'screen');
   }
 });
+
+test('Mode Quiz : les questions des parents passent en premier, et s’oublient si elles sont supprimées', () => {
+  const saves = store();
+  const mine = [
+    { id: 'c-1', subject: 'maths', type: 'text', ages: [6, 10], custom: true, prompt: '7 × 8 ?', answer: '56' },
+    { id: 'c-2', subject: 'histoire', type: 'text', ages: [6, 10], custom: true, prompt: 'Notre rue ?', answer: 'Hugo' },
+  ];
+  saves.save('custom-x', mine);
+  const p = practice(saves);
+  const [m] = p.series({ age: 8, subject: 'maths' });
+  assert.equal(m.id, 'c-1');
+  assert.equal(m.type, 'choice');
+  const list = p.series({ age: 8, subject: 'histoire' });
+  assert.equal(list.length, 10);
+  assert.equal(list[0].type, 'text');
+  assert.ok(!p.pool(8, 'histoire', 'republique').some((q) => q.custom));
+  p.record([{ id: 'c-2', ok: false, question: list[0] }]);
+  assert.equal(practice(saves).review().length, 1);
+  saves.save('custom-x', []);
+  assert.equal(practice(saves).review().length, 0);
+});

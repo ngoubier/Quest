@@ -28,6 +28,7 @@ test('Copie : deux enfants, remise sur un appareil vide', async () => {
   play(a, lou, 10, 5);
   play(a, sam, 90, 42);
   a.saves.save(`custom-${sam.id}`, [{ id: 'c-1', prompt: 'x', answer: 'y' }]);
+  a.saves.save(`quiz-${sam.id}`, { ok: ['geo-seine'], missed: {} });
   const obj = await decodeTransfer(await encodeTransfer(backupData(a.saves, a.profiles)));
   const b = device();
   assert.deepEqual(restore(obj, b.saves, b.profiles), { added: ['Lou', 'Sam'], skipped: 0 });
@@ -37,6 +38,7 @@ test('Copie : deux enfants, remise sur un appareil vide', async () => {
   assert.equal(st.items.coin, 42);
   assert.equal(st.profile.id, s.id, 'le profil suit la partie');
   assert.equal(b.saves.load(`custom-${s.id}`).data.length, 1);
+  assert.deepEqual(b.saves.load(`quiz-${s.id}`).data.ok, ['geo-seine'], 'les progrès du Quiz suivent');
 });
 
 test('Copie : pas de double d’une partie déjà là, pas de moitié si la place manque', () => {

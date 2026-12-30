@@ -6,14 +6,16 @@ import { SUBJECTS } from './QuestionBank.js';
 // Les progrès ont leur propre sauvegarde, `quiz-<profil>` : { ok: [identifiants réussis], missed: { id: question } }.
 
 const MAX_MISSED = 60;
+const PARENTS = 3; // questions des parents en tête d'une série, au plus
 
 export class Practice {
   constructor({ bank, content, saves, profile, rng = createRng(Date.now() % 1e9) }) {
     Object.assign(this, { bank, content, saves, rng });
     this.slot = `quiz-${profile.id}`;
+    this.custom = saves?.load(`custom-${profile.id}`)?.data ?? []; // questions des parents : dans « Tout mélanger » de leur matière
     const kept = saves?.load(this.slot)?.data;
     this.ok = new Set(kept?.ok ?? []);
-    this.missed = new Map(Object.entries(kept?.missed ?? {}));
+    this.missed = new Map(Object.entries(kept?.missed ?? {}).filter(([id, q]) => !q.custom || this.custom.some((c) => c.id === id))); // un parent a pu supprimer la sienne
   }
 
   /** Matières, dans l'ordre d'affichage. */
@@ -23,7 +25,7 @@ export class Practice {
 
   /** Questions de la banque pour cette classe ; matière et thème au choix (null : tous). */
   pool(age, subject = null, topic = null) {
-    return this.bank.questions.filter((q) => age >= q.ages[0] && age <= q.ages[1] && (!subject || q.subject === subject) && (!topic || this.content.topicOf(q)?.id === topic));
+    return [...this.bank.questions, ...this.custom].filter((q) => age >= q.ages[0] && age <= q.ages[1] && (!subject || q.subject === subject) && (!topic || (!q.custom && this.content.topicOf(q)?.id === topic)));
   }
 
   /** Thèmes d'une matière qui ont des questions dans cette classe : { id, label, total, done, endless }. */
@@ -44,21 +46,24 @@ export class Practice {
       .filter((t) => (t.kinds || t.images) && (!topic || t.id === topic) && this.content.makeFor(t, this.rng, age));
   }
 
-  /** Une série : d'abord les questions jamais réussies, puis les autres. */
+  /** Une série : quelques questions des parents, puis celles jamais réussies, puis les autres. */
   series({ age, subject = null, topic = null, count = 10 }) {
     const { rng } = this;
     const mix = (list) => list.map((q) => [rng(), q]).sort((a, b) => a[0] - b[0]).map(([, q]) => q);
     const all = this.pool(age, subject, topic);
-    const fixed = [...mix(all.filter((q) => !this.ok.has(q.id))), ...mix(all.filter((q) => this.ok.has(q.id)))];
+    const fresh = mix(all.filter((q) => !this.ok.has(q.id)));
+    const parents = fresh.filter((q) => q.custom).slice(0, PARENTS);
+    const fixed = [...parents, ...fresh.filter((q) => !q.custom), ...mix(all.filter((q) => this.ok.has(q.id)))];
     const makers = this._makers(age, subject, topic);
     // Toutes matières : les calculs ne prennent qu'une place sur huit, comme les autres matières.
     const share = !subject ? 1 / 8 : 0.85;
     const out = [];
     for (let tries = 0; out.length < count && tries < count * 30; tries++) {
-      const made = makers.length && (!fixed.length || rng() < share);
+      const made = makers.length && out.length >= parents.length && (!fixed.length || rng() < share);
       const q = made ? this.content.makeFor(rng.pick(makers), rng, age) : fixed.shift();
       if (!q) break;
-      const c = this.content.toChoice(q, { rng, questions: this.bank.questions });
+      // Un parent n'écrit que la bonne réponse : sauf pour un nombre, sa question garde la réponse à écrire.
+      const c = this.content.toChoice(q, { rng, questions: this.bank.questions }) ?? (q.custom ? q : null);
       if (c && !out.some((o) => o.id === c.id)) out.push(c);
     }
     return out;

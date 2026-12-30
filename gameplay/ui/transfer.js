@@ -5,7 +5,7 @@ import { Scene } from '../../engine/index.js';
 //  - copier puis coller sur l'autre appareil (par message, e-mail...),
 //  - envoyer (Drive, e-mail...) avec le partage de l'appareil,
 //  - ou télécharger / ouvrir comme fichier.
-// Une copie de sécurité (backup.js) a la même forme, avec toutes les parties : { app, v, all: [{ profile, save, custom }] }.
+// Une copie de sécurité (backup.js) a la même forme, avec toutes les parties : { app, v, all: [{ profile, save, custom, quiz }] }.
 
 const PREFIX_Z = 'QUEST1:'; // compressé (deflate)
 const PREFIX_RAW = 'QUEST0:'; // non compressé

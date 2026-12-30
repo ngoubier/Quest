@@ -93,7 +93,7 @@ export function openParentSpace({ game, saves, profiles, questDefs = [], reportW
               const save = saves.load(profiles.latest(p.id))?.data;
               if (!save) return game.scenes.push(new MessageScene('Aucune partie à exporter pour ce profil.'));
               const cur = profiles.get(p.id) ?? p;
-              openExport(game, { app: 'quest', v: 1, profile: { name: cur.name, age: cur.age, ...(cur.sex && { sex: cur.sex }) }, save, custom: saves.load(`custom-${p.id}`)?.data ?? [] }, { name: cur.name });
+              openExport(game, { app: 'quest', v: 1, profile: { name: cur.name, age: cur.age, ...(cur.sex && { sex: cur.sex }) }, save, custom: saves.load(`custom-${p.id}`)?.data ?? [], quiz: saves.load(`quiz-${p.id}`)?.data ?? null }, { name: cur.name });
             },
           },
           {
