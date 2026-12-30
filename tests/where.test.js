@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { MinusculeScene, keepGarden } from '../game/minuscule/MinusculeScene.js';
 import { AdventureScene, GameState, QuestSystem, WorldMapScene, planMarks, doorTo } from '../gameplay/index.js';
 import { MAPS, QUESTS } from '../game/data/index.js';
 import { WORLD_MAP, WORLD_NODES, SYLVE_MAP, SYLVE_NODES, STONES, worldOf } from '../game/data/worldmap.js';
@@ -100,6 +101,36 @@ test('Sylvelune a sa propre carte : ses lieux, ses quêtes, et un bouton entre l
   assert.equal(seen[1].cfg.link.mark, '?', 'une quête attend sur l’autre carte');
   assert.equal(seen[1].cfg.travel, true);
   assert.deepEqual(elf.questPlace('marais'), { name: 'Le marais aux chaudrons (Sylvelune)', here: true, on: 'Sylvelune' });
+});
+
+test('Minuscule : un lieu de la carte de Sylvelune, « Nouveau » tant qu’on n’y est pas entré ; il se rejoue', () => {
+  const garden = SYLVE_NODES.find((n) => n.id === 'sy_jardin');
+  const adv = adventure('sylve');
+  const { state } = adv;
+  state.setFlag('world_open');
+  const scenes = [];
+  adv.hero = { x: 300, y: 200 };
+  adv.parentSettings = () => ({});
+  adv.game = { ...adv.game, debug: {}, audio: { play() {} }, scenes: { push: (s) => scenes.push(s), fade: (f) => f() } };
+  const marks = () => adv.placeMarks(SYLVE_MAP).sy_jardin;
+  assert.equal(marks(), undefined, 'fermé : aucun repère');
+  state.quests.sylve = { status: 'done', step: 9 };
+  assert.deepEqual(marks(), { kind: '!', text: 'Nouveau' });
+  adv.openWorldMap();
+  const at = [adv.hero.x, adv.hero.y, adv.mapId];
+  scenes.pop().cfg.onTravel(garden);
+  assert.ok(scenes.at(-1) instanceof MinusculeScene);
+  assert.deepEqual([adv.hero.x, adv.hero.y, adv.mapId, adv.warping], [...at, false], 'le héros est resté où il était');
+  assert.equal(marks().kind, '?');
+  assert.equal(keepGarden(state, { lights: 90, stars: 2 }), 20);
+  adv.quests.evaluate();
+  assert.equal(state.quests.minuscule.status, 'done');
+  assert.equal(marks(), undefined);
+  assert.equal(keepGarden(state, { lights: 40, stars: 1 }), 0);
+  assert.deepEqual([state.counter('mini_lights'), state.counter('mini_stars'), state.counter('vol_stars')], [90, 2, 0]);
+  adv.openWorldMap();
+  scenes.pop().cfg.onTravel(garden);
+  assert.ok(scenes.at(-1) instanceof MinusculeScene, 'on y retourne quand on veut');
 });
 
 test('Carte de Sylvelune : la croix atteint tous les lieux', () => {

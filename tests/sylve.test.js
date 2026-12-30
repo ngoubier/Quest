@@ -8,8 +8,11 @@ import { DECOR_KINDS } from '../game/art/decor.js';
 import { ITEMS, LEGEND, MAPS, QUESTS } from '../game/data/index.js';
 import { AZURINE_TOUR } from '../game/data/sylve-azurine.js';
 import { VolScene, keepFlight } from '../game/vol/VolScene.js';
+import { MinusculeScene } from '../game/minuscule/MinusculeScene.js';
 import { questionsFor } from '../game/vol/calculs.js';
 import * as parcours from '../game/vol/parcours.js';
+import { readFileSync } from 'node:fs';
+import { SFX } from '../game/sounds.js';
 import { HIDDEN } from '../game/data/treasures.js';
 import { ROLES, THEME } from '../game/themes.js';
 
@@ -905,6 +908,18 @@ test('Grand vol : sans 3D, on revient au jeu avec un mot d’explication ; ferm�
   opts.leave();
   assert.deepEqual([removed, closed, good.manager.stack.length], [1, 1, 0]);
   assert.match(good.log[0], /10 pièces/);
+});
+
+test('Minuscule : ses modules reçoivent ce qu’il faut, et ses bruitages existent', async () => {
+  let opts = null;
+  const scene = new MinusculeScene({ state: new GameState(), load: async () => [{ openScreen: () => ({ root: {}, host: { remove() {} } }) }, { shrink: (r, o) => ((opts = o), { close() {} }) }] });
+  Object.assign(scene, { game: { audio: {} }, manager: { stack: [scene] } });
+  scene.enter();
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(opts.age, 8);
+  assert.match(opts.portrait, /apprentie\.webp$/);
+  const code = readFileSync(new URL('../game/minuscule/minuscule.js', import.meta.url), 'utf8');
+  for (const [, name] of code.matchAll(/'((?:mini|fly)_\w+)'/g)) assert.ok(SFX[name], name);
 });
 
 test('Grand vol : tout est à portée d’Azurine, et chaque calcul a une seule bonne réponse', () => {

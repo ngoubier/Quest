@@ -24,20 +24,25 @@ h1,h2{margin:0;font:600 clamp(38px,11vmin,68px)/1.05 'Iris Fredoka',sans-serif;c
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}.bonus{animation-duration:1.5s!important}}
 `;
 
-/** @param {{best:number,stars:number}} o  record du joueur */
-export function openScreen({ best = 0, stars = 0 } = {}) {
+/** Pose un écran entier sur le jeu, dans un « shadow root ». Sert aussi à game/minuscule/. */
+export function cover(html) {
   const host = document.createElement('div');
   host.style.cssText = 'position:fixed;inset:0;z-index:50';
   // un doigt posé ici ne doit pas arriver jusqu'au jeu
   for (const n of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'click', 'wheel']) host.addEventListener(n, (e) => e.stopPropagation(), { passive: true });
   const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = html;
+  document.body.append(host);
+  return { host, root };
+}
+
+/** @param {{best:number,stars:number}} o  record du joueur */
+export function openScreen({ best = 0, stars = 0 } = {}) {
   const record = best ? `<p class="record">Ton record : ${best} lumières, ${stars} étoile${stars > 1 ? 's' : ''} sur 3</p>` : '';
-  root.innerHTML = `<style>${CSS}</style><div class="vol" data-etat="titre"><canvas aria-label="Azurine en vol au-dessus de Sylvelune"></canvas><div id="toucher"></div>
+  return cover(`<style>${CSS}</style><div class="vol" data-etat="titre"><canvas aria-label="Azurine en vol au-dessus de Sylvelune"></canvas><div id="toucher"></div>
 <div id="jeu"><div id="haut"><div id="lumieres"><span class="etoile"></span><b>0</b></div><div id="trajet"><img alt=""></div><button id="pause" aria-label="Pause"></button></div>
 <div id="question" role="status"></div><div id="bulle"><img alt=""><p></p></div><div id="manette"><b></b></div><button id="souffle">Souffler</button></div>
 <main class="couche" id="titre"><h1>Le grand vol</h1><div class="bas">${record}<p class="aide tactile">Pose ton doigt sur l’écran et glisse : Azurine te suit.</p><p class="aide clavier">Flèches du clavier pour voler, Espace pour souffler dans l’orage.</p><button class="gros" id="partir" disabled>S’envoler</button><div id="avance"><i></i></div><button class="finir">Pas maintenant</button></div></main>
 <div class="couche" id="arret"><h2>Pause</h2><button class="gros" id="reprendre">Continuer</button><button class="finir">Se poser</button></div>
-<div class="couche" id="fin"><div><h2>Quel vol !</h2><div class="etoiles"></div><p class="bilan"></p><div class="choix"><button class="gros" id="encore">Revoler</button><button class="finir">Se poser</button></div></div></div></div>`;
-  document.body.append(host);
-  return { host, root };
+<div class="couche" id="fin"><div><h2>Quel vol !</h2><div class="etoiles"></div><p class="bilan"></p><div class="choix"><button class="gros" id="encore">Revoler</button><button class="finir">Se poser</button></div></div></div></div>`);
 }

@@ -8,6 +8,7 @@ import { FEATHER_RECIPE, MARAIS_ITEMS, MARAIS_MAPS, MARAIS_QUESTS } from './sylv
 import { ILES_ITEMS, ILES_MAPS, ILES_QUESTS, PHENIX, STONE_RECIPE } from './sylve-iles.js'; // étape 4
 import { CORBIN_HOME, MALOMBRE_HOME, QUEEN_TOUR, TOUR_ITEMS, TOUR_MAPS, TOUR_QUESTS } from './sylve-tour.js'; // étape 5
 import { VOL_QUESTS } from './sylve-vol.js';
+import { MINUSCULE_QUESTS } from './sylve-minuscule.js';
 
 export const SYLVE_ITEMS = {
   spell_grow: {
@@ -143,6 +144,7 @@ export const SYLVE_QUESTS = [
   ...ILES_QUESTS,
   ...TOUR_QUESTS,
   ...VOL_QUESTS,
+  ...MINUSCULE_QUESTS,
 ];
 
 // ----------------------------------------------------------------- potions
