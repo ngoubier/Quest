@@ -23,7 +23,7 @@ export const DECOR = {
     clear: [[20, 9, 24, 30], [26, 26, 27, 28], [11, 26, 16, 28], [28, 25, 31, 28]],
     scatter: [['fern', 0.03], ['tuft', 0.06], ['flowers', 0.015]],
   },
-  sylve_nid: { place: [['cristaux_lune', 2, 3], ['cristaux_lune', 13, 3]], empty: [[1, 3, 14, 8]] },
+  sylve_nid: { place: [['cristaux_lune', 2, 4], ['cristaux_lune', 13, 4]], empty: [[1, 4, 14, 9]] },
   sylve_marais: {
     place: [
       ['hutte_sorciere', 8, 7], ['saule_tordu', 11, 17], ['saule_tordu', 4, 7], ['saule_tordu', 23, 7], ['saule_tordu', 21, 14], ['saule_tordu', 36, 9], ['saule_tordu', 10, 23], ['saule_tordu', 25, 15],

@@ -345,7 +345,7 @@ export const ILES_MAPS = {
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
     ],
     objects: {
-      E: { type: 'warp', tile: 'path', to: 'sylve_nid', at: [8, 9], facing: 'up', requires: { any: [{ quest: 'iles', step: 3 }, 'orageon_defeated'] }, lockedText: 'Le tonnerre gronde, là-haut. Ramène d’abord les trois bébés dragons à leur maman.' },
+      E: { type: 'warp', tile: 'path', to: 'sylve_nid', at: [8, 8], facing: 'up', requires: { any: [{ quest: 'iles', step: 3 }, 'orageon_defeated'] }, lockedText: 'Le tonnerre gronde, là-haut. Ramène d’abord les trois bébés dragons à leur maman.' },
       L: AZURINE,
       P: PHENIX_UP,
       Z: ZEPHYRIN,
@@ -385,6 +385,7 @@ export const ILES_MAPS = {
     legend: { '.': 'floor', ',': 'floor_alt', '=': 'path', T: 'forest_tree', '~': 'sky_rim' }, // le bord du nid arrête
     rows: [
       '~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~',
       '~~~T..P....T~~~~',
       '~~............~~',
       '~..............~',
@@ -393,7 +394,6 @@ export const ILES_MAPS = {
       '~..M.........A.~',
       '~~............~~',
       '~~~....==....~~~',
-      '~~~~~~~==~~~~~~~',
       '~~~~~~~SS~~~~~~~',
     ],
     objects: {

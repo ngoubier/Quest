@@ -404,7 +404,10 @@ export class AdventureScene extends Scene {
       const h = this.hero;
       for (const w of this.warps) {
         const r = w.rect;
-        if (h.cx >= r.x && h.cx < r.x + r.w && h.cy >= r.y && h.cy < r.y + r.h) return this.warp(w);
+        if (h.cx < r.x || h.cx >= r.x + r.w || h.cy < r.y || h.cy >= r.y + r.h) continue;
+        // un coup de boss ne fait pas sortir de son repaire : il faut marcher
+        if ((h.knock || h.invuln > 0) && this.bossBar && this._prevHero) return void ((h.x = this._prevHero.x), (h.y = this._prevHero.y), (h.knock = null));
+        return this.warp(w);
       }
     }
     if (this.toasts.length && (this.toasts[0].t -= dt) <= 0) this.toasts.shift();
