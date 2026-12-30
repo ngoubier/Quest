@@ -122,7 +122,7 @@ En plus :
 - **Portraits** : celui qui parle ou qui pose une question est montré. Images de style dessin animé, calculées à l’avance avec Blender
   (`game/img/portraits/`, liste dans `game/art/pictures.js`) ; sans image, la fenêtre reste simple.
 - **Écran d'accueil** (`game/accueil.js`) : l'affiche du jeu en 3D (`game/img/accueil/`), un gros bouton « Jouer » qui
-  reprend la partie du dernier joueur, puis le joueur et l'Espace parents.
+  reprend la partie du dernier joueur et dit où. En bas, une barre : le joueur, le Quiz, l'Arène, l'Espace parents.
 - **Fille ou garçon** (`gameplay/ui/HeroChoiceScene.js`) : choisi à la création, changeable depuis l'accueil. Gardé dans le
   profil (`sex` : 'f' ou 'g' ; absent : garçon). Même tenue verte ; l'héroïne a des tresses et une robe (`game/art/heroine.js`
   en 2D, `heroine` dans `game/vue3d/models.js` en 3D). Dans un texte, `{g:prêt|prête}` s'accorde.

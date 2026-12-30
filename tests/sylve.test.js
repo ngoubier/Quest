@@ -6,6 +6,7 @@ import { AdventureScene, Apparition, Boss, Boulder, BrewScene, Burrow, Cauldron,
 import { applyDecor } from '../gameplay/decor.js';
 import { DECOR_KINDS } from '../game/art/decor.js';
 import { ITEMS, LEGEND, MAPS, QUESTS } from '../game/data/index.js';
+import { AZURINE_TOUR } from '../game/data/sylve-azurine.js';
 import { HIDDEN } from '../game/data/treasures.js';
 import { ROLES, THEME } from '../game/themes.js';
 
@@ -687,4 +688,171 @@ test('Orageon : l’épée passe au travers, Écho pose la question, puis il est
   assert.equal(boss.hp, hp - 1);
   assert.equal(world.isBlocked(0, 5 * 16, 10, 10, hero), true, 'le bord tressé');
   assert.ok(!nest.rows.some((r, y) => [...r].some((c, x) => world.tilemap.propAt(x, y, 'pit'))), 'aucun trou pendant le combat');
+});
+
+// ------------------------------------------------------------------ étape 5 : la tour de Malombre
+const keep = MAPS.sylve_malombre;
+const TERRACE = [7, 50];
+/** La tour, avec tous les sorts. `flags` : ce qui est déjà fait. */
+function inTower(from = TERRACE, flags = []) {
+  const state = new GameState();
+  for (const f of flags) state.setFlag(f);
+  for (const s of ['spell_grow', 'spell_lift', 'spell_fox', 'spell_echo']) state.give(s, 1);
+  const adv = place('sylve_malombre', from, state);
+  adv.fillTile = (x, y, to) => (adv.world.tilemap.set('ground', x, y, to), state.setFlag(`fill:sylve_malombre:${x},${y}`));
+  const shut = () => ['A', 'G', 'H', 'D'].filter((c) => !check(keep.objects[c].openWhen ?? 'sy_password', state)).map((c) => at(c, keep));
+  adv.reach = (treads = {}, start = from) => roam(adv, start, treads, shut());
+  adv.near = (ch, treads, start) => near(adv.reach(treads, start), at(ch, keep));
+  return adv;
+}
+
+test('Tour de Malombre : un sort ouvre chaque étage, dans l’ordre, du bas jusqu’à la cime', () => {
+  const adv = inTower();
+  const { state } = adv;
+  assert.ok(adv.near('Z') && adv.near('U') && adv.near('V') && adv.near('C'), 'la terrasse, Lueur, la graine et le laboratoire : à pied');
+  assert.ok(!adv.near('L'), 'le vide coupe le 1er étage');
+  adv.at(7, 42, 'up');
+  adv.cast('grow');
+  adv.run(4);
+  assert.ok(adv.near('L') && !adv.near('R'));
+  adv.world.entities.find((e) => e instanceof LampTree).onSpell('grow');
+  assert.ok(state.flag('sy_tw_lamp') && adv.near('R') && !adv.near('8'), '2e étage');
+  // deux rochers, trois vols
+  for (const [x, y, dir] of [[7, 26, 'left'], [9, 24, 'down'], [8, 29, 'right']]) {
+    assert.ok(adv.reach().has(`${x},${y}`), `${x},${y}`);
+    adv.at(x, y, dir);
+    adv.cast('lift');
+    adv.run(3);
+  }
+  assert.ok(state.flag('sy_tw_plate_1') && state.flag('sy_tw_plate_2'));
+  assert.equal(state.counter('sy_tw_rocks'), 2);
+  assert.ok(adv.near('8') && !adv.near('Q') && !adv.near('3'), '3e étage');
+  // en renard : les terriers
+  assert.ok(adv.near('Q', { fox: true }) && adv.near('X', { fox: true }));
+  state.setFlag('sy_tw_fox');
+  assert.ok(roam(adv, [13, 13], { fox: true }, []).has('12,18') || roam(adv, [13, 13], { fox: true }, []).has('7,17'), 'on ressort de la salle de la dalle');
+  for (const c of ['1', '2', '3']) assert.ok(adv.near(c), `corbeau ${c}`);
+  assert.ok(!adv.near('E'));
+  state.setFlag('sy_password');
+  assert.ok(adv.near('E'));
+  assert.ok(adv.reach().has(String(TERRACE)), 'et on peut toujours redescendre');
+});
+
+test('Petites lumières : la plume, la pierre et le courage ; le laboratoire a de quoi faire les potions', () => {
+  const adv = inTower([7, 27], ['sy_tw_lamp', 'sy_tw_plate_1', 'sy_tw_plate_2', 'sy_tw_fox']);
+  const lights = keep.rows.flatMap((r, y) => [...r].flatMap((c, x) => (c === 'j' ? [[x, y]] : []))).sort((a, b) => b[1] - a[1]);
+  assert.equal(lights.length, 3);
+  const can = (treads) => lights.map((l) => near(adv.reach(treads), l));
+  assert.deepEqual(can({}), [false, false, true], 'à pied : seulement la salle noire');
+  assert.deepEqual(can({ fox: true }), [false, false, true]);
+  assert.equal(can({ stone: true })[1], true);
+  const windy = adv.reach({ stone: true });
+  assert.ok(((windy.get('26,15') - windy.get('18,15')) * 16) / adv.hero.speed < STONE * 0.6, 'la potion dure assez');
+  const n = (ch) => keep.rows.join('').split(ch).length - 1;
+  assert.ok(n('a') >= 4 && n('c') >= 2 && n('d') >= 3 && n('e') >= 2);
+  assert.equal(keep.objects.C.recipes.length, 2);
+});
+
+test('Tour : une chute ne blesse pas ; les terrasses n’ont aucun trou dehors', () => {
+  const adv = inTower([9, 42]);
+  const { hero, state } = adv;
+  hero._checkPit(0.05);
+  const hp = state.hp;
+  adv.at(10, 39);
+  assert.equal(hero._checkPit(0.05), true);
+  assert.equal(state.hp, hp);
+  assert.deepEqual([Math.floor(hero.cx / 16), Math.floor(hero.cy / 16)], [9, 42]);
+  assert.match(keep.caught, /Azurine/);
+  const top = place('sylve_cime', [7, 8]);
+  assert.equal(top.world.isBlocked(0, 5 * 16, 10, 10, top.hero), true, 'le parapet');
+  assert.ok(!MAPS.sylve_cime.rows.some((r, y) => [...r].some((c, x) => top.world.tilemap.propAt(x, y, 'pit'))), 'aucun trou pendant le combat');
+});
+
+test('Mot de passe : à chaque âge, un seul ordre va avec les trois corbeaux', () => {
+  const orders = (l) => (l.length < 2 ? [l] : l.flatMap((x, i) => orders([...l.slice(0, i), ...l.slice(i + 1)]).map((o) => [x, ...o])));
+  const RULES = {
+    6: [['soleil', 'lune', 'étoile'], (p) => p('soleil') === 0, (p) => p('étoile') === 2, (p) => p('lune') === 1],
+    8: [['soleil', 'lune', 'étoile'], (p) => p('lune') < p('étoile'), (p) => p('soleil') > 0, (p) => p('étoile') !== 1],
+    10: [['soleil', 'lune', 'étoile', 'comète'], (p) => p('soleil') === p('comète') + 1, (p) => p('étoile') < p('comète'), (p) => p('lune') === 3],
+  };
+  for (const [age, [signs, ...rules]] of Object.entries(RULES)) {
+    const good = orders(signs).filter((o) => rules.every((r) => r((s) => o.indexOf(s))));
+    assert.equal(good.length, 1, `${age} ans`);
+    for (let i = 0; i < 3; i++) assert.ok(orders(signs).filter((o) => rules.every((r, k) => k === i || r((s) => o.indexOf(s)))).length > 1 || +age === 6, `${age} ans : l’indice ${i + 1} est utile`);
+    const label = good[0].join(', ').replace(/^./, (c) => c.toUpperCase());
+    const text = JSON.stringify(keep.objects.D.dialogue);
+    assert.ok(text.includes(`"label":"${label}","do":[{"say":["C’est... c’est juste`), `${age} ans : ${label}`);
+  }
+});
+
+test('Malombre : un sort par partie du combat, puis il est sans défense', () => {
+  const adv = place('sylve_cime', [7, 8]);
+  adv.ctx.input = null;
+  Object.assign(adv.world.camera, { view: { x: 0, y: 0, w: 256, h: 176 }, mode: 'follow' });
+  adv.noQuestions = true;
+  adv.format = (s) => s;
+  const boss = adv.world.add(new Boss({ x: 112, y: 64, uid: 'm', ...MAPS.sylve_cime.objects.M, intro: null }));
+  boss.update(0.05);
+  const used = [];
+  for (let turn = 0; turn < 30 && !boss.dead && !adv.state.flag('malombre_defeated'); turn++) {
+    const spell = boss.meltWith;
+    if (used.at(-1) !== spell) used.push(spell);
+    const hp = boss.hp;
+    boss.onSwordHit(adv.hero);
+    assert.equal(boss.hp, hp, 'l’épée ne passe pas les ombres');
+    for (const s of ['grow', 'lift', 'echo']) if (s !== spell) assert.equal(boss.onSpell(s, adv.hero), false, `${s} pendant ${spell}`);
+    assert.equal(boss.onSpell(spell, adv.hero), true, spell);
+    for (let i = 0; i < 40 && !boss.shield && boss.hp > 0 && boss.meltWith === spell; i++) (boss.update(0.1), (boss.invuln = 0), boss.onSwordHit(adv.hero));
+  }
+  assert.deepEqual(used, ['grow', 'lift', 'echo']);
+  assert.ok(boss.hp <= 0);
+});
+
+test('Fin de Sylvelune : Malombre rend la lumière, le bâton choisit le bon sort, et il habite au village', () => {
+  const adv = place('sylve_cime', [7, 8]);
+  const { state, quests } = adv;
+  quests.start('tour');
+  for (const f of ['sy_tower', 'sy_tw_lamp', 'sy_tw_plate_1', 'sy_tw_plate_2', 'sy_tw_fox', 'sy_password', 'malombre_defeated']) (state.setFlag(f), quests.update?.());
+  assert.equal(state.quests.tour.step, 6);
+  adv.ctx.ask = (q, { choices }) => choices[0].onSelect();
+  const freed = MAPS.sylve_cime.objects.F;
+  assert.equal(check(freed.showWhen, state), true);
+  runActions(freed.dialogue[0].do, adv.ctx);
+  quests.update?.();
+  assert.ok(state.flag('sy_freed') && state.count('star_staff') === 1);
+  assert.equal(state.quests.tour.step, 7);
+  // le bâton : Croissance devant une graine, Lévitation devant un rocher
+  const t = inTower([7, 42]);
+  t.at(7, 42, 'up');
+  ITEMS.star_staff.tool(t, t.hero);
+  t.run(4);
+  assert.equal(t.state.flag('fill:sylve_malombre:7,38'), true, 'la liane pousse');
+  t.at(7, 26, 'left');
+  t.hero.toolCooldown = 0;
+  ITEMS.star_staff.tool(t, t.hero);
+  t.run(3);
+  assert.equal(t.state.flag('sy_tw_plate_1'), true, 'le rocher s’envole');
+  // au village, seulement après la fête
+  const { j, k } = def.objects;
+  for (const o of [j, k]) {
+    assert.equal(check(o.showWhen, state), false);
+    state.setFlag('sy_feast');
+    assert.equal(check(o.showWhen, state), true);
+    state.setFlag('sy_feast', false);
+  }
+});
+
+test('L’écaille d’Azurine : elle vient dehors à Sylvelune, nulle part ailleurs ; ses vols se posent sur du sol', () => {
+  const { use, keep: stays } = ITEMS.dragon_scale;
+  assert.ok(stays, 'elle ne s’use pas');
+  const blow = (mapId) => { const adv = place(mapId, mapId === 'sylve' ? [32, 12] : TERRACE); adv.mapDef = MAPS[mapId]; let asked = null; const { actionContext } = adv; adv.actionContext = (o) => ({ ...actionContext(o), ask: (q, { choices }) => (asked = choices) }); return [use(adv, null), asked]; };
+  assert.match(blow('sylve_tour')[0], /dehors/);
+  assert.match(use({ mapDef: MAPS.givre }), /Sylvelune/);
+  const [done, choices] = blow('sylve');
+  assert.equal(done, false);
+  assert.equal(choices.length, 3);
+  const trips = (o) => [...JSON.stringify(o).matchAll(/"travel":\{"to":"(\w+)","at":\[(\d+),(\d+)\]/g)].map(([, to, x, y]) => [to, +x, +y]);
+  const flights = [...trips(AZURINE_TOUR), ...trips(keep.objects.Z), ...trips(MAPS.sylve_cime.objects.Z)];
+  assert.ok(flights.length >= 7);
+  for (const [to, x, y] of flights) assert.ok('.=_'.includes(MAPS[to].rows[y][x]), `${to} ${x},${y} : ${MAPS[to].rows[y][x]}`);
 });

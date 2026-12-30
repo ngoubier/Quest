@@ -91,6 +91,8 @@ avec ses derniers intérieurs visités (`OUTSIDE` dans `choix.js`, `KEPT` dans `
   avec ses bulles (`bog`), feuilles de nénuphar posées sur l'eau.
   Les îles volantes (`sylve_iles`, `sylve_nid`) ajoutent `iles.js` : falaises sous chaque île, mer de nuages, ponts de nuages qui se posent sans
   refaire le décor (`blow`), rubans de vent, bord tressé du nid.
+- `tour.js` : la tour de Malombre (`sylve_malombre`, `sylve_cime`). Les murs descendent dans le vide, de plus en plus sombres, avec une margelle claire au
+  bord : on voit où le sol s'arrête. Étoiles et brume tout en bas ; les lianes (`vine_walk`) poussent sans refaire le décor.
 - `volcan.js` : le Volcan Noir, même contrat. `cinder` dessine la cendre, la chaussée et les fissures, `lava` la lave et sa croûte. La lueur vient
   de `lampMap` (dégradé autour de la lave, feux, cristaux). La cendre à creuser, le rocher à faire sauter et les dalles de lave refroidie sont déjà
   prêts : `sync` les cache ou les montre.

@@ -157,7 +157,7 @@ const ART = {
     c.restore();
   },
   // la tour de Malombre
-  sy_tour(c, { tower }) {
+  sy_tour(c, { tower, lantern }) {
     ell(c, 0, 0, 20, 3, 'rgba(16,8,36,.42)');
     poly(c, '#4a3c66', [[-19, 0], [-13, -7], [-7, -5], [-2, -9], [6, -6], [12, -9], [19, 0]]);
     poly(c, '#362a50', [[2, 0], [6, -6], [12, -9], [19, 0]]);
@@ -166,9 +166,10 @@ const ART = {
     for (const [s, y] of [[-1, -14], [1, -18]]) { poly(c, '#2c2146', [[s * 4, y + 4], [s * 9, y], [s * 9, y - 5], [s * 6, y - 3], [s * 4, y - 3]]); poly(c, '#7a3fc0', [[s * 5.4, y - 4.4], [s * 7.6, y - 10], [s * 9.8, y - 4.4]]); }
     poly(c, '#3c2c60', [[-6, -25], [-7.4, -30], [-3, -27.6], [0, -32], [3, -27.6], [7.4, -30], [6, -25]]);
     // l'orbe, entre les pointes
-    ell(c, 0, -34.6, 4.4, 4.4, 'rgba(190,90,255,.35)');
-    ell(c, 0, -34.6, 2.7, 2.7, '#c46cff');
-    ell(c, -0.8, -35.4, 0.9, 0.9, '#f4dcff');
+    if (lantern) for (const [q, o] of [[13, 0.16], [8.6, 0.26], [5.4, 0.5]]) ell(c, 0, -34.6, q, q, `rgba(255,226,140,${o})`);
+    else ell(c, 0, -34.6, 4.4, 4.4, 'rgba(190,90,255,.35)');
+    ell(c, 0, -34.6, lantern ? 3.6 : 2.7, lantern ? 3.6 : 2.7, lantern ? '#ffe9a0' : '#c46cff');
+    ell(c, -0.8, -35.4, 0.9, 0.9, lantern ? '#ffffff' : '#f4dcff');
     for (const [x, y] of [[-1.6, -21], [1.4, -15.6], [-2.4, -11]]) { ell(c, x, y, 1.8, 2.2, 'rgba(200,110,255,.4)'); ell(c, x, y, 0.9, 1.4, '#e8a8ff'); }
     ell(c, 0, -3.6, 2.7, 3.8, '#0e081c');
     if (tower) ell(c, 0, -3.2, 1.9, 3, '#c46cff');
@@ -180,13 +181,13 @@ const ART = {
 };
 
 /** @param {object} view voir paintMap ; `open` : lieux ouverts (les autres sont endormis, dans la brume) */
-export function paintSylvelune(r, zone, { open, ...view }) {
+export function paintSylvelune(r, zone, { open, lantern, ...view }) {
   return paintMap(r, zone, view, {
     id: 'sylvelune',
     pal: SKY,
     arts: ART,
     awake: open,
-    opts: { tower: open.has('sy_tour') },
+    opts: { tower: open.has('sy_tour'), lantern },
     roads: ({ c, pos, road, W, size }) => {
       // la rivière : elle sort du lac de lune, passe entre le village et la tour d'Ondin, et se perd dans le marais
       const a = pos.sy_lac, b = pos.sy_marais;

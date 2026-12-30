@@ -94,9 +94,9 @@ export class InventoryScene extends Scene {
         label: 'Utiliser',
         onSelect: (m) => {
           m.close();
-          const msg = def.use(adv);
+          const msg = def.use(adv, this);
           if (msg === false) return;
-          adv.state.take(item, 1);
+          if (!def.keep) adv.state.take(item, 1);
           this.msg = typeof msg === 'string' ? msg : `Tu as utilisé : ${adv.itemName(item)}.`;
         },
       });

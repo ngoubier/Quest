@@ -23,6 +23,17 @@ export const DECOR = {
     clear: [[20, 9, 24, 30], [26, 26, 27, 28], [11, 26, 16, 28], [28, 25, 31, 28]],
     scatter: [['fern', 0.03], ['tuft', 0.06], ['flowers', 0.015]],
   },
+  // la tour : les potions au 1er étage, des colonnes contre les murs ; rien sur le chemin des rochers qui s'envolent
+  sylve_malombre: {
+    place: [
+      ['table_potions', 18, 38], ['table_potions', 27, 38], ['barrels', 22, 42], ['crates', 30, 37], ['column', 1, 34], ['column', 13, 34], ['column_broken', 12, 42], ['cristaux_lune', 1, 42],
+      ['column', 1, 23], ['column', 14, 23], ['column', 1, 31], ['column', 30, 13], ['column_broken', 18, 13], ['cristaux_lune', 30, 20], ['column', 17, 20],
+      ['column', 1, 20], ['column', 14, 20], ['cristaux_lune', 14, 18], ['column', 1, 2], ['column', 14, 2], ['column', 1, 8], ['column_broken', 14, 9], ['cristaux_lune', 13, 9],
+      ['cristaux_lune', 18, 2], ['cristaux_lune', 29, 8], ['column', 30, 2], ['column_broken', 17, 9], ['column', 1, 47], ['column', 1, 51], ['cristaux_lune', 12, 46], ['lampe_elfe', 12, 51],
+    ],
+    clear: [[2, 23, 13, 30], [5, 45, 9, 53]],
+  },
+  sylve_cime: { place: [['cristaux_lune', 6, 2], ['cristaux_lune', 11, 2]], empty: [[1, 3, 14, 10]] },
   sylve_nid: { place: [['cristaux_lune', 2, 4], ['cristaux_lune', 13, 4]], empty: [[1, 4, 14, 9]] },
   sylve_marais: {
     place: [

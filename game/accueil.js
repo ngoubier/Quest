@@ -1,13 +1,16 @@
 // ÉCRAN D'ACCUEIL — l'affiche du jeu et un seul gros bouton : « Jouer » reprend la partie du dernier joueur.
-// Autour : changer de joueur, Espace parents, Quiz, Arène. À la création : prénom, fille ou garçon, âge.
-import { Scene, MenuScene, clamp, drawButton, drawPic, isTall } from '../engine/index.js';
+// Dans la barre du bas : le joueur, Quiz, Arène, Parents. À la création : prénom, fille ou garçon, âge.
+import { Scene, MenuScene, clamp, drawButton, drawPic, isTall, roundRect } from '../engine/index.js';
 import { openParentSpace, PromptScene, HeroChoiceScene, MessageScene, StoryScene, keepData, needsBackup, openRestore, formatText, help } from '../gameplay/index.js';
 import { INTRO_STORY } from './data/story.js';
-import { QUESTS } from './data/index.js';
+import { MAPS, QUESTS } from './data/index.js';
 import { drawTitleArt } from './art/title.js';
 import { versionText } from './version.js';
 
 const CLASSES = { 6: 'CP', 7: 'CE1', 8: 'CE2', 9: 'CM1', 10: 'CM2' };
+
+const GOLD = '#ffc53a';
+const INK = '#35206b';
 
 export class TitleScene extends Scene {
   /** @param {{ makeAdventure: () => object, makeArena: () => object, makeQuiz: (profile: object, saves: object) => object, onEnter?: () => void }} o */
@@ -25,6 +28,7 @@ export class TitleScene extends Scene {
     this.game.pictures.preload('accueil/');
     this.backupDue = needsBackup(this.adv.saves, this.profiles);
     this.index = 0;
+    this.keys = false; // contour doré du choix : seulement si on se sert des flèches
     this.hits = []; // boutons à toucher, mis à jour par draw
   }
 
@@ -38,16 +42,22 @@ export class TitleScene extends Scene {
   /** Boutons, dans l'ordre du clavier. */
   get buttons() {
     const p = this.last;
-    const parents = { id: 'parents', label: 'Parents', icon: 'icons/parents', go: () => this.parents() };
     if (!p) return [{ id: 'play', label: 'Jouer', go: () => this.newPlayer() }, { id: 'copy', label: 'Retrouver une copie', go: () => openRestore(this.game, { saves: this.adv.saves, profiles: this.profiles }) }];
+    const has = this.profiles.hasGame(p.id);
     return [
-      { id: 'play', label: 'Jouer', go: () => this.start(p, this.profiles.hasGame(p.id)) },
-      { id: 'who', label: p.name, icon: `heros/${p.sex === 'f' ? 'f' : 'g'}0`, go: () => this.players() },
-      parents,
-      { id: 'quiz', label: 'Quiz', icon: 'icons/bulb', go: () => this.game.scenes.push(this.o.makeQuiz(p, this.adv.saves)) },
-      { id: 'arena', label: 'Arène', icon: 'icons/sword', go: () => this.arena(p) },
       ...(this.backupDue ? [{ id: 'backup', label: 'Copie à faire', go: () => this.parents(true) }] : []),
+      { id: 'play', label: 'Jouer', sub: this._place(p), go: () => this.start(p, has) },
+      { id: 'who', label: p.name, icon: `heros/${p.sex === 'f' ? 'f' : 'g'}0`, disc: '#bfe6c4', go: () => this.players() },
+      { id: 'quiz', label: 'Quiz', icon: 'portraits/owl', disc: '#4a74f0', go: () => this.game.scenes.push(this.o.makeQuiz(p, this.adv.saves)) },
+      { id: 'arena', label: 'Arène', icon: 'portraits/minotaure', disc: '#f06a3c', go: () => this.arena(p) },
+      { id: 'parents', label: 'Parents', disc: '#e6dcff', go: () => this.parents() },
     ];
+  }
+
+  /** Où la partie reprend : « Continuer : Le Mont Givré » ; '' sans partie. */
+  _place(p) {
+    const name = MAPS[this.adv.saves.load(this.profiles.latest(p.id))?.data?.mapId]?.name;
+    return name ? `Continuer : ${name}` : '';
   }
 
   start(p, load) {
@@ -143,12 +153,15 @@ export class TitleScene extends Scene {
     if (this.backupDue && (this._look = (this._look ?? 0) + 1) % 60 === 0) this.backupDue = needsBackup(this.adv.saves, this.profiles);
     const list = this.buttons;
     const n = list.length;
-    this.index = Math.min(this.index, n - 1);
-    const step = (d) => ((this.index = (this.index + d + n) % n), this.game.audio.play('menu_move'));
+    // « Copie à faire » peut apparaître ou partir : le choix reste sur le même bouton.
+    const at = list.findIndex((b) => b.id === this.choice);
+    this.index = at >= 0 ? at : list.findIndex((b) => b.id === 'play');
+    const step = (d) => ((this.keys = true), (this.index = (this.index + d + n) % n), this.game.audio.play('menu_move'));
     if (i.pressed('up') || i.pressed('left')) step(-1);
     if (i.pressed('down') || i.pressed('right')) step(1);
     const hit = this.hits.find((b) => i.tappedIn(b));
     if (hit) (i.consumeTaps(), (this.index = hit.index));
+    this.choice = list[this.index].id;
     if (!hit && !i.validated()) return;
     i.consume('action');
     i.consume('start');
@@ -162,55 +175,100 @@ export class TitleScene extends Scene {
     this._poster(r, tall);
     this._logo(r, tall);
     const list = this.buttons;
-    const w = Math.min(r.width - 20, tall ? 168 : Math.min(150, r.width * 0.48));
-    const x = tall ? (r.width - w) / 2 : r.width - w - 14;
-    const big = tall ? 40 : 30;
-    const small = tall ? 26 : 20;
-    const gap = 6;
-    const row = list.filter((b) => !['play', 'quiz', 'arena', 'backup'].includes(b.id));
-    const extra = list.filter((b) => ['quiz', 'arena', 'backup'].includes(b.id)); // dernière ligne
-    let y = r.height - (tall ? 22 : 14) - small - gap - big - (extra.length ? small + gap - 4 : 0);
+    const bar = list.filter((b) => b.disc);
     this.hits = [];
     const place = (b, box) => {
       const index = list.indexOf(b);
       this.hits.push({ index, ...box });
-      return index === this.index;
+      return this.keys && index === this.index;
     };
-    const font = s.titleFont ?? s.font;
-    let box = { x, y, w, h: big };
-    drawButton(r, box, 'Jouer', { kind: 'go', size: tall ? 20 : 16, font, focus: place(list[0], box) });
-    y += big + gap;
-    const bw = (w - gap * (row.length - 1)) / row.length;
-    row.forEach((b, k) => {
-      box = { x: x + k * (bw + gap), y, w: bw, h: small };
-      const pic = b.icon ? small - 4 : 0;
-      drawButton(r, box, '', { kind: 'plain', focus: place(b, box) });
-      if (pic) this._icon(r, b, box, pic);
-      const room = bw - pic - 10;
-      r.fitText(b.label, box.x + (pic ? pic + 5 : 4) + (pic ? room : bw - 8) / 2, y + (small - 2) / 2 + 0.5, pic ? room : bw - 8, { color: '#35206b', size: tall ? 9.5 : 8.5, font: s.font, bold: true, align: 'center', baseline: 'middle' });
-    });
-    y += small + gap;
-    const ew = (w - gap * (extra.length - 1)) / extra.length;
-    extra.forEach((b, k) => {
-      box = { x: x + k * (ew + gap), y, w: ew, h: small - 4 };
-      drawButton(r, box, b.label, { kind: b.id === 'backup' ? 'gold' : 'main', size: tall ? 9.5 : 8.5, font: s.font, focus: place(b, box) });
-      if (b.icon) this._icon(r, b, box, small - 7);
-    });
-    r.text(versionText(), r.width - 4, r.height - 9, { color: 'rgba(255,255,255,.95)', size: 5.5, font: s.font, align: 'right' });
+    const barH = bar.length ? (tall ? 41 : 31) : 0;
+    const w = tall ? Math.min(r.width - 14, 240) : Math.min(150, r.width * 0.5);
+    const x = tall ? (r.width - w) / 2 : r.width - w - 8;
+    const big = tall ? 39 : 36;
+    const small = tall ? 24 : 18;
+    // De bas en haut : la barre (ses ronds dépassent), « Jouer », puis « Copie à faire ». Sans joueur : « Retrouver une copie » tout en bas.
+    let y = r.height - big - (bar.length ? barH + (tall ? 17 : 15) : small + (tall ? 28 : 20));
+    const play = list.find((b) => b.id === 'play');
+    this._play(r, play, { x, y, w, h: big }, tall, place);
+    const other = list.find((b) => b.id === 'copy' || b.id === 'backup');
+    if (other) {
+      const box = { x, y: other.id === 'copy' ? y + big + 6 : y - small - 5, w, h: small };
+      drawButton(r, box, other.label, { kind: other.id === 'copy' ? 'plain' : 'gold', size: tall ? 9.5 : 8.5, font: s.font, focus: place(other, box) });
+    }
+    if (bar.length) this._bar(r, bar, barH, tall, place);
+    r.text(versionText(), r.width - 4, 3, { color: 'rgba(255,255,255,.95)', size: 5.5, font: s.font, align: 'right' });
   }
 
-  /** Visage du joueur (l'image du personnage est cadrée sur la tête), ou icône. */
-  _icon(r, b, box, size) {
+  /** Le gros bouton, avec le lieu où la partie reprend. */
+  _play(r, b, box, tall, place) {
+    const s = this.game.style;
+    const font = s.titleFont ?? s.font;
+    const size = tall ? 19 : 16;
+    drawButton(r, box, b.sub ? '' : b.label, { kind: 'go', size, font, focus: place(b, box) });
+    if (!b.sub) return;
+    const o = { color: '#ffffff', align: 'center', bold: true, baseline: 'middle' };
+    const cx = box.x + box.w / 2;
+    r.text(b.label, cx, box.y + box.h * 0.36, { ...o, size, font });
+    r.fitText(b.sub, cx, box.y + box.h * 0.74, box.w - 12, { ...o, size: tall ? 7.5 : 7, font: s.font });
+  }
+
+  /** La barre du bas : un rond avec un visage et un mot pour chaque bouton. */
+  _bar(r, list, h, tall, place) {
+    const s = this.game.style;
+    const c = r.ctx;
+    const top = r.height - h;
+    const rad = tall ? 12 : 10;
+    roundRect(r, 0, top - 2, r.width, h + 2 + rad, rad, '#cfc3a4');
+    roundRect(r, 0, top, r.width, h + rad, rad, '#ffffff');
+    const q = tall ? 16 : 14; // rayon des ronds
+    const cy = top + (tall ? 6.5 : 2.5);
+    const span = Math.min(r.width - 6, 260);
+    const w = span / list.length;
+    const disc = (cx, k, color) => (c.beginPath(), c.arc(cx, cy, k, 0, Math.PI * 2), (c.fillStyle = color), c.fill());
+    list.forEach((b, k) => {
+      const x = (r.width - span) / 2 + k * w;
+      const cx = x + w / 2;
+      const focus = place(b, { x, y: cy - q, w, h: r.height - cy + q });
+      disc(cx, q, focus ? GOLD : '#ffffff');
+      disc(cx, q - 2, b.disc);
+      if (b.id === 'parents') this._family(c, cx, cy, q);
+      else this._face(r, b, cx, cy, q);
+      r.fitText(b.label, cx, r.height - (tall ? 9.5 : 7), w - 4, { color: INK, size: tall ? 8 : 7.5, font: s.font, bold: true, align: 'center', baseline: 'middle' });
+    });
+  }
+
+  /** Visage du joueur (l'image est cadrée sur la tête, dans le rond) ; le hibou et le Minotaure en entier. */
+  _face(r, b, cx, cy, q) {
     const img = this.game.pictures.get(b.icon);
     if (!img) return;
-    if (!b.icon.startsWith('heros/')) return drawPic(r, img, box.x + 4, box.y + 1, size);
+    if (!b.icon.startsWith('heros/')) return drawPic(r, img, cx - q * 1.06, cy - q * 1.18, q * 2.12);
     const c = r.ctx;
+    const n = img.width;
+    const k = q - 2;
     c.save();
+    c.beginPath();
+    c.arc(cx, cy, k, 0, Math.PI * 2);
+    c.clip();
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = 'high';
-    const q = img.width;
-    c.drawImage(img, q * 0.24, q * 0.03, q * 0.52, q * 0.52, box.x + 4, box.y + 1, size, size);
+    c.drawImage(img, n * 0.24, n * 0.03, n * 0.52, n * 0.52, cx - k, cy - k, k * 2, k * 2);
     c.restore();
+  }
+
+  /** Un grand et un petit : l'Espace parents. */
+  _family(c, cx, cy, q) {
+    const person = (x, head, y, size, color) => {
+      c.fillStyle = color;
+      c.beginPath();
+      c.arc(x, y, head, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.ellipse(x, cy + q * 0.48, size, size * 1.15, 0, Math.PI, Math.PI * 2);
+      c.fill();
+    };
+    person(cx - q * 0.2, q * 0.2, cy - q * 0.36, q * 0.38, '#7a58dc');
+    person(cx + q * 0.32, q * 0.15, cy - q * 0.08, q * 0.25, '#ff7a59');
   }
 
   /** L'affiche remplit l'écran (rognée au besoin) ; le temps qu'elle charge, l'illustration dessinée. */

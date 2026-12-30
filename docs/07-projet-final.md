@@ -612,7 +612,7 @@ Le système de l'histoire d'ouverture (`StoryScene`) sert maintenant aussi dans 
   sur iPad en paysage, les boutons A et B ne sortent plus de l'écran, et le bouton Sac ne cache plus les pièces
   (il n'écrit que le nombre d'objets quand la barre manque de place).
 
-## 20. Sylvelune, le royaume des elfes (étapes 1 à 4 sur 5)
+## 20. Sylvelune, le royaume des elfes (5 étapes sur 5)
 
 Neuvième lieu, hors de l'histoire des six pierres : il s'ouvre avec **trois pierres**, n'importe lesquelles, et n'est jamais
 obligatoire. Il a **sa propre carte du monde** (demande de Nicolas, 30/12/2026) : village des elfes, lac de lune, tour d'Ondin, marais,
@@ -642,4 +642,11 @@ parties ont mémorisé).
   rattrape. Récompense : 40 pièces, un cœur, et l'écaille d'Azurine pour aller à la tour de Malombre.
 - **Quête à côté « Qui a brouté la queue du phénix ? »** : trois moutons-nuages donnent chacun un indice ; un seul numéro va avec les trois,
   selon l'âge.
-- **Prévu ensuite** : 5 la tour de Malombre (lieu fermé sur la carte, drapeau `sy_tower`).
+- **Étape 5, « La tour de Malombre »** (`game/data/sylve-tour.js`, cartes `sylve_malombre` et `sylve_cime`) : Azurine (ou son écaille, soufflée
+  dehors : `sylve-azurine.js`) emmène à la tour. Un sort ouvre chaque étage : liane et arbre-lanterne (Croissance), deux rochers à faire voler
+  sur deux dalles (Lévitation), terriers de renard (Métamorphose), trois corbeaux qui savent chacun un bout du mot de passe de la Porte
+  bavarde (Écho ; un seul ordre possible, selon l'âge). À la cime, Malombre change de sort à chaque partie du combat. Vaincu, il raconte :
+  il allumait les lanternes, il a perdu sa lumière et il a eu peur du noir. Il donne le bâton des étoiles, qui choisit tout seul le bon sort.
+  Retour chez la reine, puis la fin en images (`sylve-fin.js`). Récompense : 60 pièces et un cœur. Malombre et Corbin habitent ensuite le village.
+- **Quête à côté « Les petites lumières »** : trois lumières à délivrer dans les salles de l'est (vide : potion de plume ; vent : potion de
+  pierre ; salle noire), puis un calcul selon l'âge. Les ingrédients repoussent dans le laboratoire du 1er étage.

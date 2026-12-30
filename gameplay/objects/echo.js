@@ -35,6 +35,11 @@ export class CloudSheep extends Sprout {
     return 'talk';
   }
 
+  /** Un mouton a toujours quelque chose à dire. */
+  get spent() {
+    return false;
+  }
+
   canTalk() {
     return this.t == null && !this.chatting;
   }

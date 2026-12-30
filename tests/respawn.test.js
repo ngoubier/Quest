@@ -55,7 +55,7 @@ test('Chaque monde : le bouton attend le boss, puis tous les monstres reviennent
 test('Sylvelune : chaque lieu fait revenir ses propres monstres', () => {
   const state = new GameState();
   const { enemy, boss } = beatAll(state, 'sylve');
-  assert.equal(boss, 2);
+  assert.equal(boss, 3);
   const adv = adventure(state, 'sylve');
   const places = SYLVE_NODES.filter((n) => n.boss);
   const counts = places.map((n) => fallenMonsters(MAPS, state, n.maps).length);

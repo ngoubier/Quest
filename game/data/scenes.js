@@ -355,7 +355,24 @@ function nuees(c, b, t) {
   bank(-0.02, 34, '#c8c4e4', 9, 0.014);
 }
 
-export const BACKDROPS = { givre, seve, aurore, temps, soleil, marees, volcan, marais, nuees };
+/** La cime de la tour, en pleine nuit : les étoiles, la forêt éteinte tout en bas, et la Grande Lanterne sans lumière. */
+function cime(c, b, t) {
+  const W = b.w, H = b.h, base = b.y + H;
+  sky(c, b, [[0, '#0e0e28'], [0.6, '#2a2458'], [1, '#54408a']]);
+  for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(230,236,255,${0.35 + 0.3 * Math.sin(t * 1.4 + i * 1.7)})`; c.fillRect(b.x + ((i * 0.618) % 1) * W, b.y + ((i * 0.377) % 1) * H * 0.7, 1 + (i % 3) * 0.3, 1 + (i % 3) * 0.3); }
+  hills(c, b, H * 0.26, 8, 44, 1.4, '#1e2246', '#121430');
+  // la lanterne éteinte, sur son pied
+  const x = b.x + W * 0.5;
+  c.fillStyle = '#2e2850'; c.fillRect(x - 4, b.y + H * 0.3, 8, H * 0.6);
+  c.fillStyle = '#4a4470'; c.beginPath(); c.ellipse(x, b.y + H * 0.24, 20, 24, 0, 0, 7); c.fill();
+  c.fillStyle = '#6a648c'; c.beginPath(); c.ellipse(x - 6, b.y + H * 0.19, 6, 9, 0.4, 0, 7); c.fill();
+  // le parapet
+  c.fillStyle = '#332c58'; c.fillRect(b.x, base - H * 0.16, W, H * 0.16);
+  for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#443c70' : '#3c3464'; c.fillRect(b.x + (i / 12) * W, base - H * 0.24, W / 20, H * 0.12); }
+  c.fillStyle = '#241e44'; c.fillRect(b.x, base - H * 0.05, W, H * 0.05);
+}
+
+export const BACKDROPS = { givre, seve, aurore, temps, soleil, marees, volcan, marais, nuees, cime };
 
 // ------------------------------------------------------------------ présentation d'un boss
 /** Bandeau avec le nom du boss, en bas de l'image. */
@@ -533,5 +550,6 @@ export const BOSS_INTROS = {
   kraken: bossIntro('kraken', 'marees', 'Le Kraken', 'Le Kraken garde la Pierre des Marées ! Ses tentacules le protègent : coupe-les d’abord avec le trident.'),
   gobelune: bossIntro('gobelune', 'marais', 'Gobe-Lune', 'Gobe-Lune a la lumière du marais dans le ventre, et il ne reconnaît plus personne ! L’épée rebondit sur lui : soulève-le avec le sort Lévitation.'),
   orageon: bossIntro('orageon', 'nuees', 'Orageon', 'Orageon, l’orage géant, a pris le nid des dragons ! L’épée passe à travers son vent : renvoie-lui son tonnerre avec le sort Écho.'),
+  malombre: bossIntro('malombre', 'cime', 'Malombre, le voleur de lumière', 'Malombre ! Il a pris toutes les lumières de Sylvelune, et il ne veut plus voir personne. Ses ombres arrêtent l’épée : il te faudra tous tes sorts.'),
   morgor: bossIntro('morgor', 'volcan', 'Morgor, le Seigneur des Cendres', 'Morgor ! C’est lui qui a enlevé Alia. Son bouclier noir arrête tout... sauf le Cœur d’Iris. Courage !'),
 };

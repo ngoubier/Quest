@@ -58,22 +58,28 @@ export class Sparks extends Entity {
 }
 
 /** Lance un sort. Renvoie false si le héros doit encore attendre. */
-export function castSpell(adv, hero, spell) {
+export const castSpell = (adv, hero, spell) => cast(adv, hero, [spell]);
+/** Le bâton des étoiles : il essaie chaque sort sur ce qui est devant, et garde celui qui lui va (jamais sur une plante déjà réveillée). */
+export const castAny = (adv, hero) => cast(adv, hero, ['grow', 'lift', 'echo']);
+
+function cast(adv, hero, spells) {
   if (hero.toolCooldown > 0) return false;
   hero.toolCooldown = 0.6;
+  const any = spells.length > 1;
   const [dx, dy] = WAYS[hero.facing];
   const at = (e) => {
     const [x, y] = [e.cx - hero.cx, e.cy - hero.cy];
     return { e, far: Math.hypot(x, y), front: x * dx + y * dy };
   };
-  const list = adv.world.entities.filter((e) => e.onSpell && !e.dead && !e.asleep).map(at).filter((o) => o.far < REACH && o.front > -4).sort((a, b) => a.far - b.far);
-  // le plus proche à qui le sort va ; sinon, le plus proche tout court
-  const hit = list.find((o) => o.e.onSpell(spell, hero));
+  const list = adv.world.entities.filter((e) => e.onSpell && !e.dead && !e.asleep && !(any && e.spent)).map(at).filter((o) => o.far < REACH && o.front > -4).sort((a, b) => a.far - b.far);
+  // le plus proche à qui un sort va ; sinon, le plus proche tout court
+  let spell = null;
+  const hit = list.find((o) => (spell = spells.find((s) => o.e.onSpell(s, hero))));
   const near = hit ?? list[0];
   const [x, y] = near ? [near.e.cx, near.e.cy] : [hero.cx + dx * 26, hero.cy + dy * 26];
-  adv.world.add(new Sparks(x, y, spell, { from: [hero.cx + dx * 6, hero.cy + dy * 6], h: 10, life: 0.9 }));
+  adv.world.add(new Sparks(x, y, spell ?? (any ? 'star' : spells[0]), { from: [hero.cx + dx * 6, hero.cy + dy * 6], h: 10, life: 0.9 }));
   adv.game.audio.play('spell');
-  if (near && !hit) adv.toast(MISS[spell]);
+  if (near && !hit) adv.toast(any ? 'Le bâton hésite... Aucun sort ne va ici.' : MISS[spells[0]]);
   return true;
 }
 
@@ -91,6 +97,11 @@ export class Sprout extends WorldObject {
   get grown() {
     const [x, y] = this.props.tiles[0];
     return this.state.flag(`fill:${this.adv.mapId}:${x},${y}`);
+  }
+
+  /** Rien de plus à en tirer (le bâton des étoiles passe au suivant). */
+  get spent() {
+    return this.grown;
   }
 
   onSpell(spell) {
@@ -142,6 +153,10 @@ export class LampTree extends WorldObject {
 
   get lit() {
     return this.state.flag(this.props.flag);
+  }
+
+  get spent() {
+    return this.lit;
   }
 
   /** Graine encore sous son buisson : on ne la voit pas, et aucun sort ne la trouve. */
@@ -300,5 +315,44 @@ export class Apparition extends WorldObject {
 
   draw(r) {
     this.world.game.themes.current.sprites.chars.draw(r, `${this.props.sprite}_down_0`, this.x - 3, this.y - 8);
+  }
+}
+
+/** La Grande Lanterne, à la cime de la tour. props : { flag } — éteinte ; elle s'allume, dans une gerbe d'étoiles, quand le drapeau se lève. */
+export class Beacon extends WorldObject {
+  constructor({ x, y, uid, props }) {
+    super({ x: x - 4, y: y + 2, w: 24, h: 13, uid, props, solid: true, tags: ['beacon'] });
+    this.shadow = 12;
+  }
+
+  get lit() {
+    return this.state.flag(this.props.flag);
+  }
+
+  get light() {
+    return this.lit ? { r: 110, color: '#ffe6a0', dy: -20 } : null;
+  }
+
+  get verb() {
+    return 'look';
+  }
+
+  talk() {
+    this.adv.say(this.lit ? 'La Grande Lanterne. On doit la voir de tout Sylvelune !' : 'Une immense lanterne, froide et éteinte. Autrefois, elle devait éclairer toute la forêt.');
+  }
+
+  added() {
+    this.was = this.lit;
+  }
+
+  update() {
+    if (this.was || !this.lit) return;
+    this.was = true;
+    for (const [n, r, h, life] of [[60, 14, 40, 1.6], [90, 40, 60, 2.6], [90, 80, 50, 3.2]]) burst(this, 'star', { n, r, h, life });
+    this.world.camera?.shake(2, 0.4);
+  }
+
+  draw(r) {
+    tall(this).draw(r, this.lit ? 'beacon_1' : 'beacon_0', this.x - 4, this.y + this.h - 31);
   }
 }

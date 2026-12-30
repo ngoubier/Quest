@@ -483,7 +483,7 @@ export class PushBlock extends WorldObject {
 
 // ------------------------------------------------------------------ dalle de pression
 export class PressurePlate extends WorldObject {
-  /** props : { flag, sticky?: bool } — sticky : reste enfoncée une fois activée */
+  /** props : { flag, sticky?: bool, counter? } — sticky : reste enfoncée une fois activée ; counter : combien l'ont été */
   constructor({ x, y, uid, props }) {
     super({ x, y, w: 16, h: 16, uid, props, tags: ['plate'] });
     this.z = -1000; // toujours dessinée sous les personnages
@@ -497,6 +497,7 @@ export class PressurePlate extends WorldObject {
     if (now !== this.pressed) {
       this.pressed = now;
       this.world.game.audio.play(now ? 'plate_on' : 'plate_off');
+      if (now && this.props.counter && !this.state.flag(this.props.flag)) this.state.addCounter(this.props.counter);
       this.state.setFlag(this.props.flag, now);
     }
   }
