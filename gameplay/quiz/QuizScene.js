@@ -9,18 +9,23 @@ import { drawPanel } from '../../engine/index.js';
 // Écran de questions (énigmes scolaires) : QCM, réponse à écrire, image à nommer.
 // Après chaque réponse : correction bienveillante, avec la bonne réponse si besoin.
 // À la fin : bilan, puis onDone({ correct, total, results }).
+// Mode Quiz (`quittable`) : on feuillette les questions en glissant le doigt, en boucle (après la dernière, la première).
+// Une question répondue garde ses réponses, avec la bonne en vert. Le bilan vient quand tout est répondu.
 // En haut : qui demande (portrait), la matière, une étoile par question. En bas, sous la fenêtre : les boutons.
 
 const CONFETTI = ['#ffc53a', '#ef3f5b', '#36b35a', '#4aa8ff', '#ffffff', '#ff8ad0'];
 const PRAISE = ['Bravo !', 'Excellent !', 'Bien joué !', 'Super !', 'Parfait !'];
 const EMOJI_FONT = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',system-ui,sans-serif";
 
+/** Ce que chaque question garde quand on passe à une autre. */
+const PAGE = ['phase', 'options', 'sel', 'hintLevel', 'hintMsg', 'res', 'praise', 'spoke', 'flashT', 'triedVoice', 'showImage', 'draft'];
+
 export class QuizScene extends Scene {
   /**
    * @param {object} o
    * @param {{ left: () => number, spend: () => boolean }} [o.hints]
    *   indices du jeu (compteur) : 2 au plus par question, chacun coûte 1 indice
-   * @param {boolean} [o.quittable]  une croix arrête la série avant la fin (mode Quiz)
+   * @param {boolean} [o.quittable]  mode Quiz : une croix arrête la série avant la fin, et les questions se feuillettent
    */
   constructor({ questions, speaker = null, portrait = null, onDone = null, hints = null, quittable = false }) {
     super();
@@ -32,6 +37,11 @@ export class QuizScene extends Scene {
     this.onDone = onDone;
     this.rng = createRng(Date.now() % 1e9);
     this.results = [];
+    this.pages = []; // état de chaque question déjà vue
+    this.free = quittable;
+    this.tight = false; // correction serrée (petit écran)
+    this.slide = 0; // décalage de la question pendant un glissement
+    Object.defineProperty(this, 'swipes', { get: () => this.free && this.questions.length > 1 && this.phase !== 'summary' });
     if (quittable) (this.closable = 'screen'), (this.onCross = () => this._finish());
     this.optionHits = []; // zones des réponses à toucher, mises à jour par draw
   }
@@ -41,22 +51,28 @@ export class QuizScene extends Scene {
     // Safari (iPhone, iPad) n'accepte la voix que si elle est lancée PENDANT le toucher :
     // on écoute donc le toucher directement, sans attendre la boucle de jeu.
     this._onPointer = (e) => {
-      if (this.phase !== 'ask' && this.phase !== 'feedback') return;
+      if (this.swipes) return; // le jeu appelle onPress au lever du doigt
       const c = this.game.canvas.getBoundingClientRect();
       const x = ((e.clientX - c.left) * this.game.width) / c.width;
       const y = ((e.clientY - c.top) * this.game.height) / c.height;
-      const inside = (b) => b && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
-      // Boutons gérés ici, dans le geste (exigé pour la voix).
-      if (inside(this.sayButton)) return this._say();
-      if (inside(this.slowButton)) return this._say(0.5);
-      if (this.phase !== 'ask') return;
-      if (inside(this.hintButton)) return this._hint();
-      if (this.q.type !== 'dictation') return;
-      if (inside(this.listenButton)) this._listen();
-      else if (inside(this.fallbackButton)) this._fallback();
+      this.onPress(x, y);
     };
     this.game.canvas.addEventListener('pointerdown', this._onPointer);
     this._start(0);
+  }
+
+  /** Un toucher, dans le geste même. */
+  onPress(x, y) {
+    if (this.phase !== 'ask' && this.phase !== 'feedback') return;
+    const inside = (b) => b && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
+    // Boutons gérés ici, dans le geste (exigé pour la voix).
+    if (inside(this.sayButton)) return this._say();
+    if (inside(this.slowButton)) return this._say(0.5);
+    if (this.phase !== 'ask') return;
+    if (inside(this.hintButton)) return this._hint();
+    if (this.q.type !== 'dictation') return;
+    if (inside(this.listenButton)) this._listen();
+    else if (inside(this.fallbackButton)) this._fallback();
   }
 
   exit() {
@@ -69,19 +85,71 @@ export class QuizScene extends Scene {
     return this.questions[this.i];
   }
 
-  _start(i) {
-    this.i = i;
-    this.phase = 'ask';
+  /** L'état d'une question : gardé si on l'a déjà vue. */
+  _page(i) {
+    const q = this.questions[i];
+    return (this.pages[i] ??= {
+      phase: 'ask', options: q.type === 'choice' ? [...q.choices].sort(() => this.rng() - 0.5) : null, sel: 0,
+      hintLevel: 0, hintMsg: '', res: null, praise: '', spoke: false, flashT: 0, triedVoice: false, showImage: false, draft: '',
+    });
+  }
+
+  /** Range la question en cours. */
+  _keep() {
+    if (this.field.isOpen) this.draft = this.field.value;
+    if (this.i != null && this.phase !== 'summary') this.pages[this.i] = Object.fromEntries(PAGE.map((k) => [k, this[k]]));
+  }
+
+  /** Le doigt glisse : la question suit ; au lever, on change de question si le geste est assez long ou assez vif. */
+  onDrag(dx, end = null) {
+    this.dragging = !end;
+    this.slide = dx;
+    if (end && (Math.abs(dx) > this.game.width * 0.22 || (Math.abs(dx) > 14 && Math.abs(dx) / end.ms > 0.2))) this._turn(dx < 0 ? 1 : -1);
+  }
+
+  /** Question voisine, en boucle. */
+  _turn(d) {
+    const n = this.questions.length;
+    if (n < 2) return;
+    const from = this.slide;
+    this._keep();
+    Speech.stop();
+    this._start((this.i + d + n) % n);
+    this.slide = from + d * this.game.width; // l'ancienne question finit de sortir
+    this.game.audio.play('menu_move');
+  }
+
+  /** « Continuer » : la prochaine question sans réponse ; le bilan s'il n'y en a plus. */
+  _continue() {
+    const n = this.questions.length;
+    for (let d = 1; d < n; d++) {
+      const i = (this.i + d) % n;
+      if (this._page(i).res) continue;
+      this._keep();
+      return this._start(i);
+    }
+    this._keep();
+    this.phase = 'summary';
+    this.slide = 0;
     this.t = 0;
+    this.game.audio.play(this.correct === n ? 'quest_done' : 'menu_ok');
+  }
+
+  get finished() {
+    return this.results.length === this.questions.length;
+  }
+
+  _start(i) {
+    this.field.close();
+    this.i = i;
+    Object.assign(this, this._page(i));
+    this.t = this.res ? 9 : 0; // déjà répondue : ni confettis ni attente
+    this.slide = 0;
     const q = this.q;
     this.musicLevel = q.type === 'dictation' ? 0 : 0.35; // calme pour réfléchir, silence pour écouter le mot
     if (q.type === 'choice') {
-      this.options = [...q.choices].sort(() => this.rng() - 0.5);
-      this.sel = 0;
-      this.hintLevel = 0;
-      this.hintMsg = '';
-      if (q.listen && this.i >= 0) this._say(); // question à l'oreille : dite d'elle-même, et autant de fois qu'on veut
-    } else {
+      if (q.listen && !this.res) this._say(); // question à l'oreille : dite d'elle-même, et autant de fois qu'on veut
+    } else if (!this.res) {
       const numeric = q.type !== 'dictation' && /^[\d\s.,]+$/.test(String(q.answer));
       // Dictée : Tab = écouter (ou voir), ? = indice.
       const onKey = (e) => {
@@ -89,12 +157,8 @@ export class QuizScene extends Scene {
         if (q.type === 'dictation' && e.key === 'Tab') return this._listen(), true;
         return false;
       };
-      this.flashT = 0;
-      this.triedVoice = false;
-      this.showImage = false;
-      this.hintLevel = 0;
-      this.hintMsg = '';
       this.field.open(this.fieldBox, { onSubmit: (v) => this._answer(v), onKey, placeholder: 'Ta réponse', inputMode: numeric ? 'decimal' : 'text' });
+      if (this.draft) this.field.el.value = this.draft;
     }
   }
 
@@ -217,6 +281,10 @@ export class QuizScene extends Scene {
     const h = this.tall ? 25 : 15;
     const y = H - h - (this.tall ? 7 : 2);
     const half = (W - 16) / 2;
+    const aw = this.tall ? 32 : 30;
+    if (part === 'prev') return { x: 6, y, w: aw, h };
+    if (part === 'next') return { x: W - 6 - aw, y, w: aw, h };
+    if (part === 'mid') return this.swipes ? { x: 10 + aw, y, w: W - 20 - aw * 2, h } : this._foot('all');
     if (part === 'all') return { x: 6, y, w: W - 12, h };
     return { x: part === 'left' ? 6 : 10 + half, y, w: half, h };
   }
@@ -259,7 +327,12 @@ export class QuizScene extends Scene {
   }
 
   get skipButton() {
-    return this.q && this.phase === 'ask' ? this._foot('right') : null;
+    return this.q && this.phase === 'ask' ? this._foot(this.free ? 'mid' : 'right') : null;
+  }
+
+  /** Mode Quiz : une flèche à chaque bout de la rangée du bas. */
+  get arrows() {
+    return this.swipes ? [{ ...this._foot('prev'), d: -1 }, { ...this._foot('next'), d: 1 }] : [];
   }
 
   /** Bouton « Écouter » d'une question d'anglais : en bas de la fenêtre. */
@@ -307,6 +380,13 @@ export class QuizScene extends Scene {
   _drawFoot(r, s) {
     const size = this.tall ? 8.5 : 7;
     const keys = !onTouch();
+    const big = { kind: 'go', size: size + 2, font: s.titleFont ?? s.font };
+    for (const b of this.arrows) drawButton(r, b, b.d < 0 ? '‹' : '›', { kind: 'main', size: size + 7, font: s.font });
+    if (this.free && this.phase === 'summary') {
+      drawButton(r, this._foot('left'), 'Revoir', { ...big, kind: 'plain' });
+      return drawButton(r, this._foot('right'), 'Terminer', big);
+    }
+    if (this.free && this.phase !== 'ask') return drawButton(r, this._foot('mid'), this.finished ? 'Voir le bilan' : 'Continuer', big);
     if (this.phase !== 'ask') return drawButton(r, this._foot('all'), keys ? 'Continuer (Espace)' : 'Continuer', { kind: 'go', size: size + 2, font: s.titleFont ?? s.font });
     const left = this.hintsLeft;
     if (this.hintButton) drawButton(r, this.hintButton, `💡 Indice${keys && this.q.type === 'choice' ? ' (H)' : ''} · reste ${left}`, { kind: left > 0 ? 'gold' : 'off', size, font: s.font });
@@ -323,7 +403,8 @@ export class QuizScene extends Scene {
     if (this.phase !== 'ask') return;
     const q = this.q;
     const ok = checkAnswer(q, value);
-    this.results.push({ id: q.id, subject: q.subject, ok, given: value, prompt: describe(q), answer: q.answer, hints: this.hintLevel ?? 0, question: JSON.parse(JSON.stringify(q)) });
+    this.res = { id: q.id, subject: q.subject, ok, given: value, prompt: describe(q), answer: q.answer, hints: this.hintLevel ?? 0, question: JSON.parse(JSON.stringify(q)) };
+    this.results.push(this.res);
     this.hintMsg = '';
     this.field.close();
     this.phase = 'feedback';
@@ -341,6 +422,18 @@ export class QuizScene extends Scene {
   update(dt) {
     this.t += dt;
     const input = this.input;
+    if (!this.dragging && this.slide) this.slide = Math.abs(this.slide) < 0.5 ? 0 : this.slide * Math.exp(-dt * 16);
+    if (this.free) this._followField();
+    const leave = input.pressed('start') && !input.pressed('confirm');
+    if (this.free && leave && this.phase !== 'summary') return this._finish();
+    const arrow = this.arrows.find((b) => input.tappedIn(b));
+    // Au clavier, gauche et droite changent de question (sauf si les réponses sont sur deux colonnes).
+    const key = this.swipes && (this.phase !== 'ask' || (this.cols ?? 1) === 1) ? (input.pressed('right') ? 1 : 0) - (input.pressed('left') ? 1 : 0) : 0;
+    if (arrow || key) {
+      input.consumeTaps();
+      return this._turn(arrow?.d ?? key);
+    }
+    if (Math.abs(this.slide) > 4) return input.consumeTaps(); // la question arrive : on ne touche rien
     if (this.closable && this.phase === 'ask' && input.pressed('start') && !input.pressed('confirm')) return this._finish(); // Échap
     if (input.pressed('select')) this._say(); // touche Tab
     if ([this.sayButton, this.slowButton].some((b) => b && input.tappedIn(b))) input.consumeTaps(); // prononcé dans le geste (voir enter)
@@ -368,15 +461,12 @@ export class QuizScene extends Scene {
       if (input.pressed('secondary') && this.t > 0.2) this._answer(null); // « Je ne sais pas »
     } else if (this.phase === 'feedback') {
       if (this.t > 0.4 && this._next) {
-        if (this.i + 1 < this.questions.length) this._start(this.i + 1);
-        else {
-          this.phase = 'summary';
-          this.t = 0;
-          this.game.audio.play(this.correct === this.questions.length ? 'quest_done' : 'menu_ok');
-        }
+        this._continue();
       }
     } else if (this.phase === 'summary') {
-      if (this.t > 0.4 && this._next) {
+      if (this.free && this.t > 0.4 && input.tappedIn(this._foot('left'))) {
+        this._start(0);
+      } else if (this.t > 0.4 && this._next) {
         this._finish();
       }
     }
@@ -385,10 +475,18 @@ export class QuizScene extends Scene {
     input.consume('start');
   }
 
-  /** Passer à la suite : A, B, Start, ou toucher l'écran n'importe où. */
+  /** La saisie d'une réponse à écrire disparaît pendant le glissement, puis revient avec ce qui était écrit. */
+  _followField() {
+    if (this.phase !== 'ask' || this.q.type === 'choice') return;
+    if (this.slide && this.field.isOpen) (this.draft = this.field.value), this.field.close();
+    else if (!this.slide && !this.field.isOpen) this._keep(), this._start(this.i);
+  }
+
+  /** Passer à la suite : A, B, Start, ou toucher l'écran n'importe où (mode Quiz : le bouton du bas). */
   get _next() {
     const i = this.input;
-    return i.taps.length > 0 || i.pressed('action') || i.pressed('secondary') || i.pressed('start');
+    const foot = this.free && this._foot(this.phase === 'summary' ? 'right' : 'mid');
+    return (foot ? i.tappedIn(foot) : i.taps.length > 0) || i.pressed('action') || i.pressed('secondary') || i.pressed('start');
   }
 
   get correct() {
@@ -403,13 +501,14 @@ export class QuizScene extends Scene {
   /** Une étoile par question : gagnée, ratée, en cours, à venir. */
   _drawStars(r, right, y, rad) {
     const n = this.questions.length;
-    if (n > 8) return r.text(`${Math.min(n, this.i + 1)}/${n}`, right, y - 5, { color: '#ffffff', size: 9, font: this.game.style.font, bold: true, align: 'right' });
+    if (n > (this.free ? 10 : 8)) return r.text(`${Math.min(n, this.i + 1)}/${n}`, right, y - 5, { color: '#ffffff', size: 9, font: this.game.style.font, bold: true, align: 'right' });
     const step = rad * 2.3;
     for (let k = 0; k < n; k++) {
-      const res = this.results[k];
+      const res = k === this.i ? this.res : this.pages[k]?.res;
       const x = right - rad - (n - 1 - k) * step;
       const now = k === this.i && !res;
-      drawStar(r, x, y, now ? rad * 1.05 : rad, res?.ok ? '#ffc53a' : res ? '#a899c8' : now ? '#ffffff' : 'rgba(255,255,255,.28)', res?.ok ? '#cf8f12' : null);
+      if (this.free && k === this.i) roundRect(r, x - rad * 0.8, y + rad + 1.5, rad * 1.6, 1.8, 0.9, '#ffffff');
+      drawStar(r, x, y, now ? rad * 1.05 : rad, res?.ok ? '#ffc53a' : res ? (this.free ? '#ff8a6a' : '#a899c8') : now ? '#ffffff' : 'rgba(255,255,255,.28)', res?.ok ? '#cf8f12' : null);
     }
   }
 
@@ -422,7 +521,7 @@ export class QuizScene extends Scene {
     if (pic) drawPic(r, pic, 6, p.y - ps + (tall ? 2 : 5), ps);
     const x = pic ? ps + 10 : 10;
     const font = s.titleFont ?? s.font;
-    const n = Math.min(this.questions.length, 8);
+    const n = Math.min(this.questions.length, this.free ? 10 : 8);
     const rad = tall ? 6 : 5;
     const cross = this.closable ? 22 : 0; // place de la croix
     const starsW = n * rad * 2.3 + 4 + cross;
@@ -471,12 +570,30 @@ export class QuizScene extends Scene {
     drawNight(r);
     const p = this.panelBox;
     this._drawHead(r, s);
-    drawPanel(r, p.x, p.y, p.w, p.h, s);
+    const sheet = () => {
+      drawPanel(r, p.x, p.y, p.w, p.h, s);
+      if (this.phase === 'summary') this._drawSummary(r, s, p);
+      else this._drawQuestion(r, s, { ...p, W });
+    };
+    if (this.slide) this._drawSlide(r, sheet);
+    else sheet();
     this._drawFoot(r, s);
-    if (this.phase === 'summary') this._drawSummary(r, s, p);
-    else this._drawQuestion(r, s, { ...p, W });
-    const won = this.phase === 'feedback' ? this.results.at(-1).ok : this.phase === 'summary' && this.correct === this.questions.length;
+    const won = this.phase === 'feedback' ? this.res.ok : this.phase === 'summary' && this.correct === this.questions.length;
     if (won) this._drawConfetti(r);
+  }
+
+  /** Pendant un glissement : la question en cours décalée, et sa voisine à côté. */
+  _drawSlide(r, sheet) {
+    const c = r.ctx;
+    const n = this.questions.length;
+    const side = this.slide < 0 ? 1 : -1;
+    const shifted = (x) => (c.save(), c.translate(x, 0), sheet(), c.restore());
+    shifted(this.slide);
+    const mine = Object.fromEntries([...PAGE, 'i', 'optionHits', 'cols'].map((k) => [k, this[k]]));
+    this.i = (this.i + side + n) % n;
+    Object.assign(this, this._page(this.i));
+    shifted(this.slide + side * r.width);
+    Object.assign(this, mine);
   }
 
   _drawSummary(r, s, { x, y, w, h }) {
@@ -498,6 +615,7 @@ export class QuizScene extends Scene {
   _drawQuestion(r, s, { x, y, w, h, W }) {
     const q = this.q;
     let ty = y + 8;
+    this.tight = false;
     if (this.ear && this.sayButton) ty = this.sayButton.y + this.sayButton.h + 4;
     if (isBig(q.image) && this.wide) {
       // Écran large : l'image à gauche, la question et les réponses à droite.
@@ -507,7 +625,7 @@ export class QuizScene extends Scene {
       return this._drawBody(r, s, { x: x + pw, y, w: w - pw, h, ty });
     }
     if (q.image && typeof q.image === 'object') {
-      ty += this._drawBoard(r, q.image, W / 2, ty + 2, { w: w - 20, h: !isBig(q.image) ? 44 : isTall(r) ? 118 : 58 }) + 8;
+      ty += this._drawBoard(r, q.image, W / 2, ty + 2, { w: w - 20, h: this._imageRoom(r, w, h) }) + 8;
     } else if (q.image && q.type !== 'dictation') {
       const count = [...q.image].length;
       const size = count > 6 ? 16 : count > 3 ? 22 : 34;
@@ -549,6 +667,61 @@ export class QuizScene extends Scene {
     this._drawBody(r, s, { x, y, w, h, ty });
   }
 
+  /** Hauteur laissée à l'image, au-dessus de la question. À la correction, elle rapetisse s'il le faut pour que l'explication tienne. */
+  _imageRoom(r, w, h) {
+    const q = this.q;
+    const tall = isTall(r);
+    const full = !isBig(q.image) ? 44 : tall ? 118 : 58;
+    if (this.phase !== 'feedback') return full;
+    const least = Math.min(full, tall ? 40 : 20);
+    // Place juste : question plus petite et sans « Bravo ! », pour garder toutes les réponses affichées.
+    for (const tight of [false, true]) {
+      this.tight = tight;
+      const left = this._room(r, w, h) - this._marks(r, w).least;
+      if (this.free && q.type === 'choice' && left >= least) return Math.min(full, left);
+    }
+    this.tight = false;
+    return Math.min(full, Math.max(least, this._room(r, w, h) - this._correction(r, w).needed));
+  }
+
+  get promptSize() {
+    return !this.tall ? 9 : this.tight && this.phase === 'feedback' ? 10 : 13;
+  }
+
+  /** Hauteur qui reste pour l'image et la correction, une fois la question écrite. */
+  _room(r, w, h) {
+    const ps = this.promptSize;
+    return h - 40 - (this.tall ? 6 : 0) - (this.sayButton ? this.sayButton.h + 4 : 0) - this._wrapped(r, this.q.prompt, w - 24, ps).length * (ps + 3);
+  }
+
+  /** Textes et hauteur de la correction. */
+  _correction(r, w) {
+    const { q, res } = this;
+    const tall = isTall(r);
+    const big = tall ? 24 : 15;
+    const as = q.kind === 'image' ? (tall ? 40 : 24) : tall ? 13 : 10;
+    const es = tall ? 9 : 7.5;
+    const answer = this._wrapped(r, q.answer, w - 24, as);
+    const explain = q.explain ? this._wrapped(r, q.explain, w - 28, es) : [];
+    const lead = res.ok ? 0 : es + 4;
+    return { big, as, es, answer, explain, lead, needed: big + 6 + lead + answer.length * (as + 3) + 6 + explain.length * (es + 3) };
+  }
+
+  /** Mesures des réponses marquées : colonnes, texte dessous, plus petite hauteur possible. */
+  _marks(r, w) {
+    const { q, options } = this;
+    const tall = isTall(r);
+    const es = tall ? 9 : 7.5;
+    const big = this.tight ? 0 : tall ? 17 : 12;
+    const explain = q.explain ? this._wrapped(r, q.explain, w - 28, es) : [];
+    const under = 4 + (big && big + 7) + explain.length * (es + 3);
+    const half = (w - 22) / 2;
+    const cols = (!tall || this.tight) && options.every((o) => r.measure(`✓ ${o}`, 8, this.game.style.font, true) < half - 12) ? 2 : 1;
+    const rows = Math.ceil(options.length / cols);
+    const low = tall ? 18 : 13;
+    return { es, big, explain, under, cols, rows, low, least: under + rows * low };
+  }
+
   /** Écran assez large pour deux colonnes ? */
   get wide() {
     return this.game.width >= 230 && !isTall(this.game.renderer);
@@ -561,7 +734,7 @@ export class QuizScene extends Scene {
     const prompt = q.type === 'dictation' ? '' : q.prompt;
     // Écran haut (téléphone tenu droit) : question et réponses plus grandes.
     const tall = isTall(r);
-    const ps = tall ? 13 : 9;
+    const ps = this.promptSize;
     if (tall && prompt) ty += 6;
     for (const line of prompt ? this._wrapped(r, prompt, w - 24, ps) : []) {
       r.fitText(line, mid, ty, w - 16, { color: s.text, size: ps, font: s.font, align: 'center' });
@@ -603,15 +776,10 @@ export class QuizScene extends Scene {
     }
 
     // Correction, au milieu de la place qui reste.
-    const res = this.results[this.results.length - 1];
+    const res = this.res;
+    if (this.free && q.type === 'choice' && this._drawMarked(r, s, { x, y, w, h, ty })) return;
     const font = s.titleFont ?? s.font;
-    const big = tall ? 24 : 15;
-    const as = q.kind === 'image' ? (tall ? 40 : 24) : tall ? 13 : 10;
-    const es = tall ? 9 : 7.5;
-    const answer = this._wrapped(r, q.answer, w - 24, as);
-    const explain = q.explain ? this._wrapped(r, q.explain, w - 28, es) : [];
-    const lead = res.ok ? 0 : es + 4;
-    const needed = big + 6 + lead + answer.length * (as + 3) + 6 + explain.length * (es + 3);
+    const { big, as, es, answer, explain, lead, needed } = this._correction(r, w);
     const floor = this._floor(y + h - 4) - 2;
     let fy = Math.max(ty, Math.min(floor - needed, ty + Math.max(0, floor - ty - needed) * 0.4));
     const title = res.ok ? this.praise : res.given == null ? 'Pas grave !' : 'Presque !';
@@ -630,6 +798,32 @@ export class QuizScene extends Scene {
       r.fitText(l, mid, fy, w - 16, { color: s.text, size: es, font: s.font, align: 'center' });
       fy += es + 3;
     }
+  }
+
+  /** Question répondue du mode Quiz : la bonne réponse en vert, celle de l'enfant en rouge si elle est fausse. Rend false si la place manque. */
+  _drawMarked(r, s, { x, y, w, h, ty }) {
+    const { q, res } = this;
+    const tall = isTall(r);
+    const mid = x + w / 2;
+    const { es, big, explain, under, cols, rows, low } = this._marks(r, w);
+    const free = this._floor(y + h - 4) - 2 - ty;
+    const row = Math.min(tall ? 28 : 18, (free - under) / rows);
+    if (row < low - 1) return false;
+    const bw = (w - 22) / cols;
+    const size = q.kind === 'image' ? row * 0.58 : Math.min(tall ? 11 : 8, row * 0.55);
+    this.options.forEach((o, i) => {
+      const good = o === q.answer;
+      const mine = !good && o === res.given;
+      drawButton(r, { x: x + 11 + (i % cols) * bw, y: ty + Math.floor(i / cols) * row, w: bw - (cols - 1) * 3, h: row - 2.5 }, `${good ? '✓ ' : mine ? '✗ ' : ''}${o}`, { kind: good ? 'go' : mine ? 'stop' : 'off', size, font: s.font });
+    });
+    let fy = ty + rows * row + (big ? 6 : 4);
+    if (big) r.fitText(res.ok ? this.praise : res.given == null ? 'Pas grave !' : 'Presque !', mid, fy, w - 16, { color: res.ok ? s.good : '#c2561a', size: big, font: s.titleFont ?? s.font, bold: true, align: 'center' });
+    fy += big && big + 5;
+    for (const l of explain) {
+      r.fitText(l, mid, fy, w - 16, { color: s.text, size: es, font: s.font, align: 'center' });
+      fy += es + 3;
+    }
+    return true;
   }
 }
 
