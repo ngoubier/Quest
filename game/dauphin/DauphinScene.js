@@ -20,6 +20,6 @@ export class DauphinScene extends Level3DScene {
   open([{ openScreen }, { dive }]) {
     const { state, ride } = this, name = ride ? 'ride' : 'dolphin', best = state.counter(`${name}_lights`);
     this.screen = openScreen({ best, stars: state.counter(`${name}_stars`), ride });
-    this.play = dive(this.screen.root, { ...this.common, best, ride, onFinish: (r) => (this.coins += keepSea(state, r, ride)) });
+    this.play = dive(this.screen.root, { ...this.common, best, ride, friend: ride && !state.flag('sy_dolphin') ? 'Sorbet' : 'Plouf', onFinish: (r) => (this.coins += keepSea(state, r, ride)) });
   }
 }

@@ -15,7 +15,7 @@ const RANGE = 34, CONE = 0.62, SEAT = [0, 0.2, 0.05];
 
 /** @param {object} k ce que dauphin.js prête : état, sons, effets, dauphins */
 export function tridentRide(k) {
-  const { S, P, fx, lake, clams, jelly, audio, burst, fizz, count, bonus, goal, say, fanfare, stage, later, press, teach, hushTeach, ping, U } = k;
+  const { friend, S, P, fx, lake, clams, jelly, audio, burst, fizz, count, bonus, goal, say, fanfare, stage, later, press, teach, hushTeach, ping, U } = k;
   const { make, mats, dye } = lake, V = new THREE.Vector3(), F = new THREE.Vector3(), W = new THREE.Vector3(), mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
 
   // ---------------------------------------------------------------- le trident, dans la main droite
@@ -65,7 +65,7 @@ export function tridentRide(k) {
 
   const STAGES = {
     1: () => { goal('Casse le corail rouge : 0 sur 3'); teach(`Tiens-toi bien ! Du corail rouge bloque la première clé. Avance vers lui, puis ${press} !`); },
-    2: () => { goal('Suis Plouf dans les algues'); say('perline', 'La première clé ! La deuxième est dans la forêt d’algues. Plouf nous montre le chemin.', 6000); },
+    2: () => { goal(`Suis ${friend} dans les algues`); say('perline', `La première clé ! La deuxième est dans la forêt d’algues. ${friend} nous montre le chemin.`, 6000); },
     3: () => { goal('Repousse les méduses : 0 sur 3'); say('plouf', 'La clé est dans ce coquillage, là-bas ! Ton trident repousse les méduses, sans leur faire mal.', 6500); },
     4: () => { goal('Ouvre la grille de corail'); say('perline', 'Deux clés ! Et voici une grille. Vise la bulle qui porte la bonne réponse.', 6000); k.setQuiz(0); },
     5: () => { goal('Trouve la clé dans la grotte'); say('perline', `Il fait noir ? Lance ton trident : il éclaire tout ! Cherche le corail qui brille.`, 7000); },
@@ -75,7 +75,7 @@ export function tridentRide(k) {
   };
   const events = (dt) => { const st = S.stage, t = S.time;
     S.aim = look(); S.thrust = max(0, (S.thrust ?? 0) - dt * 2.4);
-    if (st === 1 && !S.tuto && S.t - S.hint > 13) { S.hint = S.t; say('perline', 'Regarde Plouf : il attend près du corail rouge.', 3800); }
+    if (st === 1 && !S.tuto && S.t - S.hint > 13) { S.hint = S.t; say('perline', `Regarde ${friend} : il attend près du corail rouge.`, 3800); }
     if (st === 2 && S.z < -84) stage(3);
     if (st === 3 && !S.key && S.t - S.hint > 15) { S.hint = S.t; say('plouf', 'Les méduses qui gardent la clé sont au bout des algues, à gauche !', 3800); }
     if (st === 5 && !S.key && S.t - S.hint > 12) { S.hint = S.t; if (t - S.echoAt > 6) say('perline', 'Lance ton trident, il éclaire la grotte ! La clé est au fond, à droite.', 4200); }

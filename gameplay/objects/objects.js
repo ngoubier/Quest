@@ -252,6 +252,8 @@ export class Npc extends WorldObject {
    *           gives?: ['id de quête'],              // quêtes qu'il donne  → « ! » doré
    *           involved?: ['id de quête'],           // quêtes où il intervient → « ? » quand elles sont en cours
    *           dialogue: [{ when?: condition, do: [actions] }, ...] }  (première règle vraie)
+   *           object?: 'ride_trident',              // image de la planche 'objects' : ce n'est pas quelqu'un, mais une chose qui parle ou fait parler
+   *           verb?: 'ride',                        // mot du bouton Action ('talk' si rien)
    *           echo?: [règles]                      // un animal : ce qu'il raconte quand on lui lance le sort Écho
    */
   constructor({ x, y, uid, props }) {
@@ -311,7 +313,7 @@ export class Npc extends WorldObject {
   }
 
   get verb() {
-    return 'talk';
+    return this.props.verb ?? 'talk';
   }
 
   talk(hero) {
@@ -342,8 +344,9 @@ export class Npc extends WorldObject {
   draw(r) {
     if (!this.present) return;
     const s = this.world.game.themes.current.sprites.chars;
-    s.draw(r, this.anim.frame, this.x - 3, this.y - 8, { flipX: this.facing === 'left' });
-    const top = this.y - 10;
+    if (this.props.object) objSheet(this).draw(r, this.props.object, this.x - 3, this.y - 8);
+    else s.draw(r, this.anim.frame, this.x - 3, this.y - 8, { flipX: this.facing === 'left' });
+    const top = this.y - (this.props.object ? 16 : 10);
     const m = this.marker;
     if (m) drawMarker(r, this.cx, top - 9, m); // immobile : il ne saute pas de haut en bas
     // Prénom quand le héros s'approche
