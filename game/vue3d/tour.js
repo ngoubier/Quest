@@ -39,11 +39,11 @@ MODELS.porte = [(k) => {
 }, (j, s) => { j.head.position.y = j.head.userData.rest.y + sin(s.t * 1.6) * 0.012; j.head.rotation.z = sin(s.t * 1.1) * 0.03; }, { size: 0.98, fixed: true }];
 
 // ------------------------------------------------------------------ Lueur, la petite lumière
-const glowing = (p, y, r) => { p.ball('#fff2b0', 0, y, 0, r, r, r, undefined, true).ball('#ffd35a', 0, y - r * 0.06, -r * 0.12, r * 1.06, r * 1.02, r * 0.98); for (const [x, q] of [[-0.35, 0.95], [0, 1.25], [0.35, 0.95]]) p.tube('#ffe27a', [[x * r, y + r * 0.8, 0], [x * r * 1.4, y + r * q * 1.15, 0], [x * r * 2, y + r * q * 1.4, 0]], r * 0.13, r * 0.04, true); };
+const glowing = (p, y, r) => { p.ball('#fff2b0', 0, y, 0, r, r, r, undefined, true).ball('#ffd35a', 0, y - r * 0.06, -r * 0.12, r * 1.06, r * 1.02, r * 0.98, undefined, true); for (const [x, q] of [[-0.35, 0.95], [0, 1.25], [0.35, 0.95]]) p.tube('#ffe27a', [[x * r, y + r * 0.8, 0], [x * r * 1.4, y + r * q * 1.15, 0], [x * r * 2, y + r * q * 1.4, 0]], r * 0.13, r * 0.04, true); };
 MODELS.lueur = [(k) => {
   const b = k.part('body', 0, 0.55, 0);
   glowing(b, 0.55, 0.24);
-  b.ball('#fff6cc', 0, 0.54, 0.07, 0.215, 0.2, 0.19);
+  b.ball('#fff6cc', 0, 0.54, 0.07, 0.215, 0.2, 0.19, undefined, true);
   b.eyes(0.58, 0.225, 0.085, 0.05, { look: 0.62 }).ball('#e88a4a', 0, 0.475, 0.245, 0.045, 0.02, 0.02);
   for (const s of TWO) b.ball('#ffb08a', s * 0.14, 0.5, 0.215, 0.036, 0.024, 0.02).ball('#ffe27a', s * 0.25, 0.5, 0.03, 0.055, 0.04, 0.04);
 }, (j, s) => { j.body.position.y = j.body.userData.rest.y + sin(s.t * 2.4) * 0.07; j.body.rotation.z = sin(s.t * 1.7) * 0.08; }, { size: 0.95 }];

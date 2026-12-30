@@ -413,7 +413,7 @@ export const ILES_MAPS = {
         rest: 1.4,
         shieldText: '« BROUM ! Hein ? Qui me renvoie mon tonnerre ? Réponds plutôt à ma question ! »',
         resistText: 'L’épée passe à travers le vent. Renvoie-lui son tonnerre, avec le sort Écho !',
-        defeatedText: 'Orageon se dégonfle... Ce n’était qu’un petit mouton-nuage ensorcelé !',
+        defeatedText: 'Orageon se dégonfle... C’était un mouton !',
       },
       P: {
         type: 'npc',

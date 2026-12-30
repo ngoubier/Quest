@@ -246,7 +246,7 @@ const MALOMBRE = {
   rest: 1.5,
   shieldText: '« Encore un sort ? Mes ombres ne partiront que si tu réponds juste ! »',
   resistText: 'L’épée passe à travers ses ombres. Il faut un sort !',
-  defeatedText: 'Les ombres s’envolent... Sous la capuche, il y a un vieil elfe tout seul.',
+  defeatedText: 'Les ombres s’envolent ! Malombre est vaincu.',
   phases: [
     { above: 6, meltWith: 'grow', shots: 'umbra', moves: ['volley', 'decoys'], resistText: 'Ses ombres arrêtent l’épée ! Mais ses grands bois... Les lianes adoreraient s’y accrocher : sort Croissance !', shieldText: '« Des lianes, dans mes bois ? Elles ne serreront que si tu réponds juste ! »' },
     { above: 3, meltWith: 'lift', shots: 'umbra', moves: ['sweep', 'ring'], text: 'Assez de jardinage ! Je m’accroche à ma tour, et plus rien ne me fera bouger !', resistText: 'Il s’accroche au sol de toutes ses forces. Fais-le décoller, avec le sort Lévitation !', shieldText: '« Hé ! Mes pieds ! Repose-moi... ou réponds juste, si tu en es capable ! »' },

@@ -83,6 +83,9 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   const STARS = min(mobile ? 260 : 420, holes.length * 2), dots = new THREE.BufferGeometry(), sp = new Float32Array(STARS * 3), sc = new Float32Array(STARS * 3), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (const i of range(STARS)) { const [x, y] = holes[floor(hash(i, 1, 71) * holes.length)]; sp.set([x + hash(i, 2, 71), -0.9 - hash(i, 3, 71) * 5, y + hash(i, 4, 71)], i * 3); }
   dots.setAttribute('position', new THREE.BufferAttribute(sp, 3)); dots.setAttribute('color', new THREE.BufferAttribute(sc, 3)); mats.dots = glowDots(0.3); const sky = new THREE.Points(dots, mats.dots); sky.frustumCulled = false; root.add(sky);
+  // la Grande Lanterne : un grand halo doré quand elle se rallume
+  const lamp = world.entities.find((e) => e.has?.('beacon')); let halo = null;
+  if (lamp) { const spot = glowDots(1); mats.halo = new THREE.MeshBasicMaterial({ map: spot.map, color: '#ffc860', transparent: true, opacity: 0.75, blending: 2, depthWrite: false, depthTest: false }); spot.dispose(); halo = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), mats.halo); halo.position.set(lamp.cx / 16, 1.4, lamp.cy / 16); halo.rotation.x = -0.8; halo.renderOrder = 7; halo.visible = false; root.add(halo); }
   const tints = ['#ffffff', '#bfe4ff', '#ffe9b8', '#d8c4ff'].map((c) => new THREE.Color(c));
 
   // le grand vent : des filets d'air
@@ -93,6 +96,7 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   const tick = (time) => {
     const dt = min(0.1, max(0, time - last)); last = time;
     for (const i of range(STARS)) { const k = 0.55 + hash(i, 5, 71) * 0.45 + (still ? 0 : sin(time * (0.6 + hash(i, 6, 71)) + i) * 0.2), c = tints[i % 4]; sc[i * 3] = c.r * k; sc[i * 3 + 1] = c.g * k; sc[i * 3 + 2] = c.b * k; } dots.attributes.color.needsUpdate = true;
+    if (halo) halo.visible = !!lamp.lit;
     if (wind) { for (let i = 0; i < wind.count; i++) { const life = (still ? 0.5 : time) * (0.55 + hash(i, 1, 51) * 0.4) + hash(i, 2, 52) * 9, turn = floor(life), q = life - turn, [a, b] = gales[floor(hash(i, turn, 53) * gales.length)]; V.set(a - 1.6 + q * 4.2, 0.18 + hash(i, turn, 54) * 0.9, b + hash(i, turn, 55)); S.setScalar(max(0.001, sin(q * PI)) * (0.7 + hash(i, 3, 56) * 0.6)); wind.setMatrixAt(i, M.compose(V, Q, S)); } wind.instanceMatrix.needsUpdate = true; }
     for (const v of vines) { if (v.grow < 1 && v.out()) v.grow = min(1, v.grow + dt * 0.8); const e = smooth(0, 1, v.grow); v.group.visible = v.grow > 0; v.group.scale.set(1, 0.3 + 0.7 * e, max(0.01, e)); }
   };
