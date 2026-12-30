@@ -129,7 +129,7 @@ export const SYLVE_TILES = {
   },
 };
 
-export const SYLVE_OBJECT_FRAMES = [...Object.keys(SYLVE_ART), 'vine_seed', 'lamp_seed', 'soil_plot', 'rune_rock', 'magic_cauldron', 'wisp_0', 'wisp_1', 'toad_0', 'toad_1', 'mud_0', 'mud_1', 'burrow', 'burrow_shut', 'tongue', 'tongue_tip', 'nimbus_0', 'nimbus_1', 'zap_0', 'zap_1', 'bolt', 'umbra_0', 'umbra_1'];
+export const SYLVE_OBJECT_FRAMES = [...Object.keys(SYLVE_ART), 'vine_seed', 'lamp_seed', 'soil_plot', 'rune_rock', 'magic_cauldron', 'wisp_0', 'wisp_1', 'toad_0', 'toad_1', 'mud_0', 'mud_1', 'burrow', 'burrow_shut', 'tongue', 'tongue_tip', 'nimbus_0', 'nimbus_1', 'zap_0', 'zap_1', 'bolt', 'umbra_0', 'umbra_1', 'ride_trident'];
 
 export function paintSylveObject(c, name) {
   if (SYLVE_ART[name]) return paintRows(c, SYLVE_ART[name]);
@@ -173,6 +173,14 @@ export function paintSylveObject(c, name) {
       P(c, 7, 2, 2, 2, lamp ? '#ffe9a0' : '#e8ffb0');
       return;
     }
+    case 'ride_trident': // le trident de Perline, planté au bout du ponton, avec son ruban rose
+      P(c, 7, 4, 2, 11, '#c8a040');
+      P(c, 3, 3, 10, 2, '#e8c860');
+      for (const x of [3, 7, 11]) (P(c, x, 0, 2, 4, '#e8c860'), P(c, x, 0, 2, 1, '#fff4c0'));
+      P(c, 5, 7, 6, 2, '#f08cc0');
+      P(c, 4, 9, 2, 3, '#d86aa0');
+      P(c, 5, 14, 6, 1, '#8a6ab0');
+      return;
     case 'soil_plot':
       P(c, 1, 5, 14, 9, '#5e3a1c');
       P(c, 2, 5, 12, 8, '#8a5a2e');

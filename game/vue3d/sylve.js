@@ -206,7 +206,7 @@ const rock = (p) => {
   for (const [x, y] of [[-0.05, 0.38], [0.0, 0.47], [0.05, 0.55]]) for (const s of TWO) p.tube('#d0b8ff', [[x, y, 0.505], [x + s * 0.07 - 0.02, y + 0.09 - s * 0.03, 0.49]], 0.014, 0.008, true);
 };
 /** Trop grands pour une case : ils ont droit à toute leur hauteur. */
-export const TALL = new Set(['lamptree_0', 'lamptree_1', 'starhouse', 'bolt', 'beacon_0', 'beacon_1']);
+export const TALL = new Set(['lamptree_0', 'lamptree_1', 'starhouse', 'bolt', 'beacon_0', 'beacon_1', 'ride_trident']);
 const cork = (p, y, s = 1) => p.cyl('#e8f0ff', 0, y, 0, 0.07 * s, 0.08 * s, 0.16).cyl('#a87a4a', 0, y + 0.11, 0, 0.065 * s, 0.075 * s, 0.09);
 /** Livre fermé, debout : couverture, tranche des pages, coins dorés. */
 const tome = (p, c, y, w, h, d) => { p.box(c, 0, y, 0, w, h, d, undefined, 0.12).box('#f4ecd4', 0.03, y, 0, w, h - 0.07, d - 0.06).box(c, -w / 2, y, 0, 0.05, h, d + 0.01, undefined, 0.3); for (const s of TWO) for (const e of TWO) p.box('#e8c860', s * (w / 2 - 0.05), y + e * (h / 2 - 0.05), 0, 0.1, 0.1, d + 0.012, undefined, 0.2); };
@@ -238,6 +238,14 @@ export const SYLVE_OBJECTS = {
   moon_petal: obj((p) => { for (let i = 0; i < 5; i++) { const a = i * 1.257; p.ball(i % 2 ? '#e4e0ff' : '#ffffff', sin(a) * 0.18, 0.42 + cos(a) * 0.18, 0, 0.1, 0.17, 0.05, [0, 0, -a]); } p.ball('#a8f4ff', 0, 0.42, 0.05, 0.075, 0.075, 0.05, undefined, true); }),
   star_seed: obj((p) => { p.ball('#a8743e', 0, 0.24, 0, 0.19, 0.22, 0.18).ball('#7a5028', 0, 0.36, 0, 0.2, 0.1, 0.19).cyl('#6ac84a', 0, 0.48, 0, 0.02, 0.03, 0.14); star(p, 0, 0.64, 0, 0.17); }),
   vine_seed: obj(seed('#f0ffb0')),
+  ride_trident: obj((p) => {
+    const G = '#f0c040', H = '#fff0a0';
+    p.cyl('#c89a2a', 0, 0.62, 0, 0.042, 0.05, 1.24).tube(G, [[-0.3, 1.72, 0], [-0.29, 1.4, 0], [0, 1.28, 0], [0.29, 1.4, 0], [0.3, 1.72, 0]], 0.05, 0.05).cyl(G, 0, 1.52, 0, 0.05, 0.05, 0.5);
+    for (const x of [-0.3, 0, 0.3]) p.cyl(H, x, 1.84, 0, 0.004, 0.075, 0.2);
+    p.ball('#7ae0ff', 0, 1.28, 0.05, 0.085, 0.085, 0.07, undefined, true);
+    p.ring('#f08cc0', 0, 0.98, 0, 0.065, 0.045, [PI / 2, 0, 0]).tube('#f08cc0', [[0.05, 0.98, 0.04], [0.2, 0.9, 0.08], [0.24, 0.66, 0.06]], 0.045, 0.02).tube('#d86aa0', [[-0.03, 0.98, 0.06], [0.08, 0.8, 0.12], [0.07, 0.56, 0.1]], 0.045, 0.02);
+    for (let i = 0; i < 7; i++) { const a = i * 0.9; p.ball(['#ff8a9a', '#c89ae8', '#f8d8b0'][i % 3], sin(a) * 0.17, 0.05, cos(a) * 0.15, 0.1, 0.08, 0.09); }
+  }),
   lamp_seed: obj(seed('#ffd98a')),
   soil_plot: obj((p) => { p.ball('#5a3a20', 0, 0.02, 0, 0.5, 0.1, 0.43); for (const z of [-0.22, 0, 0.22]) p.ball('#7a5230', 0, 0.09, z, 0.36, 0.055, 0.08); star(p, 0, 0.2, 0.02, 0.1); for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * PI; p.ball(i % 2 ? '#c4bccc' : '#a8a0b4', sin(a) * 0.47, 0.07, cos(a) * 0.4, 0.1, 0.09, 0.09); } }),
   rune_rock: obj(rock),

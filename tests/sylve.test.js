@@ -956,20 +956,26 @@ test('Grand vol : tout est à portée d’Azurine, et chaque calcul a une seule 
   }
 });
 
-test('Dauphin : Perline attend dans la mer, au bord de sa plage ; on devient dauphin, puis on monte sur son dos', () => {
+test('Dauphin : Perline attend dans la mer, au bord de sa plage ; on devient dauphin ; son trident, au bout du ponton, fait monter sur son dos', () => {
   const beach = MAPS.sylve_plage, legend = { ...LEGEND, ...beach.legend };
   for (const [ch, o] of Object.entries(beach.objects)) legend[ch] = { tile: o.tile ?? 'sand', marker: o.type, props: o };
   const { tilemap, markers } = Tilemap.fromAscii({ rows: beach.rows, legend, tileset });
   applyDecor(beach, DECOR_KINDS, tilemap, markers);
-  const perline = markers.find((m) => m.props.sprite === 'perline'), state = new GameState();
+  const perline = markers.find((m) => m.props.sprite === 'perline' && !m.props.object), trident = markers.find((m) => m.props.object === 'ride_trident'), state = new GameState();
   assert.ok(!land().markers.some((m) => m.props.sprite === 'perline'), 'elle n’est plus au lac de lune');
   assert.equal(tilemap.nameAt(perline.tx, perline.ty), 'sea', 'elle est dans l’eau');
+  assert.equal(tilemap.nameAt(trident.tx, trident.ty), 'pier', 'il est sur le ponton');
+  assert.ok(Math.hypot(trident.tx - perline.tx, trident.ty - perline.ty) > 4, 'deux entrées bien séparées');
   const shore = walk(tilemap, [14, 14]);
   for (const m of markers) assert.ok(beside(shore, m), `${m.name} en ${m.tx},${m.ty}`);
   const adv = village(state), scenes = [];
   let asked = null;
   Object.assign(adv.ctx, { ask: (q, { choices }) => (asked = choices), game: { ...adv.game, scenes: { push: (s) => scenes.push(s) } } });
-  const talk = () => runActions(perline.props.dialogue.find((r) => !r.when || check(r.when, state)).do, adv.ctx);
+  const talk = (who = perline) => runActions(who.props.dialogue.find((r) => !r.when || check(r.when, state)).do, adv.ctx);
+  talk(trident);
+  assert.equal(state.quests.tresor_perline.status, 'active', 'sans attendre Plouf');
+  asked[1].onSelect();
+  delete state.quests.tresor_perline;
   talk();
   assert.equal(state.quests.dauphin.status, 'active', 'même si on répond « Pas maintenant »');
   assert.equal(asked.length, 2, 'd’abord, retrouver Plouf');
@@ -983,9 +989,10 @@ test('Dauphin : Perline attend dans la mer, au bord de sa plage ; on devient dau
   adv.quests.evaluate();
   assert.equal(state.quests.dauphin.status, 'done');
   talk();
+  assert.equal(asked.length, 2, 'Perline ne propose que de devenir dauphin');
+  asked[0].onSelect();
+  talk(trident);
   assert.equal(state.quests.tresor_perline.status, 'active');
-  assert.equal(asked.length, 3);
-  asked[1].onSelect();
   asked[0].onSelect();
   assert.deepEqual(scenes.map((s) => s.ride), [false, false, true]);
   assert.equal(keepSea(state, { lights: 50, stars: 1 }, true), 10);

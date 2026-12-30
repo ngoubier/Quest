@@ -1,5 +1,5 @@
 // PERLINE, la maman dauphin rose, au bord de la mer de Sylvelune (carte `sylve_plage`). Elle change le héros en dauphin pour
-// retrouver Plouf ; puis, à son tour, elle rend service : le héros monte sur son dos, trident à la main. Les deux niveaux : game/dauphin/.
+// retrouver Plouf. Son trident, au bout du ponton, est l'autre entrée : le héros monte sur son dos, trident à la main. Les deux niveaux : game/dauphin/.
 // On y va quand le petit d'Étoile est retrouvé ; on replonge autant de fois qu'on veut.
 import { DauphinScene } from '../dauphin/DauphinScene.js';
 
@@ -28,7 +28,7 @@ export const DAUPHIN_QUESTS = [
       {
         goal: 'Monter sur le dos de Perline et trouver le trésor du palais englouti',
         done: 'sy_treasure',
-        hints: [HOME, 'Ton trident casse le corail, repousse les méduses et éclaire la grotte. Il vise tout seul ce qui est devant toi.'],
+        hints: ['Le trident de Perline est planté au bout du ponton, sur sa plage.', 'Ton trident casse le corail, repousse les méduses et éclaire la grotte. Il vise tout seul ce qui est devant toi.'],
       },
     ],
     rewards: [{ give: 'coin', count: 30 }],
@@ -40,16 +40,18 @@ const dive = (ride) => [{ sound: 'lift' }, { call: (ctx) => ctx.game.scenes.push
 export const plunge = dive(false), ride = dive(true);
 const NO = { label: 'Pas maintenant', do: [] };
 const ready = { ask: 'Tu veux devenir dauphin ?', choices: [{ label: 'Oui, je plonge !', do: plunge }, NO] };
-const both = { ask: 'Que veux-tu faire ?', choices: [{ label: 'Monter sur ton dos', do: ride }, { label: 'Devenir dauphin', do: plunge }, NO] };
 
+// Deux entrées séparées (demande de Nicolas, 30/12/2026). Elles s'ouvrent dès l'arrivée, sans ordre ; tant que Plouf est perdu, c'est son
+// ami Sorbet qui guide la balade (voir DauphinScene) : Perline, pour devenir dauphin ;
+// son trident, au bout du ponton, pour monter sur son dos.
 export const PERLINE = {
   type: 'npc',
   tile: 'sea',
   name: 'Perline, la maman dauphin',
   sprite: 'perline',
   role: 'quest',
-  gives: ['dauphin', 'tresor_perline'],
-  involved: ['dauphin', 'tresor_perline'],
+  gives: ['dauphin'],
+  involved: ['dauphin'],
   echo: [{ do: [{ say: 'Ton écho sonne juste ! Sous l’eau, il éclaire même le noir.' }] }],
   dialogue: [
     {
@@ -63,14 +65,33 @@ export const PERLINE = {
     { when: { quest: 'dauphin', status: 'active' }, do: [{ say: 'Plouf est quelque part, tout au fond. Il doit avoir si peur, dans le noir...' }, ready] },
     {
       when: { quest: 'tresor_perline', status: 'none' },
+      do: [{ say: ['Tu m’as rendu mon petit Plouf. À mon tour de te rendre service !', 'Mon trident est planté au bout du ponton. Prends-le, et tu monteras sur mon dos !'] }, ready],
+    },
+    { do: [{ say: 'Plouf ne parle plus que de toi ! Pour monter sur mon dos, prends le trident, au bout du ponton.' }, ready] },
+  ],
+};
+
+const mount = { ask: 'Tu veux monter sur le dos de Perline ?', choices: [{ label: 'Oui, en selle !', do: ride }, NO] };
+const SHE = 'Perline, la maman dauphin';
+export const TRIDENT = {
+  type: 'npc',
+  tile: 'pier',
+  name: 'Le trident de Perline',
+  sprite: 'perline', // son portrait, quand elle parle
+  object: 'ride_trident',
+  verb: 'ride',
+  gives: ['tresor_perline'],
+  dialogue: [
+    {
+      when: { quest: 'tresor_perline', status: 'none' },
       do: [
-        { say: ['Tu m’as rendu mon petit Plouf. À mon tour de te rendre service !', 'Monte sur mon dos : je t’emmène au palais englouti. Un trésor y dort, fermé par trois clés.', 'Et prends ce trident. Il casse le corail : cette fois, je pourrai passer partout !'] },
+        { say: ['Tu as trouvé mon trident ! Prends-le, et monte sur mon dos : je t’emmène au palais englouti.', 'Un trésor y dort, fermé par trois clés. Le trident casse le corail : nous passerons partout !'], speaker: SHE },
         { startQuest: 'tresor_perline' },
-        both,
+        mount,
       ],
     },
-    { when: { quest: 'tresor_perline', status: 'active' }, do: [{ say: 'Le trésor du palais t’attend. Mon dos aussi !' }, both] },
-    { do: [{ say: 'Plouf ne parle plus que de toi ! On repart en mer ?' }, both] },
+    { when: { quest: 'tresor_perline', status: 'active' }, do: [{ say: 'Le trésor du palais t’attend. Mon dos aussi !', speaker: SHE }, mount] },
+    { do: [{ say: 'On repart en balade ?', speaker: SHE }, mount] },
   ],
 };
 
@@ -86,13 +107,13 @@ export const DAUPHIN_MAPS = {
       'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS',
       'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS',
       'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS',
-      'SSSSSSSSSSSSSSSSSSSShSSSSSSSSS',
-      'SSSSSSSSSSSSSSSSSSSS=SSSSSSSSS',
-      'SSSSSSSSSSSSSSSSSSSS=SSSSSSSSS',
-      'SSSSSSSSSSSSSSdSSSSS=SSSSSSSSS',
-      'k...SSS.............=...SSS..k',
+      'SSSSSSSSSSSSSSSSSSS=t=SSSSSSSS',
+      'SSSSSSSSSSSSSSSSSSS===SSSSSSSS',
+      'SSSSSSSSSSSSSSSSSSS===SSSSSSSS',
+      'SSSSSSSSSSSSSSdSSSS===SSSSSSSS',
+      'k...SSS............===...SSS.k',
       'k............................k',
-      'k..p.....................p...k',
+      'k..p....................hp...k',
       'k............................k',
       'k.......p.........p..........k',
       'k................I...........k',
@@ -104,10 +125,11 @@ export const DAUPHIN_MAPS = {
     ],
     objects: {
       d: PERLINE,
+      t: TRIDENT,
       V: { type: 'warp', tile: 'sand', worldMap: true, back: [14, 16] },
-      I: { type: 'sign', tile: 'sand', text: ['LA PLAGE DE PERLINE. Au large, sous les vagues : le palais englouti des elfes.'] },
+      I: { type: 'sign', tile: 'sand', text: ['LA PLAGE DE PERLINE. Au large, sous les vagues : le palais englouti des elfes.', 'Perline, dans l’eau : devenir dauphin. Le trident, au bout du ponton : monter sur son dos.'] },
       C: { type: 'chest', tile: 'sand', item: 'coin', count: 10 },
-      h: { type: 'pickup', tile: 'pier', item: 'heart' },
+      h: { type: 'pickup', tile: 'sand', item: 'heart' },
     },
   },
 };
