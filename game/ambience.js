@@ -55,6 +55,7 @@ export const AMBIENCES = {
   sylve_malombre: { tint: ['#3a2c7a', 0.12], vignette: 0.3, vignetteColor: '#0c0826', particles: ['mote', 14] },
   sylve_iles: { tint: ['#ffe0c0', 0.08], sky: ['#ffffff', '#e4f0ff'], vignette: 0.16, vignetteColor: '#1c3468', particles: ['mote', 16] },
   // Le marais aux chaudrons : brume verte, demi-jour, lucioles.
+  sylve_plage: { tint: ['#ffc8e0', 0.14], sky: ['#fff4fa', '#e4e0fa'], clouds: 0.15, rays: ['#ffe0ec', 0.12], vignette: 0.24, vignetteColor: '#1c1c50', particles: ['mote', 8] },
   sylve_marais: { tint: ['#80d8a8', 0.2], sky: ['#eef6f0', '#c8d8d4'], ambient: '#b8c8c4', heroLight: 50, glow: 0.45, vignette: 0.42, vignetteColor: '#0c1e20', particles: ['firefly', 16] },
 
   // Bourg-Lanterne : le soir tombe, les lanternes s'allument.

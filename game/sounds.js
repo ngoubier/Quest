@@ -210,6 +210,7 @@ export const SCAPES = {
   sylve: { loops: [['fond_foret', 0.22], ['fond_eau', 0.05]], spots: [BIRDS, { files: ['carillon'], every: [16, 34], vol: 0.07, rate: [1.1, 1.4] }, { files: ['hibou'], every: [40, 80], vol: 0.12 }] },
   sylve_malombre: { loops: [['fond_vent', 0.11]], spots: [{ files: ['souffle'], every: [10, 22], vol: 0.09, rate: [0.45, 0.6] }] },
   sylve_iles: { loops: [['fond_vent', 0.16]], spots: [{ ...BIRDS, every: [12, 30], vol: 0.1 }, { files: ['souffle'], every: [9, 20], vol: 0.1, rate: [0.5, 0.7] }] },
+  sylve_plage: { loops: [['fond_mer', 0.3]], spots: [GULLS, { files: ['carillon'], every: [18, 36], vol: 0.06, rate: [1.1, 1.4] }] },
   sylve_marais: { loops: [['fond_nuit', 0.12], ['fond_eau', 0.07]], spots: [{ files: many('gluant', 3), every: [6, 15], vol: 0.1, rate: [0.5, 0.75] }, { files: ['bulles'], every: [8, 20], vol: 0.12, rate: [0.6, 0.9] }, { files: ['hibou'], every: [30, 60], vol: 0.12 }] },
   aurore: { loops: [['fond_nuit', 0.13], ['fond_eau', 0.04]], spots: [{ files: ['hibou'], every: [16, 38], vol: 0.16 }] },
   aurore_egouts: { loops: [['fond_eau', 0.12]], spots: [DRIPS] },

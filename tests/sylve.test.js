@@ -9,7 +9,7 @@ import { ITEMS, LEGEND, MAPS, QUESTS } from '../game/data/index.js';
 import { AZURINE_TOUR } from '../game/data/sylve-azurine.js';
 import { VolScene, keepFlight } from '../game/vol/VolScene.js';
 import { MinusculeScene } from '../game/minuscule/MinusculeScene.js';
-import { DauphinScene, keepLake } from '../game/dauphin/DauphinScene.js';
+import { DauphinScene, keepSea } from '../game/dauphin/DauphinScene.js';
 import { EXIT, GATE, bubblesAt, ceilAt, floorAt, room } from '../game/dauphin/lac.js';
 import { questionsFor } from '../game/vol/calculs.js';
 import * as parcours from '../game/vol/parcours.js';
@@ -924,34 +924,43 @@ test('Minuscule : ses modules reçoivent ce qu’il faut, et ses bruitages exist
   for (const [, name] of code.matchAll(/'((?:mini|fly)_\w+)'/g)) assert.ok(SFX[name], name);
 });
 
-test('Dauphin : Perline vient au bord du lac quand le petit d’Étoile est retrouvé ; on plonge, et on replonge', () => {
-  const { tilemap, markers } = land();
+test('Dauphin : Perline attend dans la mer, au bord de sa plage ; on devient dauphin, puis on monte sur son dos', () => {
+  const beach = MAPS.sylve_plage, legend = { ...LEGEND, ...beach.legend };
+  for (const [ch, o] of Object.entries(beach.objects)) legend[ch] = { tile: o.tile ?? 'sand', marker: o.type, props: o };
+  const { tilemap, markers } = Tilemap.fromAscii({ rows: beach.rows, legend, tileset });
+  applyDecor(beach, DECOR_KINDS, tilemap, markers);
   const perline = markers.find((m) => m.props.sprite === 'perline'), state = new GameState();
-  assert.equal(tilemap.nameAt(perline.tx, perline.ty), 'river', 'elle est dans l’eau');
-  const shore = walk(tilemap, [16, 13]);
-  assert.ok(beside(shore, perline), 'on lui parle depuis la rive, sans pont de liane');
-  assert.equal(check(perline.props.showWhen, state), false);
-  state.setFlag('sy_foal');
-  assert.equal(check(perline.props.showWhen, state), true);
+  assert.ok(!land().markers.some((m) => m.props.sprite === 'perline'), 'elle n’est plus au lac de lune');
+  assert.equal(tilemap.nameAt(perline.tx, perline.ty), 'sea', 'elle est dans l’eau');
+  const shore = walk(tilemap, [14, 14]);
+  for (const m of markers) assert.ok(beside(shore, m), `${m.name} en ${m.tx},${m.ty}`);
   const adv = village(state), scenes = [];
   let asked = null;
   Object.assign(adv.ctx, { ask: (q, { choices }) => (asked = choices), game: { ...adv.game, scenes: { push: (s) => scenes.push(s) } } });
-  const talk = () => runActions(perline.props.dialogue.find((r) => check(r.when, state)).do, adv.ctx);
+  const talk = () => runActions(perline.props.dialogue.find((r) => !r.when || check(r.when, state)).do, adv.ctx);
   talk();
   assert.equal(state.quests.dauphin.status, 'active', 'même si on répond « Pas maintenant »');
+  assert.equal(asked.length, 2, 'd’abord, retrouver Plouf');
   asked[1].onSelect();
   assert.equal(scenes.length, 0);
   talk();
   asked[0].onSelect();
   assert.ok(scenes[0] instanceof DauphinScene);
-  assert.equal(keepLake(state, { lights: 80, stars: 2 }), 20);
+  assert.equal(scenes[0].ride, false);
+  assert.equal(keepSea(state, { lights: 80, stars: 2 }), 20);
   adv.quests.evaluate();
   assert.equal(state.quests.dauphin.status, 'done');
   talk();
+  assert.equal(state.quests.tresor_perline.status, 'active');
+  assert.equal(asked.length, 3);
+  asked[1].onSelect();
   asked[0].onSelect();
-  assert.equal(scenes.length, 2);
-  assert.equal(keepLake(state, { lights: 60, stars: 1 }), 0);
-  assert.deepEqual([state.counter('dolphin_lights'), state.counter('dolphin_stars')], [80, 2]);
+  assert.deepEqual(scenes.map((s) => s.ride), [false, false, true]);
+  assert.equal(keepSea(state, { lights: 50, stars: 1 }, true), 10);
+  adv.quests.evaluate();
+  assert.equal(state.quests.tresor_perline.status, 'done');
+  assert.equal(keepSea(state, { lights: 60, stars: 1 }), 0);
+  assert.deepEqual(['dolphin_lights', 'dolphin_stars', 'ride_lights', 'ride_stars'].map((n) => state.counter(n)), [80, 2, 50, 1], 'un record par niveau');
 });
 
 test('Dauphin : les trois bulles de chaque calcul sont dans l’eau libre, jamais dans la roche', () => {

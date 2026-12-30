@@ -3,7 +3,7 @@
 import { paintMap, poly, ell, box, stroke } from './royaume.js';
 
 const SKY = {
-  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128] },
+  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_plage: [250, 222, 176] },
   sand: () => [222, 212, 250],
   near: () => 0,
   sea: [[38, 30, 88], [58, 48, 122], [104, 92, 184], [206, 198, 255]],
@@ -149,6 +149,31 @@ const ART = {
     stroke(c, '#2a2030', 0.6, (k) => { k.moveTo(13, -6.4); k.quadraticCurveTo(13.6, -9, 15.6, -9.4); });
     star(c, -14, -26, 1.4);
   },
+  // la plage de Perline : la mer, un palmier, et le dauphin rose qui saute
+  sy_plage(c) {
+    ell(c, 0, -1, 21, 5, '#f8e2b0');
+    ell(c, 3, -8, 20, 7.4, '#ffffff');
+    ell(c, 3.6, -8.6, 19.4, 7, '#4f9fe0');
+    ell(c, 4.4, -9.6, 16, 5, '#3f7fd0');
+    for (const [x, y] of [[-6, -6], [12, -5.4], [15, -11], [-2, -12.6]]) stroke(c, 'rgba(255,255,255,.8)', 0.6, (k) => { k.moveTo(x - 2.4, y); k.quadraticCurveTo(x, y - 1.2, x + 2.4, y); });
+    // le palmier
+    stroke(c, '#7a5030', 2.6, (k) => { k.moveTo(-15, 0); k.quadraticCurveTo(-16.4, -11, -11.6, -20); });
+    stroke(c, '#a87444', 1.4, (k) => { k.moveTo(-15.3, 0); k.quadraticCurveTo(-16.7, -11, -11.9, -20); });
+    for (const [x, y] of [[-21, -17], [-19.4, -24], [-12, -28], [-4.6, -24.6], [-2.8, -17.6]]) { stroke(c, '#2f6f5c', 3, (k) => { k.moveTo(-11.8, -20.4); k.quadraticCurveTo((x - 11.8) / 2, y - 3, x, y); }); stroke(c, '#5cb88c', 1.5, (k) => { k.moveTo(-11.8, -20.8); k.quadraticCurveTo((x - 11.8) / 2, y - 3.6, x, y - 0.4); }); }
+    // Perline
+    c.save();
+    c.translate(6, -15);
+    c.scale(1.25, 1.25);
+    poly(c, '#d86aa0', [[-1.6, -5], [-0.4, -9.4], [2.6, -5]]);
+    stroke(c, '#d86aa0', 4.6, (k) => { k.moveTo(-6, 3); k.quadraticCurveTo(-1, -6.6, 6, -1); });
+    poly(c, '#d86aa0', [[-5, 2], [-10.4, 1.6], [-7.4, 4.4], [-7.8, 8], [-4.4, 4.4]]);
+    stroke(c, '#ffe4ee', 1.8, (k) => { k.moveTo(-3.6, 1.8); k.quadraticCurveTo(0.6, -2.8, 5.4, 0.6); });
+    stroke(c, '#e888b4', 1.7, (k) => { k.moveTo(6, -0.4); k.lineTo(10, 1.8); });
+    ell(c, 6.2, -1.4, 0.55, 0.65, '#2a2040');
+    c.restore();
+    for (const [x, y, s] of [[-5, -8, 1.3], [-7.4, -11, 0.9], [17.4, -8, 1]]) ell(c, x, y, s, s, 'rgba(230,250,255,.9)');
+    star(c, 17, -25, 1.6);
+  },
   // les îles volantes, le pont de nuage et un petit dragon
   sy_iles(c) {
     ell(c, 0, 0, 18, 2.4, 'rgba(60,70,130,.28)');
@@ -226,6 +251,7 @@ export function paintSylvelune(r, zone, { open, lantern, ...view }) {
       road('sylve', 'sy_ecole', 0, lit('sy_lac', '#a8e08a')); // le pont de liane
       road('sylve', 'sy_jardin', 0, lit('sy_jardin'));
       road('sy_ecole', 'sy_lac', 0.06, lit('sy_lac'));
+      road('sy_ecole', 'sy_plage', 0.06, lit('sy_plage'));
       road('sy_ecole', 'sy_marais', 0.06, lit('sy_marais'));
       road('sy_ecole', 'sy_tour', 0, open.has('sy_tour') ? '#e0a8ff' : '#7a5a9c');
       // on vole jusqu'aux îles : des étoiles à la place d'une route

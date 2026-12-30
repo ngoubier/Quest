@@ -35,6 +35,15 @@ export const DECOR = {
   },
   sylve_cime: { place: [['cristaux_lune', 6, 2], ['cristaux_lune', 11, 2]], empty: [[1, 3, 14, 10]] },
   sylve_nid: { place: [['cristaux_lune', 2, 4], ['cristaux_lune', 13, 4]], empty: [[1, 4, 14, 9]] },
+  sylve_plage: {
+    ground: ['sand'],
+    place: [
+      ['rowboat', 6, 9], ['rowboat', 23, 10], ['parasol', 9, 13], ['parasol', 21, 14], ['sandcastle', 11, 11], ['sandcastle', 24, 13], ['driftwood', 4, 13], ['driftwood', 19, 9], ['amphora', 26, 11],
+      ['lampe_elfe', 12, 9], ['lampe_elfe', 17, 9], ['lampe_elfe', 12, 14], ['lampe_elfe', 17, 14], ['cristaux_lune', 3, 10], ['cristaux_lune', 26, 15], ['cristaux_lune', 8, 15], ['shells', 13, 10], ['shells', 16, 11], ['starfish', 10, 9], ['starfish', 15, 9],
+    ],
+    clear: [[13, 7, 16, 16]],
+    scatter: [['shells', 0.16], ['starfish', 0.08], ['sand_stones', 0.06], ['dry_grass', 0.1]],
+  },
   sylve_marais: {
     place: [
       ['hutte_sorciere', 8, 7], ['saule_tordu', 11, 17], ['saule_tordu', 4, 7], ['saule_tordu', 23, 7], ['saule_tordu', 21, 14], ['saule_tordu', 36, 9], ['saule_tordu', 10, 23], ['saule_tordu', 25, 15],

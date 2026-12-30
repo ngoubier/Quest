@@ -133,16 +133,16 @@ test('Minuscule : un lieu de la carte de Sylvelune, « Nouveau » tant qu’on n
   assert.ok(scenes.at(-1) instanceof MinusculeScene, 'on y retourne quand on veut');
 });
 
-test('Dauphin : le lac de lune est repéré dès que Perline y attend, et jusqu’à la fin de sa quête', () => {
-  const adv = adventure('sylve'), { state } = adv, mark = () => adv.placeMarks(SYLVE_MAP).sy_lac;
+test('Dauphin : la plage de Perline s’ouvre et se repère quand le petit d’Étoile est retrouvé', () => {
+  const adv = adventure('sylve'), { state } = adv, mark = () => adv.placeMarks(SYLVE_MAP).sy_plage;
   state.setFlag('world_open');
-  for (const [x, y] of [[27, 18]]) state.setFlag(`fill:sylve:${x},${y}`);
   assert.equal(mark(), undefined);
   state.setFlag('sy_foal');
   assert.deepEqual(mark(), { kind: '!', text: 'Nouveau' });
   state.quests.dauphin = { status: 'active', step: 0 };
   assert.equal(mark().kind, '?');
   state.quests.dauphin = { status: 'done', step: 1 };
+  state.quests.tresor_perline = { status: 'done', step: 1 };
   assert.equal(mark(), undefined);
 });
 
