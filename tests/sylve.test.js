@@ -10,6 +10,7 @@ import { AZURINE_TOUR } from '../game/data/sylve-azurine.js';
 import { VolScene, keepFlight } from '../game/vol/VolScene.js';
 import { MinusculeScene } from '../game/minuscule/MinusculeScene.js';
 import { ArbresScene } from '../game/arbres/ArbresScene.js';
+import { CiteScene } from '../game/cite/CiteScene.js';
 import { questionsFor } from '../game/vol/calculs.js';
 import * as parcours from '../game/vol/parcours.js';
 import { readFileSync } from 'node:fs';
@@ -938,6 +939,30 @@ test('Arbres géants : ses modules reçoivent ce qu’il faut, et ses bruitages 
   const names = [...code.matchAll(/'(tree_\w+)'/g)].map((m) => m[1]);
   assert.ok(names.length > 10);
   for (const name of names) assert.ok(SFX[name], name);
+});
+
+test('Cité sous le lac : ses modules reçoivent ce qu’il faut, et ses bruitages existent', async () => {
+  let opts = null;
+  const scene = new CiteScene({ state: new GameState(), load: async () => [{ openScreen: () => ({ root: {}, host: { remove() {} } }) }, { visitCity: (r, o) => ((opts = o), { close() {} }) }] });
+  Object.assign(scene, { game: { audio: {} }, manager: { stack: [scene] } });
+  scene.enter();
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(opts.age, 8);
+  assert.match(opts.portrait, /licornevive\.webp$/);
+  const code = readFileSync(new URL('../game/cite/cite.js', import.meta.url), 'utf8');
+  const names = [...code.matchAll(/'(city_\w+)'/g)].map((m) => m[1]);
+  assert.ok(names.length > 10);
+  for (const name of names) assert.ok(SFX[name], name);
+});
+
+test('Cité sous le lac : à la porte, une seule bonne réponse, jamais deux fois à la même hauteur', async () => {
+  const { quizFor } = await import('../game/cite/cite.js');
+  for (let age = 6; age <= 10; age++) for (let n = 0; n < 60; n++) {
+    const [a, b] = quizFor(age);
+    assert.ok(a.k > 0, 'il faut faire monter l’eau');
+    assert.notEqual(a.k, b.k);
+    for (const q of [a, b]) { assert.equal(q.at[q.k], q.answer); assert.equal(new Set(q.at).size, 3, q.text); }
+  }
 });
 
 test('Grand vol : tout est à portée d’Azurine, et chaque calcul a une seule bonne réponse', () => {

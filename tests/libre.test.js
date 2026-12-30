@@ -53,7 +53,7 @@ test('Tous les mondes : aucune quête du lieu n’est entamée, et celles reçue
       });
     }
   }
-  assert.deepEqual(['sy_lac', 'sy_marais', 'sy_iles', 'sy_tour'].flatMap(startsAt), ['licornes', 'marais', 'iles', 'tour']);
+  assert.deepEqual(['sy_marais', 'sy_iles', 'sy_tour'].flatMap(startsAt), ['marais', 'iles', 'tour']);
 });
 
 test('Tous les mondes : les objets prêtés servent, sans que les quêtes ni le sac les voient', () => {
