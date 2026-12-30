@@ -27,7 +27,7 @@ export function planMarks(maps, mapId, state) {
     const o = def.objects?.[ch];
     if (!o || hidden.some(([x0, y0, x1, y1]) => tx >= x0 && tx <= x1 && ty >= y0 && ty <= y1)) return;
     // Une porte porte le repère de la personne la plus utile qui se trouve derrière.
-    const kind = o.type === 'warp' ? (o.worldMap ? 'exit' : best(Object.values(maps[o.to]?.objects ?? {}).map(kindOf)) ?? 'door') : kindOf(o);
+    const kind = o.type === 'warp' ? (o.worldMap ? 'exit' : o.requires && !check(o.requires, state) ? 'door' : best(Object.values(maps[o.to]?.objects ?? {}).map(kindOf)) ?? 'door') : kindOf(o);
     if (kind) marks.push({ tx, ty, kind });
   }));
   return marks.sort((a, b) => (RANK[a.kind] ?? 0) - (RANK[b.kind] ?? 0)); // les quêtes par-dessus

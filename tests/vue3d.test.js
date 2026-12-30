@@ -83,6 +83,7 @@ test('Vue 3D : tous les habitants et monstres ont un modèle, qui se construit e
 test('Vue 3D : chaque objet du jeu et chaque meuble a son vrai modèle (plus d’image épaissie)', async () => {
   const { objectOf, OBJECT_NAMES } = await import('../game/vue3d/objects.js');
   const { MODELS, buildModel } = await import('../game/vue3d/models.js');
+  const { TALL } = await import('../game/vue3d/sylve.js');
   await import('../game/vue3d/models2.js');
   const { FURNITURE, WIDE } = await import('../game/vue3d/furniture.js');
   const { propShape } = await import('../game/vue3d/props.js');
@@ -97,7 +98,7 @@ test('Vue 3D : chaque objet du jeu et chaque meuble a son vrai modèle (plus d�
   for (const n of OBJECT_NAMES) {
     const parts = buildModel(n);
     let tris = 0;
-    for (const g of parts.flatMap((p) => [p.solid, p.glow])) if (g) { g.computeBoundingBox(); tris += g.index.count / 3; assert.ok(g.boundingBox.min.y > -0.12 && g.boundingBox.max.y < (n === 'lightdoor' ? 2 : 1.35), `${n} : sort de sa case`); }
+    for (const g of parts.flatMap((p) => [p.solid, p.glow])) if (g) { g.computeBoundingBox(); tris += g.index.count / 3; assert.ok(g.boundingBox.min.y > -0.12 && g.boundingBox.max.y < (TALL.has(n) ? 3.6 : n === 'lightdoor' ? 2 : 1.35), `${n} : sort de sa case`); }
     assert.ok(tris > 0 && tris < 5000, `${n} : ${tris} triangles`);
   }
   for (const n of Object.keys(FURNITURE)) {

@@ -55,8 +55,40 @@ function house(p, w, d, { wall = '#fbeed2', roof = '#e2574c', door = 0.2, h = 1.
   p.box('#c9b8a0', -w * 0.3, h + rise * 0.8, z - 0.2, 0.28, 0.75, 0.28).box('#a89880', -w * 0.3, h + rise * 0.8 + 0.38, z - 0.2, 0.34, 0.08, 0.34);
 }
 
+/** Arbre-maison des elfes : `c` = son feuillage, `w` = sa largeur (cases). */
+const treeHouse = (leaf, bark, w) => (p) => {
+  const z = -1.45, r = w * 0.27, top = w > 4 ? 3.4 : 2.5;
+  p.lathe(bark, [[r * 1.6, -0.06], [r * 1.22, 0.2], [r, 0.7], [r * 0.84, top * 0.7], [r * 0.95, top]], z, 1, 0.9);
+  for (const i of range(8)) { const a = i * 0.785 + 0.4; p.tube(tint(bark, i % 2 ? -0.12 : 0.06), [[sin(a) * r * 0.8, 0.8, z + cos(a) * r * 0.75], [sin(a) * r * 1.25, 0.25, z + cos(a) * r * 1.15], [sin(a) * r * 1.75, -0.02, z + cos(a) * r * 1.5]], r * 0.26, r * 0.1); }
+  for (const s of [-1, 1]) p.tube(tint(bark, -0.05), [[0, top * 0.75, z], [s * w * 0.2, top * 0.95, z], [s * w * 0.36, top * 1.12, z]], r * 0.36, r * 0.16);
+  // le feuillage : une grande couronne de bosses, plus claires en haut
+  for (const i of range(19)) { const a = i * 2.4, q = Math.sqrt((i + 0.5) / 19), k = 1 - q * q; p.ball(tint(leaf, k * 0.28 - 0.1 + (i % 3) * 0.05), cos(a) * q * w * 0.42, top + 0.15 + k * 1.15 + (i % 2) * 0.16, z - 0.1 + sin(a) * q * 1.15, w * 0.15, w * 0.115, w * 0.14); }
+  // porte ronde, marche, fenêtres allumées
+  const f = z + r * 1.02;
+  p.ball(tint(bark, -0.35), 0, 0.55, f, 0.42, 0.7, 0.16).ball('#b87a42', 0, 0.54, f + 0.07, 0.33, 0.6, 0.14).ball('#ffe066', 0.19, 0.54, f + 0.2, 0.045).box('#b8b0bc', 0, 0.03, f + 0.34, 0.8, 0.1, 0.34, undefined, 0.4);
+  for (const [x, y, s] of w > 4 ? [[-0.72, 1.6, 1], [0.74, 1.85, 0.9], [0.02, 2.3, 1.1]] : [[-0.55, 1.35, 0.9], [0.56, 1.55, 0.8]]) { const d = z + Math.sqrt(Math.max(0.05, 1 - (x / r) ** 2)) * r * 0.8; p.ball(tint(bark, -0.35), x, y, d, 0.24 * s, 0.27 * s, 0.1).ball('#ffe09a', x, y, d + 0.05, 0.18 * s, 0.21 * s, 0.08, undefined, true).box(tint(bark, -0.35), x, y, d + 0.13, 0.03, 0.4 * s, 0.02).box(tint(bark, -0.35), x, y, d + 0.13, 0.34 * s, 0.03, 0.02); }
+};
+/** Tour du sorcier : ronde, un peu plus large en haut, toit pointu bleu. */
+const wizardTower = (p) => {
+  const z = -1.45;
+  p.lathe('#a49aa8', [[1.42, -0.06], [1.3, 0.35], [1.12, 1.4], [0.98, 2.6], [1.0, 2.9], [1.24, 3.15], [1.26, 4.0]], z).lathe('#3f4f98', [[1.62, 3.92], [1.3, 4.3], [0.86, 5.0], [0.48, 5.75], [0.2, 6.35], [0.001, 6.8]], z);
+  for (const y of [0.35, 1.2, 2.05, 2.8]) p.ring('#8c8294', 0, y, z, y < 1 ? 1.29 : y < 2 ? 1.15 : 1.02, 0.03, [PI / 2, 0, 0]);
+  for (const y of [3.1, 4.05]) p.ring('#5a4030', 0, y, z, 1.27, 0.07, [PI / 2, 0, 0]);
+  p.cyl('#e8c860', 0, 6.85, z, 0.02, 0.03, 0.5).ball('#ffe88a', 0, 7.12, z, 0.12, 0.12, 0.12, undefined, true);
+  for (const [a, y, s] of [[-0.5, 1.9, 1], [0.55, 2.4, 0.85], [-0.55, 3.56, 1.1], [0.15, 3.56, 1.1], [0.85, 3.56, 1.1]]) { const r = (y > 3 ? 1.26 : 1.06), x = sin(a) * r, d = z + cos(a) * r; p.ball('#ffd98a', x, y, d, 0.2 * s, 0.22 * s, 0.05, [0, a, 0], true).ring('#5a4030', x, y, d + 0.01, 0.21 * s, 0.045, [0, a, 0]); }
+  p.ball('#5a4030', 0.1, 0.6, z + 1.26, 0.44, 0.72, 0.12).ball('#8a5a34', 0.1, 0.58, z + 1.32, 0.35, 0.62, 0.12).ball('#e8c860', 0.31, 0.58, z + 1.44, 0.045).box('#b8aebc', 0.1, 0.03, z + 1.62, 1, 0.12, 0.4, undefined, 0.3);
+  for (const i of range(14)) { const a = 0.95 + sin(i * 7.3) * 0.32, y = 0.15 + i * 0.17, r = 1.36 - y * 0.13; p.ball(tint('#4a8a4a', (i % 3) * 0.12 - 0.08), sin(a) * r, y, z + cos(a) * r, 0.19, 0.15, 0.09, [0, a, i]); }
+};
+
 // ------------------------------------------------------------------ la liste
 export const PROPS = {
+  // Sylvelune
+  grand_arbre: treeHouse('#dc92bc', '#8f7a72', 5), maison_elfe: treeHouse('#5aa682', '#86684c', 4),
+  tour_sorcier: wizardTower,
+  table_potions: (p) => { p.box('#7a5636', 0, 0.55, -0.5, 1.8, 0.09, 0.72, undefined, 0.2); for (const x of [-0.75, 0.75]) for (const z of [-0.75, -0.25]) p.cyl('#5a3e26', x, 0.27, z, 0.05, 0.06, 0.54); for (const [x, z, c, s] of [[-0.62, -0.42, '#ff7ac8', 1], [-0.3, -0.6, '#7ae0ff', 1.25], [0.02, -0.4, '#b8f06a', 0.85], [0.66, -0.55, '#c89aff', 1.1]]) p.ball(c, x, 0.6 + 0.13 * s, z, 0.12 * s, 0.13 * s, 0.12 * s).ball('#ffffff', x - 0.04 * s, 0.6 + 0.17 * s, z + 0.1 * s, 0.025 * s).cyl('#dfe8f0', x, 0.6 + 0.29 * s, z, 0.04 * s, 0.045 * s, 0.13 * s).cyl('#8a6238', x, 0.6 + 0.38 * s, z, 0.045 * s, 0.04 * s, 0.05 * s); p.box('#7a2a4a', 0.34, 0.62, -0.42, 0.36, 0.05, 0.3, [0, 0.2, 0]).box('#f0e4c4', 0.34, 0.655, -0.42, 0.32, 0.03, 0.27, [0, 0.2, 0]).cyl('#f4ecd8', 0.86, 0.7, -0.35, 0.035, 0.04, 0.2).ball('#ffcf6a', 0.86, 0.85, -0.35, 0.025, 0.05, 0.025, undefined, true); },
+  lampe_elfe: (p) => p.tube('#8a6a4a', [[0, -0.05, -0.5], [-0.05, 0.5, -0.5], [0.02, 1.0, -0.5], [0.16, 1.3, -0.48], [0.32, 1.32, -0.44], [0.36, 1.2, -0.42]], 0.07, 0.025).ball('#4a8a4a', 0.1, 1.29, -0.49, 0.12, 0.03, 0.07, [0, 0, 0.5]).ball('#5aa25a', -0.08, 0.62, -0.46, 0.11, 0.03, 0.06, [0, 0, -0.6]).cyl('#d8b860', 0.36, 1.16, -0.42, 0.015, 0.09, 0.07).ball('#ffe6a0', 0.36, 1.0, -0.42, 0.12, 0.16, 0.12, undefined, true).cyl('#d8b860', 0.36, 0.84, -0.42, 0.05, 0.02, 0.05),
+  cristaux_lune: (p) => { crystal(p, 0, -0.52, 1.05, 0.15, '#8fa4f0'); crystal(p, -0.24, -0.42, 0.62, 0.11, '#b49af0', 0.35); crystal(p, 0.24, -0.4, 0.74, 0.11, '#7ad0e8', -0.3); crystal(p, 0.08, -0.22, 0.4, 0.08, '#b49af0', -0.12); },
+
   // Prébois et partout où l'herbe pousse
   house_elder: (p) => house(p, 4, 3, { roof: '#d8734f' }),
   house_red: (p) => house(p, 3, 2, { roof: '#d9564a' }),

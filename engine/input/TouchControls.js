@@ -200,7 +200,7 @@ export class TouchControls {
     }
     const t = document.createElement('span');
     t.textContent = word;
-    t.style.cssText = 'pointer-events:none;line-height:1.1;';
+    t.style.cssText = `pointer-events:none;line-height:1.1;${word.length > 8 ? 'font-size:.86em;' : ''}`;
     el.append(t);
     if (signal) this._signal(b, word);
   }

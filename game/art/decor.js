@@ -8,7 +8,9 @@ export const DECOR_KINDS = {
   // maisons et grands objets
   house_elder: big(4, 3, 5), house_red: big(3, 2, 4), house_blue: big(3, 2, 4), house_straw: big(3, 2, 4),
   well: big(2, 2, 2.6), windmill: big(2, 2, 3.4), garden: big(2, 2, 2.3),
+  grand_arbre: big(5, 3, 6), maison_elfe: big(4, 3, 5), tour_sorcier: big(4, 3, 5), table_potions: big(2, 1, 2.2),
   // une case, on ne les traverse pas
+  lampe_elfe: one(), cristaux_lune: one(1.5),
   fence: one(1.2), lantern: one(), barrel: one(1.4), crates: one(1.6), hay: one(1.4), stump: one(1.4), beehive: one(1.4),
   snowman: one(), snow_bush: one(1.4), ice_crystals: one(1.5), giant_shroom: one(), moss_rock: one(1.5),
   flowerpots: one(1.4), statue: one(1.9), topiary: one(1.9), column: one(2.1), column_broken: one(1.5), sundial: one(1.5),

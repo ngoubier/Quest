@@ -15,9 +15,9 @@ const tileset = buildTileset(THEME, ROLES);
 
 test('Trésors : trois par monde, avec un nom, un dessin, un modèle et un indice', async () => {
   const { objectOf } = await import('../game/vue3d/objects.js');
-  assert.equal(HIDDEN.length, 24);
-  assert.equal(new Set(HIDDEN.map((t) => t.item)).size, 24);
-  assert.equal(new Set(HIDDEN.map((t) => t.name)).size, 24);
+  assert.equal(HIDDEN.length, 27);
+  assert.equal(new Set(HIDDEN.map((t) => t.item)).size, 27);
+  assert.equal(new Set(HIDDEN.map((t) => t.name)).size, 27);
   for (const n of WORLD_NODES) assert.equal(HIDDEN.filter((t) => t.world === n.id).length, 3, n.id);
   const frames = new Set(THEME.sprites.objects.frames);
   for (const t of HIDDEN) {
@@ -116,7 +116,7 @@ test('Trésors : le bon outil ouvre la cachette, le coffre donne le trésor et 1
     assert.equal(chest.canTalk(), false);
   });
   assert.deepEqual(hiddenCount(adv.state, 'prebois'), { found: 3, of: 3 });
-  assert.deepEqual(hiddenCount(adv.state), { found: 3, of: 24 });
+  assert.deepEqual(hiddenCount(adv.state), { found: 3, of: 27 });
   // une cachette ouverte le reste
   const again = adventure();
   again.state.load(adv.state.toJSON());

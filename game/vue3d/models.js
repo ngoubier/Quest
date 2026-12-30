@@ -16,7 +16,7 @@ export const TWO = [-1, 1];
 
 // ------------------------------------------------------------------ les humains
 // Mêmes couleurs que les dessins 2D (demos/02-gameplay/themes.js).
-const PEOPLE = {
+export const PEOPLE = {
   player: { skin: '#f2c49b', hair: '#7a4a1a', body: '#3fa34d', bodyDark: '#2a7a36', legs: '#6b4423', hat: 'hood', hatColor: '#3fa34d' },
   heroine: { skin: '#f2c49b', hair: '#8a4a1c', body: '#3fa34d', bodyDark: '#2a7a36', legs: '#f0e4c8', hat: 'hood', hatColor: '#3fa34d' },
   elder: { skin: '#e8b88a', hair: '#eeeeee', body: '#5a3a8a', bodyDark: '#3a2a5a', legs: '#3a2a5a', hat: 'hood', hatColor: '#5a3a8a' },
@@ -32,7 +32,7 @@ const PEOPLE = {
   writer: { skin: '#f2c49b', hair: '#5a3a1a', body: '#2a6a5a', bodyDark: '#1a4a3a', legs: '#3a2a1a', hat: 'cap', hatColor: '#8a2a2a', hatDark: '#5a1a1a' },
   ...GIVRE_PEOPLE, ...SEVE_PEOPLE, ...AURORE_PEOPLE, ...TEMPS_PEOPLE, ...SOLEIL_PEOPLE, ...MAREES_PEOPLE, ...VOLCAN_PEOPLE,
 };
-const PEOPLE_LOOKS = { heroine: { hero: true, girl: true }, ...LOOKS, ...GIVRE_LOOKS, ...SEVE_LOOKS, ...AURORE_LOOKS, ...TEMPS_LOOKS, ...SOLEIL_LOOKS, ...MAREES_LOOKS, ...VOLCAN_LOOKS };
+export const PEOPLE_LOOKS = { heroine: { hero: true, girl: true }, ...LOOKS, ...GIVRE_LOOKS, ...SEVE_LOOKS, ...AURORE_LOOKS, ...TEMPS_LOOKS, ...SOLEIL_LOOKS, ...MAREES_LOOKS, ...VOLCAN_LOOKS };
 const SIZE = { leon: 0.86, sabri: 0.86, lulu: 0.88, flammeche: 0.88 };
 
 export function limbs(k, { skin, sleeve, legs, boot, ax = 0.25, ay = 0.62, r = 0.075, foot = 0.1 }) {
@@ -43,7 +43,7 @@ export function limbs(k, { skin, sleeve, legs, boot, ax = 0.25, ay = 0.62, r = 0
   }
 }
 
-function human(k, who) {
+export function human(k, who) {
   const c = PEOPLE[who];
   const l = PEOPLE_LOOKS[who] ?? {};
   const hero = !!l.hero;

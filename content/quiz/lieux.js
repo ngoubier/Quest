@@ -1,6 +1,7 @@
 // QUESTIONS LIÉES AUX LIEUX DU JEU — un habitant les pose dans le monde qui leur correspond :
 //   'antiquite' (histoire)   : Clio, au Labyrinthe des Mille Portes
 //   'deserts'   (géographie) : Idris, au Désert des Mirages
+//   'foret'     (sciences)   : Faelan, à Sylvelune
 //   'mer'       (sciences)   : Océane, sur la plage des Marées
 // Elles font aussi partie de la banque générale : partout ailleurs, elles sortent avec leur matière.
 // Une question à choix par ligne : [identifiant, âges, question, choix (la bonne réponse d'abord), explication].
@@ -45,6 +46,26 @@ const THEMES = {
     ['equatorial', [7, 9], 'Quel paysage trouve-t-on souvent près de l’équateur ?', ['la forêt tropicale', 'la banquise', 'la forêt de sapins'], 'Il y fait chaud et il y pleut beaucoup : les plantes poussent toute l’année.'],
     ['gobi', [7, 10], 'Sur quel continent se trouve le désert de Gobi ?', ['l’Asie', 'l’Afrique', 'l’Océanie'], 'Il s’étend en Chine et en Mongolie. L’hiver, il y fait très froid.'],
     ['antarctique', [7, 10], 'Quel continent est un immense désert de glace ?', ['l’Antarctique', 'l’Europe', 'l’Afrique'], 'Il y tombe très peu de neige : c’est un désert, même couvert de glace.'],
+  ]],
+  foret: ['sciences', [
+    ['toile', [6, 7], 'Quel petit animal tisse une toile ?', ['l’araignée', 'la fourmi', 'l’escargot'], 'La toile colle : elle sert à attraper des mouches.'],
+    ['noisette', [6, 7], 'Quel animal roux cache des noisettes pour l’hiver ?', ['l’écureuil', 'le lapin', 'la grenouille'], 'Il en oublie souvent, et elles deviennent des arbres.'],
+    ['piquants', [6, 7], 'Que fait le hérisson quand il a peur ?', ['il se roule en boule', 'il s’envole', 'il crie très fort'], 'Ses piquants le protègent de tous les côtés.'],
+    ['gland', [6, 8], 'Quel arbre donne des glands ?', ['le chêne', 'le sapin', 'le pommier'], 'Un gland planté peut devenir un chêne de 30 mètres.'],
+    ['pousse', [6, 8], 'De quoi une plante a-t-elle besoin pour bien grandir ?', ['d’eau et de lumière', 'de lait et de sucre', 'de musique et de vent'], 'Sans lumière, une plante devient pâle et fragile.'],
+    ['nocturne', [6, 8], 'Quel oiseau chasse la nuit ?', ['la chouette', 'la poule', 'le pigeon'], 'Ses plumes très douces ne font presque pas de bruit.'],
+    ['sapin', [6, 8], 'Quel arbre reste vert en hiver ?', ['le sapin', 'le chêne', 'le pommier'], 'Ses aiguilles tombent petit à petit, jamais toutes en même temps.'],
+    ['tetard', [7, 9], 'Que devient un têtard en grandissant ?', ['une grenouille', 'un poisson', 'une tortue'], 'Ses pattes poussent, puis sa queue disparaît.'],
+    ['racines', [7, 9], 'À quoi servent les racines d’un arbre ?', ['à boire l’eau du sol', 'à faire des fruits', 'à attraper le soleil'], 'Elles le tiennent aussi bien droit dans la terre.'],
+    ['cernes', [7, 9], 'Comment connaît-on l’âge d’un arbre coupé ?', ['en comptant ses anneaux', 'en comptant ses feuilles', 'en le pesant'], 'Chaque année, le tronc gagne un anneau de plus.'],
+    ['bois-cerf', [7, 9], 'Que se passe-t-il chaque année pour les bois du cerf ?', ['ils tombent, puis repoussent', 'ils changent de couleur', 'ils rétrécissent'], 'Les bois ne sont pas des cornes : ils repoussent chaque printemps.'],
+    ['luciole', [7, 9], 'Quel insecte fabrique sa propre lumière ?', ['la luciole', 'la coccinelle', 'la sauterelle'], 'Elle brille pour trouver un compagnon dans la nuit.'],
+    ['pollen', [8, 10], 'Que transportent les abeilles d’une fleur à l’autre ?', ['le pollen', 'des graines', 'de la terre'], 'Grâce au pollen, les fleurs peuvent donner des fruits.'],
+    ['herbivore', [8, 10], 'Comment appelle-t-on un animal qui ne mange que des plantes ?', ['un herbivore', 'un carnivore', 'un omnivore'], 'Le chevreuil et le lapin sont herbivores.'],
+    ['hiberner', [8, 10], 'Quel animal passe l’hiver à dormir ?', ['la marmotte', 'le renard', 'le moineau'], 'Son cœur bat alors très lentement : elle hiberne.'],
+    ['champignon', [9, 10], 'Le champignon est…', ['ni une plante, ni un animal', 'une plante', 'un animal'], 'Les champignons forment un groupe à part. Ils n’ont pas besoin de lumière.'],
+    ['photosynthese', [9, 10], 'Quel gaz les feuilles rejettent-elles dans l’air, à la lumière ?', ['de l’oxygène', 'de la fumée', 'de l’hélium'], 'Avec la lumière, l’eau et le gaz carbonique, elles fabriquent leur nourriture.'],
+    ['chaine', [9, 10], 'Quelle chaîne alimentaire est dans le bon ordre ?', ['herbe, lapin, renard', 'renard, herbe, lapin', 'lapin, renard, herbe'], 'Le lapin mange l’herbe, et le renard mange le lapin.'],
   ]],
   mer: ['sciences', [
     ['pieuvre', [6, 7], 'Combien de bras a une pieuvre ?', ['8', '4', '6'], 'La pieuvre a huit bras, couverts de ventouses.'],

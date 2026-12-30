@@ -10,6 +10,8 @@ export const PORTRAITS = [
   'flammeche', 'gardener', 'gnome', 'granny', 'guard', 'idris', 'innkeeper', 'inuit', 'kraken', 'leon', 'lulu', 'masque', 'mayor', 'meme',
   'merchant', 'mermaid', 'minotaure', 'morgor', 'obsidien', 'oceane', 'owl', 'pelagie', 'pet', 'pingo', 'postman', 'rachid', 'ronce',
   'sabri', 'scholar', 'seller', 'teacher', 'woodcutter', 'worm', 'writer', 'yeti',
+  'reine', 'elfe', 'elfette', 'elfion', 'licorne', 'cerf', 'renardlune', 'malombre',
+  'sorcier', 'apprentie', 'licornevive', 'licorneau',
 ];
 
 /** Le héros (g) et l'héroïne (f) vus sous 8 angles, pour les faire tourner ; et l'affiche de l'accueil (écran droit, écran large). */
@@ -19,7 +21,7 @@ export const POSTERS = ['droit', 'large'];
 /** Grands moments : objets qui ont leur écran « Trésor trouvé ! », boss vaincus (b_…), héros et héroïne bras levés (win) ou assis (ko). */
 export const TREASURES = [
   'heart_container', 'royal_map', 'treasure_map', 'maze_map', 'spyglass', 'diving_suit', 'fire_staff', 'bow', 'boomerang', 'shovel', 'trident', 'bomb',
-  'iris_heart', 'iris_armor', 'stone_givre', 'stone_seve', 'stone_aurore', 'stone_temps', 'stone_soleil', 'stone_marees',
+  'spell_grow', 'spell_lift', 'silver_flute', 'iris_heart', 'iris_armor', 'stone_givre', 'stone_seve', 'stone_aurore', 'stone_temps', 'stone_soleil', 'stone_marees',
 ];
 export const BEATEN = ['boss', 'yeti', 'ronce', 'masque', 'minotaure', 'worm', 'kraken', 'morgor'];
 export const MOMENTS = [...TREASURES, ...BEATEN.map((b) => `b_${b}`), 'f_win', 'f_ko', 'g_win', 'g_ko', 'alia'];

@@ -30,6 +30,9 @@ const ART = {
   tr_ancre: '.....ss.....|....s..s....|.....sS.....|...ssssSS...|.....sS.....|.....sS.....|.s...sS...S.|sss..sS..SSS|.ss..sS..SS.|..ss.sS.SS..|...sssSSS...|.....SS.....',
   tr_etoile: '.....oo.....|.....oO.....|....oyoO....|....oooO....|oooooyooooOO|.ooyoooooyO.|..oooooooO..|...ooyoooO..|...oooooOO..|..oyooOoyO..|..oOO..OOO..|.oO......OO.',
   tr_oeuf: '.....rr.....|....roor....|...rooooR...|..rowooRoR..|..rwoooooR..|.roooRoooRR.|.rooooooooR.|.roRoooRooR.|.rooooooooR.|..roooRoRR..|...RooooR...|....RRRR....',
+  tr_harpe: '..gg....gg..|.gyGg..ggGg.|.gG.gggg.Gg.|.gGswswswGg.|.gGswswswGg.|.gGswswswGg.|.gGswswswGg.|..gGwswsGg..|..gGwswsGg..|...gGggGg...|....gGGg....|...gggggg...',
+  tr_miroir: '...gggggg...|..gyccccGg..|.gyccwwccGg.|.gccwwcccCg.|.gcwwccccCg.|.gcwccccCCg.|..gcccccCg..|...gGCCGg...|....gggg....|.....gG.....|.....gG.....|.....pP.....',
+  tr_lune: '....ggg.....|..ggyyg.....|.ggyyg....w.|.gyyg....wsw|ggyyg.....w.|gyyyg.......|gyyygg......|ggyyygg...gg|.gyyyygggggg|.ggyyyyyyyG.|..gggyyygG..|....GGGG....',
   tr_rubis: '............|...rrrrrr...|..rmmrrrRR..|.rmmrrrrrRR.|.RRRRRRRRRR.|.rmrrrrrrRR.|..rmrrrrRR..|..rrrrrRRR..|...rrrrRR...|....rrRR....|.....rR.....|............',
   tr_casque: '......rr....|....rrrrr...|...rrsssrr..|..rssssssS..|..swssssssS.|..swssssssS.|..sddddddddS|..ssssssssS.|..sdsdsdsdS.|..ssssssssS.|...sssssSS..|....SSSSS...',
 };
@@ -89,5 +92,8 @@ export const HIDDEN_FRAMES = [
 export function paintHidden(c, name) {
   const cover = /^hide_([a-z]+)_?([a-z]*)$/.exec(name);
   if (cover) return COVERS[cover[1]](c, cover[2]);
-  ART[name].split('|').forEach((row, y) => [...row].forEach((ch, x) => INK[ch] && P(c, x + 2, y + 2, 1, 1, INK[ch])));
+  paintRows(c, ART[name]);
 }
+
+/** Un objet en lettres : douze lignes de douze couleurs (INK), séparées par « | ». */
+export const paintRows = (c, rows) => rows.split('|').forEach((row, y) => [...row].forEach((ch, x) => INK[ch] && P(c, x + 2, y + 2, 1, 1, INK[ch])));

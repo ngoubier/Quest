@@ -2,17 +2,17 @@
 // Allumé au départ. Coupé tout seul s'il ralentit le jeu, même si on l'avait choisi ; on peut le rallumer dans les réglages.
 // Le choix est gardé sur l'appareil ; ?realiste ou ?simple dans l'adresse le force.
 
-const HOMES = ['shop', 'givre_shop', 'seve_shop', 'aurore_mairie', 'aurore_biblio', 'aurore_fernand', 'aurore_bleue', 'aurore_auberge', 'aurore_boulangerie', 'aurore_pelagie', 'aurore_bazar']; // maisons et boutiques
+const HOMES = ['shop', 'givre_shop', 'seve_shop', 'aurore_mairie', 'aurore_biblio', 'aurore_fernand', 'aurore_bleue', 'aurore_auberge', 'aurore_boulangerie', 'aurore_pelagie', 'aurore_bazar', 'sylve_tour']; // maisons et boutiques
 const WOODS = ['seve_bois1', 'seve_bois2', 'seve_bois3', 'seve_clairiere']; // morceaux de forêt
 const all = (ids, v) => Object.fromEntries(ids.map((id) => [id, v]));
 const KEY = 'quete-alia:realiste';
 const LEAN = 'quete-alia:realiste-leger';
 /** Tous les lieux de l'aventure. */
-export const PLACES = new Set(['overworld', 'givre', 'seve', 'aurore', 'temps', 'soleil', 'marees', 'volcan', 'volcan_chateau', 'cave', 'givre_temple', 'soleil_temple', 'seve_chene', 'aurore_egouts', 'temps_arene', 'soleil_dune', 'marees_fond', 'marees_kraken', ...WOODS, ...HOMES]);
+export const PLACES = new Set(['overworld', 'givre', 'seve', 'sylve', 'aurore', 'temps', 'soleil', 'marees', 'volcan', 'volcan_chateau', 'cave', 'givre_temple', 'soleil_temple', 'seve_chene', 'aurore_egouts', 'temps_arene', 'soleil_dune', 'marees_fond', 'marees_kraken', ...WOODS, ...HOMES]);
 /** Nombre de morceaux (`yield`) du décor de chaque lieu, à peu près : sert seulement à la barre de chargement. */
-export const STEPS = { overworld: 740, givre: 460, seve: 610, aurore: 880, temps: 700, soleil: 290, marees: 320, volcan: 330, volcan_chateau: 195, cave: 215, givre_temple: 140, soleil_temple: 85, seve_chene: 325, aurore_egouts: 170, temps_arene: 200, soleil_dune: 75, marees_fond: 340, marees_kraken: 80, ...all(WOODS, 215), ...all(HOMES, 78) };
+export const STEPS = { overworld: 740, givre: 460, seve: 610, sylve: 815, aurore: 880, temps: 700, soleil: 290, marees: 320, volcan: 330, volcan_chateau: 195, cave: 215, givre_temple: 140, soleil_temple: 85, seve_chene: 325, aurore_egouts: 170, temps_arene: 200, soleil_dune: 75, marees_fond: 340, marees_kraken: 80, ...all(WOODS, 215), ...all(HOMES, 78) };
 /** Intérieurs réalistes, et le monde d'où l'on y entre : il est gardé, pour ressortir sans attendre. */
-export const OUTSIDE = { volcan_chateau: 'volcan', cave: 'overworld', givre_temple: 'givre', soleil_temple: 'soleil', seve_chene: 'seve', ...all(WOODS, 'seve'), aurore_egouts: 'aurore', temps_arene: 'temps', soleil_dune: 'soleil', marees_fond: 'marees', marees_kraken: 'marees', ...all(HOMES, 'aurore'), shop: 'overworld', givre_shop: 'givre', seve_shop: 'seve' };
+export const OUTSIDE = { volcan_chateau: 'volcan', cave: 'overworld', givre_temple: 'givre', soleil_temple: 'soleil', seve_chene: 'seve', ...all(WOODS, 'seve'), aurore_egouts: 'aurore', temps_arene: 'temps', soleil_dune: 'soleil', marees_fond: 'marees', marees_kraken: 'marees', ...all(HOMES, 'aurore'), shop: 'overworld', sylve_tour: 'sylve', givre_shop: 'givre', seve_shop: 'seve' };
 const SETTLE = 2500; // ms laissées à l'appareil avant de mesurer
 const SAMPLE = 3000; // ms par mesure
 const HEAVY = 28; // ms par image : on allège (moins de brins d'herbe, image un peu moins fine)

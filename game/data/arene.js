@@ -89,7 +89,7 @@ const placed = [...Object.values(MAPS).flatMap((m) => Object.values(m.objects ??
 const NAMES = {
   blob: 'Gluant', goldblob: 'Doré', flyer: 'Volant', snowman: 'Bonhomme', wolf: 'Loup', penguin: 'Pingouin', boar: 'Sanglier', wasp: 'Guêpe', squirrel: 'Écureuil', shroom: 'Champignon',
   rat: 'Rat', bat: 'Chauve-souris', thief: 'Voleur', skeleton: 'Squelette', ghost: 'Fantôme', armor: 'Armure', snake: 'Serpent', scorpion: 'Scorpion', vulture: 'Vautour', mummy: 'Momie',
-  crab: 'Crabe', jelly: 'Méduse', eel: 'Anguille', lantern: 'Lanterne', firebat: 'Chauve-feu', imp: 'Diablotin', lavawolf: 'Loup de lave', golem: 'Golem',
+  wisp: 'Feu follet', crab: 'Crabe', jelly: 'Méduse', eel: 'Anguille', lantern: 'Lanterne', firebat: 'Chauve-feu', imp: 'Diablotin', lavawolf: 'Loup de lave', golem: 'Golem',
 };
 
 /** Un exemplaire de chaque monstre de l'aventure : { kind, name, def }. Un nouveau monstre arrive ici tout seul. */

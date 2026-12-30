@@ -6,6 +6,9 @@ import { STONE_COLORS } from '../themes.js';
 export const STONES = ['givre', 'seve', 'aurore', 'temps', 'soleil', 'marees'];
 const ALL_STONES = { all: STONES.map((k) => ({ item: `stone_${k}` })) };
 
+/** Au moins trois pierres : toutes les façons d'en choisir trois. */
+const SOME_STONES = { any: STONES.flatMap((a, i) => STONES.slice(i + 1).flatMap((b, j) => STONES.slice(i + j + 2).map((c) => [a, b, c].map((k) => ({ item: `stone_${k}` }))))) };
+
 // Positions (0..1) du pied de chaque monument : tall (téléphone droit), wide (écran large). sign : nom écrit sur la carte.
 // Le dessin est dans art/royaume.js. boss : drapeau levé quand le boss est vaincu (on peut alors faire revenir les monstres).
 export const WORLD_NODES = [
@@ -17,7 +20,9 @@ export const WORLD_NODES = [
   { id: 'soleil', boss: 'worm_defeated', label: '6 · Le Désert des Mirages (Pierre du Soleil)', kind: 'stone', tall: [0.82, 0.555], wide: [0.85, 0.66], sign: ['Désert des', 'Mirages'], region: 'soleil', open: null, mapId: 'soleil', at: [20, 22], facing: 'up' },
   { id: 'marees', boss: 'kraken_defeated', label: '7 · Les Abysses de Corail (Pierre des Marées)', kind: 'stone', tall: [0.18, 0.645], wide: [0.14, 0.72], sign: ['Abysses', 'de Corail'], region: 'marees', open: null, mapId: 'marees', at: [20, 22], facing: 'up' },
   { id: 'volcan', boss: 'morgor_defeated', label: '8 · Le Volcan Noir (château de Morgor)', kind: 'final', tall: [0.5, 0.565], wide: [0.5, 0.6], sign: ['Volcan Noir'], color: '#ff5a1a', open: ALL_STONES, closedText: 'Fermé : il faut les 6 pierres.', mapId: 'volcan', at: [20, 22], facing: 'up', openText: 'Le château de Morgor est ouvert', done: 'alia_free', doneText: 'Alia est libre ✓' },
-].map((n) => ({ ...n, name: n.label.replace(/^\d · | \(.*\)$/g, '') })) // nom court, pour le journal des quêtes
+  // Hors de l'histoire des pierres : s'ouvre avec trois d'entre elles, n'importe lesquelles, et n'est jamais obligatoire.
+  { id: 'sylve', label: '9 · Sylvelune, le royaume des elfes', kind: 'magic', tall: [0.6, 0.42], wide: [0.31, 0.62], sign: ['Sylvelune'], color: '#c89aff', open: SOME_STONES, closedText: 'Fermé : il faut 3 pierres.', mapId: 'sylve', at: [22, 29], facing: 'up', openText: 'Les elfes t’attendent', done: { quest: 'sylve' }, doneText: 'Les lanternes brillent ✓' },
+].map((n) => ({ ...n, name: n.label.replace(/^\d · |, le royaume.*$| \(.*\)$/g, '') })) // nom court, pour le journal des quêtes
   .map((n) => (n.region ? { ...n, color: STONE_COLORS[n.region][0], done: { item: `stone_${n.region}` }, openText: `${n.label.match(/\((.*)\)/)[1]} à trouver`, doneText: `${n.label.match(/\((.*)\)/)[1]} trouvée ✓` } : n));
 
 const foundStones = (state) => new Set(STONES.filter((k) => state.count(`stone_${k}`) > 0));
@@ -33,7 +38,7 @@ export function colorLoss(adv) {
   const st = adv.state;
   if (st.flag('alia_free')) return 0;
   const region = adv.mapDef.region;
-  if (!region || region === 'volcan') return 0; // le volcan est sombre de lui-même
+  if (!region || region === 'volcan' || region === 'sylve') return 0; // le volcan est sombre de lui-même, et Sylvelune n'a pas de pierre
   if (region === 'prebois') return 0.6 * (1 - stoneCount(st) / 6);
   return st.count(`stone_${region}`) > 0 ? 0 : 0.6;
 }

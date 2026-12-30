@@ -7,7 +7,7 @@ import { STONE_COLORS } from '../themes.js';
 const FONT = "'Iris Nunito', 'Nunito', 'Trebuchet MS', system-ui, sans-serif";
 const LAND = {
   prebois: [134, 207, 94], givre: [236, 243, 251], seve: [72, 160, 82], temps: [178, 170, 212],
-  marees: [92, 208, 212], soleil: [243, 210, 128], aurore: [188, 214, 108], volcan: [112, 80, 78],
+  marees: [92, 208, 212], soleil: [243, 210, 128], aurore: [188, 214, 108], volcan: [112, 80, 78], sylve: [150, 132, 214],
 };
 
 /** Position d'un lieu dans une carte de w × h : `tall` (téléphone droit) ou `wide` (écran large). */
@@ -238,6 +238,29 @@ const ART = {
     for (const [x, y] of [[-17, -9], [17.4, -10], [-6, -12]]) stroke(c, '#d8f6ff', 0.7, (k) => { k.moveTo(x - 2.4, y); k.quadraticCurveTo(x - 1.2, y - 1.4, x, y); k.quadraticCurveTo(x + 1.2, y + 1.4, x + 2.4, y); });
     stroke(c, '#3fbf83', 1.2, (k) => { k.moveTo(-18, 1); k.quadraticCurveTo(-20, -3, -17.6, -6); k.moveTo(18, 1); k.quadraticCurveTo(20, -2, 18, -5); });
   },
+  sylve(c) {
+    ell(c, 0, 0, 20, 2.8, 'rgba(40,20,80,.28)');
+    const old = (x, y, s, a, b, hi) => {
+      poly(c, '#6a4a34', [[x - s * 0.13, y - s * 0.6], [x + s * 0.13, y - s * 0.6], [x + s * 0.15, y - s * 0.14], [x + s * 0.3, y + 0.5], [x - s * 0.3, y + 0.5], [x - s * 0.15, y - s * 0.14]]);
+      for (const [i, j, r] of [[-0.26, -0.72, 0.24], [0.26, -0.72, 0.24], [0, -0.92, 0.3], [0, -0.66, 0.24]]) ell(c, x + i * s, y + j * s + 0.7, r * s, r * s * 0.9, b);
+      for (const [i, j, r] of [[-0.28, -0.76, 0.2], [0.24, -0.76, 0.2], [-0.02, -0.96, 0.26]]) ell(c, x + i * s, y + j * s, r * s, r * s * 0.86, a);
+      for (const [i, j, r] of [[-0.34, -0.84, 0.08], [-0.1, -1.08, 0.1], [0.18, -0.84, 0.07]]) ell(c, x + i * s, y + j * s, r * s, r * s * 0.7, hi);
+    };
+    old(-14, -6, 17, '#5cab9c', '#2f6f6c', '#96dccb'); old(15, -6, 16, '#7f9ad8', '#475c9c', '#b8cbf6');
+    // l'arbre-maison de la reine, tout rose, et ses fenêtres
+    old(0, 0, 29, '#e79ac4', '#a85a8c', '#ffd0e6');
+    ell(c, 0, -3.2, 2.1, 3.2, '#4a2c1c'); ell(c, 0, -3, 1.5, 2.6, '#c07a3e');
+    for (const [x, y] of [[-1.6, -9.4], [1.7, -11.4], [-1.2, -14]]) { ell(c, x, y, 1.5, 1.6, 'rgba(255,220,120,.45)'); ell(c, x, y, 0.95, 1.1, '#ffe69a'); }
+    // une licorne, au pied
+    c.save(); c.translate(11.5, 0.6);
+    stroke(c, '#cfc6e2', 0.9, (k) => { for (const x of [-2.6, -1.4, 1.4, 2.5]) { k.moveTo(x, -3.4); k.lineTo(x + 0.1, 0); } });
+    stroke(c, '#c08af0', 1.3, (k) => { k.moveTo(-3.6, -4.8); k.quadraticCurveTo(-6, -4, -5.2, -1.2); });
+    ell(c, 0, -4.4, 3.9, 1.9, '#ffffff'); stroke(c, '#ffffff', 2, (k) => { k.moveTo(2.6, -5); k.lineTo(4.2, -8); }); ell(c, 5, -8.4, 1.9, 1.15, '#ffffff');
+    stroke(c, '#ff9ac8', 1.1, (k) => { k.moveTo(3.4, -9.3); k.quadraticCurveTo(1.6, -7.6, 1.7, -5.4); });
+    poly(c, '#ffcf4a', [[4.6, -9.2], [6.6, -13], [5.8, -9]]); ell(c, 5.3, -8.6, 0.3, 0.35, '#2a2040');
+    c.restore();
+    for (const [x, y, s] of [[-8, -25, 1.6], [9.5, -23, 1.3], [-17, -20.5, 1.1], [18, -20, 1.2]]) poly(c, '#fff0a0', [[x, y - s], [x + s * 0.3, y - s * 0.3], [x + s, y], [x + s * 0.3, y + s * 0.3], [x, y + s], [x - s * 0.3, y + s * 0.3], [x - s, y], [x - s * 0.3, y - s * 0.3]]);
+  },
   volcan(c, { open }) {
     ell(c, 0, 0, 25, 3.2, 'rgba(20,10,10,.35)');
     poly(c, '#4c383c', [[-25, 0], [-17, -10], [-8, -30], [8, -30], [17, -10], [25, 0]]);
@@ -301,6 +324,8 @@ export function rounded(c, x, y, w, h, r) {
 }
 
 // La route fait le tour du royaume ; un chemin monte de Prébois au volcan (rouge tant qu'il est fermé).
+// Un sentier mène de la Forêt à Sylvelune, le royaume des elfes : il s'ouvre avec trois pierres.
+const MAGIC = 3;
 const LOOP = ['prebois', 'marees', 'seve', 'givre', 'temps', 'soleil', 'aurore'];
 const RAINBOW = ['#ff5d73', '#ffa14a', '#ffe15a', '#5fd86e', '#55a9ff', '#a77bff'];
 
@@ -323,7 +348,7 @@ export function paintKingdom(r, box, { nodes, stones, freed, here, selected, mar
   const k = Math.min(r.scale || 1, 3);
   const open = stones.size >= LOOP.length - 1;
   const size = W > H ? Math.min(1.05, H / 172) : Math.min(1, H / 225);
-  const awake = new Set(freed ? nodes.map((n) => n.id) : ['prebois', 'volcan', ...stones]);
+  const awake = new Set(freed ? nodes.map((n) => n.id) : ['prebois', 'volcan', ...(stones.size >= MAGIC ? ['sylve'] : []), ...stones]);
   const key = [W, H, k, [...awake].sort(), open].join('|');
   if (cache.key !== key) {
     cache.key = key;
@@ -351,6 +376,7 @@ export function paintKingdom(r, box, { nodes, stones, freed, here, selected, mar
     }
   };
   LOOP.forEach((a, i) => road(a, LOOP[(i + 1) % LOOP.length], 0.04, '#fff0c8'));
+  road('seve', 'sylve', 0, awake.has('sylve') ? '#e6c8ff' : '#b8b0c4');
   road('prebois', 'volcan', 0, open ? '#fff0c8' : '#c96a4a');
   if (freed) {
     c.globalAlpha = 0.85;

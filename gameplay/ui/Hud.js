@@ -22,7 +22,7 @@ export function drawHud(r, adv, { height = 16, counters = ['coin', 'key'], tall 
   const m = tall ? 4 : 3; // marge et espace entre pastilles
   const fs = h * 0.58;
   const icon = (name, x, top, size) => {
-    if (!drawPic(r, game.pictures?.get(`icons/${PICS[name] ?? name}`), x, top, size)) icons.draw(r, name, x, top, { scale: size / 8 });
+    if (!drawPic(r, game.pictures?.get(`icons/${PICS[name] ?? name}`), x, top, size) && icons.names.has(name)) icons.draw(r, name, x, top, { scale: size / 8 });
   };
   const text = (t, x, top, o = {}) => r.text(t, x, top, { color: '#ffffff', size: fs, font: s.font, bold: true, baseline: 'middle', ...o });
 

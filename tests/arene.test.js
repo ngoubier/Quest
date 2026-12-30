@@ -11,7 +11,8 @@ const config = () => arenaConfig({ items: ITEMS, legend: LEGEND, maps: MAPS, men
 
 test('Arène : tous les outils et tous les objets à pouvoir du jeu y sont', () => {
   const ids = (key) => Object.keys(ITEMS).filter((id) => ITEMS[id][key]).sort();
-  assert.deepEqual(Object.keys(TOOLS).sort(), ids('tool'));
+  // la baguette n'est pas une arme : ses sorts réveillent des plantes, il n'y en a pas dans l'arène
+  assert.deepEqual(Object.keys(TOOLS).sort(), ids('tool').filter((id) => !id.startsWith('spell_') && id !== 'silver_flute'));
   assert.deepEqual(Object.keys(POWERS).sort(), [...ids('power'), 'iris_armor'].sort());
   const { startItems } = config();
   for (const id of [...Object.keys(TOOLS), ...Object.keys(POWERS)]) assert.equal(startItems[id], 1, id);
