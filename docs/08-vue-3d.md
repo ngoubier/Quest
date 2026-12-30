@@ -86,6 +86,8 @@ avec ses derniers intérieurs visités (`OUTSIDE` dans `choix.js`, `KEPT` dans `
   construit dans `maison.js`, avec la palette `magic`. Une chose en l'air donne sa hauteur, en pixels, dans `up` (`actors.js`).
   Le marais (`sylve_marais`, `sylve_mare`) passe par le même fichier avec l'ambiance `MARSH` : arbres tordus, brume, vase
   avec ses bulles (`bog`), feuilles de nénuphar posées sur l'eau.
+  Les îles volantes (`sylve_iles`, `sylve_nid`) ajoutent `iles.js` : falaises sous chaque île, mer de nuages, ponts de nuages qui se posent sans
+  refaire le décor (`blow`), rubans de vent, bord tressé du nid.
 - `volcan.js` : le Volcan Noir, même contrat. `cinder` dessine la cendre, la chaussée et les fissures, `lava` la lave et sa croûte. La lueur vient
   de `lampMap` (dégradé autour de la lave, feux, cristaux). La cendre à creuser, le rocher à faire sauter et les dalles de lave refroidie sont déjà
   prêts : `sync` les cache ou les montre.

@@ -129,7 +129,7 @@ function ashore(hero) {
     for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) {
       const [px, py] = [(tx + x) * ts + 3, (ty + y) * ts + 6];
       const d = x * x + y * y;
-      if (d >= best || !world.tilemap.inBounds(tx + x, ty + y) || world.isBlocked(px, py, hero.w, hero.h, { treads: {} })) continue;
+      if (d >= best || !world.tilemap.inBounds(tx + x, ty + y) || world.tilemap.propAt(tx + x, ty + y, 'pit') || world.isBlocked(px, py, hero.w, hero.h, { treads: {} })) continue;
       best = d;
       to = { x: px, y: py };
     }

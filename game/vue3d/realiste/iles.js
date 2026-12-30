@@ -7,7 +7,7 @@ import { fbm, hash, paint, range, smooth, vnoise, weld } from './atelier.js';
 const { sin, cos, PI, hypot, floor, min, max } = Math;
 const RIM = 0.6; // contour des îles dans la carte des zones : 0 au milieu de la terre, 1 en plein ciel
 const FLOW = 26; // filets de vent
-export const inAir = (n) => n === 'sky' || n === 'cloud' || n === 'gale';
+export const inAir = (n) => n === 'sky' || n === 'sky_rim' || n === 'cloud' || n === 'gale';
 
 /** `s` : ce que sylve.js a déjà préparé (W, H, name, at, level, mats, env, add, many, world, root, mobile, nest). */
 export function* isles(s) {

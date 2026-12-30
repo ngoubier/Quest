@@ -382,7 +382,7 @@ export const ILES_MAPS = {
     level: 'sylve_iles',
     region: 'sylve',
     camera: 'rooms',
-    legend: { '.': 'floor', ',': 'floor_alt', '=': 'path', T: 'forest_tree', '~': 'sky' },
+    legend: { '.': 'floor', ',': 'floor_alt', '=': 'path', T: 'forest_tree', '~': 'sky_rim' }, // le bord du nid arrête
     rows: [
       '~~~~~~~~~~~~~~~~',
       '~~~T..P....T~~~~',

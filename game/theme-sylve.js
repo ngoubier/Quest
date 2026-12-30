@@ -34,6 +34,12 @@ export const SYLVE_TILES = {
     paint: (c, o) => (P(c, 0, 0, 16, 16, '#8fc4ee'), skyHole(c, o)),
     paintHD: (c, o) => (H(c, 0, 0, 32, 32, '#8fc4ee'), twice(c, (k) => skyHole(k, o))),
   },
+  /** Le même ciel, derrière le bord tressé du nid : on ne peut pas y tomber pendant le combat. */
+  sky_rim: {
+    props: { needs: 'wings', sky: true, low: true },
+    paint: (c, o) => (P(c, 0, 0, 16, 16, '#8fc4ee'), skyHole(c, o)),
+    paintHD: (c, o) => (H(c, 0, 0, 32, 32, '#8fc4ee'), twice(c, (k) => skyHole(k, o))),
+  },
   /** Pont de nuages : soufflé par un mouton-nuage, ou déjà là. */
   cloud: {
     paint: (c, o) => (P(c, 0, 0, 16, 16, '#8fc4ee'), cloudTop(c, o)),

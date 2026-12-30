@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Tilemap, buildTileset } from '../engine/index.js';
-import { AdventureScene, Apparition, Boss, Boulder, BrewScene, Burrow, Cauldron, FEATHER, changeShape, diveTick, shapeTick, Chest, FlyingBook, GameState, Hero, LampTree, LynxEyes, Mount, Pickup, PressurePlate, brew, callMount, dismount, drinkLynx, QuestSystem, Sparks, Sprout, StarPlot, castSpell, runActions } from '../gameplay/index.js';
+import { AdventureScene, Apparition, Boss, Boulder, BrewScene, Burrow, Cauldron, CloudSheep, FEATHER, STONE, changeShape, check, diveTick, shapeTick, Chest, FlyingBook, GameState, Hero, LampTree, LynxEyes, Mount, Npc, Pickup, PressurePlate, brew, callMount, dismount, drinkLynx, QuestSystem, Sparks, Sprout, StarPlot, castSpell, runActions } from '../gameplay/index.js';
 import { applyDecor } from '../gameplay/decor.js';
 import { DECOR_KINDS } from '../game/art/decor.js';
 import { ITEMS, LEGEND, MAPS, QUESTS } from '../game/data/index.js';
@@ -169,7 +169,7 @@ test('Les colliers de Brin : assez de pétales, et une question par âge avec un
 });
 
 // ------------------------------------------------------------------ étape 2 : le sorcier et les licornes
-const MORE = { ...KINDS, boulder: Boulder, flybook: FlyingBook, plate: PressurePlate, pickup: Pickup, mount: Mount, burrow: Burrow };
+const MORE = { ...KINDS, boulder: Boulder, flybook: FlyingBook, plate: PressurePlate, pickup: Pickup, mount: Mount, burrow: Burrow, cloudsheep: CloudSheep, npc: Npc };
 /** Une carte avec tous ses objets, et un vrai héros. */
 function place(mapId, at, state = new GameState()) {
   const map = MAPS[mapId];
@@ -404,7 +404,7 @@ function roam({ world, state }, from, treads = {}, shut = []) {
     if (treads.fox && !treads.feather) for (const h of holes) if (!h.shut && next.some((n) => String(n) === String(tile(h)))) { const o = h.other, [a, b] = tile(o); next.push([a + out[o.props.out][0], b + out[o.props.out][1]]); if (o.props.shutBy) state.setFlag(o.props.shutBy); }
     for (const [u, v] of next) {
       const need = tm.inBounds(u, v) && tm.propAt(u, v, 'needs');
-      if (seen.has(`${u},${v}`) || walls.has(`${u},${v}`) || !tm.inBounds(u, v) || (need && !treads[need]) || (tm.isSolidTile(u, v) && !tm.propAt(u, v, 'cuttable'))) continue;
+      if (seen.has(`${u},${v}`) || walls.has(`${u},${v}`) || !tm.inBounds(u, v) || tm.propAt(u, v, 'pit') || (need && !treads[need]) || (tm.isSolidTile(u, v) && !tm.propAt(u, v, 'cuttable'))) continue;
       seen.set(`${u},${v}`, seen.get(`${x},${y}`) + 1);
       todo.push([u, v]);
     }
@@ -534,4 +534,157 @@ test('texte : « 4/4 » même quand on en a cueilli plus', async () => {
   const at = (n) => formatText('({item:lily/4}) {item:lily}', { state: { count: () => n }, word: () => '' });
   assert.equal(at(3), '(3/4) 3');
   assert.equal(at(5), '(4/4) 5');
+});
+
+// ------------------------------------------------------------------ étape 4 : les îles volantes
+const isles = MAPS.sylve_iles;
+const at = (ch, map = isles) => map.rows.flatMap((r, y) => [...r].flatMap((c, x) => (c === ch ? [[x, y]] : [])))[0];
+const LANDING = [22, 28];
+/** Les îles, avec le grimoire de sorts, et un pont de mouton-nuage soufflé quand on le demande. */
+function sky(from = LANDING, flags = []) {
+  const state = new GameState();
+  for (const f of flags) state.setFlag(f);
+  for (const s of ['spell_lift', 'spell_fox', 'spell_echo']) state.give(s, 1);
+  const adv = place('sylve_iles', from, state);
+  adv.fillTile = (x, y, to) => (adv.world.tilemap.set('ground', x, y, to), state.setFlag(`fill:sylve_iles:${x},${y}`));
+  adv.reach = (treads = {}, start = from) => roam(adv, start, treads, state.flag('sy_sky_plate') ? [] : [at('H')]);
+  adv.near = (ch, treads, start) => near(adv.reach(treads, start), at(ch));
+  return adv;
+}
+
+test('Îles volantes : ce qu’on atteint à pied, puis avec les ponts, le renard, la dalle et la potion de pierre', () => {
+  const adv = sky();
+  for (const c of ['P', 'Z', 'C', 'S', 'L', 'u', 'z', 'x', 'y', 'E']) assert.ok(adv.near(c), `${c} : à pied`);
+  for (const c of ['1', '2', '3', 'v', 'X']) assert.ok(!adv.near(c, { fox: true }), `${c} : pas encore`);
+  const wool = isles.rows.flatMap((r, y) => [...r].flatMap((c, x) => ('km'.includes(c) ? [[x, y, c]] : [])));
+  const foot = adv.reach();
+  assert.ok(wool.filter(([x, y, c]) => c === 'k' && foot.has(`${x},${y}`)).length >= 3 && wool.filter(([x, y, c]) => c === 'm' && foot.has(`${x},${y}`)).length >= 2, 'assez d’ingrédients pour la potion');
+  // le mouton-nuage de l'ouest
+  const sheep = adv.world.entities.filter((e) => e instanceof CloudSheep).sort((a, b) => a.x - b.x);
+  assert.equal(sheep[0].onSpell('lift'), false);
+  assert.equal(sheep[0].onSpell('echo'), true);
+  adv.run(6);
+  assert.ok(adv.near('1'), 'le pont mène au premier bébé');
+  assert.ok(sheep[0].grown && sheep[0].x < 11 * 16, 'le mouton est passé de l’autre côté');
+  // le terrier, puis la dalle
+  assert.ok(!adv.near('R') && adv.near('R', { fox: true }), 'le nord-ouest : seulement en renard');
+  assert.ok(!adv.near('3', { fox: true }), 'la grille est fermée');
+  adv.at(12, 5, 'right');
+  adv.cast('lift');
+  adv.run(3);
+  assert.equal(adv.state.flag('sy_sky_plate'), true, 'le rocher s’est posé sur la dalle, sur l’autre île');
+  assert.ok(adv.near('3', { fox: true }), 'la grille est ouverte');
+  // le grand vent
+  assert.ok(!adv.near('2', { fox: true }), 'le vent arrête aussi un renard');
+  const heavy = adv.reach({ stone: true });
+  assert.ok(near(heavy, at('2')) && near(heavy, at('v')));
+  const need = ((heavy.get('39,14') - heavy.get('28,14')) * 16) / adv.hero.speed;
+  assert.ok(need < STONE * 0.72, `${need.toFixed(1)} s pour ${STONE} s`);
+  // sans potion pour rentrer : le deuxième mouton fait un pont
+  assert.ok(!roam(adv, [39, 14]).has(String(LANDING)));
+  sheep[1].onSpell('echo');
+  adv.run(6);
+  assert.ok(roam(adv, [39, 14]).has(String(LANDING)), 'on peut toujours revenir');
+});
+
+test('Îles volantes : une chute ne blesse pas, et le héros revient sur l’île', () => {
+  const adv = sky();
+  const { hero, state } = adv;
+  hero._checkPit(0.05);
+  const hp = state.hp;
+  adv.at(16, 22);
+  assert.equal(hero._checkPit(0.05), true);
+  assert.equal(state.hp, hp);
+  assert.deepEqual([Math.floor(hero.cx / 16), Math.floor(hero.cy / 16)], LANDING);
+  // potion de pierre finie au milieu du vent, dans une partie reprise : jamais au-dessus du vide
+  adv.at(31, 12);
+  Object.assign(hero, { landed: false, dry: null });
+  shapeTick(hero, 0.05);
+  const [x, y] = [Math.floor(hero.cx / 16), Math.floor(hero.cy / 16)];
+  assert.ok(!adv.world.tilemap.propAt(x, y, 'pit') && !adv.world.tilemap.propAt(x, y, 'needs'), `${x},${y}`);
+});
+
+test('Le phénix emmène aux îles et en ramène ; le nid attend les trois bébés', () => {
+  const trips = (o) => [...JSON.stringify(o).matchAll(/"travel":\{"to":"(\w+)","at":\[(\d+),(\d+)\]/g)].map(([, to, x, y]) => [to, +x, +y]);
+  const [go] = trips(def.objects.K);
+  assert.deepEqual(go, ['sylve_iles', ...LANDING]);
+  assert.ok(trips(isles.objects.P).length > 0);
+  for (const [to, x, y] of [go, ...trips(isles.objects.P)]) assert.ok(!'T~b'.includes(MAPS[to].rows[y][x]), to);
+  const state = new GameState();
+  assert.equal(check(def.objects.K.showWhen, state), false);
+  assert.equal(check(isles.objects.E.requires, state), false);
+  state.quests.iles = { status: 'active', step: 3 };
+  assert.equal(check(isles.objects.E.requires, state), true);
+});
+
+test('La voix des dragons : du grimoire de Zéphyrin à l’écaille d’Azurine', () => {
+  const adv = sky(LANDING, ['sy_feather']);
+  const { state, quests } = adv;
+  quests.start('iles');
+  const who = (name) => adv.world.entities.find((e) => e instanceof Npc && e.props.name.startsWith(name) && e.present);
+  const echo = (name) => {
+    adv.run(0.1);
+    const e = who(name);
+    assert.ok(e, `${name} est là`);
+    assert.equal(e.onSpell('grow', adv.hero), false);
+    assert.ok(e.onSpell('echo', adv.hero), name);
+    quests.update?.();
+  };
+  const step = () => state.quests.iles.step;
+  state.take?.('spell_echo', 1);
+  who('Zéphyrin').speak(adv.hero, isles.objects.Z.dialogue);
+  quests.update?.();
+  assert.equal(state.count('spell_echo'), 1);
+  assert.equal(step(), 1);
+  echo('Azurine');
+  assert.equal(step(), 2);
+  state.setFlag('sy_sky_plate');
+  for (const n of ['Braisille', 'Rafale', 'Pépin']) echo(n);
+  assert.equal(state.counter('sy_babies'), 3);
+  assert.equal(step(), 3);
+  adv.run(0.1);
+  const [ax, ay] = at('L');
+  for (const n of ['Braisille', 'Rafale', 'Pépin']) assert.ok(Math.hypot(who(n).cx / 16 - ax, who(n).cy / 16 - ay) < 6, `${n} est près de sa maman`);
+  state.setFlag('orageon_defeated');
+  quests.update?.();
+  echo('Azurine');
+  assert.equal(state.count('dragon_scale'), 1);
+  assert.equal(state.questStatus('iles'), 'done');
+});
+
+test('Qui a brouté la queue du phénix ? À chaque âge, un seul numéro va avec les trois indices', () => {
+  const digits = (n) => [...String(n)].reduce((a, b) => a + +b, 0);
+  const RULES = {
+    6: [9, (n) => n > 3, (n) => n < 6, (n) => n !== 4],
+    8: [20, (n) => n % 2 === 0, (n) => n > 10 && n < 16, (n) => n % 3 === 0],
+    10: [60, (n) => n % 5 === 0, (n) => n > 30 && n < 50, (n) => digits(n) === 9],
+  };
+  const text = JSON.stringify(isles.objects.P.echo);
+  for (const [age, [max, ...rules]] of Object.entries(RULES)) {
+    const good = Array.from({ length: max }, (_, i) => i + 1).filter((n) => rules.every((r) => r(n)));
+    assert.equal(good.length, 1, `${age} ans`);
+    assert.ok(text.includes(`"label":"Le numéro ${good[0]}","do":[{"say":["Le numéro ${good[0]} !`), `${age} ans : ${good[0]}`);
+  }
+  for (const c of ['x', 'y', 'z']) assert.equal(isles.objects[c].echo[0].when.quest, 'brouteur');
+});
+
+test('Orageon : l’épée passe au travers, Écho pose la question, puis il est sans défense ; le bord du nid arrête', () => {
+  const nest = MAPS.sylve_nid;
+  const adv = place('sylve_nid', [7, 7]);
+  const { hero, world } = adv;
+  adv.ctx.input = null;
+  Object.assign(world.camera, { view: { x: 0, y: 0, w: 256, h: 176 }, mode: 'follow' });
+  const boss = world.add(new Boss({ x: 112, y: 64, uid: 'g', ...nest.objects.G, intro: null }));
+  adv.noQuestions = true;
+  const hp = boss.hp;
+  boss.onSwordHit(hero);
+  assert.equal(boss.hp, hp);
+  assert.equal(boss.onSpell('lift', hero), false, 'seulement Écho');
+  assert.equal(boss.onSpell('echo', hero), true);
+  assert.ok(!boss.shield);
+  boss.update(0.05);
+  boss.onSwordHit(hero);
+  assert.equal(boss.hp, hp - 1);
+  assert.equal(world.isBlocked(0, 5 * 16, 10, 10, hero), true, 'le bord tressé');
+  assert.ok(!nest.rows.some((r, y) => [...r].some((c, x) => world.tilemap.propAt(x, y, 'pit'))), 'aucun trou pendant le combat');
 });
