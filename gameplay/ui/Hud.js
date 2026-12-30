@@ -72,7 +72,7 @@ export function drawHud(r, adv, { height = 16, counters = ['coin', 'key'], tall 
     roundRect(r, left, y, h * 1.5, h, h / 2, INK);
     const k = Math.min(1, (h - 1) / 16);
     objects.draw(r, adv.itemIcon(adv.equipped), left + (h * 1.5 - 16 * k) / 2, y + (h - 16 * k) / 2, { scale: k });
-    if (adv.itemDef(adv.equipped).showCount) text(String(st.count(adv.equipped)), left + h * 1.5 - 2, y + h - 3, { size: 6, align: 'right' });
+    if (adv.itemDef(adv.equipped).showCount && st.count(adv.equipped)) text(String(st.count(adv.equipped)), left + h * 1.5 - 2, y + h - 3, { size: 6, align: 'right' });
     left += h * 1.5 + m;
   }
 

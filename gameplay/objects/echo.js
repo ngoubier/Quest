@@ -47,7 +47,7 @@ export class CloudSheep extends Sprout {
   talk() {
     const { adv, props } = this;
     if (this.grown) return adv.say(props.done, { speaker: props.name, portrait: 'mouton' });
-    adv.say(this.state.count('spell_echo') ? 'Bêêê ? Il regarde les nuages, puis il te regarde. Avec le sort Écho, tu saurais ce qu’il raconte !' : 'Bêêê ? On dirait qu’il veut te dire quelque chose. Mais quoi ?', { speaker: 'Un mouton-nuage', portrait: 'mouton' });
+    adv.say(adv.has('spell_echo') ? 'Bêêê ? Il regarde les nuages, puis il te regarde. Avec le sort Écho, tu saurais ce qu’il raconte !' : 'Bêêê ? On dirait qu’il veut te dire quelque chose. Mais quoi ?', { speaker: 'Un mouton-nuage', portrait: 'mouton' });
   }
 
   onSpell(spell) {

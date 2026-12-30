@@ -19,11 +19,20 @@ const fill = (map, xs, ys) => xs.flatMap((x) => ys.map((y) => `fill:${map}:${x},
 /** Sylvelune, étape par étape ; `opens` : les lieux où l'on arrive avec les étapes d'avant. */
 export const SYLVELUNE = [
   { opens: ['sylve'], quests: ['sylve'], flags: ['sy_told', 'sy_home', 'sy_malombre', 'sy_lamp_1', 'sy_lamp_2', 'sy_lamp_3', ...fill('sylve', [27, 28], [18, 19]), ...fill('sylve', [10, 9, 8, 7], [11, 12])], counters: { sy_lamps: 3 }, items: ['spell_grow'], hearts: 1 },
-  { opens: ['sy_lac', 'sy_ecole', 'sy_jardin', 'sy_arbres'], quests: ['licornes', 'livres'], flags: ['sy_petals', 'sy_ondin', 'sy_foal', 'sy_etoile', 'sy_books', 'sy_plate'], items: ['spell_lift', 'spell_fox', 'silver_flute', 'grimoire'], hearts: 1 },
-  { opens: ['sy_marais', 'sy_plage'], quests: ['marais', 'crapotins'], flags: ['sy_roselle', 'sy_malombre2', 'gobelune_defeated', 'sy_marsh', 'sy_toadlets', 'sy_feather', 'sy_zephyrin'], items: ['phoenix_feather'], hearts: 1 },
-  { opens: ['sy_iles'], quests: ['iles', 'brouteur'], flags: ['sy_azurine', 'sy_baby_1', 'sy_baby_2', 'sy_baby_3', 'sy_sky_plate', 'orageon_defeated', 'sy_malombre3', 'sy_skies', 'sy_sheep', 'sy_clue_1', 'sy_clue_2', 'sy_clue_3', 'sy_tower', ...fill('sylve_iles', [15, 14, 13, 12, 11], [14, 15]), ...fill('sylve_iles', [37, 38], [19, 20, 21, 22, 23])], counters: { sy_babies: 3, sy_clues: 3 }, items: ['spell_echo', 'dragon_scale'], hearts: 1 },
+  { opens: ['sy_lac', 'sy_ecole', 'sy_jardin', 'sy_arbres'], quests: ['licornes', 'livres', 'moon_petals'], flags: ['sy_petals', 'sy_ondin', 'sy_foal', 'sy_etoile', 'sy_books', 'sy_plate'], items: ['spell_lift', 'spell_fox', 'silver_flute', 'grimoire'], hearts: 1 },
+  { opens: ['sy_marais', 'sy_plage'], quests: ['marais', 'crapotins'], flags: ['sy_roselle', 'sy_malombre2', 'gobelune_defeated', 'sy_marsh', 'sy_toadlets', 'sy_feather'], items: ['phoenix_feather'], hearts: 1 },
+  { opens: ['sy_iles'], quests: ['iles', 'brouteur'], flags: ['sy_zephyrin', 'sy_azurine', 'sy_baby_1', 'sy_baby_2', 'sy_baby_3', 'sy_sky_plate', 'orageon_defeated', 'sy_malombre3', 'sy_skies', 'sy_sheep', 'sy_clue_1', 'sy_clue_2', 'sy_clue_3', 'sy_tower', ...fill('sylve_iles', [15, 14, 13, 12, 11], [14, 15]), ...fill('sylve_iles', [37, 38], [19, 20, 21, 22, 23])], counters: { sy_babies: 3, sy_clues: 3 }, items: ['spell_echo', 'dragon_scale'], hearts: 1 },
   { opens: ['sy_tour'] },
 ];
+
+/** Lieux où l'on ne va, dans l'aventure, qu'avec une quête reçue ailleurs : on l'a déjà en arrivant, avec ce que donnait l'habitant. */
+const STARTS = {
+  sy_lac: { quests: ['licornes'], items: ['spell_lift'] }, // Ondin
+  sy_marais: { quests: ['marais'] }, // Ondin
+  sy_iles: { quests: ['iles'] }, // Ondin
+  sy_tour: { quests: ['tour'] }, // Azurine
+};
+export const startsAt = (id) => STARTS[id]?.quests ?? [];
 
 /** Étapes déjà faites quand on arrive au lieu `id`, ou null si le lieu est inconnu. */
 export function stepsBefore(id) {
@@ -49,6 +58,7 @@ export function equip(state, id) {
   }
   if (steps.length) Object.assign(state.items, { coin: 50, potion: 1, hint: 3 });
   else state.items.hint = 1;
+  for (const i of STARTS[id]?.items ?? []) state.items[tool = i] = 1;
   state.equipped = tool;
   state.maxHp = state.hp = 6 + 2 * hearts;
 }

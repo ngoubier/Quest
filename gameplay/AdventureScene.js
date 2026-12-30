@@ -326,7 +326,7 @@ export class AdventureScene extends Scene {
   warp(w) {
     if (w.worldMap) return this.openWorldMap({ from: w });
     // Sortie qui demande quelque chose (requires: condition, ex. la combinaison de plongée) : sinon on recule.
-    if (w.requires && !check(w.requires, this.state)) {
+    if (w.requires && !check(w.requires, this.means)) {
       if (this._prevHero) Object.assign(this.hero, this._prevHero);
       const d = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0] }[this.hero.facing];
       this.hero.move(d[0] * 3, d[1] * 3);
@@ -437,10 +437,20 @@ export class AdventureScene extends Scene {
     return true;
   }
 
+  /** Le héros peut-il se servir de cet objet ? Le mode « Tous les mondes » en prête (game/libre.js) : ils ne comptent pas pour les quêtes. */
+  has(item) {
+    return this.state.count(item) > 0;
+  }
+
+  /** Ce que le héros peut utiliser, vu comme un état : pour les pouvoirs et les passages qui demandent un objet. */
+  get means() {
+    return this.state;
+  }
+
   /** Un pouvoir du héros est-il actif ? (cfg.powers[name] : condition) */
   power(name) {
     const c = this.cfg.powers?.[name];
-    return c != null && check(c, this.state);
+    return c != null && check(c, this.means);
   }
 
   /** Pouvoir « regen » : 1 cœur rendu chaque minute (cfg.regenEvery : autre durée, en secondes). */
@@ -864,7 +874,7 @@ export class AdventureScene extends Scene {
 
   /** Les outils du héros, dans l'ordre du jeu. */
   tools() {
-    return Object.keys(this.cfg.items).filter((id) => this.state.count(id) > 0 && this.itemDef(id).tool);
+    return Object.keys(this.cfg.items).filter((id) => this.has(id) && this.itemDef(id).tool);
   }
 
   bagItems() {
@@ -919,7 +929,7 @@ export class AdventureScene extends Scene {
   /** Objet équipé, s'il est toujours dans le sac. */
   get equipped() {
     const id = this.state.equipped;
-    return id && this.state.count(id) > 0 && this.itemDef(id).tool ? id : null;
+    return id && this.has(id) && this.itemDef(id).tool ? id : null;
   }
 
   /** Bouton Objet : utilise l'objet équipé (items[id].tool(adv, hero)). */

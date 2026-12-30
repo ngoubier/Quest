@@ -88,7 +88,7 @@ export function shapeTick(hero, dt) {
     // partie reprise sur un nénuphar ou au milieu de la vase
     hero.landed = true;
     if (!holds(hero, treadsOf(hero))) {
-      if (holds(hero, { fox: true }) && adv.state.count('spell_fox')) hero.fox = true;
+      if (holds(hero, { fox: true }) && adv.has('spell_fox')) hero.fox = true;
       else ashore(hero);
     }
   }
@@ -162,7 +162,7 @@ export class Burrow extends WorldObject {
 
   talk(hero) {
     if (this.shut) return this.adv.say('Un terrier. Il est bouché par des pierres, de l’intérieur. Quelqu’un pourrait l’ouvrir... depuis l’autre bout.');
-    if (!hero.fox) return this.adv.say(this.state.count('spell_fox') ? 'Un terrier tout rond, juste à la taille d’un renard. Lance le sort Métamorphose !' : 'Un terrier tout rond. Tu es bien trop grand pour y entrer...');
+    if (!hero.fox) return this.adv.say(this.adv.has('spell_fox') ? 'Un terrier tout rond, juste à la taille d’un renard. Lance le sort Métamorphose !' : 'Un terrier tout rond. Tu es bien trop grand pour y entrer...');
     this.enter(hero);
   }
 

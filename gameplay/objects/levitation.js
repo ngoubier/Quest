@@ -41,7 +41,7 @@ export class Boulder extends WorldObject {
   }
 
   talk() {
-    this.adv.say(this.state.count('spell_lift')
+    this.adv.say(this.adv.has('spell_lift')
       ? 'Un rocher magique, bien trop lourd à pousser. Lance le sort Lévitation : il s’envolera tout droit devant toi.'
       : 'Un énorme rocher. Une plume est gravée dessus, et elle brille. Il faudrait un sort pour le soulever...');
   }

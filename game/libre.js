@@ -5,8 +5,9 @@
 // Super-pouvoirs, au choix (menu Pause) : vie infinie, tous les objets, questions passées, coups très forts, passe-muraille.
 import { MenuScene, clamp } from '../engine/index.js';
 import { AdventureScene, GameState, Hero, ON_OFF, SettingsScene, WorldMapScene, runActions } from '../gameplay/index.js';
-import { ALL_ITEMS, equip } from './data/libre.js';
+import { ALL_ITEMS, equip, startsAt } from './data/libre.js';
 
+const VERSION = 2; // parties gardées : celles d'avant, aux quêtes abîmées par les objets donnés pour de vrai, repartent de zéro
 export const POWERS_ON = { life: true, items: true, quiz: true, strong: false, walls: false }; // au départ
 
 const LIT = { count: () => 1, flag: (f) => f !== 'alia_free', counter: () => 0, questStatus: () => 'done' }; // cartes en couleurs, rien de fermé
@@ -14,7 +15,7 @@ const LIT = { count: () => 1, flag: (f) => f !== 'alia_free', counter: () => 0, 
 /** Réglages de l'aventure pour ce mode. */
 export const freeConfig = (cfg) => ({
   ...cfg, heroClass: GodHero, daily: null, colorLoss: null, menuItems: (adv) => cfg.menuItems(adv).filter((it) => !it.adventure),
-  items: { ...cfg.items, bomb: { ...cfg.items.bomb, tool: (adv, hero) => (adv.god.items && adv.state.give('bomb', 1, 10), cfg.items.bomb.tool(adv, hero)) } }, // sans limite
+  items: { ...cfg.items, bomb: { ...cfg.items.bomb, tool: (adv, hero) => adv.lendBomb(() => cfg.items.bomb.tool(adv, hero)) } }, // sans limite
 });
 
 /** Le héros et ses super-pouvoirs. */
@@ -44,7 +45,8 @@ export class FreeScene extends AdventureScene {
   enter({ profile: { id, ...profile } }) { // sans identifiant : aucun profil d'enfant n'est mis à jour
     this.place = null; // lieu choisi ; null : pas encore
     this.freeSlot = 'libre';
-    this.kept = this.saves.load(this.freeSlot)?.data ?? { last: null, places: {}, gave: {} };
+    const old = this.saves.load(this.freeSlot)?.data;
+    this.kept = old?.v === VERSION ? old : { v: VERSION, last: old?.last ?? null, places: {}, god: old?.god };
     this.god = { ...POWERS_ON, ...this.kept.god };
     super.enter({ profile, slot: this.freeSlot });
     this.openWorldMap();
@@ -92,8 +94,9 @@ export class FreeScene extends AdventureScene {
     }
     this.place = node.id;
     this.node = node;
-    if (fresh) delete this.kept.gave[node.id];
-    this._items(this.god.items);
+    this._checkTool();
+    this.quests.evaluate(); // une quête a pu changer depuis la partie gardée
+    if (!kept) runActions(startsAt(node.id).map((startQuest) => ({ startQuest })), this.actionContext());
     this.autosave();
     if (node.play) runActions(node.play, this.actionContext());
   }
@@ -105,6 +108,10 @@ export class FreeScene extends AdventureScene {
   quiz(spec, done, ...who) {
     if (!this.god.quiz) return super.quiz(spec, done, ...who);
     const n = spec.count ?? 3;
+    const { stats } = this.state.quiz; // comptées justes, pour les diplômes de la maîtresse
+    const s = (stats[spec.subject ?? 'maths'] ??= { ok: 0, total: 0 });
+    s.ok += n;
+    s.total += n;
     done({ correct: n, total: n, results: [] });
   }
 
@@ -113,25 +120,36 @@ export class FreeScene extends AdventureScene {
     return super._updateAir(dt);
   }
 
-  /** Donne les objets qui manquent, ou reprend ceux qu'on avait donnés. La pierre du monde où l'on est reste à trouver. */
-  _items(on) {
-    const st = this.state;
-    if (on) {
-      const missing = ALL_ITEMS.filter((i) => i !== `stone_${this.place}` && !st.count(i));
-      for (const i of missing) st.items[i] = i === 'bomb' ? 10 : 1;
-      this.kept.gave[this.place] = [...(this.kept.gave[this.place] ?? []), ...missing];
-    } else {
-      for (const i of this.kept.gave[this.place] ?? []) st.items[i] = 0;
-      delete this.kept.gave[this.place];
-    }
-    const { equipped } = this; // l'outil tenu a pu disparaître
-    if (!equipped) st.equipped = this.tools()[0] ?? null;
-    st.events.emit('change', { kind: 'item' });
+  // Les objets sont prêtés, jamais donnés : le sac et les quêtes ne connaissent que ceux qu'on a trouvés.
+  // Sinon « trouver l'arc » serait fini avant d'avoir commencé, et les habitants raconteraient la suite.
+  lent(item) {
+    return this.god.items && item !== `stone_${this.place}` && ALL_ITEMS.includes(item); // la pierre d'ici reste à trouver
+  }
+
+  has(item) { return super.has(item) || this.lent(item); }
+
+  get means() {
+    return Object.create(this.state, { count: { value: (item) => this.state.count(item) || Number(this.lent(item)) } });
+  }
+
+  /** Une bombe prêtée : posée, elle ne coûte rien, et les quêtes ne la voient pas. */
+  lendBomb(place) {
+    const { items } = this.state;
+    if (!this.god.items) return place();
+    items.bomb = this.state.count('bomb') + 1;
+    const ok = place();
+    if (ok === false && !--items.bomb) delete items.bomb;
+    return ok;
+  }
+
+  /** L'outil tenu a pu disparaître. */
+  _checkTool() {
+    this.state.equipped = this.equipped ?? this.tools()[0] ?? null;
   }
 
   setPower(id, on) {
     this.god[id] = on;
-    if (id === 'items') this._items(on);
+    if (id === 'items') this._checkTool();
     if (id === 'life' && on) this.state.heal(this.state.maxHp);
     if (id === 'walls' && !on) this._outOfWall();
     this.autosave();
