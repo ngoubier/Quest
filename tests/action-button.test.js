@@ -37,3 +37,18 @@ test('Bouton d’action : un seul bond quand une action devient possible, aucun 
   pad.setAction('action', 'Lire', null, { color: ACTION_COLORS.read, signal: true });
   assert.equal(moves.length, 4);
 });
+
+test('Commandes cachées : tout bouton est relâché, sauf celui que la liste des armes garde sous le doigt', () => {
+  const held = (o) => {
+    const down = new Set(['item', 'action', 'left']);
+    const pad = Object.assign(Object.create(TouchControls.prototype), {
+      overlay: true, shown: true, _visible() {},
+      buttons: new Map(['item', 'action'].map((a) => [a, { el: { style: {} } }])),
+      input: { setVirtual: (a, on) => on || down.delete(a) },
+    });
+    pad.show(false, o);
+    return [...down];
+  };
+  assert.deepEqual(held(), []);
+  assert.deepEqual(held({ hold: 'item' }), ['item']);
+});

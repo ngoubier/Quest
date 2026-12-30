@@ -14,6 +14,8 @@ export const TOUR_ITEMS = {
     icon: 'star_staff',
     name: 'bâton des étoiles',
     description: 'Le bâton de Malombre, plein de lumière. Devant quelque chose de magique, il choisit tout seul le bon sort ({b:item}) : Croissance, Lévitation ou Écho.',
+    role: 'Choisit tout seul le bon sort',
+    family: 'magic',
     quest: true,
     tool: castAny,
   },

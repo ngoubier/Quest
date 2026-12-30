@@ -8,6 +8,8 @@ export const MARAIS_ITEMS = {
     icon: 'spell_fox',
     name: 'baguette de renard',
     description: 'Lance le sort Métamorphose ({b:item}) : tu deviens un petit renard. Il marche sur les nénuphars et se glisse dans les terriers.',
+    role: 'Te change en petit renard',
+    family: 'magic',
     quest: true,
     shape: true, // se lance aussi sous forme de renard
     tool: changeShape,

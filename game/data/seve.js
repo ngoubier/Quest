@@ -16,6 +16,8 @@ export const SEVE_ITEMS = {
     icon: 'bow',
     name: 'arc',
     description: 'Tire une flèche ({b:item}). Touche les cibles et les monstres de loin.',
+    role: 'Touche les cibles de loin',
+    family: 'fight',
     quest: true,
     tool: (adv, hero) => hero.shoot('arrow', { speed: 210, range: 190, cooldown: 0.4, sound: 'arrow' }),
   },

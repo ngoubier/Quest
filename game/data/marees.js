@@ -11,6 +11,8 @@ export const MAREES_ITEMS = {
     icon: 'trident',
     name: 'trident',
     description: 'Lance le trident loin devant toi ({b:item}). Il coupe les algues et passe au-dessus du corail.',
+    role: 'Frappe double, coupe les algues',
+    family: 'fight',
     quest: true,
     tool: (adv, hero) => hero.shoot('trident', { speed: 240, range: 135, cooldown: 0.45, sound: 'sword', cuts: true, damage: 2 }),
   },

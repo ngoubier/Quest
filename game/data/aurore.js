@@ -10,6 +10,8 @@ export const AURORE_ITEMS = {
     icon: 'boomerang_0',
     name: 'boomerang',
     description: 'Il revient tout seul ({b:item}). Rapporte les objets, étourdit les monstres, actionne les leviers de loin.',
+    role: 'Étourdit et tire les leviers',
+    family: 'fight',
     quest: true,
     tool: (adv, hero) => hero.throwBoomerang(),
   },

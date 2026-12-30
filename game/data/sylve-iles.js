@@ -9,6 +9,8 @@ export const ILES_ITEMS = {
     icon: 'spell_echo',
     name: 'baguette d’écho',
     description: 'Lance le sort Écho ({b:item}) : tu comprends les animaux, et ils te comprennent. Essaie-le partout à Sylvelune !',
+    role: 'Te fait parler avec les animaux',
+    family: 'magic',
     quest: true,
     tool: (adv, hero) => castSpell(adv, hero, 'echo'),
   },

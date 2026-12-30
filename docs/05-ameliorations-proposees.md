@@ -88,7 +88,8 @@
   (un monstre, un levier ou un buisson devant soi garde la priorité).
 - **Questions partout et défi du jour** : un habitant à questions au Labyrinthe, au Désert et aux Abysses ; trois questions
   par jour qui commencent par les erreurs à revoir (voir `03-quetes-et-enigmes.md`).
-- **Outils, sac et textes** : garder X (ou E) appuyé montre tous les outils, on glisse et on lâche (`gameplay/ui/ToolScene.js`) ; le
+- **Outils, sac et textes** : garder X (ou E) appuyé montre tous les outils (dessin, nom et rôle, rangés par usage :
+  `role` et `family` de l'objet), on glisse et on lâche (`gameplay/ui/ToolScene.js`) ; le
   bouton X montre l'outil tenu ; les outils et objets de quête ne prennent plus de place dans le sac ; les textes nomment le bouton de
   l'appareil : repère `{b:item}` (`gameplay/script/buttons.js`).
 - **Sortir après un boss** : dès que la pierre est prise, une porte de lumière s'ouvre dans la salle et ramène dehors ; on peut toujours

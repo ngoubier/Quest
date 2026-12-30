@@ -14,6 +14,8 @@ export const TEMPS_ITEMS = {
     name: 'bombe',
     plural: 'bombes',
     description: 'Pose une bombe ({b:item}). Elle ouvre les murs fissurés. Recule !',
+    role: 'Ouvre les murs fissurés. Recule !',
+    family: 'explore',
     max: 20,
     quest: true,
     showCount: true,

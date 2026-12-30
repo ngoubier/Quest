@@ -98,6 +98,47 @@ test('Lâcher sans glisser laisse le choix ouvert ; toucher un outil l’équipe
   assert.equal(t.state.equipped, 'bow');
 });
 
+test('Liste des armes : chaque arme a un usage, un rôle court et un dessin, et toutes tiennent dans l’écran', () => {
+  const ids = Object.keys(ITEMS).filter((id) => ITEMS[id].tool);
+  const pictures = readdirSync(new URL('../game/img/moments/', import.meta.url));
+  for (const id of ids) {
+    assert.ok(['fight', 'explore', 'magic'].includes(ITEMS[id].family), id);
+    assert.ok(ITEMS[id].role?.length > 5 && ITEMS[id].role.length <= 38, id);
+    assert.ok(pictures.includes(`${id}.webp`), id);
+  }
+  for (const [w, h] of [[192, 384], [192, 276], [320, 180], [256, 180], [256, 192], [352, 192]]) {
+    for (const own of [ids, ids.slice(0, 2), ids.slice(0, 5)]) {
+      const t = setup(Object.fromEntries(own.map((id) => [id, 1])));
+      t.state.equipped = own[0];
+      Object.assign(t.adv.game, { width: w, height: h });
+      Object.assign(t.r, { width: w, height: h });
+      t.adv.openTools();
+      t.step();
+      const s = t.stack[0];
+      assert.deepEqual([...s.tools].sort(), [...own].sort());
+      assert.equal(s.cells.length, own.length);
+      for (const c of s.cells) assert.ok(c.h >= 14 && c.x >= 0 && c.x + c.w <= w && c.y >= 15 && c.y + c.h <= h, `${w}x${h}`);
+    }
+  }
+});
+
+test('Liste sur deux colonnes : Droite passe d’une colonne à l’autre ; la croix ferme sans changer', () => {
+  const t = setup({ ...TOOLS, spell_grow: 1, spell_lift: 1 });
+  t.state.equipped = 'bow';
+  Object.assign(t.adv.game, { width: 320, height: 180 });
+  Object.assign(t.r, { width: 320, height: 180 });
+  t.adv.openTools();
+  t.step();
+  const s = t.stack[0];
+  t.input.setVirtual('right', true);
+  t.step();
+  assert.equal(s.tools[s.sel], 'spell_lift');
+  t.input.addTap(s.closeBox.x + 10, s.closeBox.y + 8);
+  t.step();
+  assert.equal(t.stack.length, 0);
+  assert.equal(t.state.equipped, 'bow');
+});
+
 test('Clavier : garder E, Droite, lâcher', () => {
   const t = setup(TOOLS);
   t.state.equipped = 'fire_staff';

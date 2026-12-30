@@ -12,6 +12,8 @@ export const SOLEIL_ITEMS = {
     icon: 'shovel',
     name: 'pelle',
     description: 'Creuse le sable devant toi ({b:item}). Des trésors y sont cachés !',
+    role: 'Creuse et trouve des trésors',
+    family: 'explore',
     quest: true,
     tool: (adv, hero) => hero.dig(),
   },
