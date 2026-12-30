@@ -528,3 +528,10 @@ test('Petits crapauds : un calcul à chaque âge', () => {
   const text = JSON.stringify(marsh.objects.B.dialogue);
   for (const t of ['60 mouches', '20 pattes', '3 petits']) assert.ok(text.includes(t), t);
 });
+
+test('texte : « 4/4 » même quand on en a cueilli plus', async () => {
+  const { formatText } = await import('../gameplay/script/text.js');
+  const at = (n) => formatText('({item:lily/4}) {item:lily}', { state: { count: () => n }, word: () => '' });
+  assert.equal(at(3), '(3/4) 3');
+  assert.equal(at(5), '(4/4) 5');
+});

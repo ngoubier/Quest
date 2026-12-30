@@ -33,7 +33,7 @@ export const MARAIS_QUESTS = [
         hints: ['Le marais est à l’est de la forêt. Suis le grand chemin, devant la tour d’Ondin, jusqu’au bout.', 'Sa cabane est tout près de l’entrée du marais, vers le nord.'],
       },
       {
-        goal: 'Cueillir des nénuphars d’argent ({item:silver_lily}/4) et de la mousse d’or ({item:gold_moss}/2)',
+        goal: 'Cueillir des nénuphars d’argent ({item:silver_lily/4}) et de la mousse d’or ({item:gold_moss/2})',
         done: [{ item: 'silver_lily', count: 4 }, { item: 'gold_moss', count: 2 }],
         hints: [
           'Les nénuphars d’argent flottent au milieu de l’eau. Deviens un renard ({b:item}) : les grandes feuilles te porteront.',
