@@ -3,12 +3,31 @@
 import { P, humanoid } from '../demos/01-moteur/themes.js';
 import { P as H, R, disc, tint, waterHD } from '../demos/02-gameplay/hd.js';
 import { characterHD } from '../demos/02-gameplay/hd-people.js';
-import { SYLVE_ART, SYLVE_FOLK, lamptree, starhouse, wisp } from './art/sylve.js';
+import { SYLVE_ART, SYLVE_FOLK, bog, burrow, lamptree, lilypads, mud, starhouse, toadling, tongue, wisp } from './art/sylve.js';
+import { BOSS_ART, paintBossHD } from './art/bosses.js';
+import { unit } from './art/kit.js';
 import { paintRows } from './art/tresors.js';
 
 const WATER = { base: '#2f63c9', deep: '#2a58b8', light: '#9ac0f8' };
 
+const twice = (c, fn) => (c.save(), c.scale(2, 2), fn(c), c.restore());
 export const SYLVE_TILES = {
+  /** Nénuphars : ils ne portent qu'un renard (ou qui a bu la potion de plume). Les tirs passent au-dessus. */
+  lily: {
+    frames: 2,
+    fps: 1,
+    props: { needs: 'fox', low: true, blendAs: 'river' },
+    paint: (c, o) => (P(c, 0, 0, 16, 16, WATER.base), P(c, (3 + o.frame * 5) % 14, 15, 3, 1, WATER.light), lilypads(c, o)),
+    paintHD: (c, o) => (waterHD(c, o, WATER), twice(c, (k) => lilypads(k, o))),
+  },
+  /** Vase : seule la potion de plume permet de passer. */
+  bog: {
+    frames: 2,
+    fps: 1,
+    props: { needs: 'feather', low: true },
+    paint: (c, o) => (P(c, 0, 0, 16, 16, '#5a4828'), bog(c, o)),
+    paintHD: (c, o) => (H(c, 0, 0, 32, 32, '#5a4828'), twice(c, (k) => bog(k, o))),
+  },
   /** Lianes tressées au-dessus de l'eau : elles poussent avec le sort Croissance. */
   vine_bridge: {
     frames: 2,
@@ -29,7 +48,7 @@ export const SYLVE_TILES = {
   },
 };
 
-export const SYLVE_OBJECT_FRAMES = [...Object.keys(SYLVE_ART), 'vine_seed', 'lamp_seed', 'soil_plot', 'rune_rock', 'magic_cauldron', 'wisp_0', 'wisp_1'];
+export const SYLVE_OBJECT_FRAMES = [...Object.keys(SYLVE_ART), 'vine_seed', 'lamp_seed', 'soil_plot', 'rune_rock', 'magic_cauldron', 'wisp_0', 'wisp_1', 'toad_0', 'toad_1', 'mud_0', 'mud_1', 'burrow', 'burrow_shut', 'tongue', 'tongue_tip'];
 
 export function paintSylveObject(c, name) {
   if (SYLVE_ART[name]) return paintRows(c, SYLVE_ART[name]);
@@ -37,6 +56,18 @@ export function paintSylveObject(c, name) {
     case 'wisp_0':
     case 'wisp_1':
       return void wisp(c, name === 'wisp_1' ? 1 : 0);
+    case 'toad_0':
+    case 'toad_1':
+      return void toadling(c, name === 'toad_1' ? 1 : 0);
+    case 'mud_0':
+    case 'mud_1':
+      return void mud(c, name === 'mud_1' ? 1 : 0);
+    case 'burrow':
+    case 'burrow_shut':
+      return void burrow(c, name === 'burrow_shut');
+    case 'tongue':
+    case 'tongue_tip':
+      return void tongue(c, name === 'tongue_tip');
     case 'vine_seed':
     case 'lamp_seed': {
       const lamp = name === 'lamp_seed';
@@ -90,6 +121,7 @@ const LOOKS = {
   elfion: { skin: '#f2c8a4', hair: '#e8c860', body: '#5a9a4a', bodyDark: '#3a6a34', legs: '#6b4423', eye: '#1f3a6a' },
   sorcier: { skin: '#e8b890', hair: '#f0f0f4', body: '#33489a', bodyDark: '#24327a', legs: '#24327a', eye: '#2a3a6a', hat: '#33489a', band: '#e8c860', beard: true },
   apprentie: { skin: '#a8704a', hair: '#2a1a18', body: '#8a4a9a', bodyDark: '#643274', legs: '#4a2a54', eye: '#1c1010', hat: '#8a4a9a', band: '#f0c0f4', long: true },
+  roselle: { skin: '#9ab86a', hair: '#7a4a8a', body: '#4a5a3a', bodyDark: '#34402a', legs: '#34402a', eye: '#2a1a10', hat: '#4a3a5a', band: '#a8d060', long: true },
 };
 export const SYLVE_CHARS = [...Object.keys(LOOKS), ...Object.keys(SYLVE_FOLK)];
 
@@ -141,6 +173,9 @@ export function paintSylvePersonHD(c, who, dir, step) {
 }
 
 // ------------------------------------------------------------------ images de deux cases (feuille « boss »)
-export const SYLVE_BIG = ['lamptree_0', 'lamptree_1', 'starhouse'];
-export const paintSylveBig = (c, name) => (name === 'starhouse' ? starhouse(c) : lamptree(c, name === 'lamptree_1'));
-export const paintSylveBigHD = (c, name) => (c.save(), c.scale(2, 2), paintSylveBig(c, name), c.restore(), true);
+export const SYLVE_BIG = ['lamptree_0', 'lamptree_1', 'starhouse', 'gobelune_0', 'gobelune_1', 'gobelune_shield'];
+export const paintSylveBig = (c, name) => {
+  if (name.startsWith('gobelune')) return unit(c, 16, 30, 32, (k) => (name.endsWith('shield') ? BOSS_ART.gobelune.shield(k, 0) : BOSS_ART.gobelune.draw(k, Number(name.at(-1)), 0)));
+  return name === 'starhouse' ? starhouse(c) : lamptree(c, name === 'lamptree_1');
+};
+export const paintSylveBigHD = (c, name) => paintBossHD(c, name) || (twice(c, (k) => paintSylveBig(k, name)), true);

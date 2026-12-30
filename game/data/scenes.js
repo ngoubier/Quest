@@ -306,7 +306,33 @@ function volcan(c, b, t) {
   }
 }
 
-export const BACKDROPS = { givre, seve, aurore, temps, soleil, marees, volcan };
+/** Le marais aux chaudrons, la nuit : la lune, la brume, des roseaux et des lucioles. */
+function marais(c, b, t) {
+  const W = b.w;
+  const base = b.y + b.h;
+  sky(c, b, [[0, '#1c2c4a'], [0.55, '#3a6a6a'], [1, '#2a4a3a']]);
+  glow(c, b.x + W * 0.78, b.y + b.h * 0.24, b.h * 0.42, 'rgba(255,246,200,.5)');
+  c.fillStyle = '#fff6cc';
+  c.beginPath(); c.arc(b.x + W * 0.78, b.y + b.h * 0.24, b.h * 0.1, 0, 7); c.fill();
+  // troncs tordus, puis l'eau
+  [0.06, 0.2, 0.62, 0.93].forEach((fx, i) => {
+    const x = b.x + W * fx, h = b.h * (0.62 + (i % 2) * 0.14);
+    c.strokeStyle = i % 2 ? '#1c2a2c' : '#24363a';
+    c.lineWidth = 7;
+    c.beginPath(); c.moveTo(x, base); c.quadraticCurveTo(x + 12, base - h * 0.5, x - 4, base - h); c.stroke();
+    c.lineWidth = 3;
+    c.beginPath(); c.moveTo(x + 2, base - h * 0.75); c.quadraticCurveTo(x + 18, base - h * 1.05, x + 30, base - h * 0.8); c.stroke();
+  });
+  c.fillStyle = '#1e4044';
+  c.fillRect(b.x, base - b.h * 0.2, W, b.h * 0.2);
+  for (let i = 0; i < 6; i++) { c.fillStyle = 'rgba(190,230,210,.16)'; c.fillRect(b.x + ((i * 0.19 + Math.sin(t * 0.3 + i) * 0.02) % 1) * W, base - b.h * (0.05 + i * 0.024), W * 0.16, 1.5); }
+  c.strokeStyle = '#4a7a44';
+  c.lineWidth = 1.6;
+  for (let i = 0; i < 26; i++) { const x = b.x + W * (i / 25), s = Math.sin(t + i) * 2; c.beginPath(); c.moveTo(x, base); c.quadraticCurveTo(x + s, base - 12, x + s * 2 + (i % 3) - 1, base - 18 - (i * 7) % 13); c.stroke(); }
+  for (let i = 0; i < 12; i++) glow(c, b.x + W * ((i * 0.37) % 1) + Math.sin(t * 0.7 + i) * 8, b.y + b.h * (0.3 + ((i * 0.23) % 0.5)) + Math.cos(t * 0.6 + i * 2) * 6, 5, `rgba(210,255,150,${0.4 + 0.3 * Math.sin(t * 2 + i)})`);
+}
+
+export const BACKDROPS = { givre, seve, aurore, temps, soleil, marees, volcan, marais };
 
 // ------------------------------------------------------------------ présentation d'un boss
 /** Bandeau avec le nom du boss, en bas de l'image. */
@@ -482,5 +508,6 @@ export const BOSS_INTROS = {
   minotaure: bossIntro('minotaure', 'temps', 'Le Minotaure de bronze', 'Le Minotaure de bronze fonce sur tout ce qui bouge ! Ton épée rebondit sur lui : esquive, et fais-le foncer dans un mur.'),
   worm: bossIntro('worm', 'soleil', 'Le Ver des Dunes', 'Les tambours l’ont réveillé : voici le Ver des Dunes ! Quand il plonge sous le sable, éloigne-toi ; frappe-le quand il ressort.'),
   kraken: bossIntro('kraken', 'marees', 'Le Kraken', 'Le Kraken garde la Pierre des Marées ! Ses tentacules le protègent : coupe-les d’abord avec le trident.'),
+  gobelune: bossIntro('gobelune', 'marais', 'Gobe-Lune', 'Gobe-Lune a la lumière du marais dans le ventre, et il ne reconnaît plus personne ! L’épée rebondit sur lui : soulève-le avec le sort Lévitation.'),
   morgor: bossIntro('morgor', 'volcan', 'Morgor, le Seigneur des Cendres', 'Morgor ! C’est lui qui a enlevé Alia. Son bouclier noir arrête tout... sauf le Cœur d’Iris. Courage !'),
 };

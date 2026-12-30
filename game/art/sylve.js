@@ -76,22 +76,52 @@ function cerf(c, dir, step) {
   });
 }
 
-function renardlune(c, dir, step) {
+/** Un renard : F = fourrure, D = pattes, B = ventre et museau, E = oreilles, T = bout de la queue ; scarf : son écharpe. */
+const fox = ({ F, D, B, M, E, T, N = '#22264a', mark, scarf }) => (c, dir, step) => {
   beast(c, dir, step, {
-    fur: '#6472c8', dark: '#3c4688', belly: '#8c9ae0', muzzle: '#e8ecff', h: -1,
+    fur: F, dark: D, belly: B, muzzle: M, h: -1,
     tail: (k, x, y, d) => {
       const e = d === 'side' ? [x - 2, y - 2.8] : [x + 2.4, y - 1];
-      line(k, '#6472c8', 2.4, [[x, y + 1], [e[0], y], e]);
-      ell(k, e[0], e[1] - 0.6, 1.3, 1.6, '#eaf4ff');
+      line(k, F, 2.4, [[x, y + 1], [e[0], y], e]);
+      ell(k, e[0], e[1] - 0.6, 1.3, 1.6, T);
     },
     head: (k, x, y, d) => {
-      for (const s of d === 'side' ? [-0.9, 0.7] : [-1.8, 1.8]) shape(k, '#4a56a4', [[x + s - 0.9, y - 1.2], [x + s * 1.2, y - 4], [x + s + 0.9, y - 1.2]]);
-      ell(k, x, y, d === 'side' ? 2.1 : 2.8, d === 'side' ? 1.8 : 2.3, '#6472c8');
-      if (d !== 'up') ell(k, d === 'side' ? x + 2.6 : x, d === 'side' ? y + 0.6 : y + 1, 0.5, 0.4, '#22264a');
-      if (d === 'down') ell(k, x, y - 1.4, 0.45, 0.7, '#eaf4ff');
+      if (scarf) ell(k, d === 'side' ? x - 1 : x, y + 2.6, d === 'side' ? 1.9 : 2.7, 1.1, scarf);
+      for (const s of d === 'side' ? [-0.9, 0.7] : [-1.8, 1.8]) shape(k, E, [[x + s - 0.9, y - 1.2], [x + s * 1.2, y - 4], [x + s + 0.9, y - 1.2]]);
+      ell(k, x, y, d === 'side' ? 2.1 : 2.8, d === 'side' ? 1.8 : 2.3, F);
+      if (d !== 'up') ell(k, d === 'side' ? x + 2.6 : x, d === 'side' ? y + 0.6 : y + 1, 0.5, 0.4, N);
+      if (mark && d === 'down') ell(k, x, y - 1.4, 0.45, 0.7, mark);
     },
   });
+};
+const renardlune = fox({ F: '#6472c8', D: '#3c4688', B: '#8c9ae0', M: '#e8ecff', E: '#4a56a4', T: '#eaf4ff', mark: '#eaf4ff' });
+/** Le héros changé en renard : roux, avec une écharpe verte. */
+const renardmoi = fox({ F: '#ec7a2a', D: '#5a3020', B: '#fff0dc', M: '#fff4e6', E: '#8a3a1a', T: '#fff8ee', N: '#2a1a14', scarf: '#4ab06a' });
+
+/** Un crapaud assis. K : peau, dos, ventre. */
+export function toad(c, dir, step, { skin = '#7a9a4a', back = '#566e34', belly = '#e6e2b0', iris = '#ffb02a', specs = false } = {}) {
+  const y = step ? 0.5 : 0;
+  shadow(c, 6);
+  for (const s of [-1, 1]) (ell(c, 8 + s * 4.6, 12.2, 2.5, 2.6, back), ell(c, 8 + s * 5, 14.4, 2.4, 0.8, skin));
+  ell(c, 8, 10.6 + y, 5.4, 4.4 - y * 0.5, fillOf(c, [skin, back], 6, 15));
+  if (dir !== 'up') ell(c, dir === 'side' ? 9.6 : 8, 12 + y, 3.6, 2.8, belly);
+  for (const s of [-1, 1]) line(c, back, 1.2, [[8 + s * 3, 11.6], [8 + s * 2.8, 14.5]]);
+  const x = dir === 'side' ? 9 : 8;
+  ell(c, x, 7 + y, 4.6, 2.9, skin);
+  for (const s of [-1, 1]) {
+    ell(c, x + s * 2.7, 4.7 + y, 1.6, 1.6, skin);
+    if (dir === 'up') continue;
+    ell(c, x + s * 2.7, 4.7 + y, 1.15, 1.15, iris);
+    ell(c, x + s * 2.7, 4.8 + y, 0.8, 0.45, '#1c1a10');
+    if (specs) { c.strokeStyle = '#d8b040'; c.lineWidth = 0.4; c.beginPath(); c.ellipse(x + s * 2.7, 4.8 + y, 1.7, 1.7, 0, 0, 7); c.stroke(); }
+  }
+  if (dir !== 'up') line(c, '#3a4a20', 0.5, [[x - 3.2, 8 + y], [x, 8.9 + y], [x + 3.2, 8 + y]]);
+  for (const [a, b] of [[4.6, 9.6], [11.6, 9.4], [6, 6.4]]) ell(c, a, b + y, 0.5, 0.4, back);
 }
+const crapaud = (c, dir, step) => toad(c, dir, step, { skin: '#8a9a5a', back: '#626e3c', specs: true });
+const gobedoux = (c, dir, step) => toad(c, dir, step, { skin: '#5a9a8a', back: '#2f6a68', belly: '#f4ecc4' });
+/** Crapotin : le petit crapaud qui saute partout. */
+export const toadling = (c, step = 0) => (c.save(), c.translate(2, step ? 1.4 : 3.2), c.scale(0.76, 0.76), toad(c, 'down', step, { skin: '#b06a4a', back: '#7a4230', belly: '#f0d0a0', iris: '#e8f060' }), c.restore());
 
 function malombre(c, dir, step) {
   shadow(c, 6);
@@ -111,7 +141,7 @@ function malombre(c, dir, step) {
   ell(c, 13.6, 3.2, 1, 1.2, '#6affd8');
 }
 
-export const SYLVE_FOLK = { licorne, licornevive, licorneau, cerf, renardlune, malombre };
+export const SYLVE_FOLK = { licorne, licornevive, licorneau, cerf, renardlune, malombre, renardmoi, crapaud, gobedoux };
 
 /** Feu follet : une flamme bleue avec deux yeux. */
 export function wisp(c, step = 0) {
@@ -170,5 +200,42 @@ export const SYLVE_ART = {
   lynx_potion: '.....nn.....|.....nN.....|....wwss....|.....ww.....|.....wo.....|....wooO....|....wooO....|...wokoko...|...wooooO...|..woooyooO..|..wOooooOO..|...ssssss...',
   spell_grow: '.....g......|....gyg..e..|..ggyyygg...|...gyyyg..e.|...gg.gg....|......nN.e..|.....nNe....|....nNee....|...nNeE.....|..nN.E......|.nN.........|.N..........',
   moon_petal: '............|....www.....|...wssw.ww..|...wsswwssw.|....wwccwssw|..wwwccwww..|.wsswwwww...|.wssw.wssw..|..ww..wssw..|.......ww...|............|............',
+  spell_fox: '..o.....o...|..oo...oo...|..oOoooOo...|..owooowo...|...wwNww..e.|....www.....|.e..nN......|....nN...e..|...nN.......|..nN........|.nN.........|............',
+  silver_lily: '............|.....ww.....|..w..ww..w..|..ww.ss.ww..|...wsssssw..|.ww.syys.ww.|..wwsyyssw..|...wssssw...|.gggGssGggg.|gggggggGGggG|.ggGgggggGG.|...GGGGGG...',
+  gold_moss: '............|.....y......|..y..y..y...|...y.o.yo...|..yyoyoyy.y.|.yoyyyyoyyo.|.yyoywyyoyy.|yyyyyoyyywyo|yoyywyyoyyyo|.ooyyyyyooo.|...NNNNNN...|............',
+  feather_potion: '.....nn.....|.....nN.....|....wwss....|.....ww.....|....wccs....|...wcwccs...|..wccwwccs..|..wccwwcCs..|..wcwwccCs..|...wcccCs...|....ssss....|............',
+  toadlet: '............|............|..gg....gg..|.gyyg..gyyg.|.gyNg..gNyg.|.gggggggggg.|.gNggggggNg.|..gNNNNNNg..|.GggyyyyggG.|GGgyyyyyygGG|.GG.G..G.GG.|............',
+  phoenix_feather: '.........yy.|.......yyoy.|......yoroy.|.....yorroy.|....yorwroy.|...yorwroy..|...orwrroy..|..yrwrroy...|..owrroy....|..wrroy.....|.w..........|w...........',
   star_seed: '.....g......|....gyg.....|.gggyyyggg..|..gyyyyyg...|...gywyg....|..gyyyyyg...|..ggg.ggg...|...nnnnn....|..nNnnnNn...|..nnnNnnn...|...NnnnN....|....NNN.....',
 };
+
+// ------------------------------------------------------------------ le marais : tuiles et petites choses (repère 16 × 16)
+export function burrow(c, shut) {
+  ell(c, 8, 13.6, 7.6, 2, 'rgba(0,0,0,.25)');
+  ell(c, 8, 9.6, 7.4, 5.6, '#5e4028');
+  ell(c, 8, 9, 6.8, 5, fillOf(c, ['#94704a', '#6e4e30'], 4, 14));
+  for (const [x, y] of [[3, 7.4], [6, 4.8], [10, 4.6], [13, 7.2]]) ell(c, x, y, 1.8, 1, '#6a9a4a');
+  ell(c, 8, 10.6, 3.9, 3.7, '#1c1210');
+  ell(c, 8, 12.4, 3, 1.5, '#38261a');
+  if (shut) for (const [x, y, r] of [[6.4, 12.2, 1.7], [9.6, 12.2, 1.8], [8, 9.6, 1.8], [5.8, 9.9, 1.2], [10.4, 9.7, 1.3]]) (ell(c, x, y, r, r * 0.85, '#6e6876'), ell(c, x - 0.3, y - 0.35, r * 0.7, r * 0.5, '#a8a2b0'));
+}
+export const tongue = (c, tip) => (ell(c, 8, 12, tip ? 5 : 4.2, tip ? 4 : 2.8, '#a83a5a'), ell(c, 8, 11.4, tip ? 4.4 : 4.2, tip ? 3.3 : 2, '#f07a9a'), ell(c, 6.8, 10.4, 1.4, 0.6, '#ffc0d0'));
+export const mud = (c, s) => (ell(c, 8, 8, 4.8 + s * 0.4, 4.4 - s * 0.4, '#4a3a22'), ell(c, 7.6, 7.4, 3.8, 3.2, '#7a6238'), ell(c, 6.6, 6.2, 1.2, 0.8, '#c0a468'), ell(c, 12.6 - s, 11.4, 1, 1, '#5a4628'));
+/** Grandes feuilles rondes posées sur l'eau. */
+export function lilypads(c, o) {
+  const r = o.rng, green = ['#3f8a4c', '#4a9a50', '#579f4a'];
+  for (const [x, y, k] of [[5.4 + r.int(0, 1), 5.6, 5], [11.4, 11 + r.int(0, 1), 4.4], [12.6, 3.4, 2.8], [3.6, 13, 2.8]]) {
+    ell(c, x + 0.3, y + 0.6, k, k * 0.82, 'rgba(8,20,24,.45)');
+    ell(c, x, y, k, k * 0.82, '#2c6438');
+    ell(c, x, y - 0.25, k * 0.92, k * 0.72, green[r.int(0, 2)]);
+    const a = r.int(0, 5);
+    shape(c, '#1f4a50', [[x, y], [x + Math.cos(a) * k, y + Math.sin(a) * k * 0.82], [x + Math.cos(a + 0.45) * k, y + Math.sin(a + 0.45) * k * 0.82]]);
+    for (const q of [1.2, 2.4, 3.6, 4.8]) line(c, 'rgba(190,240,160,.5)', 0.25, [[x, y], [x + Math.cos(a + q) * k * 0.75, y + Math.sin(a + q) * k * 0.58]]);
+  }
+}
+/** La vase : brune, avec des traînées et des bulles qui éclatent. */
+export function bog(c, o) {
+  const r = o.rng, f = o.frame ?? 0;
+  for (let i = 0; i < 5; i++) ell(c, r.int(1, 15), r.int(1, 15), r.int(2, 5), r.int(1, 2) * 0.6, i % 2 ? 'rgba(120,96,50,.5)' : 'rgba(40,30,18,.45)');
+  for (let i = 0; i < 2; i++) { const x = r.int(3, 13), y = r.int(3, 13), q = 0.9 + ((i + f) % 2) * 0.7; ell(c, x, y, q, q * 0.8, '#3c2e18'); ell(c, x, y - 0.15, q * 0.8, q * 0.6, '#8c7440'); ell(c, x - q * 0.3, y - q * 0.4, q * 0.25, q * 0.2, '#e0d090'); }
+}

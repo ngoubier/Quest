@@ -4,6 +4,7 @@
 // Lévitation (levitation.js), les potions que l'on mesure soi-même (potions.js, ui/brew.js), la licorne Étoile que l'on monte
 // (actors/riding.js) et sa flûte. La carte est déjà à sa taille définitive : la changer déplacerait ce que les parties ont mémorisé.
 import { callMount, castSpell, drinkLynx } from '../../gameplay/index.js';
+import { FEATHER_RECIPE, MARAIS_ITEMS, MARAIS_MAPS, MARAIS_QUESTS } from './sylve-marais.js'; // étape 3
 
 export const SYLVE_ITEMS = {
   spell_grow: {
@@ -27,6 +28,7 @@ export const SYLVE_ITEMS = {
     quest: true,
     tool: (adv, hero) => callMount(adv, hero, { far: 'La flûte chante doucement... Mais Étoile est trop loin pour l’entendre. Joue dehors, à Sylvelune !' }),
   },
+  ...MARAIS_ITEMS,
   grimoire: { icon: 'grimoire', name: 'grimoire des potions', description: 'Les recettes d’Ondin. Toutes les mesures y sont, il faut juste savoir compter.', quest: true },
   star_berry: { icon: 'star_berry', name: 'baie d’étoile', plural: 'baies d’étoile', description: 'Une baie violette, avec une étoile dedans. On en presse le jus pour les potions.', max: 12, quest: true },
   moon_shroom: { icon: 'moon_shroom', name: 'champignon de lune', plural: 'champignons de lune', description: 'Il pousse sous les rochers magiques. On le réduit en poudre pour les potions.', max: 6, quest: true },
@@ -132,6 +134,7 @@ export const SYLVE_QUESTS = [
       { goal: 'Les rapporter à Luciole', done: 'sy_books' },
     ],
   },
+  ...MARAIS_QUESTS,
 ];
 
 // ----------------------------------------------------------------- potions
@@ -174,6 +177,7 @@ export const RECIPES = {
     gives: 'lynx_potion',
     max: 3,
   },
+  feather: FEATHER_RECIPE,
 };
 
 // ----------------------------------------------------------------- habitants
@@ -223,7 +227,8 @@ const QUEEN = {
       do: [{ say: ['Tu as maintenant ta maison chez les elfes. Reviens t’y reposer quand tu veux.', 'Ondin le sorcier vient de rentrer de voyage ! Il connaît d’autres sorts, et les secrets des licornes. Sa tour est au nord de la rivière.'] }],
     },
     { when: { quest: 'licornes', status: 'active' }, do: [{ say: 'Ondin t’a confié nos licornes ? Alors elles sont en de bonnes mains.' }] },
-    { do: [{ say: ['J’ai vu passer Étoile, avec toi sur son dos ! Il y a si longtemps qu’une licorne n’avait plus galopé ici.', 'Mais Malombre a senti toute cette lumière. Il se cache dans le marais, au-delà de la forêt. Bientôt, il faudra aller l’y trouver.'] }] },
+    { when: { quest: 'marais', status: 'done' }, do: [{ say: ['Le marais chante à nouveau, on l’entend jusqu’ici. Merci, {player}.', 'Il ne reste à Malombre que ses îles, et sa tour. Il a peur de toi, maintenant. Repose-toi bien.'] }] },
+    { do: [{ say: ['J’ai vu passer Étoile, avec toi sur son dos ! Il y a si longtemps qu’une licorne n’avait plus galopé ici.', 'Mais Malombre a senti toute cette lumière. Il se cache dans le marais, au-delà de la forêt. Va voir Ondin, dans sa tour : il a préparé un nouveau sort.'] }] },
   ],
 };
 
@@ -391,7 +396,23 @@ const WIZARD = {
         { setFlag: 'sy_ondin' },
       ],
     },
-    { do: [{ say: ['Le chaudron est à toi : 3 baies et 1 champignon pour une potion de lynx.', 'Moi, je cherche un sort pour passer dans le marais. Se changer en grenouille, par exemple... Je te dirai quand ce sera prêt !'] }] },
+    {
+      when: { quest: 'marais', status: 'none' },
+      do: [
+        {
+          say: [
+            '{player} ! Malombre se cache dans le marais, à l’est. L’eau y est profonde, et mes bottes prennent l’eau.',
+            'Alors j’ai cherché un sort pour se changer en grenouille. Ça a presque marché... On devient un petit renard ! C’est encore mieux.',
+            'Voici ton troisième sort : Métamorphose. Un renard est si léger qu’il marche sur les nénuphars, et si malin qu’il passe par les terriers.',
+          ],
+        },
+        { give: 'spell_fox', announce: true },
+        { startQuest: 'marais' },
+        { say: ['Va voir mon amie, Mère Roselle. Sa cabane est à l’entrée du marais, au bout du grand chemin, à l’est de ma tour.', 'Et n’oublie pas : un renard n’a pas d’épée ! Pour redevenir toi, appuie sur Action, sans rien devant.'] },
+      ],
+    },
+    { when: { quest: 'marais', status: 'active' }, do: [{ say: ['Le marais est à l’est, au bout du grand chemin. Mère Roselle t’aidera, elle connaît chaque goutte d’eau.', 'Ici, le chaudron est à toi : 3 baies et 1 champignon pour une potion de lynx.'] }] },
+    { do: [{ say: ['Le marais est libre, grâce à toi ! Roselle m’a envoyé un pot de sa soupe. Je crois que je vais la donner aux plantes.', 'Des îles au-dessus des nuages, dis-tu... Je sors mes plus vieux livres. Je te dirai ce que je trouve !'] }] },
   ],
 };
 
@@ -494,6 +515,7 @@ const FOAL = {
 };
 
 export const SYLVE_MAPS = {
+  ...MARAIS_MAPS,
   // La tour : la salle des potions, puis la bibliothèque. Un rocher ferme la niche du grimoire ; l'autre va sur la dalle, en deux vols.
   sylve_tour: {
     name: 'La tour d’Ondin',
@@ -550,8 +572,8 @@ export const SYLVE_MAPS = {
       'TT..~~~~~~~....b....bT...p.....WWO.........TTT',
       'TT.~~B.~~~~2.........a.w......D..........c.TTT',
       'TT.~~..~~~~..U.L........I............S......TT',
-      'TT..~~~~~~~.====================......w....TTT',
-      'TTT..u......==============================.TTT',
+      'TT..~~~~~~~.====================......w..H.TTT',
+      'TTT..u......=================================Y',
       'TTTTT...S.......b.......u..==.....u.......TTTT',
       'TTTTTTT......b...p.....w...==....w..b....TTTTT',
       'TTTTTTTTTTTT...............==............TTTTT',
@@ -579,6 +601,8 @@ export const SYLVE_MAPS = {
       Z: { type: 'sign', text: ['SYLVELUNE, village des elfes.', 'Au nord : le lac de lune et la tour d’Ondin, le sorcier.'] },
       D: { type: 'sign', title: 'La tour d’Ondin', text: ['« École de magie. On y apprend les sorts et les potions. Signé : Ondin, sorcier. »', '« Si la porte est fermée, c’est que je suis en voyage. Ne touchez pas à mes chaudrons ! »'] },
       W: { type: 'warp', tile: 'floor', edge: 5, to: 'sylve_tour', at: [7, 9], facing: 'up', requires: { quest: 'sylve' }, lockedText: 'Fermé. Un mot sur la porte : « Je suis en voyage. Réveillez d’abord les lanternes de la reine ! »' },
+      Y: { type: 'warp', tile: 'path', to: 'sylve_marais', at: [1, 14], facing: 'right', requires: { item: 'spell_fox' }, lockedText: 'La brume du marais... Impossible d’avancer. Ondin, dans sa tour, connaît peut-être un sort.' },
+      H: { type: 'sign', text: ['À l’est : le marais aux chaudrons. Brume, vase et crapauds. Bottes conseillées !'] },
       R: rune({ keep: true }),
       S: rune({ hides: 'moon_shroom' }),
       u: { type: 'pickup', item: 'star_berry', persist: false },

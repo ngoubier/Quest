@@ -37,10 +37,10 @@ const ROUND = new Set(['cave_rock', 'pine', 'peak', 'ice_pillar', 'lamp', 'pot',
 const FURNITURE = new Set(['shelf', 'counter', 'bookshelf', 'fireplace', 'table', 'bed', 'stall', 'crate', 'fountain', 'boat', 'forge', 'anvil', 'tower_wall', 'tower_clock']); // garde sa hauteur même devant un passage
 const LIQUID = new Set(['water', 'ice_water', 'river', 'canal', 'sea', 'sewer_water', 'lava', 'magma', 'boat' /* posé sur l'eau */]);
 const HOT = new Set(['lava', 'magma']); // brille tout seul
-const CROWN = { grand_arbre: 8, maison_elfe: 5.6, tour_sorcier: 7.2 };
-const TALL = { house_elder: 2.8, house_red: 2.6, house_blue: 2.6, house_straw: 2.6, windmill: 2.8, well: 1.7, apple_tree: 1.7, column: 1.2, topiary: 1.2, statue: 1.1 }; // ce qui peut cacher le héros
+const CROWN = { grand_arbre: 8, maison_elfe: 5.6, tour_sorcier: 7.2, hutte_sorciere: 4.6 };
+const TALL = { house_elder: 2.8, house_red: 2.6, house_blue: 2.6, house_straw: 2.6, windmill: 2.8, well: 1.7, apple_tree: 1.7, saule_tordu: 2, column: 1.2, topiary: 1.2, statue: 1.1 }; // ce qui peut cacher le héros
 const PROP_LIGHTS = { lantern: { y: 1.3, r: 4, color: '#ffd080' }, campfire: { y: 0.6, r: 4, color: '#ff9040' }, shrooms_glow: { y: 0.4, r: 2.5, color: '#8af0e0' } };
-const shades = (kind) => !/^(flowers|tuft|pebbles|snow_tuft|gears|carpets|shells|starfish|ember|bones|dry_grass|fern|seagrass)/.test(kind);
+const shades = (kind) => !/^(flowers|tuft|pebbles|snow_tuft|gears|carpets|shells|starfish|ember|bones|dry_grass|fern|seagrass|roseaux)/.test(kind);
 const hash = (x, y) => { let v = Math.imul(x + 917, 0x85ebca6b) ^ Math.imul(y + 313, 0xc2b2ae35); v = Math.imul(v ^ (v >>> 13), 0x27d4eb2d); return ((v ^ (v >>> 15)) >>> 0) / 4294967296; };
 
 /** Regroupe des quads (4 coins, uv, normale) dans une seule géométrie. */
@@ -451,7 +451,7 @@ export function buildDecor(world, { mobile = false, shine = false, ripples = fal
 }
 
 const INSIDE = /_(shop|mairie|biblio|fernand|bleue|auberge|boulangerie|pelagie|bazar|chene|egouts|temple|arene|chateau|tour)$/; // lieux fermés : rien autour
-const SKY = { sylve: '#9d92cc', overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16', givre: '#cfe0f4', givre_shop: '#1c2a48', givre_temple: '#1c2a48', seve: '#7fae72', seve_chene: '#1e1408', aurore: '#2c2448', aurore_egouts: '#0a1410', temps: '#8f86b8', temps_arene: '#2a1c34', soleil: '#f0d49a', soleil_temple: '#1e1206', marees: '#a8dcec', marees_fond: '#2a74ac', volcan: '#4a2420', volcan_chateau: '#140810' };
+const SKY = { sylve: '#9d92cc', sylve_marais: '#5c6a7c', overworld: '#a6cfe6', shop: '#1e1408', cave: '#0e0a16', givre: '#cfe0f4', givre_shop: '#1c2a48', givre_temple: '#1c2a48', seve: '#7fae72', seve_chene: '#1e1408', aurore: '#2c2448', aurore_egouts: '#0a1410', temps: '#8f86b8', temps_arene: '#2a1c34', soleil: '#f0d49a', soleil_temple: '#1e1206', marees: '#a8dcec', marees_fond: '#2a74ac', volcan: '#4a2420', volcan_chateau: '#140810' };
 export const isInside = (mapId) => mapId === 'shop' || INSIDE.test(mapId);
 /** Couleur du ciel (au-delà de la carte). */
 export const skyOf = ({ mapId, mapDef }) => SKY[mapId] ?? (INSIDE.test(mapId) ? '#1e1408' : SKY[mapDef?.level]) ?? SKY.overworld;

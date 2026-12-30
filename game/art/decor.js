@@ -8,8 +8,9 @@ export const DECOR_KINDS = {
   // maisons et grands objets
   house_elder: big(4, 3, 5), house_red: big(3, 2, 4), house_blue: big(3, 2, 4), house_straw: big(3, 2, 4),
   well: big(2, 2, 2.6), windmill: big(2, 2, 3.4), garden: big(2, 2, 2.3),
-  grand_arbre: big(5, 3, 6), maison_elfe: big(4, 3, 5), tour_sorcier: big(4, 3, 5), table_potions: big(2, 1, 2.2),
+  grand_arbre: big(5, 3, 6), maison_elfe: big(4, 3, 5), tour_sorcier: big(4, 3, 5), hutte_sorciere: big(4, 3, 5), table_potions: big(2, 1, 2.2),
   // une case, on ne les traverse pas
+  saule_tordu: one(2.2),
   lampe_elfe: one(), cristaux_lune: one(1.5),
   fence: one(1.2), lantern: one(), barrel: one(1.4), crates: one(1.6), hay: one(1.4), stump: one(1.4), beehive: one(1.4),
   snowman: one(), snow_bush: one(1.4), ice_crystals: one(1.5), giant_shroom: one(), moss_rock: one(1.5),
@@ -20,6 +21,7 @@ export const DECOR_KINDS = {
   bench: big(2, 1, 2.2), barrels: big(2, 1, 2.2), log: big(2, 1, 2.2), cart: big(2, 1, 2.6), laundry: big(2, 1, 2.3), woodpile: big(2, 1, 2.2), sled: big(2, 1, 2.2),
   ribs: big(2, 1, 2.3), parasol: big(2, 1, 2.6), driftwood: big(2, 1, 2.2), rowboat: big(2, 1, 2.3), fishnet: big(2, 1, 2.3),
   // au ras du sol : on marche dessus
+  roseaux: low(1.5),
   flowers: low(), flowers_blue: low(), tuft: low(), pebbles: low(), snow_tuft: low(), snow_stones: low(), fern: low(), shrooms: low(), shrooms_glow: low(),
   gears: low(), desert_bloom: low(), dry_grass: low(), sand_stones: low(), carpets: { w: 2, h: 1, solid: false, span: 2.2 },
   shells: low(), starfish: low(), seagrass: low(), ash_stones: low(), ember_cracks: low(), bones: low(),

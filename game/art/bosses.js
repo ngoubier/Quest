@@ -1,4 +1,4 @@
-// LES 7 BOSS en dessins lisses. Chaque dessin est fait dans le repère 32 × 32 de kit.js (sol en y = 30) :
+// LES 8 BOSS des mondes en dessins lisses. Chaque dessin est fait dans le repère 32 × 32 de kit.js (sol en y = 30) :
 // il sert pour l'image détaillée du jeu (PC, 64 × 64 pixels) et pour la page qui présente le boss.
 //   draw(c, pose, t) — pose 0 / 1 = les deux images de l'animation ; t = temps (pour les grandes images).
 //   shield(c, t)    — ce qui le protège, dessiné par-dessus.
@@ -464,6 +464,49 @@ function morgorShield(c, t, colors = ['#1a0a22', '#4a1a5a', '#7a3a8a']) {
   }
 }
 
+// ------------------------------------------------------------------ Gobe-Lune, le crapaud qui avala la lune
+function gobelune(c, p, t) {
+  const b = p * 0.9 + Math.sin(t * 2) * 0.3; // il gonfle et dégonfle
+  const [SKIN, BACK, DARK] = ['#4f8f80', '#2f6560', '#1f4648'];
+  groundShadow(c, 16, 14, 0.35);
+  // cuisses et grands pieds
+  for (const s of [-1, 1]) {
+    ell(c, 16 + s * 10.5, 23.5, 5, 5.6, fillOf(c, [BACK, DARK], 18, 29));
+    for (const k of [-1, 0, 1]) ell(c, 16 + s * (11 + k * 2.2), 29, 1.9, 1.1, SKIN);
+  }
+  ell(c, 16, 19 + b * 0.4, 12.4 + b * 0.3, 10.4, radial(c, 13, 12, 18, [SKIN, SKIN, BACK]));
+  // le ventre : la lumière avalée brille à travers
+  halo(c, 16, 22, 11 + b, 'rgba(255,240,170,.75)');
+  ell(c, 16, 22.4 + b * 0.3, 8.4 + b * 0.4, 6.6, radial(c, 16, 22, 9, ['#fffbe0', '#ffeaa0', '#d8d890']));
+  c.strokeStyle = 'rgba(255,255,255,.75)';
+  c.lineWidth = 0.7;
+  c.beginPath(); c.arc(16.6, 22.4 + b * 0.3, 3.4, 0.9, 5.4); c.stroke();
+  // pattes de devant
+  for (const s of [-1, 1]) { line(c, SKIN, 3, [[16 + s * 8, 21], [16 + s * 8.8, 28]]); for (const k of [-1, 0, 1]) ell(c, 16 + s * 8.8 + k * 1.5, 29, 1.2, 0.9, '#7ab8a4'); }
+  // tête large, gros yeux dorés à pupille couchée
+  ell(c, 16, 11.4 + b * 0.5, 11, 6.4, fillOf(c, ['#6aa894', SKIN], 6, 17));
+  for (const s of [-1, 1]) {
+    ell(c, 16 + s * 7, 5.8 + b * 0.5, 3.8, 3.8, SKIN);
+    ell(c, 16 + s * 7, 5.8 + b * 0.5, 2.9, 2.9, radial(c, 16 + s * 7, 5.4, 3, ['#ffe66a', '#ffb02a', '#d87a1a']));
+    ell(c, 16 + s * 7, 6 + b * 0.5, 2, 0.95, '#1c1410');
+    ell(c, 16 + s * 7 - 0.9, 4.8 + b * 0.5, 0.6, 0.6, '#ffffff');
+    line(c, DARK, 1.1, [[16 + s * 3.8, 4.4 + b * 0.5], [16 + s * 9.6, 2.9 + b * 0.5]]);
+    ell(c, 16 + s * 1.5, 9.6 + b * 0.5, 0.45, 0.35, DARK);
+  }
+  // sa grande bouche, d'où sort un peu de lumière
+  line(c, DARK, 1.5, [[6.4, 12.6 + b * 0.5], [11, 15 + b * 0.5], [16, 15.6 + b * 0.5], [21, 15 + b * 0.5], [25.6, 12.6 + b * 0.5]]);
+  line(c, '#ffeaa0', 0.5, [[11, 14.9 + b * 0.5], [16, 15.5 + b * 0.5], [21, 14.9 + b * 0.5]]);
+  for (const [x, y, r] of [[5.4, 17, 1], [26.4, 18, 1.1], [9, 8.4, 0.7], [23.6, 9, 0.8], [27, 22.5, 0.8], [4.6, 22, 0.9]]) ell(c, x, y, r, r * 0.8, '#8ac8a8');
+}
+/** Une bulle de vase et de magie, avec des runes de Malombre. */
+function gobeluneShield(c, t) {
+  c.strokeStyle = 'rgba(106,255,216,.75)';
+  c.lineWidth = 0.9;
+  ell(c, 16, 16.5, 15, 14, radial(c, 16, 16.5, 15.5, ['rgba(106,255,216,0)', 'rgba(80,220,190,.08)', 'rgba(80,220,190,.4)']));
+  c.beginPath(); c.ellipse(16, 16.5, 15, 14, 0, 0, TAU); c.stroke();
+  for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU + t * 0.7; twinkle(c, 16 + Math.cos(a) * 13.4, 16.5 + Math.sin(a) * 12.4, 1.1, '#c8fff0', 0.9); }
+}
+
 // ------------------------------------------------------------------ tableau des boss
 export const BOSS_ART = {
   yeti: { draw: yeti, shield: yetiShield },
@@ -472,6 +515,7 @@ export const BOSS_ART = {
   minotaure: { draw: minotaure, shield: minotaureShield },
   worm: { draw: worm, shield: wormShield, under: wormUnder },
   kraken: { draw: kraken, shield: krakenShield },
+  gobelune: { draw: gobelune, shield: gobeluneShield },
   morgor: { draw: morgor, shield: morgorShield, shield2: (c, t) => morgorShield(c, t, ['#ff5a1a', '#ffb03a', '#ffd060']) },
 };
 
@@ -486,7 +530,7 @@ export function drawBoss(c, kind, x, y, s, t = 0, { pose = Math.floor(t * 2.5) %
 
 /**
  * Image détaillée d'un boss pour le jeu (PC) : `name` = 'yeti_0', 'kraken_shield'... dans un carré de 64 × 64.
- * Renvoie false si ce n'est pas un des 7 boss.
+ * Renvoie false si ce n'est pas un de ces boss.
  */
 export function paintBossHD(c, name) {
   const m = /^([a-z]+)_(0|1|shield2?|under)$/.exec(name);

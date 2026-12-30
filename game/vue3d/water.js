@@ -5,7 +5,7 @@ import * as THREE from './three.js';
 import { lit } from './light.js';
 
 const WATER = new Set(['water', 'ice_water', 'river', 'canal', 'sea', 'sewer_water', 'boat' /* posé sur l'eau */]);
-const DECK = new Set(['bridge', 'pier', 'vine_bridge']); // l'eau continue dessous
+const DECK = new Set(['bridge', 'pier', 'vine_bridge', 'lily']); // l'eau continue dessous
 export const isWater = (name) => WATER.has(name);
 export const isDeck = (name) => DECK.has(name);
 
@@ -24,12 +24,14 @@ export const WATERS = {
   overworld: POND,
   givre: { ...POND, deep: '#185695', soak: [2.49, 0.94, 0.37], bed: '#96b3cf', sky: '#b6d5f8', foam: 0.35, wave: 0.55 },
   sylve: { ...POND, deep: '#1c2460', soak: [1.9, 1.3, 0.75], bed: '#7a78a0', sky: '#a89ce0', mirror: 0.26, foam: 0.4, glint: 0.6 },
+  sylve_marais: { ...POND, deep: '#123a44', soak: [2.2, 0.95, 1.15], bed: '#5a6048', sky: '#7c98a0', mirror: 0.32, foam: 0.12, wave: 0.4, glint: 0.4 },
   seve: { ...POND, deep: '#124960', soak: [2.33, 1.1, 0.91], bed: '#8d8761', sky: '#81bbca', mirror: 0.22, foam: 0.4, glint: 0.5 },
   aurore: { ...POND, deep: '#244586', soak: [2.18, 1.21, 0.67], bed: '#737899', quay: true, sky: '#9288d5', cloud: '#ffc4a8', mirror: 0.26, foam: 0, wave: 0.6, glint: 0.6 },
   aurore_egouts: { ...POND, deep: '#1d4a34', soak: [2.2, 0.9, 1.7], bed: '#5a6048', quay: true, sky: '#2c4c40', cloud: '#3c6a54', mirror: 0.4, foam: 0, wave: 0.45, glint: 0.25 },
   soleil: { ...POND, deep: '#0e6fa0', soak: [2.34, 0.8, 0.4], bed: '#d3c195', sky: '#8ac2f3', foam: 0.3, wave: 0.55 },
   marees: { ...POND, deep: '#0a56a4', soak: [1.99, 0.76, 0.29], bed: '#e0d6b1', slope: 0.75, sky: '#63b1f1', cloud: '#e4f4ff', mirror: 0.2, foam: 1, wave: 1.1, glint: 0.7 },
 };
+WATERS.sylve_mare = WATERS.sylve_marais;
 export const waterOf = (mapId) => WATERS[mapId] ?? POND;
 
 // ------------------------------------------------------------------ rive

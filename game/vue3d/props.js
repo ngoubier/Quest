@@ -80,11 +80,45 @@ const wizardTower = (p) => {
   for (const i of range(14)) { const a = 0.95 + sin(i * 7.3) * 0.32, y = 0.15 + i * 0.17, r = 1.36 - y * 0.13; p.ball(tint('#4a8a4a', (i % 3) * 0.12 - 0.08), sin(a) * r, y, z + cos(a) * r, 0.19, 0.15, 0.09, [0, a, i]); }
 };
 
+/** La cabane de Mère Roselle : de guingois sur ses pieds tordus, un toit de chaume trop grand, des champignons partout. */
+const WITCH = { wall: '#8a6a4a', wood: '#4e3a2a', roof: '#6a6a3a', moss: '#6a9a4a' };
+export const witchHut = (p, thatch = (f) => f()) => {
+  const z = -1.5, { wall, wood, roof, moss } = WITCH;
+  for (const [x, d] of [[-1.25, 0.95], [1.25, 0.95], [-1.25, -0.8], [1.25, -0.8]]) p.tube(wood, [[x * 1.12, -0.08, z + d * 1.1], [x * 0.98, 0.25, z + d], [x * 1.04, 0.55, z + d * 0.95]], 0.15, 0.1);
+  p.box(wood, 0, 0.42, z, 3.2, 0.12, 2.3, undefined, 0.3);
+  // murs de planches, un peu penchés
+  for (const i of range(11)) { const x = -1.35 + i * 0.27; p.box(tint(wall, (i % 3) * 0.08 - 0.08), x, 1.17, z + 0.98, 0.26, 1.48 + (i % 2) * 0.06, 0.1, [0, 0, 0.05 + sin(i * 3.1) * 0.02], 0.2); }
+  for (const s of [-1, 1]) p.box(tint(wall, -0.12), s * 1.42, 1.17, z, 0.1, 1.48, 1.95, [0, 0, 0.05], 0.1);
+  p.box(tint(wall, -0.2), 0, 1.17, z - 0.95, 2.85, 1.48, 0.1);
+  // toit : des couches de chaume qui montent en pointe et penchent à droite
+  thatch(() => { for (const i of range(9)) { const q = i / 8, w = (1 - q ** 0.8) * 2.15 + 0.12; for (const j of range(Math.max(5, 16 - i))) { const n = Math.max(5, 16 - i), a = (j / n) * 2 * PI + i; p.ball(tint(roof, ((i + j) % 4) * 0.07 - 0.1), q * q * 0.75 + sin(a) * w * 0.84, 1.98 + q * 1.9 + (j % 2) * 0.05, z + cos(a) * w * 0.6, 0.3 + (1 - q) * 0.14, 0.17, 0.28, [cos(a) * 0.5, 0, -sin(a) * 0.5]); } } }, 1);
+  p.tube(wood, [[0.72, 3.7, z], [0.95, 4.15, z], [1.3, 4.25, z + 0.05]], 0.12, 0.04).ball('#b8f06a', 1.32, 4.06, z + 0.06, 0.12, 0.15, 0.12, undefined, true);
+  p.ball(moss, -0.75, 2.62, z + 0.72, 0.4, 0.14, 0.28, [0.6, 0, 0.4]).ball(moss, 0.9, 2.34, z + 1.02, 0.36, 0.12, 0.24, [0.7, 0, -0.3]);
+  for (const [x, y, d, s, c] of [[-1.3, 2.4, 0.86, 1.1, '#d8503a'], [-1.02, 2.3, 1.08, 0.7, '#e88a3a'], [1.36, 2.34, 0.84, 0.9, '#d8503a'], [0.42, 3.1, 0.62, 0.8, '#e88a3a']]) { p.cyl('#f4ead6', x, y + 0.08 * s, z + d, 0.05 * s, 0.07 * s, 0.2 * s).ball(c, x, y + 0.2 * s, z + d, 0.17 * s, 0.11 * s, 0.17 * s); for (const a of [0.4, 2.4, 4.4]) p.ball('#fff4e0', x + cos(a) * 0.09 * s, y + 0.29 * s, z + d + sin(a) * 0.09 * s, 0.026 * s); }
+  // porte ronde, marches, deux fenêtres, une cheminée
+  const f = z + 1.05;
+  p.ball(wood, 0.35, 0.98, f, 0.42, 0.62, 0.08).ball('#7a4a6a', 0.35, 0.96, f + 0.05, 0.34, 0.54, 0.07).ball('#e8c860', 0.56, 0.95, f + 0.13, 0.04).ball('#ffe08a', 0.35, 1.2, f + 0.11, 0.09, 0.09, 0.03, undefined, true);
+  for (const i of range(3)) p.box(tint(wood, 0.12 + i * 0.05), 0.35, 0.36 - i * 0.14, f + 0.16 + i * 0.17, 0.85, 0.07, 0.22, undefined, 0.3);
+  for (const [x, y, s] of [[-0.75, 1.2, 1.05]]) p.ball(wood, x, y, f, 0.3 * s, 0.32 * s, 0.07).ball('#d8f08a', x, y, f + 0.04, 0.23 * s, 0.25 * s, 0.05, undefined, true).box(wood, x, y, f + 0.1, 0.035, 0.5 * s, 0.02).box(wood, x, y, f + 0.1, 0.46 * s, 0.035, 0.02);
+  p.cyl('#7e7886', -0.85, 3.15, z - 0.35, 0.15, 0.2, 1.1, [0, 0, 0.12]).cyl('#5e5866', -0.92, 3.7, z - 0.35, 0.21, 0.19, 0.12, [0, 0, 0.12]);
+  // fioles pendues au bord du toit
+  for (const [x, c] of [[-1.5, '#ff8ad8'], [-1.2, '#8ad8ff'], [1.05, '#ffd35a'], [1.35, '#b8f06a']]) p.cyl('#c8b890', x, 1.72, f + 0.26, 0.008, 0.008, 0.24).ball(c, x, 1.52, f + 0.26, 0.075, 0.09, 0.075, undefined, true).cyl('#a87a4a', x, 1.62, f + 0.26, 0.03, 0.035, 0.05);
+};
+/** Un vieux saule tordu, presque sans feuilles, d'où pendent des mousses. */
+export const crookedWillow = (p, leaf = (f) => f()) => {
+  p.tube('#6a5848', [[0, -0.06, -0.5], [-0.12, 0.5, -0.5], [0.06, 1.05, -0.52], [-0.06, 1.55, -0.5]], 0.2, 0.11);
+  for (const i of range(5)) { const a = i * 1.257 + 0.3; p.tube('#5e4c3e', [[cos(a) * 0.08, 0.26, -0.5 + sin(a) * 0.08], [cos(a) * 0.26, 0.05, -0.5 + sin(a) * 0.22], [cos(a) * 0.42, -0.05, -0.5 + sin(a) * 0.34]], 0.09, 0.03); }
+  const arms = [[-0.72, 1.8, -0.4], [0.7, 1.95, -0.55], [0.32, 2.2, -0.32], [-0.36, 2.15, -0.68]];
+  for (const [x, y, z] of arms) p.tube('#6a5848', [[0, 1.35, -0.5], [x * 0.5, y - 0.12, z], [x, y, z], [x * 1.18, y - 0.18, z]], 0.075, 0.02);
+  leaf(() => { for (const [n, [x, y, z]] of arms.entries()) for (const i of range(5)) { const q = 0.55 + i * 0.15, h = 0.42 + ((i * 7 + n * 3) % 5) * 0.1; p.tube(tint('#7f9a5e', ((i + n) % 3) * 0.09 - 0.08), [[x * q, y - 0.05, z + (i % 2 ? 0.08 : -0.05)], [x * q + 0.03, y - h * 0.5, z + (i % 2 ? 0.11 : -0.04)], [x * q, y - h, z + (i % 2 ? 0.08 : -0.05)]], 0.05, 0.012); } });
+};
+const reeds = (p) => { for (const i of range(7)) { const a = i * 2.4, r = 0.07 + i * 0.035, x = cos(a) * r, z = -0.5 + sin(a) * r, h = 0.62 + (i % 3) * 0.2, l = cos(a) * 0.12; p.cyl('#6a8a4a', x + l * h * 0.5, h / 2, z, 0.01, 0.017, h, [0, 0, -l]); if (i % 2 === 0) p.cyl('#6a4426', x + l * h, h + 0.05, z, 0.034, 0.034, 0.2, [0, 0, -l]).cyl('#c8b070', x + l * h * 1.1, h + 0.2, z, 0.004, 0.009, 0.11, [0, 0, -l]); } blades(p, '#6f8f48', 9, 0.52); };
+
 // ------------------------------------------------------------------ la liste
 export const PROPS = {
   // Sylvelune
   grand_arbre: treeHouse('#dc92bc', '#8f7a72', 5), maison_elfe: treeHouse('#5aa682', '#86684c', 4),
-  tour_sorcier: wizardTower,
+  tour_sorcier: wizardTower, hutte_sorciere: (p) => witchHut(p), saule_tordu: (p) => crookedWillow(p), roseaux: reeds,
   table_potions: (p) => { p.box('#7a5636', 0, 0.55, -0.5, 1.8, 0.09, 0.72, undefined, 0.2); for (const x of [-0.75, 0.75]) for (const z of [-0.75, -0.25]) p.cyl('#5a3e26', x, 0.27, z, 0.05, 0.06, 0.54); for (const [x, z, c, s] of [[-0.62, -0.42, '#ff7ac8', 1], [-0.3, -0.6, '#7ae0ff', 1.25], [0.02, -0.4, '#b8f06a', 0.85], [0.66, -0.55, '#c89aff', 1.1]]) p.ball(c, x, 0.6 + 0.13 * s, z, 0.12 * s, 0.13 * s, 0.12 * s).ball('#ffffff', x - 0.04 * s, 0.6 + 0.17 * s, z + 0.1 * s, 0.025 * s).cyl('#dfe8f0', x, 0.6 + 0.29 * s, z, 0.04 * s, 0.045 * s, 0.13 * s).cyl('#8a6238', x, 0.6 + 0.38 * s, z, 0.045 * s, 0.04 * s, 0.05 * s); p.box('#7a2a4a', 0.34, 0.62, -0.42, 0.36, 0.05, 0.3, [0, 0.2, 0]).box('#f0e4c4', 0.34, 0.655, -0.42, 0.32, 0.03, 0.27, [0, 0.2, 0]).cyl('#f4ecd8', 0.86, 0.7, -0.35, 0.035, 0.04, 0.2).ball('#ffcf6a', 0.86, 0.85, -0.35, 0.025, 0.05, 0.025, undefined, true); },
   lampe_elfe: (p) => p.tube('#8a6a4a', [[0, -0.05, -0.5], [-0.05, 0.5, -0.5], [0.02, 1.0, -0.5], [0.16, 1.3, -0.48], [0.32, 1.32, -0.44], [0.36, 1.2, -0.42]], 0.07, 0.025).ball('#4a8a4a', 0.1, 1.29, -0.49, 0.12, 0.03, 0.07, [0, 0, 0.5]).ball('#5aa25a', -0.08, 0.62, -0.46, 0.11, 0.03, 0.06, [0, 0, -0.6]).cyl('#d8b860', 0.36, 1.16, -0.42, 0.015, 0.09, 0.07).ball('#ffe6a0', 0.36, 1.0, -0.42, 0.12, 0.16, 0.12, undefined, true).cyl('#d8b860', 0.36, 0.84, -0.42, 0.05, 0.02, 0.05),
   cristaux_lune: (p) => { crystal(p, 0, -0.52, 1.05, 0.15, '#8fa4f0'); crystal(p, -0.24, -0.42, 0.62, 0.11, '#b49af0', 0.35); crystal(p, 0.24, -0.4, 0.74, 0.11, '#7ad0e8', -0.3); crystal(p, 0.08, -0.22, 0.4, 0.08, '#b49af0', -0.12); },

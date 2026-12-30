@@ -9,7 +9,7 @@ import { WorldObject } from './objects.js';
 // Sorts : 'grow' (Croissance), 'lift' (Lévitation, levitation.js). Pour en ajouter un : une couleur dans SPARKS, un texte dans MISS, un objet qui a `tool`.
 
 /** Couleurs des étincelles. */
-export const SPARKS = { grow: ['#9aff5a', '#f0ffa8'], star: ['#ffe08a', '#a8f0ff'], shadow: ['#8a5ad8', '#5affd0'], lift: ['#c8a0ff', '#f4e4ff'], potion: ['#ff9ae0', '#ffe0f8'] };
+export const SPARKS = { grow: ['#9aff5a', '#f0ffa8'], star: ['#ffe08a', '#a8f0ff'], shadow: ['#8a5ad8', '#5affd0'], lift: ['#c8a0ff', '#f4e4ff'], potion: ['#ff9ae0', '#ffe0f8'], fox: ['#ffb04a', '#fff0c0'] };
 const MISS = { grow: 'Le sort Croissance ne réveille que les plantes magiques.', lift: 'Le sort Lévitation soulève les rochers gravés d’une plume et les livres envolés.' };
 const WAYS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const REACH = 46; // portée d'un sort (pixels)

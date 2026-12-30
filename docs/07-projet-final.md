@@ -610,7 +610,7 @@ Le système de l'histoire d'ouverture (`StoryScene`) sert maintenant aussi dans 
   sur iPad en paysage, les boutons A et B ne sortent plus de l'écran, et le bouton Sac ne cache plus les pièces
   (il n'écrit que le nombre d'objets quand la barre manque de place).
 
-## 20. Sylvelune, le royaume des elfes (étapes 1 et 2 sur 5)
+## 20. Sylvelune, le royaume des elfes (étapes 1 à 3 sur 5)
 
 Neuvième lieu, hors de l'histoire des six pierres : il s'ouvre avec **trois pierres**, n'importe lesquelles, et n'est jamais
 obligatoire. Données : `game/data/sylve.js` ; carte 46 × 32, déjà à sa taille définitive (la changer déplacerait ce que les
@@ -626,4 +626,10 @@ parties ont mémorisé).
   l'âge ; l'offrir à Étoile, qui se laisse monter ; déplacer le grand rocher du nord ; trouver la flûte d'argent et le petit
   d'Étoile. Récompense : 25 pièces et la recette de la potion de lynx (elle montre les trésors cachés un moment).
 - **Quête à côté « Les livres envolés »** : Luciole, l'apprentie, a perdu cinq livres dans la tour.
-- **Prévu ensuite** : 3 le marais, 4 les îles volantes, 5 la tour de Malombre.
+- **Étape 3, « Le crapaud qui avala la lune »** (`game/data/sylve-marais.js`, cartes `sylve_marais` et `sylve_mare`) : après les licornes,
+  Ondin apprend le sort Métamorphose (devenir renard) ; aller voir Mère Roselle ; cueillir quatre nénuphars d'argent et deux mousses d'or,
+  que seul un renard atteint (feuilles de l'étang et terriers) ; préparer la potion de plume, avec un calcul selon l'âge ; flotter au-dessus
+  de la vase ; vaincre Gobe-Lune, un crapaud géant que seul le sort Lévitation retourne ; revenir par le terrier rouvert.
+  Récompense : 30 pièces, un cœur, et la plume de phénix (coffre de la mare) pour les îles volantes.
+- **Quête à côté « Les petits de Barbotin »** : cinq petits crapauds perdus dans le marais.
+- **Prévu ensuite** : 4 les îles volantes, 5 la tour de Malombre.

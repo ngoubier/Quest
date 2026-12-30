@@ -20,6 +20,7 @@ export const LOOKS = {
   givre: { ...DAY, from: [-13, 11, 6], sun: '#fff8ee', power: 2.95, sky: '#a8c8ff', ground: '#b8c8e8', fill: 1.8, haze: '#dcebff', cool: '#dfeaff', warm: '#fffaf2' },
   seve: { ...DAY, from: [-10, 13, 5], sun: '#fff3c8', power: 3.85, sky: '#a0d0b8', ground: '#8a9a68', fill: 2.3, haze: '#b8dca0', halo: 0.35, cool: '#dff2ea', warm: '#fffbdc' },
   sylve: { ...DAY, from: [-10, 12, 6], sun: '#ffdcc0', power: 3.7, sky: '#b0a8f0', ground: '#7a8a70', fill: 2.3, haze: '#b8aedc', halo: 0.5, cool: '#e4deff', warm: '#fff4e4' },
+  sylve_marais: { ...DAY, from: [-10, 12, 6], sun: '#e8f0c8', power: 2.9, sky: '#8aa8b8', ground: '#5a6a58', fill: 2.5, haze: '#7c9a94', mist: 0.34, halo: 0.6, cool: '#dcece8', warm: '#fff6dc' },
   aurore: { ...DAY, from: [-14, 9, 5], sun: '#ffc0a0', power: 2.8, sky: '#8488e8', ground: '#74507c', fill: 2.75, haze: '#a878b4', halo: 0.6, cool: '#dedcff', warm: '#fff0de' },
   temps: { ...DAY, from: [-11, 12, 6], sun: '#ffe8ff', power: 3.85, sky: '#b8a8ff', ground: '#8878a8', fill: 2.4, haze: '#cdbcf0', cool: '#e8e2ff', warm: '#fff8f0' },
   soleil: { ...DAY, from: [-13, 10, 5], sun: '#fff0d0', power: 4.3, sky: '#b0bcf0', ground: '#d8a868', fill: 2.05, haze: '#fbe0ac', cool: '#f0e6ff', warm: '#fff6e0' },
@@ -44,6 +45,7 @@ export const REAL = {
   givre: { ...LOOKS.givre, from: [-12, 7.5, 5], sun: '#ffe9cc', power: 4.3, sky: '#a4c2f4', ground: '#aebfda', fill: 1.5 },
   seve: { ...LOOKS.seve, from: [-10, 12, 5], sun: '#ffe2ae', power: 4.6, sky: '#a4cdbc', ground: '#66703e', fill: 1.75 },
   sylve: { ...LOOKS.sylve, from: [-11, 11, 6], sun: '#ffd2a8', power: 4.1, sky: '#aaa2ee', ground: '#5e6a58', fill: 1.95 },
+  sylve_marais: { ...LOOKS.sylve_marais, from: [-10, 11, 6], sun: '#ffe6b4', power: 3.3, sky: '#8fb0bc', ground: '#48543e', fill: 1.9 },
   aurore: { ...LOOKS.aurore, from: [-13, 8, 5.5], sun: '#ffac74', power: 2.7, sky: '#868ce4', ground: '#64506c', fill: 1.6 },
   temps: { ...LOOKS.temps, from: [-12, 9.5, 5.5], sun: '#ffe0b4', power: 4.1, sky: '#b4b4f2', ground: '#8a7a70', fill: 1.65 },
   soleil: { ...LOOKS.soleil, from: [-13, 9, 5], sun: '#ffe2ae', power: 4.5, sky: '#a8bcf0', ground: '#b88a58', fill: 1.45 },
@@ -58,6 +60,7 @@ LOOKS.soleil_dune = { ...LOOKS.soleil, fill: 2.7, power: 4.8 };
 // intérieurs et lieux d'à côté : la lumière de leur monde, un peu retenue
 for (const id of ['seve_bois1', 'seve_bois2', 'seve_bois3', 'seve_clairiere']) REAL[id] = REAL.seve;
 REAL.soleil_dune = REAL.soleil;
+REAL.sylve_mare = REAL.sylve_marais;
 REAL.temps_arene = { ...REAL.temps, sun: '#ffd8a4', power: 3.7 };
 REAL.seve_chene = { ...LOOKS.seve_chene, from: [-9, 13, 6], sun: '#ffdca4', power: 2.7, sky: '#93a28a', ground: '#6a5030', fill: 1.5 };
 REAL.aurore_egouts = { ...LOOKS.aurore_egouts, from: [-8, 13, 7], sun: '#b4d8cc', power: 1.6, sky: '#5c8c88', ground: '#3a4438', fill: 1.7 };

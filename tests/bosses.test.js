@@ -7,10 +7,10 @@ import { MAPS } from '../game/data/index.js';
 
 const boxes = Object.values(MAPS).flatMap((m) => Object.values(m.objects ?? {})).filter((o) => o.type === 'boss');
 
-test('Boss : huit combats différents', () => {
-  assert.equal(boxes.length, 8);
+test('Boss : neuf combats différents', () => {
+  assert.equal(boxes.length, 9);
   const styles = boxes.map((b) => JSON.stringify([b.moves ?? b.phases?.map((p) => p.moves ?? 'pluie') ?? b.meltWith]));
-  assert.equal(new Set(styles).size, 8, styles.join(' '));
+  assert.equal(new Set(styles).size, 9, styles.join(' '));
   for (const b of boxes) for (const id of [...(b.moves ?? []), ...(b.phases ?? []).flatMap((p) => p.moves ?? [])]) assert.ok(BOSS_MOVES[id], id);
 });
 

@@ -84,6 +84,8 @@ avec ses derniers intérieurs visités (`OUTSIDE` dans `choix.js`, `KEPT` dans `
 - `sylve.js` : Sylvelune, même contrat, d'après la forêt. Les ponts de lianes (`vine_bridge`) poussent sans refaire le décor. Les arbres-maisons et la
   tour cachent loin derrière eux : leur hauteur est dans `CROWN` (`decor.js`). La tour (`sylve_tour`) se
   construit dans `maison.js`, avec la palette `magic`. Une chose en l'air donne sa hauteur, en pixels, dans `up` (`actors.js`).
+  Le marais (`sylve_marais`, `sylve_mare`) passe par le même fichier avec l'ambiance `MARSH` : arbres tordus, brume, vase
+  avec ses bulles (`bog`), feuilles de nénuphar posées sur l'eau.
 - `volcan.js` : le Volcan Noir, même contrat. `cinder` dessine la cendre, la chaussée et les fissures, `lava` la lave et sa croûte. La lueur vient
   de `lampMap` (dégradé autour de la lave, feux, cristaux). La cendre à creuser, le rocher à faire sauter et les dalles de lave refroidie sont déjà
   prêts : `sync` les cache ou les montre.

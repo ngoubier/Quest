@@ -277,6 +277,17 @@ pose sur la première place libre ; sa place est gardée ; il peut tenir une pla
 sans rien d'affiché : additions répétées à 6 ans, multiplication, puis proportion. Une erreur fait un nuage, ne prend aucun ingrédient et
 donne une explication, jamais la réponse.
 
+## Changer de forme
+
+`gameplay/actors/shape.js`, sort `fox` : le héros devient un renard (et redevient humain avec Action sans rien devant, ou en changeant
+de lieu). Il court plus vite, les monstres le voient de moins loin, il ne se bat pas. Une tuile avec `needs: 'fox'` ne porte que lui
+(nénuphars) ; `needs: 'feather'` demande la potion de plume, qui dure 16 secondes (vase). `burrow` : terrier, relié à celui qui a le même
+`link` ; `out` = côté de la sortie, `shutBy` = bouché tant que ce drapeau n'est pas posé. **Fermer les cases autour d'un terrier**
+(mur en face et sur les côtés), sinon le renard glisse à côté.
+
+Un boss avec `meltWith: 'lift'` perd son bouclier quand on lui lance Lévitation (`onSpell`) ; le mouvement `tongue` est une langue qui
+s'étire en ligne droite, annoncée avant de partir.
+
 ## La monture
 
 `mount` (`gameplay/actors/riding.js`) : un personnage qui se monte une fois le drapeau `tame` posé. Action pour monter, Action sans rien
