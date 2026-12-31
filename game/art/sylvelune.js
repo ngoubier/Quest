@@ -3,7 +3,7 @@
 import { paintMap, poly, ell, box, stroke } from './royaume.js';
 
 const SKY = {
-  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176], sy_vol: [140, 170, 238], sy_geant: [136, 178, 128] },
+  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176], sy_vol: [140, 170, 238], sy_maison: [214, 168, 226], sy_foret: [178, 128, 206], sy_geant: [136, 178, 128] },
   sand: () => [222, 212, 250],
   near: () => 0,
   sea: [[38, 30, 88], [58, 48, 122], [104, 92, 184], [206, 198, 255]],
@@ -206,6 +206,53 @@ const ART = {
     ell(c, -10.2, -2.6, 1.5, 2.4, '#ffd98a');
     for (const [x, y] of [[-1, -19], [-16, -13], [2, -4.6], [17.4, -26]]) glow(c, x, y, 0.8, 0.8);
   },
+  // la maison à l'envers : posée sur son toit, la porte en l'air, la fumée qui descend
+  sy_maison(c) {
+    ell(c, 0, 0, 17, 2.8, 'rgba(50,20,60,.32)');
+    c.save();
+    c.translate(0, -15);
+    c.rotate(0.09);
+    // le toit, la pointe dans l'herbe
+    poly(c, '#c4372f', [[-15, -1], [0, 15], [1.5, 15], [3, -1]]);
+    poly(c, '#8e2430', [[3, -1], [1.5, 15], [15, -1]]);
+    box(c, -10.4, 3, 3.6, 7.4, '#8a5a50');
+    box(c, -11.2, 9, 5.2, 1.8, '#6a4244');
+    for (const [y, a, b] of [[3, -11, 2.8], [7, -7.4, 2.4], [11, -3.8, 1.9]]) stroke(c, 'rgba(255,220,190,.5)', 0.6, (k) => { k.moveTo(a, y); k.lineTo(b, y); });
+    // les murs, le plancher tout en haut
+    box(c, -12, -17, 15, 16, '#ffe7b0');
+    box(c, 3, -17, 9.4, 16, '#dcb680');
+    box(c, -13.4, -19, 27, 2.6, '#7a4a3a');
+    poly(c, '#5cb070', [[-13.4, -19], [-10, -21], [-6, -19.4], [-2, -21.4], [3, -19.4], [8, -21], [13.6, -19]]);
+    // la porte, en haut ; les fenêtres
+    box(c, -3.4, -16.6, 5, 8.6, '#c4372f');
+    ell(c, 0.4, -12.6, 0.6, 0.6, '#ffc83a');
+    for (const [x, y] of [[-10, -14], [-10, -7], [5.6, -14], [5.6, -7]]) { box(c, x, y, 4.4, 4.4, '#7a4a3a'); box(c, x + 0.7, y + 0.7, 3, 3, '#ffd86a'); }
+    c.restore();
+    // la fumée descend, une chaussette s'échappe
+    for (const [x, y, r] of [[-13.6, -2.2, 2], [-16.6, -1.2, 1.5], [-19, -0.6, 1]]) ell(c, x, y, r, r * 0.8, 'rgba(255,250,255,.85)');
+    poly(c, '#2f7fc0', [[14, -26], [17.4, -26.6], [18, -21.4], [21, -19.6], [19.8, -17.2], [15, -19.4]]);
+    poly(c, '#ffd24a', [[14, -26], [17.4, -26.6], [17.6, -24.8], [14.2, -24.2]]);
+    glow(c, -4, -36, 0.8, 0.8);
+  },
+  // la forêt musicale : une fougère en crosse de violon, trois fleurs-cloches, des champignons en escalier, des notes qui s'envolent
+  sy_foret(c) {
+    ell(c, 0, 0, 19, 3, 'rgba(50,20,50,.32)');
+    ell(c, 0, -0.6, 18, 2.6, '#7a5aa8');
+    for (const [w, col] of [[4.6, '#4a2f6a'], [2.8, '#8a62c0']]) stroke(c, col, w, (k) => { k.moveTo(-11, 0); k.bezierCurveTo(-15, -12, -13, -30, -4, -30); k.bezierCurveTo(4, -30, 3, -20, -3, -20.6); k.bezierCurveTo(-7, -21, -6, -26, -2.6, -25.4); });
+    for (const [x, h, r, col, dark] of [[-6, 11, 3.4, '#ff5b4d', '#c23a30'], [0.4, 14.6, 3.7, '#ffdf45', '#d0a020'], [7, 10, 3.2, '#4db4ff', '#2a80c8']]) {
+      stroke(c, '#3f9a62', 1.5, (k) => { k.moveTo(x, -0.4); k.lineTo(x, -h); });
+      poly(c, col, [[x - r * 0.5, -h - r * 1.5], [x + r * 0.5, -h - r * 1.5], [x + r * 0.8, -h], [x + r * 1.25, -h + r * 0.7], [x - r * 1.25, -h + r * 0.7], [x - r * 0.8, -h]]);
+      ell(c, x, -h + r * 0.7, r * 1.25, r * 0.36, dark);
+      ell(c, x, -h + r * 0.95, 0.9, 0.9, '#fff2c0');
+    }
+    for (const [x, h, r] of [[11, 2.4, 2.4], [15, 5.4, 2.8]]) { box(c, x - 0.9, -h, 1.8, h, '#f4e6d0'); ell(c, x, -h, r, r * 0.62, '#54d66a'); ell(c, x - r * 0.3, -h - r * 0.2, r * 0.26, r * 0.18, '#e6ffe0'); }
+    for (const [x, y, s] of [[9, -25, 1], [15.6, -17, 0.8], [-17.4, -20, 0.85]]) {
+      stroke(c, '#5a3a86', 2.6 * s, (k) => { k.moveTo(x + 1.6 * s, y); k.lineTo(x + 1.6 * s, y - 6 * s); k.lineTo(x + 4.4 * s, y - 4.6 * s); });
+      ell(c, x, y, 2.6 * s, 2.1 * s, '#5a3a86');
+      stroke(c, '#ffe27a', 1.1 * s, (k) => { k.moveTo(x + 1.6 * s, y); k.lineTo(x + 1.6 * s, y - 6 * s); k.lineTo(x + 4.4 * s, y - 4.6 * s); });
+      ell(c, x, y, 1.9 * s, 1.4 * s, '#ffe27a');
+    }
+  },
   // le géant endormi : sa tête posée dans les sapins, sa barbe de colline, son bonnet, et ses ronflements
   sy_geant(c) {
     ell(c, 0, 0, 20, 3, 'rgba(24,30,60,.34)');
@@ -346,8 +393,10 @@ export function paintSylvelune(r, zone, { open, lantern, ...view }) {
       road('sylve', 'sy_arbres', 0, lit('sy_arbres'));
       road('sy_ecole', 'sy_lac', 0.06, lit('sy_lac'));
       road('sy_lac', 'sy_geant', 0.06, lit('sy_geant'));
+      road('sy_lac', 'sy_maison', 0.05, lit('sy_maison'));
       road('sy_ecole', 'sy_plage', 0.06, lit('sy_plage'));
       road('sy_ecole', 'sy_marais', 0.06, lit('sy_marais'));
+      road('sy_marais', 'sy_foret', 0.05, lit('sy_foret'));
       road('sy_ecole', 'sy_tour', 0, open.has('sy_tour') ? '#e0a8ff' : '#7a5a9c');
       // on vole jusqu'aux îles, et de la tour au grand vol : des étoiles à la place d'une route
       for (let i = 1; i < 4; i++) star(c, pos.sy_tour.x + (pos.sy_vol.x - pos.sy_tour.x) * (0.3 + i * 0.1), pos.sy_tour.y + (pos.sy_vol.y - pos.sy_tour.y) * (0.3 + i * 0.1) - 3 * size, 2.3 * size, lit('sy_vol', '#ffe27a'));
