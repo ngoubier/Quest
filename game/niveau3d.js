@@ -1,4 +1,4 @@
-// UN NIVEAU EN 3D À PART, vu du jeu (game/vol/, game/minuscule/, game/arbres/, game/dauphin/, game/cite/, game/maison/, game/foret/, game/geant/, game/ombres/) : une scène qui pose l'écran du niveau sur le jeu,
+// UN NIVEAU EN 3D À PART, vu du jeu (game/vol/, game/minuscule/, game/arbres/, game/dauphin/, game/cite/, game/livre/, game/maison/, game/foret/, game/geant/, game/ombres/) : une scène qui pose l'écran du niveau sur le jeu,
 // garde le record, et rend la main. La 3D du niveau n'est chargée qu'à la première partie.
 import { Scene } from '../engine/index.js';
 

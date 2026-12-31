@@ -3,7 +3,7 @@
 import { paintMap, poly, ell, box, stroke } from './royaume.js';
 
 const SKY = {
-  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176], sy_vol: [140, 170, 238], sy_maison: [214, 168, 226], sy_foret: [178, 128, 206], sy_geant: [136, 178, 128], sy_ombres: [122, 100, 176] },
+  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176], sy_vol: [140, 170, 238], sy_maison: [214, 168, 226], sy_foret: [178, 128, 206], sy_geant: [136, 178, 128], sy_ombres: [122, 100, 176], sy_livre: [244, 214, 160] },
   sand: () => [222, 212, 250],
   near: () => 0,
   sea: [[38, 30, 88], [58, 48, 122], [104, 92, 184], [206, 198, 255]],
@@ -205,6 +205,27 @@ const ART = {
     // la porte et les lucioles
     ell(c, -10.2, -2.6, 1.5, 2.4, '#ffd98a');
     for (const [x, y] of [[-1, -19], [-16, -13], [2, -4.6], [17.4, -26]]) glow(c, x, y, 0.8, 0.8);
+  },
+  // le livre magique : ouvert dans l'herbe, un pont et un arbre de papier en sortent, des lettres s'envolent
+  sy_livre(c) {
+    ell(c, 0, 0, 20, 3, 'rgba(50,20,50,.32)');
+    poly(c, '#8c1f28', [[-20, -1.4], [-17, -11], [17, -11], [20, -1.4], [19.4, 0.8], [-19.4, 0.8]]);
+    for (const s of [-1, 1]) {
+      poly(c, '#d9c08c', [[0, 0], [s * 18, -1.8], [s * 18, -3.4], [0, -1.6]]);
+      poly(c, s < 0 ? '#fff6dc' : '#fbe9c0', [[0, -1.6], [s * 9, -4.2], [s * 18, -3.4], [s * 15.4, -12], [s * 7.6, -13], [0, -10.6]]);
+      for (const [y, l] of [[-4.6, 12], [-6.4, 11]]) stroke(c, '#c8a878', 0.6, (k) => { k.moveTo(s * 3.4, y); k.lineTo(s * (3.4 + l * 0.8), y - 0.7); });
+    }
+    stroke(c, '#c8a878', 0.8, (k) => { k.moveTo(0, -0.6); k.lineTo(0, -10.6); });
+    // ce qui sort des pages : un arbre plié et un château de papier
+    poly(c, '#2f8f5a', [[-14, -10], [-9, -24], [-9, -10]]);
+    poly(c, '#5cc47c', [[-9, -10], [-9, -24], [-4, -10]]);
+    for (const [x, w, h] of [[2, 4, 11], [11, 4, 11], [5.4, 6.2, 8]]) { box(c, x, -10.6 - h, w, h, '#7ab8e8'); box(c, x + w * 0.62, -10.6 - h, w * 0.38, h, '#5a90cc'); }
+    for (const x of [4, 13]) poly(c, '#e2442f', [[x - 3, -21.4], [x, -28], [x + 3, -21.4]]);
+    ell(c, 8.4, -12.4, 1.5, 2.4, '#3a2652');
+    // les lettres
+    c.textAlign = 'center';
+    for (const [l, x, y, s, a, col] of [['A', -15, -28, 9, -0.25, '#e2442f'], ['M', -2, -33, 9, 0.12, '#e0912a'], ['O', 18, -31, 8, 0.2, '#8a4fd0']]) { c.save(); c.translate(x, y); c.rotate(a); c.font = `600 ${s}px "Iris Fredoka", sans-serif`; c.lineJoin = 'round'; c.lineWidth = 2.2; c.strokeStyle = '#fffaf0'; c.strokeText(l, 0, s * 0.36); c.fillStyle = col; c.fillText(l, 0, s * 0.36); c.restore(); }
+    star(c, 7, -34, 1.5);
   },
   // la maison à l'envers : posée sur son toit, la porte en l'air, la fumée qui descend
   sy_maison(c) {
@@ -412,6 +433,7 @@ export function paintSylvelune(r, zone, { open, lantern, ...view }) {
       const lit = (id, col = '#fff2d0') => (open.has(id) ? col : '#a79fc0');
       road('sylve', 'sy_ecole', 0, lit('sy_ecole', '#a8e08a')); // le pont de liane
       road('sylve', 'sy_jardin', 0, lit('sy_jardin'));
+      road('sylve', 'sy_livre', 0, lit('sy_livre'));
       road('sylve', 'sy_arbres', 0, lit('sy_arbres'));
       road('sy_ecole', 'sy_lac', 0.06, lit('sy_lac'));
       road('sy_lac', 'sy_geant', 0.06, lit('sy_geant'));
