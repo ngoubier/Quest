@@ -31,6 +31,7 @@ h1,h2{margin:0;text-wrap:balance;font:600 clamp(40px,12vmin,78px)/1.05 'Iris Fre
 #reveil{--o:0;position:relative;flex:none;width:46px;height:34px;border-radius:50%;background:#fffaf0;overflow:hidden;border:2px solid var(--nuit)}#reveil::before{content:"";position:absolute;left:13px;top:6px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#1c1a14 0 38%,#5a9a3a 42%)}#reveil::after{content:"";position:absolute;inset:-2px;background:#d9a384;border-bottom:3px solid var(--nuit);transform:translateY(calc(var(--o)*-92% - 8%));transition:transform .15s}#reveil.chaud{animation:tremble .25s infinite}@keyframes tremble{50%{transform:rotate(5deg)}}
 #bulle{top:calc(max(12px,env(safe-area-inset-top)) + 106px)}#question{top:calc(max(12px,env(safe-area-inset-top)) + 232px)}.bonus{top:42%}[data-etat=fin] #souffle{display:none}
 @media (max-height:520px){#souffle{top:max(12px,env(safe-area-inset-top));left:calc(max(12px,env(safe-area-inset-left)) + 108px);transform:none}#but{margin-left:auto}#bulle{top:calc(max(12px,env(safe-area-inset-top)) + 54px)}#question{top:auto}}
+@media (orientation:landscape){#fin{align-items:flex-start;padding-left:max(24px,env(safe-area-inset-left))}#fin>div{max-width:320px}#fin h2{font-size:34px}}@media (max-height:520px){#fin .gros{font-size:20px;min-height:44px;padding:4px 22px}#fin button{min-height:44px;padding:4px 14px}}
 .bilan{white-space:pre-line}#question button:focus-visible{outline:4px solid #241a48}`;
 
 /** @param {{best:number,stars:number}} o  record du joueur */
