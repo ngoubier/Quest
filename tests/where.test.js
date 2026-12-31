@@ -4,6 +4,7 @@ import { MinusculeScene, keepGarden } from '../game/minuscule/MinusculeScene.js'
 import { ArbresScene, keepNest } from '../game/arbres/ArbresScene.js';
 import { CiteScene, keepCity } from '../game/cite/CiteScene.js';
 import { MaisonScene, keepHouse } from '../game/maison/MaisonScene.js';
+import { OmbresScene, keepShadow } from '../game/ombres/OmbresScene.js';
 import { AdventureScene, GameState, QuestSystem, WorldMapScene, planMarks, doorTo } from '../gameplay/index.js';
 import { MAPS, QUESTS } from '../game/data/index.js';
 import { VolScene, keepFlight } from '../game/vol/VolScene.js';
@@ -211,6 +212,32 @@ test('Maison à l’envers : elle s’ouvre quand le marais est libre, « Nouvea
   assert.equal(keepHouse(state, { lights: 12, stars: 3 }), 10);
   assert.equal(keepHouse(state, { lights: 0, stars: 1 }), 0, 'une partie moins bonne ne retire rien');
   assert.deepEqual([state.counter('maison_lights'), state.counter('maison_stars')], [12, 3]);
+});
+
+test('Théâtre des ombres : il s’ouvre quand les dragons sont sauvés, « Nouveau », et se rejoue', () => {
+  const theatre = SYLVE_NODES.find((n) => n.id === 'sy_ombres');
+  const adv = adventure('sylve');
+  const { state } = adv;
+  state.setFlag('world_open');
+  const scenes = [];
+  adv.hero = { x: 100, y: 200 };
+  adv.parentSettings = () => ({});
+  adv.game = { ...adv.game, debug: {}, audio: { play() {} }, scenes: { push: (s) => scenes.push(s), fade: (f) => f() } };
+  const marks = () => adv.placeMarks(SYLVE_MAP).sy_ombres;
+  assert.equal(marks(), undefined, 'fermé : aucun repère');
+  state.setFlag('sy_skies');
+  assert.deepEqual(marks(), { kind: '!', text: 'Nouveau' });
+  adv.openWorldMap();
+  scenes.pop().cfg.onTravel(theatre);
+  assert.ok(scenes.at(-1) instanceof OmbresScene);
+  assert.equal(marks().kind, '?');
+  assert.equal(keepShadow(state, { lights: 8, stars: 2 }), 20);
+  adv.quests.evaluate();
+  assert.equal(state.quests.ombres.status, 'done');
+  assert.equal(marks(), undefined);
+  assert.equal(keepShadow(state, { lights: 17, stars: 3 }), 10);
+  assert.equal(keepShadow(state, { lights: 0, stars: 1 }), 0, 'une partie moins bonne ne retire rien');
+  assert.deepEqual([state.counter('ombres_lights'), state.counter('ombres_stars')], [17, 3]);
 });
 
 test('Grand vol : son point s’ouvre après la tour, « Nouveau » jusqu’au premier envol, et il se refait', () => {

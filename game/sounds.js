@@ -200,6 +200,17 @@ export const SFX = {
   house_clack: rec(many('metal', 2), 0.4),
   house_wrong: rec('pop', 0.5, { rate: [0.55, 0.6] }),
   house_laugh: rec('rire', 0.35, { rate: [1.3, 1.4] }),
+  // ---------------------------------------------------------------- le théâtre des ombres (game/ombres/)
+  shade_step: rec(many('pas_bois', 2), 0.22, { rate: [1.1, 1.4] }),
+  shade_jump: rec('tissu', 0.35, { rate: [1.2, 1.5] }),
+  shade_land: rec('sourd', 0.2, { rate: [1.3, 1.6] }),
+  shade_lamp: rec(many('bois', 2), 0.12, { rate: [1.3, 1.6] }),
+  shade_magic: rec('magie', 0.55),
+  shade_whoosh: rec('souffle', 0.35, { rate: [1, 1.3] }),
+  shade_growl: rec('grogne', 0.6, { buzz: 40 }),
+  shade_yap: rec('aboie_0', 0.45, { rate: [1.5, 1.7] }),
+  shade_fall: rec('souffle', 0.4, { rate: [0.7, 0.8] }),
+  shade_take: rec('ramasse', 0.6),
   // ---------------------------------------------------------------- la cime des étoiles, dans les arbres géants (game/arbres/)
   tree_step: rec(many('pas_herbe', 3), 0.16, { rate: [1.2, 1.5] }),
   tree_wood: rec(many('pas_bois', 2), 0.24, { rate: [1, 1.3] }),
