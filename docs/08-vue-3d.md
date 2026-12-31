@@ -189,3 +189,11 @@ Même principe que Minuscule.
 
 - `foret.js` : le chemin (`ROUTE`, 37 étapes dans l'ordre) et le décor. Trois sortes d'appuis : `disc` (plateforme, champignon, nacelle), `strip` (branche, pont, corde) et les lianes (`vine` pour se balancer, `climb` pour grimper). C'est là qu'on change le niveau.
 - `arbres.js` : la marche, le saut, les lianes, le vent, la caméra, les commandes. Le saut vise tout seul l'appui le plus proche dans la direction tenue (`pick`, `plan`) ; on ne tombe d'une branche qu'en sautant.
+
+## La forêt musicale (`game/foret/`)
+
+Même principe que Minuscule.
+
+- `notes.js` : les cinq notes, les airs, comment ils sont écrits selon l'âge (`writing`, `lullabies`) et le rythme de la danse (`RHYTHM`). C'est là qu'on change la musique.
+- `decor.js` : le chemin, le ruisseau, les arbres, le ciel en portée, et l'onde de couleur qui réveille la forêt (`U.uFront`). `acteurs.js` : Trille, les Grognons, Grondebasse et les plantes.
+- `foret.js` : l'histoire (`S.mode`, `S.k`), l'air à jouer (`setTune`, `check`), la danse, la caméra, les commandes. La scène donne au moteur `musicLevel` : la musique de fond se tait pendant qu'on joue.
