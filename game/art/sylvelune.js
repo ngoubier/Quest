@@ -3,7 +3,7 @@
 import { paintMap, poly, ell, box, stroke } from './royaume.js';
 
 const SKY = {
-  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176], sy_vol: [140, 170, 238] },
+  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176], sy_vol: [140, 170, 238], sy_geant: [136, 178, 128] },
   sand: () => [222, 212, 250],
   near: () => 0,
   sea: [[38, 30, 88], [58, 48, 122], [104, 92, 184], [206, 198, 255]],
@@ -206,6 +206,36 @@ const ART = {
     ell(c, -10.2, -2.6, 1.5, 2.4, '#ffd98a');
     for (const [x, y] of [[-1, -19], [-16, -13], [2, -4.6], [17.4, -26]]) glow(c, x, y, 0.8, 0.8);
   },
+  // le géant endormi : sa tête posée dans les sapins, sa barbe de colline, son bonnet, et ses ronflements
+  sy_geant(c) {
+    ell(c, 0, 0, 20, 3, 'rgba(24,30,60,.34)');
+    poly(c, '#7d8aa8', [[-20, 0], [-14, -15], [-9, -11], [-3, -22], [6, -13], [11, -17], [20, 0]]);
+    poly(c, '#9aa8c4', [[-14, -15], [-9, -11], [-3, -22], [-4, -10], [-12, -4]]);
+    // le bonnet, qui retombe sur le côté
+    poly(c, '#33549c', [[-9, -22], [-5, -33], [4, -36], [14, -30], [17, -21], [13.4, -22.6], [9.4, -27], [9, -21]]);
+    poly(c, '#4a74c8', [[-9, -22], [-5, -33], [4, -36], [8, -33.6], [1, -30], [2, -22]]);
+    ell(c, 16.6, -19.6, 2.7, 2.7, '#fff4dc');
+    // le visage
+    ell(c, 9.6, -15.4, 2, 3, '#c98a6c');
+    ell(c, -9.6, -15.4, 2, 3, '#e2ac8c');
+    ell(c, 0, -16, 9.6, 8.4, '#e2ac8c');
+    ell(c, -1.4, -17.4, 7.4, 6, '#f0c0a0');
+    ell(c, 0, -22.2, 10, 2.2, '#d9d0bc');
+    ell(c, 0, -22.8, 9.6, 1.8, '#fff8e8');
+    for (const s of [-1, 1]) { stroke(c, '#5a3a3a', 0.9, (k) => { k.moveTo(s * 2.4, -17); k.quadraticCurveTo(s * 4.4, -15.2, s * 6.4, -17); }); stroke(c, '#ece4d2', 1.7, (k) => { k.moveTo(s * 2, -19.4); k.lineTo(s * 6.6, -19.8); }); ell(c, s * 6.2, -13.4, 1.7, 1.1, 'rgba(230,90,90,.4)'); }
+    // la barbe, une colline de laine
+    poly(c, '#cfc4ac', [[-9, -13], [-13, -5], [-15, 0.6], [15, 0.6], [13, -5], [9, -13]]);
+    for (const [x, y, r] of [[-9, -3, 5], [-3, -1.6, 5], [4, -1.6, 5], [10, -3, 4.6], [-6, -8, 4.6], [1, -7, 5], [7, -8, 4.4]]) ell(c, x, y, r, r * 0.8, '#f1ead8');
+    for (const [x, y] of [[-8, -4], [-1, -3], [6, -3.4], [-4, -8.4], [4, -8]]) stroke(c, '#cbbfa6', 0.8, (k) => { k.moveTo(x - 2, y); k.quadraticCurveTo(x, y + 2.4, x + 2, y); });
+    ell(c, 0, -13.2, 2.9, 2.4, '#d98a72');
+    ell(c, -0.7, -13.9, 1.2, 0.9, '#f0b09a');
+    for (const s of [-1, 1]) ell(c, s * 3.6, -10.8, 3.8, 1.7, '#fffaf0');
+    // des sapins, tout petits à côté de lui
+    for (const [x, s] of [[-17, 1], [-13.6, 0.7], [16.6, 0.9], [19.4, 0.65]]) for (const i of [0, 1]) poly(c, i ? '#4f9a78' : '#2f6f5c', [[x - 2.6 * s, 0.8 - i * 3 * s], [x, 0.8 - (6 + i * 2.6) * s], [x + 2.6 * s, 0.8 - i * 3 * s]]);
+    // Z z z
+    c.textAlign = 'center';
+    for (const [x, y, s] of [[-13, -24, 5.4], [-16.4, -30, 7], [-12, -36, 9]]) { c.font = `600 ${s}px "Iris Fredoka", sans-serif`; c.lineJoin = 'round'; c.lineWidth = 1.8; c.strokeStyle = '#34246e'; c.strokeText('Z', x, y); c.fillStyle = '#ffffff'; c.fillText('Z', x, y); }
+  },
   // les îles volantes, le pont de nuage et un petit dragon
   sy_iles(c) {
     ell(c, 0, 0, 18, 2.4, 'rgba(60,70,130,.28)');
@@ -315,6 +345,7 @@ export function paintSylvelune(r, zone, { open, lantern, ...view }) {
       road('sylve', 'sy_jardin', 0, lit('sy_jardin'));
       road('sylve', 'sy_arbres', 0, lit('sy_arbres'));
       road('sy_ecole', 'sy_lac', 0.06, lit('sy_lac'));
+      road('sy_lac', 'sy_geant', 0.06, lit('sy_geant'));
       road('sy_ecole', 'sy_plage', 0.06, lit('sy_plage'));
       road('sy_ecole', 'sy_marais', 0.06, lit('sy_marais'));
       road('sy_ecole', 'sy_tour', 0, open.has('sy_tour') ? '#e0a8ff' : '#7a5a9c');

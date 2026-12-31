@@ -11,6 +11,7 @@ import { VolScene, keepFlight } from '../game/vol/VolScene.js';
 import { MinusculeScene } from '../game/minuscule/MinusculeScene.js';
 import { ArbresScene } from '../game/arbres/ArbresScene.js';
 import { CiteScene } from '../game/cite/CiteScene.js';
+import { GeantScene } from '../game/geant/GeantScene.js';
 import { questionsFor } from '../game/vol/calculs.js';
 import * as parcours from '../game/vol/parcours.js';
 import { readFileSync } from 'node:fs';
@@ -963,6 +964,35 @@ test('Cité sous le lac : à la porte, une seule bonne réponse, jamais deux foi
     assert.notEqual(a.k, b.k);
     for (const q of [a, b]) { assert.equal(q.at[q.k], q.answer); assert.equal(new Set(q.at).size, 3, q.text); }
   }
+});
+
+test('Géant endormi : ses modules reçoivent ce qu’il faut (âge, record), et ses bruitages existent', async () => {
+  let opts = null, record = null;
+  const state = new GameState();
+  state.quiz.level = { maths: -2 };
+  state.setCounter('geant_lights', 90);
+  state.setCounter('geant_stars', 2);
+  const scene = new GeantScene({ state, load: async () => [{ openScreen: (o) => ((record = o), { root: {}, host: { remove() {} } }) }, { climbGiant: (r, o) => ((opts = o), { close() {} }) }] });
+  Object.assign(scene, { game: { audio: {} }, manager: { stack: [scene] } });
+  scene.enter();
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(opts.age, state.effectiveAge('maths'));
+  assert.equal(opts.best, 90);
+  assert.deepEqual(record, { best: 90, stars: 2 });
+  const code = readFileSync(new URL('../game/geant/geant.js', import.meta.url), 'utf8');
+  const names = [...code.matchAll(/'(giant_\w+)'/g)].map((m) => m[1]);
+  assert.ok(new Set(names).size >= 15);
+  for (const name of names) assert.ok(SFX[name], name);
+});
+
+test('Géant endormi : la peau dessinée est bien celle sur laquelle on marche (sinon : node tools/build-geant.mjs)', async () => {
+  const { dist } = await import('../game/geant/corps.js');
+  const { carve } = await import('../game/geant/peau.js');
+  const { default: sculpture } = await import('../game/geant/sculpture.js');
+  const { n, pos, index } = carve(sculpture);
+  assert.ok(n > 50000 && index.length > n * 5);
+  for (let i = 0; i < n; i += 11) assert.ok(Math.abs(dist(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], false)) < 0.3, `point ${i}`);
+  assert.ok(index.every((i) => i < n));
 });
 
 test('Grand vol : tout est à portée d’Azurine, et chaque calcul a une seule bonne réponse', () => {
