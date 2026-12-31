@@ -4,6 +4,7 @@ import { PROPS } from '../props.js';
 import { hang } from '../pancartes.js';
 import { G, L, blades, fernImage, leafImage, leaves, matter, pond, skyEnv, soil } from './matieres.js';
 import { OWN, PICK, boulder, campfire, craft, fbm, flower, foliage, hash, house, paint, range, shop, smooth, tuft, vnoise, weld, yard, zones } from './atelier.js';
+import { treeCaps } from './voir.js';
 import { fewer, mow, rarer, thin } from './sobre.js';
 
 const { sin, cos, PI, hypot, floor, min, max, abs } = Math;
@@ -106,7 +107,8 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   // arbres et buissons
   const trunks = [], crown = (x, y) => set.hasCrown(data[y * W + x]), open = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const d = set.def(data[y * W + x]); return !d.solid || !!d.props.cuttable; };
   const tree = (x, y, v, far) => { const r = hash(x, y, 61), cx = x + 0.5 + (hash(x, y, 62) - 0.5) * 0.16, cz = y + 0.55 + (hash(x, y, 63) - 0.5) * 0.12, k = 0.95 + r * 0.3, t = green(x, y, r > 0.82 ? 1.22 : 1); if (r > 0.9) t.lerp(new THREE.Color(1.5, 1.05, 0.55), 0.35); trunks.push([cx, 0, cz, 0.9 + r * 0.4, v * 1.1, 0.9 + r * 0.4, r * 6.28]); leaf(cx, 1.2 * k * v, cz, 0.6 * k, 0.5 * k * v, 1, t); leaf(cx + 0.2, 1.68 * k * v, cz - 0.08, 0.45 * k, 0.42 * k * v, 1, t); leaf(cx - 0.25, 1.5 * k * v, cz + 0.1, 0.4 * k, 0.36 * k * v, 1, t); if (!far && !mobile) leaf(cx + 0.27, 1.05 * k * v, cz + 0.18, 0.34 * k, 0.28 * k * v, 1, t); };
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (crown(x, y)) tree(x, y, y === H - 1 ? 0.4 : open(x, y - 1) ? 0.58 : 1.05); else if (name(x, y) === 'bush') { const t = green(x, y, 1.12), tag = y * W + x || W * H; leaf(x + 0.5, 0.27, y + 0.5, 0.46, 0.38, 1, t, tag); leaf(x + 0.3, 0.2, y + 0.68, 0.3, 0.26, 1, t, tag); } }
+  const low = treeCaps(world.entities);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (crown(x, y)) tree(x, y, low(x, y, y === H - 1 ? 0.4 : open(x, y - 1) ? 0.58 : 1.05)); else if (name(x, y) === 'bush') { const t = green(x, y, 1.12), tag = y * W + x || W * H; leaf(x + 0.5, 0.27, y + 0.5, 0.46, 0.38, 1, t, tag); leaf(x + 0.3, 0.2, y + 0.68, 0.3, 0.26, 1, t, tag); } }
   const exit = range(W).filter((x) => open(x, H - 1));
   yield;
   for (let y = -4; y < H + 7; y++) for (let x = -4; x < W + 4; x++) if ((x < 0 || y < 0 || x >= W || y >= H) && !(y >= H && exit.some((e) => abs(e - x) < 1)) && hash(x, y, 66) > (y >= H ? 0.03 : 0.14)) tree(x + (hash(x, y, 67) - 0.5) * 0.5, y + (hash(x, y, 68) - 0.5) * 0.4, y >= H ? 0.42 + min(2, y - H) * 0.12 : 1.1, true);

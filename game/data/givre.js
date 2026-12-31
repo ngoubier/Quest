@@ -39,7 +39,7 @@ export const GIVRE_QUESTS = [
         done: { item: 'fire_staff' },
         hints: [
           'Sur la glace, on glisse tout droit jusqu’au prochain obstacle. Le lac est à l’est du hameau.',
-          'Entre sur le lac par le haut, tout à gauche : tu t’arrêtes contre un rocher. Glisse alors vers la droite, puis regarde en bas.',
+          'Tout à gauche du lac, il y a deux rochers. Entre par le haut, juste en face du deuxième, celui du bas : il t’arrête. Glisse alors vers la droite, puis regarde en bas.',
         ],
       },
       {

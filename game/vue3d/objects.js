@@ -161,7 +161,7 @@ const OBJECTS = {
   letter: [(k) => { const p = k.part('a').box('#fbf4e2', 0, 0.36, 0, 0.72, 0.48, 0.05, undefined, 0.2); for (const s of [-1, 1]) p.box('#c8b890', s * 0.17, 0.45, 0.028, 0.42, 0.025, 0.015, [0, 0, s * 0.6]); heart(p, '#e02a3a', 0.33, 0.085, 0.5); p.ball('#e02a3a', 0, 0.33, 0.03, 0.08, 0.07, 0.03); }],
   bread: [(k) => { const p = k.part('a').ball('#c87e34', 0, 0.2, 0, 0.42, 0.2, 0.2); for (const x of [-0.2, 0, 0.2]) p.ball('#f4cc88', x, 0.35, 0.06, 0.045, 0.045, 0.12, [0.3, 0.4, 0]); }],
   pearl: [(k) => k.part('a').ball('#f0ecfa', 0, 0.32, 0, 0.24).ball('#ffffff', -0.08, 0.42, 0.18, 0.06, 0.05, 0.04, undefined, true).ball('#ffc8e8', 0.1, 0.22, 0.17, 0.07, 0.05, 0.05)],
-  bubble: [(k) => k.part('a').ball('#a8e4ff', 0, 0.45, 0, 0.32).ball('#ffffff', -0.12, 0.57, 0.22, 0.08, 0.06, 0.04, undefined, true).ball('#a8e4ff', 0.3, 0.17, 0.05, 0.11).ball('#a8e4ff', -0.28, 0.12, 0, 0.07), { glass: true }],
+  bubble: [(k) => k.part('a').ball('#a8e4ff', 0, 0.45, 0, 0.32).ball('#ffffff', -0.12, 0.57, 0.22, 0.08, 0.06, 0.04, undefined, true).ball('#a8e4ff', 0.3, 0.17, 0.05, 0.11).ball('#a8e4ff', -0.28, 0.12, 0, 0.07).ring('#e6faff', 0, 0.45, 0, 0.33, 0.022, [-0.85, 0, 0], true), { glass: true }], // le bord clair se voit sur le fond de la mer
   hourglass: [(k) => { const p = k.part('a'); for (const y of [0.05, 0.79]) p.cyl(WOOD, 0, y, 0, 0.28, 0.28, 0.09); for (const i of range(4)) p.cyl('#a86ae0', cos(i * 1.57 + 0.78) * 0.24, 0.42, sin(i * 1.57 + 0.78) * 0.24, 0.025, 0.025, 0.68); p.cyl('#d8f0ff', 0, 0.6, 0, 0.18, 0.04, 0.3).cyl('#d8f0ff', 0, 0.25, 0, 0.04, 0.18, 0.3).cyl('#ffc83a', 0, 0.6, 0, 0.19, 0.05, 0.13).cyl('#ffc83a', 0, 0.16, 0, 0.1, 0.19, 0.12); }],
   gourd_empty: [gourd(false)],
   gourd_full: [gourd(true)],

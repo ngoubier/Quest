@@ -4,6 +4,7 @@ import { PROPS } from '../props.js';
 import { hang } from '../pancartes.js';
 import { G, L, matter, soil, blades, leafImage, leaves, pond, skyEnv } from './matieres.js';
 import { OWN, PICK, boulder, craft, fbm, flower, foliage, hash, house, paint, range, shop, smooth, tuft, vnoise, weld } from './atelier.js';
+import { treeCaps } from './voir.js';
 import { fewer, mow, rarer, thin } from './sobre.js';
 
 const { sin, cos, hypot, floor, min, max, abs } = Math;
@@ -87,7 +88,8 @@ export function* buildVillage(view, adv, { mobile = false } = {}) {
   const green = (x, z, k) => new THREE.Color().setHSL(0.235 + hash(x, z, 51) * 0.05, 0.12, 0.62 + hash(x, z, 52) * 0.2, THREE.SRGBColorSpace).multiplyScalar(1.38 * k); const leaf = (x, y, z, rx, ry, k = 1, tint, tag) => { const i = floor(hash(x, z, 53) * 3); bl[i].push([x, y, z, rx * 1.06, ry * 1.06, rx * 1.06, hash(x, z, 54) * 6.28, 0, 0, tint ?? green(x, z, k), tag]); hearts.push([x, y, z, rx * 0.66, ry * 0.66, rx * 0.66, 0, 0, 0, undefined, tag]); };
   const open = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const d = set.def(data[y * W + x]); return !d.solid || !!d.props.cuttable; };
   const tree = (x, y, v, far) => { const r = hash(x, y, 61), cx = x + 0.5 + (hash(x, y, 62) - 0.5) * 0.12, cz = y + 0.55 + (hash(x, y, 63) - 0.5) * 0.1, k = 0.92 + r * 0.25, t = green(x, y, 1); trunks.push([cx, 0, cz, 1, v, 1, r * 6.28]); leaf(cx, 1.12 * k * v, cz, 0.6 * k, 0.55 * k * v, 1, t); leaf(cx + 0.2, 1.55 * k * v, cz - 0.08, 0.44 * k, 0.42 * k * v, 1, t); leaf(cx - 0.24, 1.42 * k * v, cz + 0.12, 0.4 * k, 0.36 * k * v, 1, t); if (!far && !mobile) leaf(cx + 0.27, 0.98 * k * v, cz + 0.2, 0.34 * k, 0.3 * k * v, 1, t); };
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (crown(x, y)) tree(x, y, open(x, y - 1) ? 0.62 : 1); else if (name(x, y) === 'bush') { const t = green(x, y, 1.05), tag = y * W + x || W * H; leaf(x + 0.5, 0.27, y + 0.5, 0.46, 0.38, 1, t, tag); leaf(x + 0.3, 0.2, y + 0.68, 0.3, 0.26, 1, t, tag); } }
+  const low = treeCaps(world.entities);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (crown(x, y)) tree(x, y, low(x, y, open(x, y - 1) ? 0.62 : 1)); else if (name(x, y) === 'bush') { const t = green(x, y, 1.05), tag = y * W + x || W * H; leaf(x + 0.5, 0.27, y + 0.5, 0.46, 0.38, 1, t, tag); leaf(x + 0.3, 0.2, y + 0.68, 0.3, 0.26, 1, t, tag); } }
   yield;
   for (let y = -4; y < H + 3; y++) for (let x = -4; x < W + 4; x++) if ((x < 0 || y < 0 || x >= W || y >= H) && !(x < 0 && abs(y - 6) < 2) && hash(x, y, 66) > 0.12) tree(x + (hash(x, y, 67) - 0.5) * 0.5, y + (hash(x, y, 68) - 0.5) * 0.4, y >= H ? 0.8 : 1.05, true);
   const apple = (p) => p.as(L.ecorce, () => { p.tube('#6a4e36', [[0, -0.05, 0], [0.03, 0.4, 0], [-0.02, 0.75, 0.02], [0.02, 1.1, 0]], 0.13, 0.05); p.tube('#6a4e36', [[0, 0.6, 0], [0.18, 0.85, 0.04], [0.3, 1.1, 0.02]], 0.055, 0.025); p.tube('#6a4e36', [[0, 0.55, 0], [-0.17, 0.8, 0.02], [-0.3, 1.02, 0.05]], 0.05, 0.025); for (const i of range(5)) p.tube('#644a32', [[cos(i * 1.26) * 0.07, 0.16, sin(i * 1.26) * 0.07], [cos(i * 1.26) * 0.16, 0.03, sin(i * 1.26) * 0.16], [cos(i * 1.26) * 0.28, -0.05, sin(i * 1.26) * 0.28]], 0.06, 0.02); }, 1); const tp = shop(); tp.lite = true; apple(tp);
