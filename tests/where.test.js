@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { MinusculeScene, keepGarden } from '../game/minuscule/MinusculeScene.js';
 import { ArbresScene, keepNest } from '../game/arbres/ArbresScene.js';
 import { CiteScene, keepCity } from '../game/cite/CiteScene.js';
+import { GeantScene, keepGiant } from '../game/geant/GeantScene.js';
+import { ForetScene, keepForest } from '../game/foret/ForetScene.js';
 import { MaisonScene, keepHouse } from '../game/maison/MaisonScene.js';
-import { OmbresScene, keepShadow } from '../game/ombres/OmbresScene.js';
 import { AdventureScene, GameState, QuestSystem, WorldMapScene, planMarks, doorTo } from '../gameplay/index.js';
 import { MAPS, QUESTS } from '../game/data/index.js';
 import { VolScene, keepFlight } from '../game/vol/VolScene.js';
 import { WORLD_MAP, WORLD_NODES, SYLVE_MAP, SYLVE_NODES, STONES, worldOf } from '../game/data/worldmap.js';
+import { OmbresScene, keepShadow } from '../game/ombres/OmbresScene.js';
 
 function adventure(mapId = 'overworld') {
   const state = new GameState();
@@ -214,8 +216,8 @@ test('Maison à l’envers : elle s’ouvre quand le marais est libre, « Nouvea
   assert.deepEqual([state.counter('maison_lights'), state.counter('maison_stars')], [12, 3]);
 });
 
-test('Théâtre des ombres : il s’ouvre quand les dragons sont sauvés, « Nouveau », et se rejoue', () => {
-  const theatre = SYLVE_NODES.find((n) => n.id === 'sy_ombres');
+test('Forêt musicale : elle s’ouvre quand le marais est sauvé, « Nouveau », et se rejoue', () => {
+  const forest = SYLVE_NODES.find((n) => n.id === 'sy_foret');
   const adv = adventure('sylve');
   const { state } = adv;
   state.setFlag('world_open');
@@ -223,21 +225,47 @@ test('Théâtre des ombres : il s’ouvre quand les dragons sont sauvés, « Nou
   adv.hero = { x: 100, y: 200 };
   adv.parentSettings = () => ({});
   adv.game = { ...adv.game, debug: {}, audio: { play() {} }, scenes: { push: (s) => scenes.push(s), fade: (f) => f() } };
-  const marks = () => adv.placeMarks(SYLVE_MAP).sy_ombres;
-  assert.equal(marks(), undefined, 'fermé : aucun repère');
-  state.setFlag('sy_skies');
+  const marks = () => adv.placeMarks(SYLVE_MAP).sy_foret;
+  assert.equal(marks(), undefined, 'fermée : aucun repère');
+  state.setFlag('sy_marsh');
   assert.deepEqual(marks(), { kind: '!', text: 'Nouveau' });
   adv.openWorldMap();
-  scenes.pop().cfg.onTravel(theatre);
-  assert.ok(scenes.at(-1) instanceof OmbresScene);
+  scenes.pop().cfg.onTravel(forest);
+  assert.ok(scenes.at(-1) instanceof ForetScene);
   assert.equal(marks().kind, '?');
-  assert.equal(keepShadow(state, { lights: 8, stars: 2 }), 20);
+  assert.equal(keepForest(state, { lights: 20, stars: 2 }), 20);
   adv.quests.evaluate();
-  assert.equal(state.quests.ombres.status, 'done');
+  assert.equal(state.quests.foret.status, 'done');
   assert.equal(marks(), undefined);
-  assert.equal(keepShadow(state, { lights: 17, stars: 3 }), 10);
-  assert.equal(keepShadow(state, { lights: 0, stars: 1 }), 0, 'une partie moins bonne ne retire rien');
-  assert.deepEqual([state.counter('ombres_lights'), state.counter('ombres_stars')], [17, 3]);
+  assert.equal(keepForest(state, { lights: 45, stars: 3 }), 10);
+  assert.equal(keepForest(state, { lights: 3, stars: 1 }), 0, 'une partie moins bonne ne retire rien');
+  assert.deepEqual([state.counter('foret_lights'), state.counter('foret_stars')], [45, 3]);
+});
+
+test('Géant endormi : il s’ouvre quand le marais est libéré, « Nouveau », et se rejoue', () => {
+  const giant = SYLVE_NODES.find((n) => n.id === 'sy_geant');
+  const adv = adventure('sylve');
+  const { state } = adv;
+  state.setFlag('world_open');
+  const scenes = [];
+  adv.hero = { x: 100, y: 200 };
+  adv.parentSettings = () => ({});
+  adv.game = { ...adv.game, debug: {}, audio: { play() {} }, scenes: { push: (s) => scenes.push(s), fade: (f) => f() } };
+  const marks = () => adv.placeMarks(SYLVE_MAP).sy_geant;
+  assert.equal(marks(), undefined, 'fermé : aucun repère');
+  state.setFlag('sy_marsh');
+  assert.deepEqual(marks(), { kind: '!', text: 'Nouveau' });
+  adv.openWorldMap();
+  scenes.pop().cfg.onTravel(giant);
+  assert.ok(scenes.at(-1) instanceof GeantScene);
+  assert.equal(marks().kind, '?');
+  assert.equal(keepGiant(state, { lights: 40, stars: 2 }), 20);
+  adv.quests.evaluate();
+  assert.equal(state.quests.geant.status, 'done');
+  assert.equal(marks(), undefined);
+  assert.equal(keepGiant(state, { lights: 90, stars: 3 }), 10);
+  assert.equal(keepGiant(state, { lights: 5, stars: 1 }), 0, 'une partie moins bonne ne retire rien');
+  assert.deepEqual([state.counter('geant_lights'), state.counter('geant_stars')], [90, 3]);
 });
 
 test('Grand vol : son point s’ouvre après la tour, « Nouveau » jusqu’au premier envol, et il se refait', () => {
@@ -311,4 +339,30 @@ test('Carte du royaume : la prochaine aventure est choisie ; le bouton dit ce qu
   const look = open({ travel: false });
   look.index = 1;
   assert.equal(look.action, 'far', 'depuis une grotte, on regarde seulement');
+});
+
+test('Théâtre des ombres : il s’ouvre quand les dragons sont sauvés, « Nouveau », et se rejoue', () => {
+  const theatre = SYLVE_NODES.find((n) => n.id === 'sy_ombres');
+  const adv = adventure('sylve');
+  const { state } = adv;
+  state.setFlag('world_open');
+  const scenes = [];
+  adv.hero = { x: 100, y: 200 };
+  adv.parentSettings = () => ({});
+  adv.game = { ...adv.game, debug: {}, audio: { play() {} }, scenes: { push: (s) => scenes.push(s), fade: (f) => f() } };
+  const marks = () => adv.placeMarks(SYLVE_MAP).sy_ombres;
+  assert.equal(marks(), undefined, 'fermé : aucun repère');
+  state.setFlag('sy_skies');
+  assert.deepEqual(marks(), { kind: '!', text: 'Nouveau' });
+  adv.openWorldMap();
+  scenes.pop().cfg.onTravel(theatre);
+  assert.ok(scenes.at(-1) instanceof OmbresScene);
+  assert.equal(marks().kind, '?');
+  assert.equal(keepShadow(state, { lights: 8, stars: 2 }), 20);
+  adv.quests.evaluate();
+  assert.equal(state.quests.ombres.status, 'done');
+  assert.equal(marks(), undefined);
+  assert.equal(keepShadow(state, { lights: 17, stars: 3 }), 10);
+  assert.equal(keepShadow(state, { lights: 0, stars: 1 }), 0, 'une partie moins bonne ne retire rien');
+  assert.deepEqual([state.counter('ombres_lights'), state.counter('ombres_stars')], [17, 3]);
 });
