@@ -137,6 +137,7 @@ const ROSELLE = {
             'J’ai entendu son rire d’ici ! Mon Gobe-Lune, mon gros patapouf... Tu me l’as rendu.',
             'Et Malombre s’est enfui vers les îles qui flottent au-dessus des nuages ? Alors garde bien cette plume de phénix. Elle connaît le chemin.',
             'Voilà pour toi : une gorgée de ma soupe d’étoiles. Elle rend plus fort. Et elle a meilleur goût qu’elle n’en a l’air !',
+            'Tu entends ce grondement ? Ce n’est pas l’orage : c’est la montagne qui ronfle ! Un géant y dort. Va donc voir : cherche « Le géant endormi » sur ta carte.',
           ],
         },
         { setFlag: 'sy_marsh' },

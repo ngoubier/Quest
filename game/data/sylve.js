@@ -12,6 +12,7 @@ import { MINUSCULE_QUESTS } from './sylve-minuscule.js';
 import { DAUPHIN_MAPS, DAUPHIN_QUESTS } from './sylve-dauphin.js';
 import { ARBRES_QUESTS } from './sylve-arbres.js';
 import { CITE_QUESTS } from './sylve-cite.js';
+import { GEANT_QUESTS } from './sylve-geant.js';
 import { MAISON_QUESTS } from './sylve-maison.js';
 import { FORET_QUESTS } from './sylve-foret.js';
 
@@ -159,6 +160,7 @@ export const SYLVE_QUESTS = [
   ...DAUPHIN_QUESTS,
   ...ARBRES_QUESTS,
   ...CITE_QUESTS,
+  ...GEANT_QUESTS,
   ...MAISON_QUESTS,
   ...FORET_QUESTS,
 ];

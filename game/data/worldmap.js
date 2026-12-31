@@ -2,6 +2,7 @@
 import { enterGarden } from './sylve-minuscule.js';
 import { enterTrees } from './sylve-arbres.js';
 import { enterCity } from './sylve-cite.js';
+import { enterGiant } from './sylve-geant.js';
 import { enterHouse } from './sylve-maison.js';
 import { enterForest } from './sylve-foret.js';
 import { AFTER_TOWER, takeOff } from './sylve-vol.js';
@@ -69,6 +70,7 @@ export const SYLVE_NODES = [
   { id: 'sy_jardin', name: 'Le jardin de Luciole', tall: [0.17, 0.735], wide: [0.17, 0.85], sign: ['Jardin de', 'Luciole'], open: { quest: 'sylve' }, closedText: 'Aide d’abord la reine des elfes.', maps: [], quests: ['minuscule'], play: enterGarden, fresh: { quest: 'minuscule', status: 'none' }, openText: 'Une potion pour devenir minuscule', done: 'sy_tiny', doneText: 'La clé est retrouvée ✓' },
   { id: 'sy_plage', name: 'La plage de Perline', tall: [0.83, 0.45], wide: [0.925, 0.61], sign: ['Plage de', 'Perline'], open: 'sy_foal', closedText: 'Le chemin des dunes. Aide d’abord Étoile, la licorne.', maps: ['sylve_plage'], quests: ['dauphin', 'tresor_perline'], fresh: { quest: 'dauphin', status: 'none' }, mapId: 'sylve_plage', at: [14, 11], facing: 'up', openText: 'Un dauphin rose attend au bord de la mer', done: 'sy_treasure', doneText: 'Le trésor est retrouvé ✓' },
   { id: 'sy_arbres', name: 'Les arbres géants', tall: [0.73, 0.925], wide: [0.61, 0.895], sign: ['Arbres géants'], open: { quest: 'sylve' }, closedText: 'Aide d’abord la reine des elfes.', maps: [], quests: ['arbres'], play: enterTrees, fresh: { quest: 'arbres', status: 'none' }, openText: 'Un bébé chouette est tombé du nid', done: 'sy_owlet', doneText: 'Plumeau est dans son nid ✓' },
+  { id: 'sy_geant', name: 'Le géant endormi', tall: [0.5, 0.215], wide: [0.425, 0.6], sign: ['Géant endormi'], open: 'sy_marsh', closedText: 'Une montagne qui ronfle ? Mère Roselle, au marais, sait peut-être pourquoi.', maps: [], quests: ['geant'], play: enterGiant, fresh: { quest: 'geant', status: 'none' }, openText: 'La montagne ronfle : c’est un géant !', done: 'sy_giant', doneText: 'Il dort sur ses deux oreilles ✓' },
   { id: 'sy_maison', name: 'La maison à l’envers', tall: [0.49, 0.72], wide: [0.3, 0.41], sign: ['Maison', 'à l’envers'], open: { quest: 'marais' }, closedText: 'Elle a le hoquet et saute partout. Aide d’abord Mère Roselle, au marais.', maps: [], quests: ['maison'], play: enterHouse, fresh: { quest: 'maison', status: 'none' }, openText: 'Une maison qui a le hoquet', done: 'sy_house', doneText: 'Le hoquet est guéri ✓' },
 ];
 

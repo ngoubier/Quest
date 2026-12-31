@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { MinusculeScene, keepGarden } from '../game/minuscule/MinusculeScene.js';
 import { ArbresScene, keepNest } from '../game/arbres/ArbresScene.js';
 import { CiteScene, keepCity } from '../game/cite/CiteScene.js';
+import { GeantScene, keepGiant } from '../game/geant/GeantScene.js';
 import { ForetScene, keepForest } from '../game/foret/ForetScene.js';
 import { MaisonScene, keepHouse } from '../game/maison/MaisonScene.js';
 import { AdventureScene, GameState, QuestSystem, WorldMapScene, planMarks, doorTo } from '../gameplay/index.js';
@@ -238,6 +239,32 @@ test('Forêt musicale : elle s’ouvre quand le marais est sauvé, « Nouveau »
   assert.equal(keepForest(state, { lights: 45, stars: 3 }), 10);
   assert.equal(keepForest(state, { lights: 3, stars: 1 }), 0, 'une partie moins bonne ne retire rien');
   assert.deepEqual([state.counter('foret_lights'), state.counter('foret_stars')], [45, 3]);
+});
+
+test('Géant endormi : il s’ouvre quand le marais est libéré, « Nouveau », et se rejoue', () => {
+  const giant = SYLVE_NODES.find((n) => n.id === 'sy_geant');
+  const adv = adventure('sylve');
+  const { state } = adv;
+  state.setFlag('world_open');
+  const scenes = [];
+  adv.hero = { x: 100, y: 200 };
+  adv.parentSettings = () => ({});
+  adv.game = { ...adv.game, debug: {}, audio: { play() {} }, scenes: { push: (s) => scenes.push(s), fade: (f) => f() } };
+  const marks = () => adv.placeMarks(SYLVE_MAP).sy_geant;
+  assert.equal(marks(), undefined, 'fermé : aucun repère');
+  state.setFlag('sy_marsh');
+  assert.deepEqual(marks(), { kind: '!', text: 'Nouveau' });
+  adv.openWorldMap();
+  scenes.pop().cfg.onTravel(giant);
+  assert.ok(scenes.at(-1) instanceof GeantScene);
+  assert.equal(marks().kind, '?');
+  assert.equal(keepGiant(state, { lights: 40, stars: 2 }), 20);
+  adv.quests.evaluate();
+  assert.equal(state.quests.geant.status, 'done');
+  assert.equal(marks(), undefined);
+  assert.equal(keepGiant(state, { lights: 90, stars: 3 }), 10);
+  assert.equal(keepGiant(state, { lights: 5, stars: 1 }), 0, 'une partie moins bonne ne retire rien');
+  assert.deepEqual([state.counter('geant_lights'), state.counter('geant_stars')], [90, 3]);
 });
 
 test('Grand vol : son point s’ouvre après la tour, « Nouveau » jusqu’au premier envol, et il se refait', () => {
