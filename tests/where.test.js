@@ -10,6 +10,7 @@ import { AdventureScene, GameState, QuestSystem, WorldMapScene, planMarks, doorT
 import { MAPS, QUESTS } from '../game/data/index.js';
 import { VolScene, keepFlight } from '../game/vol/VolScene.js';
 import { WORLD_MAP, WORLD_NODES, SYLVE_MAP, SYLVE_NODES, STONES, worldOf } from '../game/data/worldmap.js';
+import { OmbresScene, keepShadow } from '../game/ombres/OmbresScene.js';
 
 function adventure(mapId = 'overworld') {
   const state = new GameState();
@@ -338,4 +339,30 @@ test('Carte du royaume : la prochaine aventure est choisie ; le bouton dit ce qu
   const look = open({ travel: false });
   look.index = 1;
   assert.equal(look.action, 'far', 'depuis une grotte, on regarde seulement');
+});
+
+test('Théâtre des ombres : il s’ouvre quand les dragons sont sauvés, « Nouveau », et se rejoue', () => {
+  const theatre = SYLVE_NODES.find((n) => n.id === 'sy_ombres');
+  const adv = adventure('sylve');
+  const { state } = adv;
+  state.setFlag('world_open');
+  const scenes = [];
+  adv.hero = { x: 100, y: 200 };
+  adv.parentSettings = () => ({});
+  adv.game = { ...adv.game, debug: {}, audio: { play() {} }, scenes: { push: (s) => scenes.push(s), fade: (f) => f() } };
+  const marks = () => adv.placeMarks(SYLVE_MAP).sy_ombres;
+  assert.equal(marks(), undefined, 'fermé : aucun repère');
+  state.setFlag('sy_skies');
+  assert.deepEqual(marks(), { kind: '!', text: 'Nouveau' });
+  adv.openWorldMap();
+  scenes.pop().cfg.onTravel(theatre);
+  assert.ok(scenes.at(-1) instanceof OmbresScene);
+  assert.equal(marks().kind, '?');
+  assert.equal(keepShadow(state, { lights: 8, stars: 2 }), 20);
+  adv.quests.evaluate();
+  assert.equal(state.quests.ombres.status, 'done');
+  assert.equal(marks(), undefined);
+  assert.equal(keepShadow(state, { lights: 17, stars: 3 }), 10);
+  assert.equal(keepShadow(state, { lights: 0, stars: 1 }), 0, 'une partie moins bonne ne retire rien');
+  assert.deepEqual([state.counter('ombres_lights'), state.counter('ombres_stars')], [17, 3]);
 });

@@ -22,6 +22,8 @@ import { HIDDEN } from '../game/data/treasures.js';
 import { ROLES, THEME } from '../game/themes.js';
 import { DauphinScene, keepSea } from '../game/dauphin/DauphinScene.js';
 import { EXIT, GATE, bubblesAt, ceilAt, floorAt, room } from '../game/dauphin/lac.js';
+import { OmbresScene } from '../game/ombres/OmbresScene.js';
+import * as ombres from '../game/ombres/regles.js';
 
 const def = MAPS.sylve;
 const tower = MAPS.sylve_tour;
@@ -1163,4 +1165,38 @@ test('Dauphin : ses modules reçoivent ce qu’il faut, et ses bruitages existen
   const names = [...code.matchAll(/'((?:lac|fly)_\w+)'/g)].map((m) => m[1]);
   assert.ok(names.length > 6);
   for (const name of names) assert.ok(SFX[name], name);
+});
+
+test('Théâtre des ombres : ses modules reçoivent ce qu’il faut, et ses bruitages existent', async () => {
+  let opts = null, record = null;
+  const state = new GameState();
+  state.quiz.level = { francais: 2, maths: -2 };
+  state.setCounter('ombres_lights', 9);
+  state.setCounter('ombres_stars', 2);
+  const scene = new OmbresScene({ state, load: async () => [{ openScreen: (o) => ((record = o), { root: {}, host: { remove() {} } }) }, { openTheatre: (r, o) => ((opts = o), { close() {} }) }] });
+  Object.assign(scene, { game: { audio: {} }, manager: { stack: [scene] } });
+  scene.enter();
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(opts.age, state.effectiveAge('maths'));
+  assert.deepEqual(record, { best: 9, stars: 2 });
+  const code = readFileSync(new URL('../game/ombres/theatre.js', import.meta.url), 'utf8');
+  const names = [...code.matchAll(/'(shade_\w+)'/g)].map((m) => m[1]);
+  assert.ok(names.length > 9);
+  for (const name of names) assert.ok(SFX[name], name);
+});
+
+test('Théâtre des ombres : l’ombre grandit quand la lanterne approche, et chaque salle demande de la déplacer', () => {
+  const { ROOMS, cast, shadows, ledges, wolfBig, heartGap, allStars, starsFor } = ombres;
+  const width = (z) => { const s = shadows(ROOMS[1], { x: 32, z })[0]; return s.x1 - s.x0; };
+  assert.ok(width(5.8) > 1.8 * width(10.6));
+  assert.deepEqual(cast(3, 1, 0, { x: 9, z: 7 }), [3, 1], 'contre le mur, l’ombre est à la taille de l’objet');
+  const best = (r, L) => ledges(shadows(r, { x: L[0], z: L[1] }, 1)).reduce((n, l) => Math.max(n, l.x1 - l.x0), 0);
+  assert.ok(best(ROOMS[1], ROOMS[1].key({})) > 4.5, 'le pont remplit le trou');
+  assert.ok(best(ROOMS[1], ROOMS[1].lamp.at) < 3, 'pas au départ');
+  assert.ok(wolfBig({ x: 86, z: ROOMS[3].lamp.at[1] }) && !wolfBig({ x: 86, z: ROOMS[3].key({})[1] }));
+  assert.ok(heartGap({ x: ROOMS[5].heart.L[0], z: ROOMS[5].heart.L[1] }) < 0.01, 'le cœur est entier');
+  assert.ok(heartGap({ x: ROOMS[5].lamp.at[0], z: ROOMS[5].lamp.at[1] }) > 2);
+  for (const r of ROOMS) for (const S of [{ x: r.x0 + 1 }, { x: r.x0 + 9, friend: true }]) { const [x, z] = r.key(S); assert.ok(x >= r.lamp.x[0] && x <= r.lamp.x[1] && z >= r.lamp.z[0] && z <= r.lamp.z[1], `${r.name} : la bonne place est accessible`); }
+  assert.equal(allStars().length, 17);
+  assert.deepEqual([0, 6, 7, 12, 13, 17].map(starsFor), [1, 1, 2, 2, 3, 3]);
 });

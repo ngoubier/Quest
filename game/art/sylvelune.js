@@ -3,7 +3,7 @@
 import { paintMap, poly, ell, box, stroke } from './royaume.js';
 
 const SKY = {
-  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176], sy_vol: [140, 170, 238], sy_maison: [214, 168, 226], sy_foret: [178, 128, 206], sy_geant: [136, 178, 128] },
+  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176], sy_vol: [140, 170, 238], sy_maison: [214, 168, 226], sy_foret: [178, 128, 206], sy_geant: [136, 178, 128], sy_ombres: [122, 100, 176] },
   sand: () => [222, 212, 250],
   near: () => 0,
   sea: [[38, 30, 88], [58, 48, 122], [104, 92, 184], [206, 198, 255]],
@@ -283,6 +283,28 @@ const ART = {
     c.textAlign = 'center';
     for (const [x, y, s] of [[-13, -24, 5.4], [-16.4, -30, 7], [-12, -36, 9]]) { c.font = `600 ${s}px "Iris Fredoka", sans-serif`; c.lineJoin = 'round'; c.lineWidth = 1.8; c.strokeStyle = '#34246e'; c.strokeText('Z', x, y); c.fillStyle = '#ffffff'; c.fillText('Z', x, y); }
   },
+  // le théâtre des ombres : le rideau rouge s'ouvre sur une lanterne et l'ombre d'un loup
+  sy_ombres(c) {
+    ell(c, 0, 0, 19, 3, 'rgba(30,16,60,.34)');
+    box(c, -17, -3.4, 34, 3.6, '#8a5638');
+    box(c, -17, -3.4, 34, 1, '#e8b878');
+    box(c, -14.6, -23, 29.2, 19.6, '#ffd88a');
+    ell(c, 0, -10, 10, 9, '#fff0b8');
+    // l'ombre du loup sur la toile
+    poly(c, '#1d1240', [[-4, -3.4], [-4, -9], [-7, -13], [-5.8, -13.8], [-3, -11.6], [3.4, -12], [4.4, -16], [5.2, -19.4], [6.8, -16.4], [10.6, -14.4], [10, -12.8], [7.2, -12.4], [6, -9], [6, -3.4], [4, -3.4], [3.6, -7], [-1.6, -7], [-2, -3.4]]);
+    ell(c, 7, -15, 0.6, 0.6, '#ffe07a');
+    // les rideaux, le fronton et son étoile
+    poly(c, '#c02a3c', [[-15, -23], [-7, -23], [-10.6, -12], [-10, -3.4], [-15, -3.4]]);
+    poly(c, '#8e1a30', [[15, -23], [8.6, -23], [11.6, -12], [11, -3.4], [15, -3.4]]);
+    box(c, -17, -25.4, 34, 3.4, '#6a3a78');
+    poly(c, '#7f4a92', [[-17, -25.4], [0, -35], [17, -25.4]]);
+    ell(c, 0, -28.8, 2.6, 2.6, '#ffd24a');
+    box(c, -17, -22.4, 2.6, 19, '#8a5aa0');
+    box(c, 14.4, -22.4, 2.6, 19, '#6a3a78');
+    // la lanterne, devant la scène
+    box(c, -1.4, -4, 2.8, 4, '#c8882a');
+    glow(c, 0, -2, 1, 1);
+  },
   // les îles volantes, le pont de nuage et un petit dragon
   sy_iles(c) {
     ell(c, 0, 0, 18, 2.4, 'rgba(60,70,130,.28)');
@@ -398,6 +420,7 @@ export function paintSylvelune(r, zone, { open, lantern, ...view }) {
       road('sy_ecole', 'sy_marais', 0.06, lit('sy_marais'));
       road('sy_marais', 'sy_foret', 0.05, lit('sy_foret'));
       road('sy_ecole', 'sy_tour', 0, open.has('sy_tour') ? '#e0a8ff' : '#7a5a9c');
+      for (let i = 1; i < 5; i++) star(c, pos.sy_iles.x + (pos.sy_ombres.x - pos.sy_iles.x) * (i / 5), pos.sy_iles.y + (pos.sy_ombres.y - pos.sy_iles.y) * (i / 5) - 8 * size, 2.3 * size, lit('sy_ombres', '#ffe27a'));
       // on vole jusqu'aux îles, et de la tour au grand vol : des étoiles à la place d'une route
       for (let i = 1; i < 4; i++) star(c, pos.sy_tour.x + (pos.sy_vol.x - pos.sy_tour.x) * (0.3 + i * 0.1), pos.sy_tour.y + (pos.sy_vol.y - pos.sy_tour.y) * (0.3 + i * 0.1) - 3 * size, 2.3 * size, lit('sy_vol', '#ffe27a'));
       for (let i = 1; i < 6; i++) {

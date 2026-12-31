@@ -5,6 +5,7 @@ import { enterCity } from './sylve-cite.js';
 import { enterGiant } from './sylve-geant.js';
 import { enterHouse } from './sylve-maison.js';
 import { enterForest } from './sylve-foret.js';
+import { enterTheatre } from './sylve-ombres.js';
 import { AFTER_TOWER, takeOff } from './sylve-vol.js';
 import { paintKingdom, placeOn } from '../art/royaume.js';
 import { paintSylvelune } from '../art/sylvelune.js';
@@ -72,6 +73,7 @@ export const SYLVE_NODES = [
   { id: 'sy_arbres', name: 'Les arbres géants', tall: [0.73, 0.925], wide: [0.61, 0.895], sign: ['Arbres géants'], open: { quest: 'sylve' }, closedText: 'Aide d’abord la reine des elfes.', maps: [], quests: ['arbres'], play: enterTrees, fresh: { quest: 'arbres', status: 'none' }, openText: 'Un bébé chouette est tombé du nid', done: 'sy_owlet', doneText: 'Plumeau est dans son nid ✓' },
   { id: 'sy_geant', name: 'Le géant endormi', tall: [0.5, 0.215], wide: [0.425, 0.6], sign: ['Géant endormi'], open: 'sy_marsh', closedText: 'Une montagne qui ronfle ? Mère Roselle, au marais, sait peut-être pourquoi.', maps: [], quests: ['geant'], play: enterGiant, fresh: { quest: 'geant', status: 'none' }, openText: 'La montagne ronfle : c’est un géant !', done: 'sy_giant', doneText: 'Il dort sur ses deux oreilles ✓' },
   { id: 'sy_maison', name: 'La maison à l’envers', tall: [0.49, 0.72], wide: [0.3, 0.41], sign: ['Maison', 'à l’envers'], open: { quest: 'marais' }, closedText: 'Elle a le hoquet et saute partout. Aide d’abord Mère Roselle, au marais.', maps: [], quests: ['maison'], play: enterHouse, fresh: { quest: 'maison', status: 'none' }, openText: 'Une maison qui a le hoquet', done: 'sy_house', doneText: 'Le hoquet est guéri ✓' },
+  { id: 'sy_ombres', name: 'Le théâtre des ombres', tall: [0.215, 0.4], wide: [0.128, 0.39], sign: ['Théâtre'], open: 'sy_skies', closedText: 'Le rideau est baissé, tout est noir. Aide d’abord les dragons des îles volantes.', maps: [], quests: ['ombres'], play: enterTheatre, fresh: { quest: 'ombres', status: 'none' }, openText: 'Ton ombre s’y est enfuie', done: 'sy_shadow', doneText: 'Ton ombre est revenue ✓' },
 ];
 
 export const SYLVE_MAP = {

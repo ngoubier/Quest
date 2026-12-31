@@ -261,6 +261,7 @@ const AZURINE = {
         },
         { give: 'dragon_scale', announce: true },
         { setFlag: 'sy_skies' },
+        { say: 'Et ce matin, en volant, j’ai vu un vieux théâtre se rallumer tout seul. Des ombres y dansent, sans personne devant... Cherche « Le théâtre des ombres » sur ta carte.' },
       ],
     },
     ...AZURINE_TOUR,
