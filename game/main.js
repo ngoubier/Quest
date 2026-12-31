@@ -22,6 +22,9 @@ import { LoadingScreen } from './chargement.js';
 import { TitleScene } from './accueil.js';
 import { ArenaScene, arenaConfig } from './arene.js';
 import { FreeScene, freeConfig } from './libre.js';
+import { AtelierScene } from './atelier/atelier.js';
+import { DungeonStore } from './atelier/garder.js';
+import { DungeonScene, dungeonConfig } from './atelier/jouer.js';
 
 const TS = 16;
 // Profil d'affichage : 'mobile' (lisible) ou 'pc' (haute définition, vue large).
@@ -274,12 +277,19 @@ const config = () => ({
 const makeAdventure = () => new AdventureScene(config());
 const makeArena = () => new ArenaScene(arenaConfig(config()));
 const makeFree = () => new FreeScene(freeConfig(config()));
+// L'atelier des donjons : l'enfant construit, puis fait essayer (game/atelier/).
+const makeWorkshop = (player, saves, profiles) =>
+  new AtelierScene({
+    player, profiles, store: new DungeonStore(saves),
+    makeDungeon: (d) => new DungeonScene(dungeonConfig(config(), d)),
+    onLeave: () => (views.hide(), game.scenes.replace(title())),
+  });
 // Mode Quiz : les questions du jeu, par classe et par thème (gameplay/ui/QuizModeScene.js).
 const makeQuiz = (profile, saves) => new QuizModeScene({ profile, practice: new Practice({ bank, content: { ...QCM, topics: QCM.TOPICS }, saves, profile }) });
 
 // ------------------------------------------------------------------ écran d'accueil (game/accueil.js)
 // La vue 3D se prépare pendant l'accueil et l'histoire en images.
-const title = () => new TitleScene({ makeAdventure, makeArena, makeFree, makeQuiz, onEnter: () => (showTool(null), views.prepare()) });
+const title = () => new TitleScene({ makeAdventure, makeArena, makeFree, makeQuiz, makeWorkshop, onEnter: () => (showTool(null), views.prepare()) });
 
 game.scenes.push(title());
 game.start();

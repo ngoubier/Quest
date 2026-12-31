@@ -3,7 +3,7 @@
 import { paintMap, poly, ell, box, stroke } from './royaume.js';
 
 const SKY = {
-  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176], sy_vol: [140, 170, 238], sy_livre: [244, 214, 160] },
+  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176], sy_vol: [140, 170, 238], sy_maison: [214, 168, 226], sy_foret: [178, 128, 206], sy_geant: [136, 178, 128], sy_ombres: [122, 100, 176], sy_livre: [244, 214, 160] },
   sand: () => [222, 212, 250],
   near: () => 0,
   sea: [[38, 30, 88], [58, 48, 122], [104, 92, 184], [206, 198, 255]],
@@ -227,6 +227,105 @@ const ART = {
     for (const [l, x, y, s, a, col] of [['A', -15, -28, 9, -0.25, '#e2442f'], ['M', -2, -33, 9, 0.12, '#e0912a'], ['O', 18, -31, 8, 0.2, '#8a4fd0']]) { c.save(); c.translate(x, y); c.rotate(a); c.font = `600 ${s}px "Iris Fredoka", sans-serif`; c.lineJoin = 'round'; c.lineWidth = 2.2; c.strokeStyle = '#fffaf0'; c.strokeText(l, 0, s * 0.36); c.fillStyle = col; c.fillText(l, 0, s * 0.36); c.restore(); }
     star(c, 7, -34, 1.5);
   },
+  // la maison à l'envers : posée sur son toit, la porte en l'air, la fumée qui descend
+  sy_maison(c) {
+    ell(c, 0, 0, 17, 2.8, 'rgba(50,20,60,.32)');
+    c.save();
+    c.translate(0, -15);
+    c.rotate(0.09);
+    // le toit, la pointe dans l'herbe
+    poly(c, '#c4372f', [[-15, -1], [0, 15], [1.5, 15], [3, -1]]);
+    poly(c, '#8e2430', [[3, -1], [1.5, 15], [15, -1]]);
+    box(c, -10.4, 3, 3.6, 7.4, '#8a5a50');
+    box(c, -11.2, 9, 5.2, 1.8, '#6a4244');
+    for (const [y, a, b] of [[3, -11, 2.8], [7, -7.4, 2.4], [11, -3.8, 1.9]]) stroke(c, 'rgba(255,220,190,.5)', 0.6, (k) => { k.moveTo(a, y); k.lineTo(b, y); });
+    // les murs, le plancher tout en haut
+    box(c, -12, -17, 15, 16, '#ffe7b0');
+    box(c, 3, -17, 9.4, 16, '#dcb680');
+    box(c, -13.4, -19, 27, 2.6, '#7a4a3a');
+    poly(c, '#5cb070', [[-13.4, -19], [-10, -21], [-6, -19.4], [-2, -21.4], [3, -19.4], [8, -21], [13.6, -19]]);
+    // la porte, en haut ; les fenêtres
+    box(c, -3.4, -16.6, 5, 8.6, '#c4372f');
+    ell(c, 0.4, -12.6, 0.6, 0.6, '#ffc83a');
+    for (const [x, y] of [[-10, -14], [-10, -7], [5.6, -14], [5.6, -7]]) { box(c, x, y, 4.4, 4.4, '#7a4a3a'); box(c, x + 0.7, y + 0.7, 3, 3, '#ffd86a'); }
+    c.restore();
+    // la fumée descend, une chaussette s'échappe
+    for (const [x, y, r] of [[-13.6, -2.2, 2], [-16.6, -1.2, 1.5], [-19, -0.6, 1]]) ell(c, x, y, r, r * 0.8, 'rgba(255,250,255,.85)');
+    poly(c, '#2f7fc0', [[14, -26], [17.4, -26.6], [18, -21.4], [21, -19.6], [19.8, -17.2], [15, -19.4]]);
+    poly(c, '#ffd24a', [[14, -26], [17.4, -26.6], [17.6, -24.8], [14.2, -24.2]]);
+    glow(c, -4, -36, 0.8, 0.8);
+  },
+  // la forêt musicale : une fougère en crosse de violon, trois fleurs-cloches, des champignons en escalier, des notes qui s'envolent
+  sy_foret(c) {
+    ell(c, 0, 0, 19, 3, 'rgba(50,20,50,.32)');
+    ell(c, 0, -0.6, 18, 2.6, '#7a5aa8');
+    for (const [w, col] of [[4.6, '#4a2f6a'], [2.8, '#8a62c0']]) stroke(c, col, w, (k) => { k.moveTo(-11, 0); k.bezierCurveTo(-15, -12, -13, -30, -4, -30); k.bezierCurveTo(4, -30, 3, -20, -3, -20.6); k.bezierCurveTo(-7, -21, -6, -26, -2.6, -25.4); });
+    for (const [x, h, r, col, dark] of [[-6, 11, 3.4, '#ff5b4d', '#c23a30'], [0.4, 14.6, 3.7, '#ffdf45', '#d0a020'], [7, 10, 3.2, '#4db4ff', '#2a80c8']]) {
+      stroke(c, '#3f9a62', 1.5, (k) => { k.moveTo(x, -0.4); k.lineTo(x, -h); });
+      poly(c, col, [[x - r * 0.5, -h - r * 1.5], [x + r * 0.5, -h - r * 1.5], [x + r * 0.8, -h], [x + r * 1.25, -h + r * 0.7], [x - r * 1.25, -h + r * 0.7], [x - r * 0.8, -h]]);
+      ell(c, x, -h + r * 0.7, r * 1.25, r * 0.36, dark);
+      ell(c, x, -h + r * 0.95, 0.9, 0.9, '#fff2c0');
+    }
+    for (const [x, h, r] of [[11, 2.4, 2.4], [15, 5.4, 2.8]]) { box(c, x - 0.9, -h, 1.8, h, '#f4e6d0'); ell(c, x, -h, r, r * 0.62, '#54d66a'); ell(c, x - r * 0.3, -h - r * 0.2, r * 0.26, r * 0.18, '#e6ffe0'); }
+    for (const [x, y, s] of [[9, -25, 1], [15.6, -17, 0.8], [-17.4, -20, 0.85]]) {
+      stroke(c, '#5a3a86', 2.6 * s, (k) => { k.moveTo(x + 1.6 * s, y); k.lineTo(x + 1.6 * s, y - 6 * s); k.lineTo(x + 4.4 * s, y - 4.6 * s); });
+      ell(c, x, y, 2.6 * s, 2.1 * s, '#5a3a86');
+      stroke(c, '#ffe27a', 1.1 * s, (k) => { k.moveTo(x + 1.6 * s, y); k.lineTo(x + 1.6 * s, y - 6 * s); k.lineTo(x + 4.4 * s, y - 4.6 * s); });
+      ell(c, x, y, 1.9 * s, 1.4 * s, '#ffe27a');
+    }
+  },
+  // le géant endormi : sa tête posée dans les sapins, sa barbe de colline, son bonnet, et ses ronflements
+  sy_geant(c) {
+    ell(c, 0, 0, 20, 3, 'rgba(24,30,60,.34)');
+    poly(c, '#7d8aa8', [[-20, 0], [-14, -15], [-9, -11], [-3, -22], [6, -13], [11, -17], [20, 0]]);
+    poly(c, '#9aa8c4', [[-14, -15], [-9, -11], [-3, -22], [-4, -10], [-12, -4]]);
+    // le bonnet, qui retombe sur le côté
+    poly(c, '#33549c', [[-9, -22], [-5, -33], [4, -36], [14, -30], [17, -21], [13.4, -22.6], [9.4, -27], [9, -21]]);
+    poly(c, '#4a74c8', [[-9, -22], [-5, -33], [4, -36], [8, -33.6], [1, -30], [2, -22]]);
+    ell(c, 16.6, -19.6, 2.7, 2.7, '#fff4dc');
+    // le visage
+    ell(c, 9.6, -15.4, 2, 3, '#c98a6c');
+    ell(c, -9.6, -15.4, 2, 3, '#e2ac8c');
+    ell(c, 0, -16, 9.6, 8.4, '#e2ac8c');
+    ell(c, -1.4, -17.4, 7.4, 6, '#f0c0a0');
+    ell(c, 0, -22.2, 10, 2.2, '#d9d0bc');
+    ell(c, 0, -22.8, 9.6, 1.8, '#fff8e8');
+    for (const s of [-1, 1]) { stroke(c, '#5a3a3a', 0.9, (k) => { k.moveTo(s * 2.4, -17); k.quadraticCurveTo(s * 4.4, -15.2, s * 6.4, -17); }); stroke(c, '#ece4d2', 1.7, (k) => { k.moveTo(s * 2, -19.4); k.lineTo(s * 6.6, -19.8); }); ell(c, s * 6.2, -13.4, 1.7, 1.1, 'rgba(230,90,90,.4)'); }
+    // la barbe, une colline de laine
+    poly(c, '#cfc4ac', [[-9, -13], [-13, -5], [-15, 0.6], [15, 0.6], [13, -5], [9, -13]]);
+    for (const [x, y, r] of [[-9, -3, 5], [-3, -1.6, 5], [4, -1.6, 5], [10, -3, 4.6], [-6, -8, 4.6], [1, -7, 5], [7, -8, 4.4]]) ell(c, x, y, r, r * 0.8, '#f1ead8');
+    for (const [x, y] of [[-8, -4], [-1, -3], [6, -3.4], [-4, -8.4], [4, -8]]) stroke(c, '#cbbfa6', 0.8, (k) => { k.moveTo(x - 2, y); k.quadraticCurveTo(x, y + 2.4, x + 2, y); });
+    ell(c, 0, -13.2, 2.9, 2.4, '#d98a72');
+    ell(c, -0.7, -13.9, 1.2, 0.9, '#f0b09a');
+    for (const s of [-1, 1]) ell(c, s * 3.6, -10.8, 3.8, 1.7, '#fffaf0');
+    // des sapins, tout petits à côté de lui
+    for (const [x, s] of [[-17, 1], [-13.6, 0.7], [16.6, 0.9], [19.4, 0.65]]) for (const i of [0, 1]) poly(c, i ? '#4f9a78' : '#2f6f5c', [[x - 2.6 * s, 0.8 - i * 3 * s], [x, 0.8 - (6 + i * 2.6) * s], [x + 2.6 * s, 0.8 - i * 3 * s]]);
+    // Z z z
+    c.textAlign = 'center';
+    for (const [x, y, s] of [[-13, -24, 5.4], [-16.4, -30, 7], [-12, -36, 9]]) { c.font = `600 ${s}px "Iris Fredoka", sans-serif`; c.lineJoin = 'round'; c.lineWidth = 1.8; c.strokeStyle = '#34246e'; c.strokeText('Z', x, y); c.fillStyle = '#ffffff'; c.fillText('Z', x, y); }
+  },
+  // le théâtre des ombres : le rideau rouge s'ouvre sur une lanterne et l'ombre d'un loup
+  sy_ombres(c) {
+    ell(c, 0, 0, 19, 3, 'rgba(30,16,60,.34)');
+    box(c, -17, -3.4, 34, 3.6, '#8a5638');
+    box(c, -17, -3.4, 34, 1, '#e8b878');
+    box(c, -14.6, -23, 29.2, 19.6, '#ffd88a');
+    ell(c, 0, -10, 10, 9, '#fff0b8');
+    // l'ombre du loup sur la toile
+    poly(c, '#1d1240', [[-4, -3.4], [-4, -9], [-7, -13], [-5.8, -13.8], [-3, -11.6], [3.4, -12], [4.4, -16], [5.2, -19.4], [6.8, -16.4], [10.6, -14.4], [10, -12.8], [7.2, -12.4], [6, -9], [6, -3.4], [4, -3.4], [3.6, -7], [-1.6, -7], [-2, -3.4]]);
+    ell(c, 7, -15, 0.6, 0.6, '#ffe07a');
+    // les rideaux, le fronton et son étoile
+    poly(c, '#c02a3c', [[-15, -23], [-7, -23], [-10.6, -12], [-10, -3.4], [-15, -3.4]]);
+    poly(c, '#8e1a30', [[15, -23], [8.6, -23], [11.6, -12], [11, -3.4], [15, -3.4]]);
+    box(c, -17, -25.4, 34, 3.4, '#6a3a78');
+    poly(c, '#7f4a92', [[-17, -25.4], [0, -35], [17, -25.4]]);
+    ell(c, 0, -28.8, 2.6, 2.6, '#ffd24a');
+    box(c, -17, -22.4, 2.6, 19, '#8a5aa0');
+    box(c, 14.4, -22.4, 2.6, 19, '#6a3a78');
+    // la lanterne, devant la scène
+    box(c, -1.4, -4, 2.8, 4, '#c8882a');
+    glow(c, 0, -2, 1, 1);
+  },
   // les îles volantes, le pont de nuage et un petit dragon
   sy_iles(c) {
     ell(c, 0, 0, 18, 2.4, 'rgba(60,70,130,.28)');
@@ -334,12 +433,16 @@ export function paintSylvelune(r, zone, { open, lantern, ...view }) {
       const lit = (id, col = '#fff2d0') => (open.has(id) ? col : '#a79fc0');
       road('sylve', 'sy_ecole', 0, lit('sy_ecole', '#a8e08a')); // le pont de liane
       road('sylve', 'sy_jardin', 0, lit('sy_jardin'));
+      road('sylve', 'sy_livre', 0, lit('sy_livre'));
       road('sylve', 'sy_arbres', 0, lit('sy_arbres'));
       road('sy_ecole', 'sy_lac', 0.06, lit('sy_lac'));
-      road('sy_ecole', 'sy_livre', 0.06, lit('sy_livre'));
+      road('sy_lac', 'sy_geant', 0.06, lit('sy_geant'));
+      road('sy_lac', 'sy_maison', 0.05, lit('sy_maison'));
       road('sy_ecole', 'sy_plage', 0.06, lit('sy_plage'));
       road('sy_ecole', 'sy_marais', 0.06, lit('sy_marais'));
+      road('sy_marais', 'sy_foret', 0.05, lit('sy_foret'));
       road('sy_ecole', 'sy_tour', 0, open.has('sy_tour') ? '#e0a8ff' : '#7a5a9c');
+      for (let i = 1; i < 5; i++) star(c, pos.sy_iles.x + (pos.sy_ombres.x - pos.sy_iles.x) * (i / 5), pos.sy_iles.y + (pos.sy_ombres.y - pos.sy_iles.y) * (i / 5) - 8 * size, 2.3 * size, lit('sy_ombres', '#ffe27a'));
       // on vole jusqu'aux îles, et de la tour au grand vol : des étoiles à la place d'une route
       for (let i = 1; i < 4; i++) star(c, pos.sy_tour.x + (pos.sy_vol.x - pos.sy_tour.x) * (0.3 + i * 0.1), pos.sy_tour.y + (pos.sy_vol.y - pos.sy_tour.y) * (0.3 + i * 0.1) - 3 * size, 2.3 * size, lit('sy_vol', '#ffe27a'));
       for (let i = 1; i < 6; i++) {

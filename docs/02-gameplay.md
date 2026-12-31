@@ -261,6 +261,15 @@ Bouton « Quiz » de l'accueil : toutes les questions, par classe, matière et t
 - Les questions se feuillettent en glissant le doigt (`swipes` et `onDrag` d'une scène, gérés par `engine/core/Game.js`), avec les flèches du bas ou du clavier, en boucle. Une question répondue garde ses réponses affichées. « Continuer » mène à la prochaine sans réponse, puis au bilan.
 - Question des parents : dans « Tout mélanger » de sa matière ; en choix multiples si la réponse est un nombre, sinon à écrire.
 
+## L'atelier des donjons
+
+Bouton « Atelier » de l'accueil : l'enfant dessine un donjon (9 salles au plus, de 9 x 7 cases), le gagne une fois, puis le fait essayer à quelqu'un sur le même appareil. Aucune partie n'est touchée.
+
+- `game/data/donjons.js` : tout ce qui se pose (`THINGS`, un signe par chose), les portes (`DOORS`), les décors et les donjons d'exemple.
+- `game/atelier/plan.js` : du dessin à la carte jouable (`toMap`), et `verify`, qui cherche si le trésor peut être atteint. Une nouvelle porte ou un nouveau mécanisme s'ajoute aux deux.
+- `game/atelier/jouer.js` : `DungeonScene`, l'aventure habituelle sur cette seule carte. `editeur.js` : la construction. `atelier.js` : la liste, la page d'un donjon, le passage du téléphone et l'avis.
+- `game/atelier/garder.js` : emplacement de sauvegarde `donjons`, copié avec les parties par la copie de sécurité.
+
 ## L'Arène
 
 Bouton « Arène » de l'accueil : un lieu à part pour essayer tous les outils, les pouvoirs, les monstres et les boss. Rien n'est sauvegardé et la partie du joueur ne change pas. `game/arene.js` adapte `AdventureScene` (`ArenaScene`, et l'écran de choix `ArenaPanel`) ; la carte et les listes sont dans `game/data/arene.js`.

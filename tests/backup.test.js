@@ -53,6 +53,30 @@ test('Copie : pas de double d’une partie déjà là, pas de moitié si la plac
   assert.equal(b.profiles.list().length, 8);
 });
 
+test('Copie : les donjons construits suivent, sans double et sans dépasser la place', async () => {
+  const a = device();
+  const lou = a.profiles.add({ name: 'Lou', age: 7 });
+  play(a, lou, 10);
+  const d = (k) => ({ id: `d${k}`, name: `Donjon ${k}`, rooms: {}, doors: {}, plays: [] });
+  a.saves.save('donjons', { v: 1, list: [d(1), d(2)] });
+  const copy = await decodeTransfer(await encodeTransfer(backupData(a.saves, a.profiles)));
+  const ids = (x) => x.saves.load('donjons').data.list.map((y) => y.id);
+  const b = device();
+  b.saves.save('donjons', { v: 1, list: [d(2)] });
+  assert.deepEqual(restore(copy, b.saves, b.profiles), { added: ['Lou'], skipped: 0, dungeons: 1 });
+  assert.deepEqual(ids(b), ['d2', 'd1']);
+  assert.equal(restore(copy, a.saves, a.profiles).dungeons, 0, 'déjà là');
+  const full = device();
+  full.saves.save('donjons', { v: 1, list: Array.from({ length: 11 }, (_, k) => d(k + 10)) });
+  assert.equal(restore(copy, full.saves, full.profiles).dungeons, 1);
+  assert.equal(ids(full).length, 12);
+  // des donjons, mais aucune partie jouée
+  const only = device();
+  only.saves.save('donjons', { v: 1, list: [d(1)] });
+  const c = device();
+  assert.deepEqual(restore(await decodeTransfer(await encodeTransfer(backupData(only.saves, only.profiles))), c.saves, c.profiles), { added: [], skipped: 0, dungeons: 1 });
+});
+
 test('Rappel : après 45 min de jeu, ou 14 jours si on a rejoué', () => {
   const d = device();
   const p = d.profiles.add({ name: 'Lou', age: 7 });

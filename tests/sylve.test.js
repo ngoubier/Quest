@@ -12,6 +12,9 @@ import { MinusculeScene } from '../game/minuscule/MinusculeScene.js';
 import { ArbresScene } from '../game/arbres/ArbresScene.js';
 import { CiteScene } from '../game/cite/CiteScene.js';
 import { LivreScene } from '../game/livre/LivreScene.js';
+import { GeantScene } from '../game/geant/GeantScene.js';
+import { ForetScene } from '../game/foret/ForetScene.js';
+import { MaisonScene } from '../game/maison/MaisonScene.js';
 import { questionsFor } from '../game/vol/calculs.js';
 import * as parcours from '../game/vol/parcours.js';
 import { readFileSync } from 'node:fs';
@@ -20,6 +23,8 @@ import { HIDDEN } from '../game/data/treasures.js';
 import { ROLES, THEME } from '../game/themes.js';
 import { DauphinScene, keepSea } from '../game/dauphin/DauphinScene.js';
 import { EXIT, GATE, bubblesAt, ceilAt, floorAt, room } from '../game/dauphin/lac.js';
+import { OmbresScene } from '../game/ombres/OmbresScene.js';
+import * as ombres from '../game/ombres/regles.js';
 
 const def = MAPS.sylve;
 const tower = MAPS.sylve_tour;
@@ -869,6 +874,86 @@ test('L’écaille d’Azurine : elle vient dehors à Sylvelune, nulle part aill
   for (const [to, x, y] of flights) assert.ok('.=_'.includes(MAPS[to].rows[y][x]), `${to} ${x},${y} : ${MAPS[to].rows[y][x]}`);
 });
 
+test('Forêt musicale : ses modules reçoivent ce qu’il faut (l’âge de l’enfant), la musique baisse quand il joue, et ses bruitages existent', async () => {
+  let opts = null, record = null;
+  const state = new GameState();
+  state.profile = { age: 7 };
+  state.quiz.level = { maths: 2 };
+  state.setCounter('foret_lights', 30);
+  state.setCounter('foret_stars', 2);
+  const scene = new ForetScene({ state, load: async () => [{ openScreen: (o) => ((record = o), { root: {}, host: { remove() {} } }) }, { playForest: (r, o) => ((opts = o), { musicLevel: 0.12, close() {} }) }] });
+  Object.assign(scene, { game: { audio: {} }, manager: { stack: [scene] } });
+  scene.update();
+  assert.equal(scene.musicLevel, 1);
+  scene.enter();
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(opts.age, 7);
+  assert.deepEqual(record, { best: 30, stars: 2 });
+  scene.update();
+  assert.equal(scene.musicLevel, 0.12);
+  const code = readFileSync(new URL('../game/foret/foret.js', import.meta.url), 'utf8');
+  const names = [...code.matchAll(/'(forest_\w+)'/g)].map((m) => m[1]);
+  assert.ok(names.length > 10);
+  for (const name of names) assert.ok(SFX[name], name);
+});
+
+test('Forêt musicale : à chaque âge, les airs se jouent avec les cinq notes, sans deux notes au même moment, et l’escalier se monte', async () => {
+  const { DANCE, NOTES, RHYTHM, SHAPES, SONGBOOK, flowers, lullabies, writing } = await import('../game/foret/notes.js');
+  const { LEDGE, STEPS } = await import('../game/foret/decor.js');
+  const { starsFor } = await import('../game/foret/foret.js');
+  assert.equal(NOTES.length, 5);
+  for (const k of ['name', 'color', 'shape', 'freq']) assert.equal(new Set(NOTES.map((n) => n[k])).size, 5, k);
+  for (const n of NOTES) assert.ok(SHAPES[n.shape]);
+  const known = (l) => l.every((k) => NOTES[k]);
+  for (const l of [...flowers(), ...SONGBOOK.map((s) => s.notes), ...DANCE.map((r) => r.map(([k]) => k))]) assert.ok(l.length && known(l));
+  for (let age = 6; age <= 10; age++) {
+    assert.ok(RHYTHM[age].bpm);
+    assert.equal(lullabies(age).length, 3);
+    for (const [i, l] of lullabies(age).entries()) { assert.ok(known(l)); assert.ok(['formes', 'couleurs', 'noires'].includes(writing(age, i))); }
+    // la fenêtre pour jouer une note ne déborde pas sur la suivante (à 6 et 7 ans, la chanson attend l'enfant)
+    if (!RHYTHM[age].wait) for (const r of DANCE) for (let i = 1; i < r.length; i++) assert.ok(((r[i][1] - r[i - 1][1]) * 60) / RHYTHM[age].bpm > RHYTHM[age].win, `${age} ans, note ${i}`);
+  }
+  for (const [i, s] of [...STEPS.slice(1), LEDGE].entries()) assert.ok((s.high ?? s.y) - STEPS[i].high <= 1.95, `marche ${i + 1}`);
+  assert.deepEqual([starsFor(0, 1), starsFor(4, 0.55), starsFor(4, 0.2), starsFor(20, 0.5), starsFor(20, 0.2)], [3, 3, 2, 2, 1]);
+});
+
+test('Livre magique : ses modules reçoivent ce qu’il faut (l’âge en français), et ses bruitages existent', async () => {
+  let opts = null, record = null;
+  const state = new GameState();
+  state.quiz.level = { francais: 2, maths: -2 };
+  state.setCounter('livre_lights', 3);
+  state.setCounter('livre_stars', 2);
+  const scene = new LivreScene({ state, load: async () => [{ openScreen: (o) => ((record = o), { root: {}, host: { remove() {} } }) }, { openBook: (r, o) => ((opts = o), { close() {} }) }] });
+  Object.assign(scene, { game: { audio: {} }, manager: { stack: [scene] } });
+  scene.enter();
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(opts.age, 10);
+  assert.deepEqual(record, { best: 3, stars: 2 });
+  const code = readFileSync(new URL('../game/livre/livre.js', import.meta.url), 'utf8');
+  const names = [...code.matchAll(/'(book_\w+)'/g)].map((m) => m[1]);
+  assert.ok(names.length > 15);
+  for (const name of names) assert.ok(SFX[name], name);
+});
+
+test('Livre magique : chaque mot a son dessin et ses lettres, et trois étoiles demandent quatre mots secrets', async () => {
+  // les matières de papier se dessinent sur une toile : ici, une fausse
+  const paint = new Proxy({}, { get: (o, k) => (k === 'getImageData' || k === 'createImageData' ? (_x, _y, w = _x, h = _y) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k in o ? o[k] : () => paint) });
+  globalThis.document ??= { createElement: () => ({ getContext: () => paint, style: {} }) };
+  const { DRAWINGS, FREE, lookup, plain } = await import('../game/livre/objets.js');
+  const { default: letters } = await import('../game/livre/lettres.js');
+  const { WORDS, LAST, SECRETS } = await import('../game/livre/pages.js');
+  const { starsFor } = await import('../game/livre/livre.js');
+  const story = [...WORDS.filter((w) => w?.mot), LAST];
+  assert.deepEqual(story.map((w) => w.mot), ['PONT', 'ÉCHELLE', 'LUNE', 'GOMME', 'AMI']);
+  assert.deepEqual(story.flatMap((w) => (w.secrets ?? []).map(([m]) => m)).sort(), [...SECRETS].sort());
+  for (const w of [...story.map((s) => s.mot), ...SECRETS, ...FREE]) {
+    assert.ok(DRAWINGS[w]().length > 0, `dessin de ${w}`);
+    for (const c of w) assert.ok(c === ' ' || letters[c], `lettre ${c} de ${w}`);
+  }
+  for (const w of FREE) assert.equal(lookup(plain(w)), w, `${w} sans accent`);
+  assert.deepEqual([starsFor(0, 5), starsFor(0, 1), starsFor(2, 5), starsFor(4, 9), starsFor(5, 0)], [1, 2, 2, 3, 3]);
+});
+
 test('Grand vol : Azurine le propose après la tour ; il se refait, et ne paie que les nouvelles étoiles', () => {
   const adv = place('sylve', [32, 12]);
   adv.mapDef = MAPS.sylve;
@@ -966,41 +1051,72 @@ test('Cité sous le lac : à la porte, une seule bonne réponse, jamais deux foi
   }
 });
 
-test('Livre magique : ses modules reçoivent ce qu’il faut (l’âge en français), et ses bruitages existent', async () => {
+test('Maison à l’envers : ses modules reçoivent ce qu’il faut, et ses bruitages existent', async () => {
   let opts = null, record = null;
   const state = new GameState();
   state.quiz.level = { francais: 2, maths: -2 };
-  state.setCounter('livre_lights', 3);
-  state.setCounter('livre_stars', 2);
-  const scene = new LivreScene({ state, load: async () => [{ openScreen: (o) => ((record = o), { root: {}, host: { remove() {} } }) }, { openBook: (r, o) => ((opts = o), { close() {} }) }] });
+  state.setCounter('maison_lights', 7);
+  state.setCounter('maison_stars', 2);
+  const scene = new MaisonScene({ state, load: async () => [{ openScreen: (o) => ((record = o), { root: {}, host: { remove() {} } }) }, { openHouse: (r, o) => ((opts = o), { close() {} }) }] });
   Object.assign(scene, { game: { audio: {} }, manager: { stack: [scene] } });
   scene.enter();
   await new Promise((ok) => setTimeout(ok, 5));
-  assert.equal(opts.age, 10);
-  assert.deepEqual(record, { best: 3, stars: 2 });
-  const code = readFileSync(new URL('../game/livre/livre.js', import.meta.url), 'utf8');
-  const names = [...code.matchAll(/'(book_\w+)'/g)].map((m) => m[1]);
+  assert.equal(opts.age, state.effectiveAge('maths'));
+  assert.deepEqual(record, { best: 7, stars: 2 });
+  const code = readFileSync(new URL('../game/maison/maison.js', import.meta.url), 'utf8');
+  const names = [...code.matchAll(/'(house_\w+)'/g)].map((m) => m[1]);
   assert.ok(names.length > 15);
   for (const name of names) assert.ok(SFX[name], name);
 });
 
-test('Livre magique : chaque mot a son dessin et ses lettres, et trois étoiles demandent quatre mots secrets', async () => {
-  // les matières de papier se dessinent sur une toile : ici, une fausse
+test('Maison à l’envers : la bille arrive toujours, les heures suivent l’âge, douze chaussettes', async () => {
   const paint = new Proxy({}, { get: (o, k) => (k === 'getImageData' || k === 'createImageData' ? (_x, _y, w = _x, h = _y) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k in o ? o[k] : () => paint) });
   globalThis.document ??= { createElement: () => ({ getContext: () => paint, style: {} }) };
-  const { DRAWINGS, FREE, lookup, plain } = await import('../game/livre/objets.js');
-  const { default: letters } = await import('../game/livre/lettres.js');
-  const { WORDS, LAST, SECRETS } = await import('../game/livre/pages.js');
-  const { starsFor } = await import('../game/livre/livre.js');
-  const story = [...WORDS.filter((w) => w?.mot), LAST];
-  assert.deepEqual(story.map((w) => w.mot), ['PONT', 'ÉCHELLE', 'LUNE', 'GOMME', 'AMI']);
-  assert.deepEqual(story.flatMap((w) => (w.secrets ?? []).map(([m]) => m)).sort(), [...SECRETS].sort());
-  for (const w of [...story.map((s) => s.mot), ...SECRETS, ...FREE]) {
-    assert.ok(DRAWINGS[w]().length > 0, `dessin de ${w}`);
-    for (const c of w) assert.ok(c === ' ' || letters[c], `lettre ${c} de ${w}`);
+  const { LABY, ROOMS, SOCKS, HEURES, hoursFor } = await import('../game/maison/pieces.js');
+  const { solve } = await import('../game/maison/bille.js');
+  const { starsFor } = await import('../game/maison/maison.js');
+  const { best, dead } = solve(new Set(LABY.murs), LABY.but, LABY.depart);
+  assert.deepEqual({ best, dead }, { best: 5, dead: 0 }, 'cinq leviers au plus court, aucune impasse');
+  assert.equal(SOCKS.length, 12);
+  assert.equal(ROOMS.reduce((n, r) => n + r.socks.length, 0), 12);
+  for (const age of [6, 7, 8, 9, 10]) for (const list of HEURES[age]) for (const [h, m, text] of list) {
+    assert.ok(h >= 1 && h <= 12 && m % 5 === 0 && m < 60, text);
+    if (age === 6) assert.equal(m, 0, 'des heures pile à 6 ans');
+    const now = /Il est (\d+) h (\d+)\..* dans (\d+) min/.exec(text), said = /^(\d+) h (\d+)$/.exec(text);
+    if (now) { const t = +now[1] * 60 + +now[2] + +now[3]; assert.deepEqual([Math.floor(t / 60) % 12, t % 60], [h % 12, m], text); }
+    if (said) assert.deepEqual([said[1] % 12, +said[2]], [h % 12, m], text);
   }
-  for (const w of FREE) assert.equal(lookup(plain(w)), w, `${w} sans accent`);
-  assert.deepEqual([starsFor(0, 5), starsFor(0, 1), starsFor(2, 5), starsFor(4, 9), starsFor(5, 0)], [1, 2, 2, 3, 3]);
+  assert.equal(hoursFor(14).length, 2, 'un âge hors du tableau marche aussi');
+  assert.deepEqual([0, 5, 6, 10, 11, 12].map(starsFor), [1, 1, 2, 2, 3, 3]);
+});
+
+test('Géant endormi : ses modules reçoivent ce qu’il faut (âge, record), et ses bruitages existent', async () => {
+  let opts = null, record = null;
+  const state = new GameState();
+  state.quiz.level = { maths: -2 };
+  state.setCounter('geant_lights', 90);
+  state.setCounter('geant_stars', 2);
+  const scene = new GeantScene({ state, load: async () => [{ openScreen: (o) => ((record = o), { root: {}, host: { remove() {} } }) }, { climbGiant: (r, o) => ((opts = o), { close() {} }) }] });
+  Object.assign(scene, { game: { audio: {} }, manager: { stack: [scene] } });
+  scene.enter();
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(opts.age, state.effectiveAge('maths'));
+  assert.equal(opts.best, 90);
+  assert.deepEqual(record, { best: 90, stars: 2 });
+  const code = readFileSync(new URL('../game/geant/geant.js', import.meta.url), 'utf8');
+  const names = [...code.matchAll(/'(giant_\w+)'/g)].map((m) => m[1]);
+  assert.ok(new Set(names).size >= 15);
+  for (const name of names) assert.ok(SFX[name], name);
+});
+
+test('Géant endormi : la peau dessinée est bien celle sur laquelle on marche (sinon : node tools/build-geant.mjs)', async () => {
+  const { dist } = await import('../game/geant/corps.js');
+  const { carve } = await import('../game/geant/peau.js');
+  const { default: sculpture } = await import('../game/geant/sculpture.js');
+  const { n, pos, index } = carve(sculpture);
+  assert.ok(n > 50000 && index.length > n * 5);
+  for (let i = 0; i < n; i += 11) assert.ok(Math.abs(dist(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], false)) < 0.3, `point ${i}`);
+  assert.ok(index.every((i) => i < n));
 });
 
 test('Grand vol : tout est à portée d’Azurine, et chaque calcul a une seule bonne réponse', () => {
@@ -1087,4 +1203,38 @@ test('Dauphin : ses modules reçoivent ce qu’il faut, et ses bruitages existen
   const names = [...code.matchAll(/'((?:lac|fly)_\w+)'/g)].map((m) => m[1]);
   assert.ok(names.length > 6);
   for (const name of names) assert.ok(SFX[name], name);
+});
+
+test('Théâtre des ombres : ses modules reçoivent ce qu’il faut, et ses bruitages existent', async () => {
+  let opts = null, record = null;
+  const state = new GameState();
+  state.quiz.level = { francais: 2, maths: -2 };
+  state.setCounter('ombres_lights', 9);
+  state.setCounter('ombres_stars', 2);
+  const scene = new OmbresScene({ state, load: async () => [{ openScreen: (o) => ((record = o), { root: {}, host: { remove() {} } }) }, { openTheatre: (r, o) => ((opts = o), { close() {} }) }] });
+  Object.assign(scene, { game: { audio: {} }, manager: { stack: [scene] } });
+  scene.enter();
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(opts.age, state.effectiveAge('maths'));
+  assert.deepEqual(record, { best: 9, stars: 2 });
+  const code = readFileSync(new URL('../game/ombres/theatre.js', import.meta.url), 'utf8');
+  const names = [...code.matchAll(/'(shade_\w+)'/g)].map((m) => m[1]);
+  assert.ok(names.length > 9);
+  for (const name of names) assert.ok(SFX[name], name);
+});
+
+test('Théâtre des ombres : l’ombre grandit quand la lanterne approche, et chaque salle demande de la déplacer', () => {
+  const { ROOMS, cast, shadows, ledges, wolfBig, heartGap, allStars, starsFor } = ombres;
+  const width = (z) => { const s = shadows(ROOMS[1], { x: 32, z })[0]; return s.x1 - s.x0; };
+  assert.ok(width(5.8) > 1.8 * width(10.6));
+  assert.deepEqual(cast(3, 1, 0, { x: 9, z: 7 }), [3, 1], 'contre le mur, l’ombre est à la taille de l’objet');
+  const best = (r, L) => ledges(shadows(r, { x: L[0], z: L[1] }, 1)).reduce((n, l) => Math.max(n, l.x1 - l.x0), 0);
+  assert.ok(best(ROOMS[1], ROOMS[1].key({})) > 4.5, 'le pont remplit le trou');
+  assert.ok(best(ROOMS[1], ROOMS[1].lamp.at) < 3, 'pas au départ');
+  assert.ok(wolfBig({ x: 86, z: ROOMS[3].lamp.at[1] }) && !wolfBig({ x: 86, z: ROOMS[3].key({})[1] }));
+  assert.ok(heartGap({ x: ROOMS[5].heart.L[0], z: ROOMS[5].heart.L[1] }) < 0.01, 'le cœur est entier');
+  assert.ok(heartGap({ x: ROOMS[5].lamp.at[0], z: ROOMS[5].lamp.at[1] }) > 2);
+  for (const r of ROOMS) for (const S of [{ x: r.x0 + 1 }, { x: r.x0 + 9, friend: true }]) { const [x, z] = r.key(S); assert.ok(x >= r.lamp.x[0] && x <= r.lamp.x[1] && z >= r.lamp.z[0] && z <= r.lamp.z[1], `${r.name} : la bonne place est accessible`); }
+  assert.equal(allStars().length, 17);
+  assert.deepEqual([0, 6, 7, 12, 13, 17].map(starsFor), [1, 1, 2, 2, 3, 3]);
 });
