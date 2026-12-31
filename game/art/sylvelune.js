@@ -3,7 +3,7 @@
 import { paintMap, poly, ell, box, stroke } from './royaume.js';
 
 const SKY = {
-  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176], sy_vol: [140, 170, 238], sy_maison: [214, 168, 226] },
+  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176], sy_vol: [140, 170, 238], sy_maison: [214, 168, 226], sy_foret: [178, 128, 206] },
   sand: () => [222, 212, 250],
   near: () => 0,
   sea: [[38, 30, 88], [58, 48, 122], [104, 92, 184], [206, 198, 255]],
@@ -234,6 +234,25 @@ const ART = {
     poly(c, '#ffd24a', [[14, -26], [17.4, -26.6], [17.6, -24.8], [14.2, -24.2]]);
     glow(c, -4, -36, 0.8, 0.8);
   },
+  // la forêt musicale : une fougère en crosse de violon, trois fleurs-cloches, des champignons en escalier, des notes qui s'envolent
+  sy_foret(c) {
+    ell(c, 0, 0, 19, 3, 'rgba(50,20,50,.32)');
+    ell(c, 0, -0.6, 18, 2.6, '#7a5aa8');
+    for (const [w, col] of [[4.6, '#4a2f6a'], [2.8, '#8a62c0']]) stroke(c, col, w, (k) => { k.moveTo(-11, 0); k.bezierCurveTo(-15, -12, -13, -30, -4, -30); k.bezierCurveTo(4, -30, 3, -20, -3, -20.6); k.bezierCurveTo(-7, -21, -6, -26, -2.6, -25.4); });
+    for (const [x, h, r, col, dark] of [[-6, 11, 3.4, '#ff5b4d', '#c23a30'], [0.4, 14.6, 3.7, '#ffdf45', '#d0a020'], [7, 10, 3.2, '#4db4ff', '#2a80c8']]) {
+      stroke(c, '#3f9a62', 1.5, (k) => { k.moveTo(x, -0.4); k.lineTo(x, -h); });
+      poly(c, col, [[x - r * 0.5, -h - r * 1.5], [x + r * 0.5, -h - r * 1.5], [x + r * 0.8, -h], [x + r * 1.25, -h + r * 0.7], [x - r * 1.25, -h + r * 0.7], [x - r * 0.8, -h]]);
+      ell(c, x, -h + r * 0.7, r * 1.25, r * 0.36, dark);
+      ell(c, x, -h + r * 0.95, 0.9, 0.9, '#fff2c0');
+    }
+    for (const [x, h, r] of [[11, 2.4, 2.4], [15, 5.4, 2.8]]) { box(c, x - 0.9, -h, 1.8, h, '#f4e6d0'); ell(c, x, -h, r, r * 0.62, '#54d66a'); ell(c, x - r * 0.3, -h - r * 0.2, r * 0.26, r * 0.18, '#e6ffe0'); }
+    for (const [x, y, s] of [[9, -25, 1], [15.6, -17, 0.8], [-17.4, -20, 0.85]]) {
+      stroke(c, '#5a3a86', 2.6 * s, (k) => { k.moveTo(x + 1.6 * s, y); k.lineTo(x + 1.6 * s, y - 6 * s); k.lineTo(x + 4.4 * s, y - 4.6 * s); });
+      ell(c, x, y, 2.6 * s, 2.1 * s, '#5a3a86');
+      stroke(c, '#ffe27a', 1.1 * s, (k) => { k.moveTo(x + 1.6 * s, y); k.lineTo(x + 1.6 * s, y - 6 * s); k.lineTo(x + 4.4 * s, y - 4.6 * s); });
+      ell(c, x, y, 1.9 * s, 1.4 * s, '#ffe27a');
+    }
+  },
   // les îles volantes, le pont de nuage et un petit dragon
   sy_iles(c) {
     ell(c, 0, 0, 18, 2.4, 'rgba(60,70,130,.28)');
@@ -346,6 +365,7 @@ export function paintSylvelune(r, zone, { open, lantern, ...view }) {
       road('sy_lac', 'sy_maison', 0.05, lit('sy_maison'));
       road('sy_ecole', 'sy_plage', 0.06, lit('sy_plage'));
       road('sy_ecole', 'sy_marais', 0.06, lit('sy_marais'));
+      road('sy_marais', 'sy_foret', 0.05, lit('sy_foret'));
       road('sy_ecole', 'sy_tour', 0, open.has('sy_tour') ? '#e0a8ff' : '#7a5a9c');
       // on vole jusqu'aux îles, et de la tour au grand vol : des étoiles à la place d'une route
       for (let i = 1; i < 4; i++) star(c, pos.sy_tour.x + (pos.sy_vol.x - pos.sy_tour.x) * (0.3 + i * 0.1), pos.sy_tour.y + (pos.sy_vol.y - pos.sy_tour.y) * (0.3 + i * 0.1) - 3 * size, 2.3 * size, lit('sy_vol', '#ffe27a'));

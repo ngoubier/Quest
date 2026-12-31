@@ -13,6 +13,7 @@ import { DAUPHIN_MAPS, DAUPHIN_QUESTS } from './sylve-dauphin.js';
 import { ARBRES_QUESTS } from './sylve-arbres.js';
 import { CITE_QUESTS } from './sylve-cite.js';
 import { MAISON_QUESTS } from './sylve-maison.js';
+import { FORET_QUESTS } from './sylve-foret.js';
 
 export const SYLVE_ITEMS = {
   spell_grow: {
@@ -159,6 +160,7 @@ export const SYLVE_QUESTS = [
   ...ARBRES_QUESTS,
   ...CITE_QUESTS,
   ...MAISON_QUESTS,
+  ...FORET_QUESTS,
 ];
 
 // ----------------------------------------------------------------- potions
