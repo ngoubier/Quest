@@ -39,7 +39,7 @@ export { EndScene } from './ui/EndScene.js';
 export { MomentScene } from './ui/MomentScene.js';
 export { openParentSpace, ReportScene, DifficultyScene, CodeScene } from './ui/parents.js';
 export { MessageScene } from './ui/message.js';
-export { keepData, needsBackup, backupData, markBackup, lastBackup, restore, openBackup, openRestore } from './ui/backup.js';
+export { DUNGEONS, keepData, needsBackup, backupData, markBackup, lastBackup, restore, openBackup, openRestore } from './ui/backup.js';
 export { chooseSubject } from './quiz/adaptive.js';
 export { dayKey, pickDaily } from './quiz/daily.js';
 export { COMBAT_LEVELS, combatSettings } from './difficulty.js';

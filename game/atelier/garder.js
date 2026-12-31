@@ -1,8 +1,9 @@
 // Les donjons gardés sur l'appareil, à côté des parties (emplacement « donjons »).
+import { DUNGEONS } from '../../gameplay/index.js';
 import { randomName } from '../data/donjons.js';
 
-const SLOT = 'donjons';
-export const MAX = 12; // donjons gardés
+const SLOT = DUNGEONS.slot; // dans la copie de sécurité avec les parties
+export const MAX = DUNGEONS.max;
 const PLAYS = 30; // essais gardés par donjon
 
 export class DungeonStore {

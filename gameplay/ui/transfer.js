@@ -38,7 +38,7 @@ export async function decodeTransfer(code) {
   else throw new Error('Ce n’est pas un code de partie Quest.');
   const obj = JSON.parse(new TextDecoder().decode(bytes));
   const parts = obj?.all ?? [obj];
-  if (obj?.app !== 'quest' || !Array.isArray(parts) || !parts.length || parts.some((x) => !x?.profile || !x.save)) throw new Error('Code incomplet ou abîmé.');
+  if (obj?.app !== 'quest' || !Array.isArray(parts) || (!parts.length && !obj.dungeons?.length) || parts.some((x) => !x?.profile || !x.save)) throw new Error('Code incomplet ou abîmé.');
   return obj;
 }
 
