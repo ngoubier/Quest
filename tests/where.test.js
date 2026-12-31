@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { MinusculeScene, keepGarden } from '../game/minuscule/MinusculeScene.js';
 import { ArbresScene, keepNest } from '../game/arbres/ArbresScene.js';
 import { CiteScene, keepCity } from '../game/cite/CiteScene.js';
+import { LivreScene, keepBook } from '../game/livre/LivreScene.js';
 import { AdventureScene, GameState, QuestSystem, WorldMapScene, planMarks, doorTo } from '../gameplay/index.js';
 import { MAPS, QUESTS } from '../game/data/index.js';
 import { VolScene, keepFlight } from '../game/vol/VolScene.js';
@@ -184,6 +185,32 @@ test('Lac de lune : la cité s’ouvre quand le petit d’Étoile est retrouvé,
   assert.equal(marks(), undefined);
   assert.equal(keepCity(state, { lights: 60, stars: 3 }), 10);
   assert.deepEqual([state.counter('cite_lights'), state.counter('cite_stars')], [60, 3]);
+});
+
+test('Livre magique : il s’ouvre quand les livres de Luciole sont rapportés, « Nouveau », et se rejoue', () => {
+  const book = SYLVE_NODES.find((n) => n.id === 'sy_livre');
+  const adv = adventure('sylve');
+  const { state } = adv;
+  state.setFlag('world_open');
+  const scenes = [];
+  adv.hero = { x: 100, y: 200 };
+  adv.parentSettings = () => ({});
+  adv.game = { ...adv.game, debug: {}, audio: { play() {} }, scenes: { push: (s) => scenes.push(s), fade: (f) => f() } };
+  const marks = () => adv.placeMarks(SYLVE_MAP).sy_livre;
+  assert.equal(marks(), undefined, 'fermé : aucun repère');
+  state.setFlag('sy_books');
+  assert.deepEqual(marks(), { kind: '!', text: 'Nouveau' });
+  adv.openWorldMap();
+  scenes.pop().cfg.onTravel(book);
+  assert.ok(scenes.at(-1) instanceof LivreScene);
+  assert.equal(marks().kind, '?');
+  assert.equal(keepBook(state, { lights: 1, stars: 2 }), 20);
+  adv.quests.evaluate();
+  assert.equal(state.quests.livre.status, 'done');
+  assert.equal(marks(), undefined);
+  assert.equal(keepBook(state, { lights: 5, stars: 3 }), 10);
+  assert.equal(keepBook(state, { lights: 0, stars: 1 }), 0, 'une partie moins bonne ne retire rien');
+  assert.deepEqual([state.counter('livre_lights'), state.counter('livre_stars')], [5, 3]);
 });
 
 test('Grand vol : son point s’ouvre après la tour, « Nouveau » jusqu’au premier envol, et il se refait', () => {

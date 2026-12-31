@@ -11,6 +11,7 @@ import { VolScene, keepFlight } from '../game/vol/VolScene.js';
 import { MinusculeScene } from '../game/minuscule/MinusculeScene.js';
 import { ArbresScene } from '../game/arbres/ArbresScene.js';
 import { CiteScene } from '../game/cite/CiteScene.js';
+import { LivreScene } from '../game/livre/LivreScene.js';
 import { questionsFor } from '../game/vol/calculs.js';
 import * as parcours from '../game/vol/parcours.js';
 import { readFileSync } from 'node:fs';
@@ -963,6 +964,43 @@ test('Cité sous le lac : à la porte, une seule bonne réponse, jamais deux foi
     assert.notEqual(a.k, b.k);
     for (const q of [a, b]) { assert.equal(q.at[q.k], q.answer); assert.equal(new Set(q.at).size, 3, q.text); }
   }
+});
+
+test('Livre magique : ses modules reçoivent ce qu’il faut (l’âge en français), et ses bruitages existent', async () => {
+  let opts = null, record = null;
+  const state = new GameState();
+  state.quiz.level = { francais: 2, maths: -2 };
+  state.setCounter('livre_lights', 3);
+  state.setCounter('livre_stars', 2);
+  const scene = new LivreScene({ state, load: async () => [{ openScreen: (o) => ((record = o), { root: {}, host: { remove() {} } }) }, { openBook: (r, o) => ((opts = o), { close() {} }) }] });
+  Object.assign(scene, { game: { audio: {} }, manager: { stack: [scene] } });
+  scene.enter();
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(opts.age, 10);
+  assert.deepEqual(record, { best: 3, stars: 2 });
+  const code = readFileSync(new URL('../game/livre/livre.js', import.meta.url), 'utf8');
+  const names = [...code.matchAll(/'(book_\w+)'/g)].map((m) => m[1]);
+  assert.ok(names.length > 15);
+  for (const name of names) assert.ok(SFX[name], name);
+});
+
+test('Livre magique : chaque mot a son dessin et ses lettres, et trois étoiles demandent quatre mots secrets', async () => {
+  // les matières de papier se dessinent sur une toile : ici, une fausse
+  const paint = new Proxy({}, { get: (o, k) => (k === 'getImageData' || k === 'createImageData' ? (_x, _y, w = _x, h = _y) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k in o ? o[k] : () => paint) });
+  globalThis.document ??= { createElement: () => ({ getContext: () => paint, style: {} }) };
+  const { DRAWINGS, FREE, lookup, plain } = await import('../game/livre/objets.js');
+  const { default: letters } = await import('../game/livre/lettres.js');
+  const { WORDS, LAST, SECRETS } = await import('../game/livre/pages.js');
+  const { starsFor } = await import('../game/livre/livre.js');
+  const story = [...WORDS.filter((w) => w?.mot), LAST];
+  assert.deepEqual(story.map((w) => w.mot), ['PONT', 'ÉCHELLE', 'LUNE', 'GOMME', 'AMI']);
+  assert.deepEqual(story.flatMap((w) => (w.secrets ?? []).map(([m]) => m)).sort(), [...SECRETS].sort());
+  for (const w of [...story.map((s) => s.mot), ...SECRETS, ...FREE]) {
+    assert.ok(DRAWINGS[w]().length > 0, `dessin de ${w}`);
+    for (const c of w) assert.ok(c === ' ' || letters[c], `lettre ${c} de ${w}`);
+  }
+  for (const w of FREE) assert.equal(lookup(plain(w)), w, `${w} sans accent`);
+  assert.deepEqual([starsFor(0, 5), starsFor(0, 1), starsFor(2, 5), starsFor(4, 9), starsFor(5, 0)], [1, 2, 2, 3, 3]);
 });
 
 test('Grand vol : tout est à portée d’Azurine, et chaque calcul a une seule bonne réponse', () => {

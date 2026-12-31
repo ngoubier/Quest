@@ -12,6 +12,7 @@ import { MINUSCULE_QUESTS } from './sylve-minuscule.js';
 import { DAUPHIN_MAPS, DAUPHIN_QUESTS } from './sylve-dauphin.js';
 import { ARBRES_QUESTS } from './sylve-arbres.js';
 import { CITE_QUESTS } from './sylve-cite.js';
+import { LIVRE_QUESTS } from './sylve-livre.js';
 
 export const SYLVE_ITEMS = {
   spell_grow: {
@@ -157,6 +158,7 @@ export const SYLVE_QUESTS = [
   ...DAUPHIN_QUESTS,
   ...ARBRES_QUESTS,
   ...CITE_QUESTS,
+  ...LIVRE_QUESTS,
 ];
 
 // ----------------------------------------------------------------- potions
@@ -466,6 +468,7 @@ const shelved = [
   { setFlag: 'sy_books' },
   { give: 'coin', count: 20, announce: true },
   { give: 'hint', count: 2, announce: true },
+  { say: ['Tiens, il en reste un par terre... Il est géant, et tout vide ! Ses mots se sont envolés de ses pages.', 'On dirait qu’on peut entrer dedans. Je l’ai posé dehors, à l’ouest de la tour : cherche « Le livre magique » sur ta carte.'] },
 ];
 const order = (ask, good, wrong, tip) => ({
   ask,
