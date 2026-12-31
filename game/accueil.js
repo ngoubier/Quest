@@ -1,5 +1,5 @@
 // ÉCRAN D'ACCUEIL — l'affiche du jeu et un seul gros bouton : « Jouer » reprend la partie du dernier joueur.
-// Dans la barre du bas : le joueur, Quiz, Arène, Parents. À la création : prénom, fille ou garçon, âge.
+// Dans la barre du bas : le joueur, Quiz, Arène, Atelier, Parents. À la création : prénom, fille ou garçon, âge.
 import { Scene, MenuScene, clamp, drawButton, drawPic, isTall, roundRect } from '../engine/index.js';
 import { openParentSpace, PromptScene, HeroChoiceScene, MessageScene, StoryScene, keepData, needsBackup, openRestore, formatText, help } from '../gameplay/index.js';
 import { INTRO_STORY } from './data/story.js';
@@ -13,7 +13,7 @@ const GOLD = '#ffc53a';
 const INK = '#35206b';
 
 export class TitleScene extends Scene {
-  /** @param {{ makeAdventure: () => object, makeArena: () => object, makeFree: () => object, makeQuiz: (profile: object, saves: object) => object, onEnter?: () => void }} o */
+  /** @param {{ makeAdventure: () => object, makeArena: () => object, makeFree: () => object, makeQuiz: (profile: object, saves: object) => object, makeWorkshop: (profile: object, saves: object, profiles: object) => object, onEnter?: () => void }} o */
   constructor(o) {
     super();
     this.o = o;
@@ -50,6 +50,7 @@ export class TitleScene extends Scene {
       { id: 'who', label: p.name, icon: `heros/${p.sex === 'f' ? 'f' : 'g'}0`, disc: '#bfe6c4', go: () => this.players() },
       { id: 'quiz', label: 'Quiz', icon: 'portraits/owl', disc: '#4a74f0', go: () => this.game.scenes.push(this.o.makeQuiz(p, this.adv.saves)) },
       { id: 'arena', label: 'Arène', icon: 'portraits/minotaure', disc: '#f06a3c', go: () => this.arena(p) },
+      { id: 'workshop', label: 'Atelier', icon: 'portraits/carpenter', disc: '#36b38a', go: () => this.workshop(p) },
       { id: 'parents', label: 'Parents', disc: '#e6dcff', go: () => this.parents() },
     ];
   }
@@ -75,6 +76,12 @@ export class TitleScene extends Scene {
   arena(p) {
     const g = this.game;
     g.scenes.fade(() => g.scenes.replace(this.o.makeArena(), { profile: { ...p } }));
+  }
+
+  /** L'atelier des donjons (game/atelier/). */
+  workshop(p) {
+    const g = this.game;
+    g.scenes.fade(() => g.scenes.replace(this.o.makeWorkshop({ ...p }, this.adv.saves, this.profiles)));
   }
 
   /** Tous les mondes (game/libre.js), depuis l'Espace parents : aucune partie d'enfant n'est touchée. */

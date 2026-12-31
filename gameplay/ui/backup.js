@@ -10,6 +10,9 @@ import { openExport, openImport } from './transfer.js';
 const PLAY = 45 * 60; // temps de jeu (s) depuis la dernière copie avant de la rappeler
 const DAYS = 14; // ou nombre de jours, si on a rejoué depuis
 const SOME_PLAY = 5 * 60;
+/** Les donjons construits sur l'appareil (game/atelier/garder.js) : leur emplacement, et combien on en garde. */
+export const DUNGEONS = { slot: 'donjons', max: 12 };
+const dungeonsOf = (saves) => saves.load(DUNGEONS.slot)?.data?.list ?? [];
 
 const saveOf = (saves, id) => {
   const slot = latestSlot(saves, `p-${id}`);
@@ -33,7 +36,8 @@ export function backupData(saves, profiles) {
     const saved = saveOf(saves, p.id);
     return saved ? [{ profile: { ...p }, savedAt: saved.savedAt, save: saved.data, custom: saves.load(`custom-${p.id}`)?.data ?? [], quiz: saves.load(`quiz-${p.id}`)?.data ?? null }] : [];
   });
-  return { app: 'quest', v: 1, all };
+  const dungeons = dungeonsOf(saves);
+  return { app: 'quest', v: 1, all, ...(dungeons.length && { dungeons }) };
 }
 
 /** La dernière copie : { at (ms), played: { idProfil: temps de jeu copié } }, ou null. */
@@ -55,7 +59,15 @@ export function needsBackup(saves, profiles, now = Date.now()) {
   });
 }
 
-/** Remet les parties d'une copie (ou une seule partie exportée). Renvoie { added, skipped } ou { error }. */
+/** Remet les donjons d'une copie, sans double, tant qu'il y a de la place. Renvoie combien sont revenus. */
+function restoreDungeons(copied, saves) {
+  const here = dungeonsOf(saves);
+  const back = copied.filter((d) => d?.id && d.rooms && d.doors && Array.isArray(d.plays) && !here.some((x) => x.id === d.id)).slice(0, Math.max(0, DUNGEONS.max - here.length));
+  if (back.length) saves.save(DUNGEONS.slot, { v: 1, list: [...here, ...structuredClone(back)] });
+  return back.length;
+}
+
+/** Remet les parties d'une copie (ou une seule partie exportée). Renvoie { added, skipped, dungeons? } ou { error }. */
 export function restore(obj, saves, profiles) {
   const list = obj.all ?? [obj];
   // Déjà sur l'appareil, au moins aussi avancée : on n'en fait pas un double.
@@ -81,7 +93,7 @@ export function restore(obj, saves, profiles) {
     saves.save('copie', { ...last, played: { ...last.played, [np.id]: save.state?.playTime ?? 0 } });
     return np.name;
   });
-  return { added, skipped: list.length - todo.length };
+  return { added, skipped: list.length - todo.length, ...(obj.dungeons && { dungeons: restoreDungeons(obj.dungeons, saves) }) };
 }
 
 const listNames = (n) => (n.length > 1 ? `${n.slice(0, -1).join(', ')} et ${n.at(-1)}` : n[0]);
@@ -89,11 +101,12 @@ const listNames = (n) => (n.length > 1 ? `${n.slice(0, -1).join(', ')} et ${n.at
 /** Fenêtre « Importer » : une copie de toutes les parties, ou une seule partie. */
 export function openRestore(game, { saves, profiles, onDone = null }) {
   openImport(game, (obj) => {
-    const { error, added } = restore(obj, saves, profiles);
+    const { error, added, dungeons = 0 } = restore(obj, saves, profiles);
     if (error) return error;
     onDone?.();
     const text = !added.length ? 'Ces parties sont déjà sur cet appareil.' : added.length > 1 ? `Parties de ${listNames(added)} retrouvées !` : `Partie de ${added[0]} importée !`;
-    return () => game.scenes.push(new MessageScene(text));
+    const more = dungeons ? `${dungeons} donjon${dungeons > 1 ? 's' : ''} retrouvé${dungeons > 1 ? 's' : ''} !` : '';
+    return () => game.scenes.push(new MessageScene(more && !added.length ? more : `${text} ${more}`.trim()));
   });
 }
 
@@ -109,12 +122,12 @@ export function backupLabel(saves, profiles) {
 /** Fenêtre « Copie de sécurité » : toutes les parties dans un fichier. */
 export function openBackup(game, { saves, profiles }) {
   const data = backupData(saves, profiles);
-  if (!data.all.length) return game.scenes.push(new MessageScene('Aucune partie à copier pour le moment.'));
+  if (!data.all.length && !data.dungeons) return game.scenes.push(new MessageScene('Aucune partie à copier pour le moment.'));
   const day = new Date();
   const stamp = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
   openExport(game, data, {
     title: 'Copie de sécurité',
-    text: `Partie${data.all.length > 1 ? 's' : ''} de ${listNames(data.all.map((x) => x.profile.name))}. Gardez cette copie ailleurs que sur cet appareil. Pour la remettre : Espace parents, « Importer une partie ».`,
+    text: `${data.all.length ? `Partie${data.all.length > 1 ? 's' : ''} de ${listNames(data.all.map((x) => x.profile.name))}${data.dungeons ? ', et les donjons construits' : ''}` : 'Les donjons construits'}. Gardez cette copie ailleurs que sur cet appareil. Pour la remettre : Espace parents, « Importer une partie ».`,
     showCode: false,
     fileName: `quete-alia-${stamp}.txt`,
     note: async () => {
