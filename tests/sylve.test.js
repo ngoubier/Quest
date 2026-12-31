@@ -11,6 +11,7 @@ import { VolScene, keepFlight } from '../game/vol/VolScene.js';
 import { MinusculeScene } from '../game/minuscule/MinusculeScene.js';
 import { ArbresScene } from '../game/arbres/ArbresScene.js';
 import { CiteScene } from '../game/cite/CiteScene.js';
+import { MaisonScene } from '../game/maison/MaisonScene.js';
 import { questionsFor } from '../game/vol/calculs.js';
 import * as parcours from '../game/vol/parcours.js';
 import { readFileSync } from 'node:fs';
@@ -963,6 +964,45 @@ test('Cité sous le lac : à la porte, une seule bonne réponse, jamais deux foi
     assert.notEqual(a.k, b.k);
     for (const q of [a, b]) { assert.equal(q.at[q.k], q.answer); assert.equal(new Set(q.at).size, 3, q.text); }
   }
+});
+
+test('Maison à l’envers : ses modules reçoivent ce qu’il faut, et ses bruitages existent', async () => {
+  let opts = null, record = null;
+  const state = new GameState();
+  state.quiz.level = { francais: 2, maths: -2 };
+  state.setCounter('maison_lights', 7);
+  state.setCounter('maison_stars', 2);
+  const scene = new MaisonScene({ state, load: async () => [{ openScreen: (o) => ((record = o), { root: {}, host: { remove() {} } }) }, { openHouse: (r, o) => ((opts = o), { close() {} }) }] });
+  Object.assign(scene, { game: { audio: {} }, manager: { stack: [scene] } });
+  scene.enter();
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(opts.age, state.effectiveAge('maths'));
+  assert.deepEqual(record, { best: 7, stars: 2 });
+  const code = readFileSync(new URL('../game/maison/maison.js', import.meta.url), 'utf8');
+  const names = [...code.matchAll(/'(house_\w+)'/g)].map((m) => m[1]);
+  assert.ok(names.length > 15);
+  for (const name of names) assert.ok(SFX[name], name);
+});
+
+test('Maison à l’envers : la bille arrive toujours, les heures suivent l’âge, douze chaussettes', async () => {
+  const paint = new Proxy({}, { get: (o, k) => (k === 'getImageData' || k === 'createImageData' ? (_x, _y, w = _x, h = _y) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k in o ? o[k] : () => paint) });
+  globalThis.document ??= { createElement: () => ({ getContext: () => paint, style: {} }) };
+  const { LABY, ROOMS, SOCKS, HEURES, hoursFor } = await import('../game/maison/pieces.js');
+  const { solve } = await import('../game/maison/bille.js');
+  const { starsFor } = await import('../game/maison/maison.js');
+  const { best, dead } = solve(new Set(LABY.murs), LABY.but, LABY.depart);
+  assert.deepEqual({ best, dead }, { best: 5, dead: 0 }, 'cinq leviers au plus court, aucune impasse');
+  assert.equal(SOCKS.length, 12);
+  assert.equal(ROOMS.reduce((n, r) => n + r.socks.length, 0), 12);
+  for (const age of [6, 7, 8, 9, 10]) for (const list of HEURES[age]) for (const [h, m, text] of list) {
+    assert.ok(h >= 1 && h <= 12 && m % 5 === 0 && m < 60, text);
+    if (age === 6) assert.equal(m, 0, 'des heures pile à 6 ans');
+    const now = /Il est (\d+) h (\d+)\..* dans (\d+) min/.exec(text), said = /^(\d+) h (\d+)$/.exec(text);
+    if (now) { const t = +now[1] * 60 + +now[2] + +now[3]; assert.deepEqual([Math.floor(t / 60) % 12, t % 60], [h % 12, m], text); }
+    if (said) assert.deepEqual([said[1] % 12, +said[2]], [h % 12, m], text);
+  }
+  assert.equal(hoursFor(14).length, 2, 'un âge hors du tableau marche aussi');
+  assert.deepEqual([0, 5, 6, 10, 11, 12].map(starsFor), [1, 1, 2, 2, 3, 3]);
 });
 
 test('Grand vol : tout est à portée d’Azurine, et chaque calcul a une seule bonne réponse', () => {

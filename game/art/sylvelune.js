@@ -3,7 +3,7 @@
 import { paintMap, poly, ell, box, stroke } from './royaume.js';
 
 const SKY = {
-  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176], sy_vol: [140, 170, 238] },
+  land: { sylve: [226, 158, 206], sy_lac: [128, 196, 220], sy_ecole: [158, 140, 226], sy_marais: [112, 150, 112], sy_iles: [190, 212, 250], sy_tour: [92, 72, 124], sy_jardin: [150, 206, 128], sy_arbres: [108, 178, 156], sy_plage: [250, 222, 176], sy_vol: [140, 170, 238], sy_maison: [214, 168, 226] },
   sand: () => [222, 212, 250],
   near: () => 0,
   sea: [[38, 30, 88], [58, 48, 122], [104, 92, 184], [206, 198, 255]],
@@ -206,6 +206,34 @@ const ART = {
     ell(c, -10.2, -2.6, 1.5, 2.4, '#ffd98a');
     for (const [x, y] of [[-1, -19], [-16, -13], [2, -4.6], [17.4, -26]]) glow(c, x, y, 0.8, 0.8);
   },
+  // la maison à l'envers : posée sur son toit, la porte en l'air, la fumée qui descend
+  sy_maison(c) {
+    ell(c, 0, 0, 17, 2.8, 'rgba(50,20,60,.32)');
+    c.save();
+    c.translate(0, -15);
+    c.rotate(0.09);
+    // le toit, la pointe dans l'herbe
+    poly(c, '#c4372f', [[-15, -1], [0, 15], [1.5, 15], [3, -1]]);
+    poly(c, '#8e2430', [[3, -1], [1.5, 15], [15, -1]]);
+    box(c, -10.4, 3, 3.6, 7.4, '#8a5a50');
+    box(c, -11.2, 9, 5.2, 1.8, '#6a4244');
+    for (const [y, a, b] of [[3, -11, 2.8], [7, -7.4, 2.4], [11, -3.8, 1.9]]) stroke(c, 'rgba(255,220,190,.5)', 0.6, (k) => { k.moveTo(a, y); k.lineTo(b, y); });
+    // les murs, le plancher tout en haut
+    box(c, -12, -17, 15, 16, '#ffe7b0');
+    box(c, 3, -17, 9.4, 16, '#dcb680');
+    box(c, -13.4, -19, 27, 2.6, '#7a4a3a');
+    poly(c, '#5cb070', [[-13.4, -19], [-10, -21], [-6, -19.4], [-2, -21.4], [3, -19.4], [8, -21], [13.6, -19]]);
+    // la porte, en haut ; les fenêtres
+    box(c, -3.4, -16.6, 5, 8.6, '#c4372f');
+    ell(c, 0.4, -12.6, 0.6, 0.6, '#ffc83a');
+    for (const [x, y] of [[-10, -14], [-10, -7], [5.6, -14], [5.6, -7]]) { box(c, x, y, 4.4, 4.4, '#7a4a3a'); box(c, x + 0.7, y + 0.7, 3, 3, '#ffd86a'); }
+    c.restore();
+    // la fumée descend, une chaussette s'échappe
+    for (const [x, y, r] of [[-13.6, -2.2, 2], [-16.6, -1.2, 1.5], [-19, -0.6, 1]]) ell(c, x, y, r, r * 0.8, 'rgba(255,250,255,.85)');
+    poly(c, '#2f7fc0', [[14, -26], [17.4, -26.6], [18, -21.4], [21, -19.6], [19.8, -17.2], [15, -19.4]]);
+    poly(c, '#ffd24a', [[14, -26], [17.4, -26.6], [17.6, -24.8], [14.2, -24.2]]);
+    glow(c, -4, -36, 0.8, 0.8);
+  },
   // les îles volantes, le pont de nuage et un petit dragon
   sy_iles(c) {
     ell(c, 0, 0, 18, 2.4, 'rgba(60,70,130,.28)');
@@ -315,6 +343,7 @@ export function paintSylvelune(r, zone, { open, lantern, ...view }) {
       road('sylve', 'sy_jardin', 0, lit('sy_jardin'));
       road('sylve', 'sy_arbres', 0, lit('sy_arbres'));
       road('sy_ecole', 'sy_lac', 0.06, lit('sy_lac'));
+      road('sy_lac', 'sy_maison', 0.05, lit('sy_maison'));
       road('sy_ecole', 'sy_plage', 0.06, lit('sy_plage'));
       road('sy_ecole', 'sy_marais', 0.06, lit('sy_marais'));
       road('sy_ecole', 'sy_tour', 0, open.has('sy_tour') ? '#e0a8ff' : '#7a5a9c');
