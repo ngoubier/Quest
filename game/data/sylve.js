@@ -12,6 +12,7 @@ import { MINUSCULE_QUESTS } from './sylve-minuscule.js';
 import { DAUPHIN_MAPS, DAUPHIN_QUESTS } from './sylve-dauphin.js';
 import { ARBRES_QUESTS } from './sylve-arbres.js';
 import { CITE_QUESTS } from './sylve-cite.js';
+import { MAISON_QUESTS } from './sylve-maison.js';
 
 export const SYLVE_ITEMS = {
   spell_grow: {
@@ -157,6 +158,7 @@ export const SYLVE_QUESTS = [
   ...DAUPHIN_QUESTS,
   ...ARBRES_QUESTS,
   ...CITE_QUESTS,
+  ...MAISON_QUESTS,
 ];
 
 // ----------------------------------------------------------------- potions
@@ -450,7 +452,7 @@ const WIZARD = {
         },
         { setFlag: 'sy_feather' },
         { startQuest: 'iles' },
-        { say: 'Il t’emmènera sur les îles volantes. Là-haut vit un vieil ami, Zéphyrin. Dis-lui bonjour, et rends-lui son parapluie... Ah non, je l’ai perdu.' },
+        { say: ['Il t’emmènera sur les îles volantes. Là-haut vit un vieil ami, Zéphyrin. Dis-lui bonjour, et rends-lui son parapluie... Ah non, je l’ai perdu.', 'Et si tu passes devant chez Mamie Zigzag, tiens-toi bien : sa maison a attrapé le hoquet, elle se retourne sans arrêt ! Cherche « La maison à l’envers » sur ta carte.'] },
       ],
     },
     { when: { quest: 'iles', status: 'none' }, do: [{ say: ['Le marais est libre, grâce à toi ! Roselle m’a envoyé un pot de sa soupe. Je crois que je vais la donner aux plantes.', 'Un coffre brillait dans la clairière de Gobe-Lune, m’a-t-elle dit. L’as-tu ouvert ? Rapporte-moi ce qu’il y a dedans !'] }] },

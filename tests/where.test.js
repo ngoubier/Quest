@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { MinusculeScene, keepGarden } from '../game/minuscule/MinusculeScene.js';
 import { ArbresScene, keepNest } from '../game/arbres/ArbresScene.js';
 import { CiteScene, keepCity } from '../game/cite/CiteScene.js';
+import { MaisonScene, keepHouse } from '../game/maison/MaisonScene.js';
 import { AdventureScene, GameState, QuestSystem, WorldMapScene, planMarks, doorTo } from '../gameplay/index.js';
 import { MAPS, QUESTS } from '../game/data/index.js';
 import { VolScene, keepFlight } from '../game/vol/VolScene.js';
@@ -184,6 +185,32 @@ test('Lac de lune : la cité s’ouvre quand le petit d’Étoile est retrouvé,
   assert.equal(marks(), undefined);
   assert.equal(keepCity(state, { lights: 60, stars: 3 }), 10);
   assert.deepEqual([state.counter('cite_lights'), state.counter('cite_stars')], [60, 3]);
+});
+
+test('Maison à l’envers : elle s’ouvre quand le marais est libre, « Nouveau », et se rejoue', () => {
+  const house = SYLVE_NODES.find((n) => n.id === 'sy_maison');
+  const adv = adventure('sylve');
+  const { state } = adv;
+  state.setFlag('world_open');
+  const scenes = [];
+  adv.hero = { x: 100, y: 200 };
+  adv.parentSettings = () => ({});
+  adv.game = { ...adv.game, debug: {}, audio: { play() {} }, scenes: { push: (s) => scenes.push(s), fade: (f) => f() } };
+  const marks = () => adv.placeMarks(SYLVE_MAP).sy_maison;
+  assert.equal(marks(), undefined, 'fermée : aucun repère');
+  state.quests.marais = { status: 'done', step: 9 };
+  assert.deepEqual(marks(), { kind: '!', text: 'Nouveau' });
+  adv.openWorldMap();
+  scenes.pop().cfg.onTravel(house);
+  assert.ok(scenes.at(-1) instanceof MaisonScene);
+  assert.equal(marks().kind, '?');
+  assert.equal(keepHouse(state, { lights: 6, stars: 2 }), 20);
+  adv.quests.evaluate();
+  assert.equal(state.quests.maison.status, 'done');
+  assert.equal(marks(), undefined);
+  assert.equal(keepHouse(state, { lights: 12, stars: 3 }), 10);
+  assert.equal(keepHouse(state, { lights: 0, stars: 1 }), 0, 'une partie moins bonne ne retire rien');
+  assert.deepEqual([state.counter('maison_lights'), state.counter('maison_stars')], [12, 3]);
 });
 
 test('Grand vol : son point s’ouvre après la tour, « Nouveau » jusqu’au premier envol, et il se refait', () => {
