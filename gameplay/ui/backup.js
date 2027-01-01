@@ -1,4 +1,5 @@
 import { latestSlot } from '../profiles.js';
+import { quizAnswers } from '../quiz/practice.js';
 import { MessageScene } from './message.js';
 import { openExport, openImport } from './transfer.js';
 
@@ -10,6 +11,8 @@ import { openExport, openImport } from './transfer.js';
 const PLAY = 45 * 60; // temps de jeu (s) depuis la dernière copie avant de la rappeler
 const DAYS = 14; // ou nombre de jours, si on a rejoué depuis
 const SOME_PLAY = 5 * 60;
+const QUIZ = 150; // ou nombre de réponses au Quiz
+const SOME_QUIZ = 20;
 /** Les donjons construits sur l'appareil (game/atelier/garder.js) : leur emplacement, et combien on en garde. */
 export const DUNGEONS = { slot: 'donjons', max: 12 };
 const dungeonsOf = (saves) => saves.load(DUNGEONS.slot)?.data?.list ?? [];
@@ -18,6 +21,7 @@ const saveOf = (saves, id) => {
   const slot = latestSlot(saves, `p-${id}`);
   return slot ? saves.load(slot) : null;
 };
+const quizOf = (saves, id) => saves.load(`quiz-${id}`);
 const played = (saved) => saved?.data?.state?.playTime ?? 0;
 
 /** Demande à l'appareil de garder les parties. true : accordé ; false : refusé ; null : impossible à savoir. */
@@ -34,17 +38,19 @@ export async function keepData(storage = globalThis.navigator?.storage) {
 export function backupData(saves, profiles) {
   const all = profiles.list().flatMap((p) => {
     const saved = saveOf(saves, p.id);
-    return saved ? [{ profile: { ...p }, savedAt: saved.savedAt, save: saved.data, custom: saves.load(`custom-${p.id}`)?.data ?? [], quiz: saves.load(`quiz-${p.id}`)?.data ?? null }] : [];
+    const quiz = quizOf(saves, p.id);
+    // Un enfant peut n'avoir joué qu'au Quiz : `save` est alors null.
+    return saved || quiz ? [{ profile: { ...p }, savedAt: (saved ?? quiz).savedAt, save: saved?.data ?? null, custom: saves.load(`custom-${p.id}`)?.data ?? [], quiz: quiz?.data ?? null }] : [];
   });
   const dungeons = dungeonsOf(saves);
   return { app: 'quest', v: 1, all, ...(dungeons.length && { dungeons }) };
 }
 
-/** La dernière copie : { at (ms), played: { idProfil: temps de jeu copié } }, ou null. */
+/** La dernière copie : { at (ms), played: { idProfil: temps de jeu copié }, quiz: { idProfil: réponses copiées } }, ou null. */
 export const lastBackup = (saves) => saves.load('copie')?.data ?? null;
 
 export function markBackup(saves, data, now = Date.now()) {
-  saves.save('copie', { at: now, played: Object.fromEntries(data.all.map((x) => [x.profile.id, x.save.state?.playTime ?? 0])) });
+  saves.save('copie', { at: now, played: Object.fromEntries(data.all.map((x) => [x.profile.id, x.save?.state?.playTime ?? 0])), quiz: Object.fromEntries(data.all.map((x) => [x.profile.id, quizAnswers(x.quiz)])) });
 }
 
 /** Faut-il rappeler de faire une copie ? Oui si un enfant a assez joué depuis la dernière. */
@@ -55,7 +61,8 @@ export function needsBackup(saves, profiles, now = Date.now()) {
     const t = played(saveOf(saves, p.id));
     const before = last?.played?.[p.id] ?? 0;
     const since = t < before ? t : t - before; // aventure recommencée : on repart de zéro
-    return since >= PLAY || (old && since >= SOME_PLAY);
+    const quiz = quizAnswers(quizOf(saves, p.id)?.data) - (last?.quiz?.[p.id] ?? 0);
+    return since >= PLAY || quiz >= QUIZ || (old && (since >= SOME_PLAY || quiz >= SOME_QUIZ));
   });
 }
 
@@ -72,7 +79,7 @@ export function restore(obj, saves, profiles) {
   const list = obj.all ?? [obj];
   // Déjà sur l'appareil, au moins aussi avancée : on n'en fait pas un double.
   const here = (x) => {
-    const mine = x.savedAt && profiles.get(x.profile.id) && saveOf(saves, x.profile.id);
+    const mine = x.savedAt && profiles.get(x.profile.id) && (x.save ? saveOf : quizOf)(saves, x.profile.id);
     return !!mine && mine.savedAt >= x.savedAt;
   };
   const todo = list.filter((x) => !here(x));
@@ -84,13 +91,13 @@ export function restore(obj, saves, profiles) {
     for (let i = 2; names.includes(name); i++) name = `${x.profile.name} ${i}`;
     const np = profiles.add({ name, age: x.profile.age, sex: x.profile.sex });
     const save = structuredClone(x.save);
-    if (save.state?.profile) save.state.profile = { ...save.state.profile, id: np.id, name: np.name };
-    saves.save(profiles.slot(np.id), save);
+    if (save?.state?.profile) save.state.profile = { ...save.state.profile, id: np.id, name: np.name };
+    if (save) saves.save(profiles.slot(np.id), save);
     if (x.custom?.length) saves.save(`custom-${np.id}`, x.custom);
     if (x.quiz) saves.save(`quiz-${np.id}`, x.quiz);
     // Elle vient d'une copie : pas de rappel tout de suite.
     const last = lastBackup(saves) ?? { at: Date.now(), played: {} };
-    saves.save('copie', { ...last, played: { ...last.played, [np.id]: save.state?.playTime ?? 0 } });
+    saves.save('copie', { ...last, played: { ...last.played, [np.id]: save?.state?.playTime ?? 0 }, quiz: { ...last.quiz, [np.id]: quizAnswers(x.quiz) } });
     return np.name;
   });
   return { added, skipped: list.length - todo.length, ...(obj.dungeons && { dungeons: restoreDungeons(obj.dungeons, saves) }) };

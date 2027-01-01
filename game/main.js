@@ -206,6 +206,7 @@ game.pictures.preload('heros/');
 
 const nearSigns = new NearSigns();
 const bank = frenchSchoolBank();
+const makePractice = (profile, saves) => new Practice({ bank, content: { ...QCM, topics: QCM.TOPICS }, saves, profile }); // progrès du Quiz, aussi pour l'Espace parents
 const config = () => ({
   maps: MAPS,
   legend: LEGEND,
@@ -213,6 +214,7 @@ const config = () => ({
   decor: DECOR_KINDS, // mobilier des cartes (gameplay/decor.js)
   quests: QUESTS,
   questionBank: bank,
+  makePractice,
   toChoice: (q) => QCM.toChoice(q, { rng: Math.random, questions: bank.questions }), // au doigt : pas de clavier
   startMap: 'overworld',
   hud, // objet partagé : sa hauteur suit l'orientation de l'écran
@@ -285,7 +287,7 @@ const makeWorkshop = (player, saves, profiles) =>
     onLeave: () => (views.hide(), game.scenes.replace(title())),
   });
 // Mode Quiz : les questions du jeu, par classe et par thème (gameplay/ui/QuizModeScene.js).
-const makeQuiz = (profile, saves) => new QuizModeScene({ profile, practice: new Practice({ bank, content: { ...QCM, topics: QCM.TOPICS }, saves, profile }) });
+const makeQuiz = (profile, saves, onPlayer) => new QuizModeScene({ profile, onPlayer, practice: makePractice(profile, saves) });
 
 // ------------------------------------------------------------------ écran d'accueil (game/accueil.js)
 // La vue 3D se prépare pendant l'accueil et l'histoire en images.

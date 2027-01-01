@@ -1,6 +1,6 @@
 {
   "name": "quest",
-  "version": "1.63.1",
+  "version": "1.64.0",
   "private": true,
   "description": "Quest Engine — moteur 2D d'aventure (type Zelda) réutilisable",
   "type": "module",

@@ -1,23 +1,40 @@
 import { createRng } from '../../engine/index.js';
 import { SUBJECTS } from './QuestionBank.js';
+import { dayKey } from './daily.js';
 
 // MODE QUIZ, sans l'aventure : les questions d'une classe, par matière et par thème, toujours en choix multiples.
 // À côté des matières, des modes (« En images », « Écoute l'anglais ») ont leurs propres questions et thèmes.
 // `content` : { topics, topicOf, makeFor, toChoice, makeModes } (voir content/quiz/qcm.js).
 // Un thème est adapté à la classe : on commence par ce qui est nouveau dans cette classe, puis on révise.
-// Les progrès ont leur propre sauvegarde, `quiz-<profil>` : { ok: [identifiants réussis], missed: { id: question } }.
+// Les progrès ont leur propre sauvegarde, `quiz-<profil>`, écrite après chaque réponse :
+// { ok: [identifiants réussis], missed: { id: question }, days: { '2027-01-02': { '8:maths': [réponses, justes] } } }.
+// `days` : par classe (l'âge) et par matière ou mode ; au-delà d'un an, tout est ajouté au jour OLD.
 
 const MAX_MISSED = 60;
+const MAX_DAYS = 366;
+const ENOUGH = 10; // réponses : en dessous, un pourcentage ne veut rien dire
+const OLD = '0000-00-00'; // réponses de plus d'un an
 const PARENTS = 3; // questions des parents en tête d'une série, au plus
+
+/** Nombre de réponses données dans le Quiz, d'après sa sauvegarde. */
+export const quizAnswers = (data) => Object.values(data?.days ?? {}).reduce((n, d) => n + Object.values(d).reduce((a, [k]) => a + k, 0), 0);
+
+/** Le jour du calendrier, `back` jours avant `now` (à midi : sans effet du changement d'heure). */
+function dayBefore(now, back) {
+  const d = new Date(now);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - back, 12);
+}
 
 export class Practice {
   constructor({ bank, content, saves, profile, rng = createRng(Date.now() % 1e9) }) {
     Object.assign(this, { bank, content, saves, rng });
+    this.age = profile.age ?? 8;
     this.modes = content.makeModes(bank);
     this.slot = `quiz-${profile.id}`;
     this.custom = saves?.load(`custom-${profile.id}`)?.data ?? []; // questions des parents : dans « Tout mélanger » de leur matière
     const kept = saves?.load(this.slot)?.data;
     this.ok = new Set(kept?.ok ?? []);
+    this.days = { ...kept?.days };
     this.missed = new Map(Object.entries(kept?.missed ?? {}).filter(([id, q]) => !q.custom || this.custom.some((c) => c.id === id))); // un parent a pu supprimer la sienne
   }
 
@@ -79,7 +96,7 @@ export class Practice {
       if (!c || out.some((o) => o.id === c.id)) continue;
       // Au CP, trois réponses au plus : moins à lire.
       const choices = age === 6 && c.choices?.length > 3 ? [c.answer, ...c.choices.filter((x) => x !== c.answer).slice(0, 2)] : c.choices;
-      out.push({ ...c, ...(choices && { choices }), age });
+      out.push({ ...c, ...(choices && { choices }), age, part: this.modes[subject] ? subject : c.subject });
     }
     return out;
   }
@@ -89,14 +106,73 @@ export class Practice {
     return [...this.missed.values()].filter((q) => !age || !q.age || q.age === age).slice(0, count);
   }
 
-  /** Retient une série : une erreur se revoit jusqu'à ce qu'elle soit réussie. */
-  record(results) {
+  /** Retient des réponses : une erreur se revoit jusqu'à ce qu'elle soit réussie. */
+  record(results, now = Date.now()) {
+    const day = (this.days[dayKey(now)] ??= {});
     for (const r of results) {
+      const part = r.question?.part ?? r.question?.subject;
+      if (part) {
+        const sum = (day[`${r.question.age ?? this.age}:${part}`] ??= [0, 0]);
+        sum[0]++;
+        if (r.ok) sum[1]++;
+      }
       this.missed.delete(r.id);
       if (!r.ok) this.missed.set(r.id, r.question);
       else if (!r.id.startsWith('gen:')) this.ok.add(r.id);
     }
     while (this.missed.size > MAX_MISSED) this.missed.delete(this.missed.keys().next().value);
-    this.saves?.save(this.slot, { ok: [...this.ok], missed: Object.fromEntries(this.missed) });
+    this._fold(now);
+    this.saves?.save(this.slot, { ok: [...this.ok], missed: Object.fromEntries(this.missed), days: this.days });
+  }
+
+  /** Les jours de plus d'un an deviennent un seul total. */
+  _fold(now) {
+    const limit = dayKey(dayBefore(now, MAX_DAYS));
+    for (const k of Object.keys(this.days)) {
+      if (k >= limit || k === OLD) continue;
+      const old = (this.days[OLD] ??= {});
+      for (const [id, [n, ok]] of Object.entries(this.days[k])) old[id] = [(old[id]?.[0] ?? 0) + n, (old[id]?.[1] ?? 0) + ok];
+      delete this.days[k];
+    }
+  }
+
+  /** Réponses du jour `from` au jour `to` compris (null : sans limite), dans une classe et une matière au choix : { n, ok }. */
+  answers({ from = null, to = null, age = null, part = null } = {}) {
+    const out = { n: 0, ok: 0 };
+    for (const [day, parts] of Object.entries(this.days)) {
+      if ((from && day < from) || (to && day > to)) continue;
+      for (const [id, [n, ok]] of Object.entries(parts)) {
+        const [a, p] = id.split(':');
+        if ((age && Number(a) !== age) || (part && p !== part)) continue;
+        out.n += n;
+        out.ok += ok;
+      }
+    }
+    return out;
+  }
+
+  /** Les `count` derniers jours, le plus ancien d'abord : { date, n, ok }. */
+  lastDays(count = 7, now = Date.now()) {
+    return Array.from({ length: count }, (_, k) => {
+      const date = dayBefore(now, count - 1 - k);
+      return { date, ...this.answers({ from: dayKey(date), to: dayKey(date) }) };
+    });
+  }
+
+  /** Les `count` dernières semaines, du lundi au dimanche, la plus ancienne d'abord : { date (lundi), n, ok }. */
+  lastWeeks(count = 6, now = Date.now()) {
+    const monday = (new Date(now).getDay() + 6) % 7; // jours depuis lundi
+    return Array.from({ length: count }, (_, k) => {
+      const back = monday + 7 * (count - 1 - k);
+      const date = dayBefore(now, back);
+      return { date, ...this.answers({ from: dayKey(date), to: dayKey(dayBefore(now, back - 6)) }) };
+    });
+  }
+
+  /** Une matière dans une classe : { n, ok } depuis le début ; `rate` : les 4 dernières semaines, `before` : avant (null s'il y a trop peu de réponses). */
+  trend(age, part, now = Date.now()) {
+    const rate = ({ n, ok }) => (n >= ENOUGH ? ok / n : null);
+    const from = dayKey(dayBefore(now, 27));
+    return { ...this.answers({ age, part }), rate: rate(this.answers({ age, part, from })), before: rate(this.answers({ age, part, to: dayKey(dayBefore(now, 28)) })) };
   }
 }

@@ -25,9 +25,10 @@ export class QuizScene extends Scene {
    * @param {object} o
    * @param {{ left: () => number, spend: () => boolean }} [o.hints]
    *   indices du jeu (compteur) : 2 au plus par question, chacun coûte 1 indice
+   * @param {(res: object) => void} [o.onAnswer]  après chaque réponse (mode Quiz : rien n'est perdu si on ferme le jeu)
    * @param {boolean} [o.quittable]  mode Quiz : une croix arrête la série avant la fin, et les questions se feuillettent
    */
-  constructor({ questions, speaker = null, portrait = null, onDone = null, hints = null, quittable = false }) {
+  constructor({ questions, speaker = null, portrait = null, onDone = null, onAnswer = null, hints = null, quittable = false }) {
     super();
     this.hints = hints;
     this.transparent = true;
@@ -35,6 +36,7 @@ export class QuizScene extends Scene {
     this.speaker = speaker;
     this.portrait = portrait;
     this.onDone = onDone;
+    this.onAnswer = onAnswer;
     this.rng = createRng(Date.now() % 1e9);
     this.results = [];
     this.pages = []; // état de chaque question déjà vue
@@ -419,6 +421,7 @@ export class QuizScene extends Scene {
     const ok = checkAnswer(q, value);
     this.res = { id: q.id, subject: q.subject, ok, given: value, prompt: describe(q.source ?? q), answer: q.answer, hints: this.hintLevel ?? 0, question: JSON.parse(JSON.stringify(q.source ?? q)) };
     this.results.push(this.res);
+    this.onAnswer?.(this.res);
     this.hintMsg = '';
     this.field.close();
     this.phase = 'feedback';
@@ -872,7 +875,7 @@ export class QuizScene extends Scene {
 }
 
 /** Texte de la question pour le bilan des parents (image décrite). */
-function describe(q) {
+export function describe(q) {
   const img = q.image;
   if (q.type === 'dictation') return `Dictée : « ${q.answer} »`;
   if (!img) return q.prompt;

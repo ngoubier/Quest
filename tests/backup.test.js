@@ -97,6 +97,26 @@ test('Rappel : après 45 min de jeu, ou 14 jours si on a rejoué', () => {
   assert.equal(due(), true);
 });
 
+test('Copie : un enfant qui n’a joué qu’au Quiz est copié aussi, et le rappel vient après 150 réponses', async () => {
+  const a = device();
+  const lou = a.profiles.add({ name: 'Lou', age: 7 });
+  const quiz = (n) => a.saves.save(`quiz-${lou.id}`, { ok: ['geo-seine'], missed: {}, days: { '2027-01-01': { '7:maths': [n, 20] } } });
+  quiz(40);
+  assert.equal(needsBackup(a.saves, a.profiles), false);
+  quiz(160);
+  assert.equal(needsBackup(a.saves, a.profiles), true);
+  const copy = await decodeTransfer(await encodeTransfer(backupData(a.saves, a.profiles)));
+  markBackup(a.saves, copy);
+  assert.equal(needsBackup(a.saves, a.profiles), false);
+  assert.deepEqual(restore(copy, a.saves, a.profiles), { added: [], skipped: 1 });
+  const b = device();
+  assert.deepEqual(restore(copy, b.saves, b.profiles).added, ['Lou']);
+  const p = b.profiles.list()[0];
+  assert.equal(b.profiles.hasGame(p.id), false);
+  assert.equal(b.saves.load(`quiz-${p.id}`).data.days['2027-01-01']['7:maths'][0], 160);
+  assert.equal(needsBackup(b.saves, b.profiles), false);
+});
+
 test('Garder les données : accordé, refusé, ou appareil sans cette fonction', async () => {
   assert.equal(await keepData({ persisted: async () => true }), true);
   assert.equal(await keepData({ persisted: async () => false, persist: async () => false }), false);
