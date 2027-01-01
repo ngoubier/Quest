@@ -47,7 +47,7 @@ export const EXPLICATIONS = {
   'fr-intrus-vetements': 'La fourchette sert à manger. Les autres se portent sur soi.',
   'fr-intrus-metiers': 'La montagne est un paysage. Les autres sont des métiers.',
   'fr-synonyme-content': 'Deux mots qui veulent dire presque la même chose sont des synonymes.',
-  'fr-syn-rapide': 'Faire les choses rapidement, c’est les faire vite. « Lent » est le contraire.',
+  'fr-syn-rapide': 'Un geste vif est un geste rapide. « Lent » est le contraire.',
   'fr-syn-maison': 'Une habitation est un endroit où l’on habite, comme une maison.',
   'fr-syn-beau': '« Beau » et « joli » sont des synonymes. « Laid » est le contraire.',
   'fr-syn-peur': 'Craindre quelque chose, c’est en avoir peur.',

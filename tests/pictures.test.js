@@ -65,3 +65,21 @@ test('Images fabriquées : la réponse se lit bien sur l’image', () => {
 test('Texte : un « ? » ne se retrouve jamais seul à la ligne', () => {
   for (let w = 5; w < 40; w++) for (const l of wrapText('La flèche veut dire « est mangé par ». Qui manque ?', w, (s) => s.length)) assert.ok(!/^[?!:;»]/.test(l) && !/«$/.test(l), l);
 });
+
+test('Images : à la réponse, elles se complètent sans changer de taille', () => {
+  for (const q of QUESTIONS_IMAGES) {
+    const [ask, done] = [false, true].map((solved) => {
+      const { r, texts } = fake();
+      return { used: drawPicture(r, q.image, 100, 10, { w: 170, h: 118, solved }), texts };
+    });
+    assert.equal(done.used, ask.used, q.id);
+    assert.ok(!done.texts.includes('?'), `${q.id} garde son « ? »`);
+    const { city, river, mountain, sea } = q.image;
+    const name = city ?? river ?? mountain ?? sea;
+    if (name) assert.ok(done.texts.includes(name), `${q.id} n’écrit pas ${name}`);
+  }
+});
+
+test('Images : les questions ne parlent jamais de repère rouge ou vert', () => {
+  for (const q of QUESTIONS_IMAGES) if (!q.image.flag) assert.ok(!/rouge|vert(e|s)?\b/.test(q.prompt), q.prompt);
+});

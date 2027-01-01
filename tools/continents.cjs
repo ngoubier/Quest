@@ -18,6 +18,7 @@ for(const f of tj.feature(topo,topo.objects.countries).features){
   if(['250','528','578','620','724','826'].includes(id)){ // territoires loin de l'Europe
    if(y<13&&x<-50&&x>-56)k='ameriqueSud';else if(x<-50)k='ameriqueNord';else if(y<30&&x>40)k='afrique';else if(y<37&&x<-10)k='afrique';}
   if(id==='840'&&y<25&&x<-150)k='oceanie';
+  if(id==='360'&&x>134&&y<0)k='oceanie'; // Nouvelle-Guinée : l'île entière est en Océanie
   if((id==='643'||id==='398'))k='coupe';
   out.push({type:'Feature',properties:{k},geometry:{type:'Polygon',coordinates:p}})}}
 console.log('ignorés',[...miss].join());

@@ -134,7 +134,7 @@ QUESTIONS_FR.push(
   T2('fr-fem-lion', 'francais', [7, 8], 'Un lion, une …', 'lionne'),
   T2('fr-fem-boulanger', 'francais', [7, 8], 'Un boulanger, une …', 'boulangère', { strictAccents: true }),
   T2('fr-fem-chien', 'francais', [7, 8], 'Un chien, une …', 'chienne'),
-  C2('fr-syn-rapide', 'francais', [9, 10], 'Quel mot veut dire la même chose que « rapide » ?', ['vite', 'lent', 'calme'], 'vite'),
+  C2('fr-syn-rapide', 'francais', [9, 10], 'Quel mot veut dire la même chose que « rapide » ?', ['vif', 'lent', 'calme'], 'vif'),
   C2('fr-syn-maison', 'francais', [9, 10], 'Quel mot veut dire la même chose que « maison » ?', ['habitation', 'jardin', 'voiture'], 'habitation'),
   C2('fr-famille-dent', 'francais', [8, 9], 'Quel mot est de la même famille que « dent » ?', ['dentiste', 'danser', 'dindon'], 'dentiste'),
   C2('fr-famille-terre', 'francais', [8, 9], 'Quel mot est de la même famille que « terre » ?', ['terrain', 'tirer', 'taire'], 'terrain'),

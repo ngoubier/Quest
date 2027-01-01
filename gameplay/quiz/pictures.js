@@ -3,7 +3,7 @@ import { FRANCE, VOISINS, CONTINENTS } from '../../content/quiz/cartes.js';
 // IMAGES DES QUESTIONS, dessinées par le jeu (aucun fichier). Une question : `image: { ... }`
 //   { clock: [h, m] }                       horloge à aiguilles
 //   { money: [2, 1, 0.5, 10] }              pièces et billets en euros
-//   { map: 'france', city | river | mountain | sea: nom }   carte de France, le lieu demandé en rouge
+//   { map: 'france', city | river | mountain | sea: nom }   carte de France, le lieu demandé en violet
 //   { map: 'monde', continent | ocean: nom }                carte du monde, une couleur par continent, le lieu demandé porte un « ? »
 //   { timeline: [[image, nom], ...], ask: n }               frise du temps, la case n cachée
 //   { chain: ['🌿', '🐛', '🐦'], ask: n }                    chaîne alimentaire (la flèche veut dire « est mangé par »)
@@ -13,12 +13,13 @@ import { FRANCE, VOISINS, CONTINENTS } from '../../content/quiz/cartes.js';
 //   { bars: [['lundi', 3], ...] }           graphique en barres
 //   { flag: 'France' }                      drapeau
 //   { compass: 'est' }                      rose des vents, une direction à nommer ('nord-est' : huit directions)
-//   { compass: 'est', turn: true }          la flèche rouge est connue, on demande une autre direction (N reste écrit)
+//   { compass: 'est', turn: true }          la flèche violette est connue, on demande une autre direction (N reste écrit)
 // drawPicture(r, img, cx, top, { w, h, solved }) dessine dans w × h au plus et renvoie la hauteur utilisée.
-// solved : la réponse est connue ; la carte du monde écrit alors le nom de tous les continents.
+// solved : la réponse est connue ; l'image se complète (noms, case cachée, nombre, directions) sans changer de taille.
 
 const EMOJI = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',system-ui,sans-serif";
-const RED = '#e8342a';
+const MARK = '#6d35e0'; // violet : ni rouge ni vert, ce sont les couleurs des réponses
+const BARS = ['#4a90d8', '#f0b03a', '#9a6ad0', '#a9744a', '#5a6a8a'];
 const INK = '#2a2030';
 const PAPER = '#fbf6e8';
 
@@ -91,7 +92,7 @@ export const FLAGS = {
 };
 
 /** Une image qui gagne à être grande (carte, frise...) : l'écran large lui réserve une moitié. */
-export const isBig = (img) => !!img && typeof img === 'object' && !img.clock && !img.money;
+export const isBig = (img) => !!img && typeof img === 'object';
 
 const points = new Map();
 const parse = (str) => points.get(str) ?? points.set(str, str.split(' ').map((p) => p.split(',').map(Number))).get(str);
@@ -125,7 +126,7 @@ const label = (c, text, x, y, size, color = INK, font = 'Nunito, system-ui, sans
   c.fillStyle = color;
   c.fillText(text, x, y);
 };
-const question = (c, x, y, rad = 6, color = RED) => {
+const question = (c, x, y, rad = 6, color = MARK) => {
   disc(c, x, y, rad, color, '#ffffff', 1);
   label(c, '?', x, y + rad * 0.08, rad * 1.5, '#ffffff');
 };
@@ -133,12 +134,21 @@ const question = (c, x, y, rad = 6, color = RED) => {
 const PAINT = {
   clock(c, img, cx, top, w, h) {
     const [hh, m] = img.clock;
-    const R = Math.min(22, h / 2);
+    const R = Math.min(h, w) / 2;
+    const u = R / 22;
     const y = top + R;
-    disc(c, cx, y, R, PAPER, '#333', 2);
+    disc(c, cx, y, R - 1, PAPER, '#333', 2);
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 30) * Math.PI;
+      const t = i % 5 ? 1.3 * u : 2.4 * u;
+      c.strokeStyle = '#333';
+      c.lineWidth = i % 5 ? 0.5 : 1.1;
+      path(c, [[cx + Math.cos(a) * (R - 2), y + Math.sin(a) * (R - 2)], [cx + Math.cos(a) * (R - 2 - t), y + Math.sin(a) * (R - 2 - t)]]);
+      c.stroke();
+    }
     for (let i = 1; i <= 12; i++) {
       const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
-      label(c, String(i), cx + Math.cos(a) * (R - 6), y + Math.sin(a) * (R - 6), 5, '#333');
+      label(c, String(i), cx + Math.cos(a) * (R - 7.5 * u), y + Math.sin(a) * (R - 7.5 * u), 5 * u, '#333');
     }
     const hand = (angle, len, width, color) => {
       c.strokeStyle = color;
@@ -146,42 +156,67 @@ const PAINT = {
       path(c, [[cx, y], [cx + Math.cos(angle) * len, y + Math.sin(angle) * len]]);
       c.stroke();
     };
-    hand((((hh % 12) + m / 60) / 12) * Math.PI * 2 - Math.PI / 2, R * 0.5, 2.5, '#c43a3a'); // petite aiguille : heures
-    hand((m / 60) * Math.PI * 2 - Math.PI / 2, R * 0.8, 1.5, '#2a4a9a'); // grande aiguille : minutes
-    disc(c, cx, y, 1.5, '#333');
+    hand((((hh % 12) + m / 60) / 12) * Math.PI * 2 - Math.PI / 2, R * 0.44, 2.4 * u, '#2a2030'); // petite aiguille : heures
+    hand((m / 60) * Math.PI * 2 - Math.PI / 2, R * 0.74, 1.4 * u, '#2a63c9'); // grande aiguille : minutes
+    disc(c, cx, y, 1.8 * u, '#333');
     return R * 2;
   },
 
-  money(c, img, cx, top) {
-    const items = img.money;
-    const widths = items.map((v) => (v >= 5 ? 30 : 16));
-    let x = cx - widths.reduce((a, b) => a + b + 3, -3) / 2;
-    const H = 18;
-    items.forEach((v, i) => {
-      const w = widths[i];
+  money(c, img, cx, top, w, h) {
+    // Beaucoup de pièces : deux rangées, pour qu'elles restent grandes.
+    if (img.money.length > 4 && !img.row) {
+      const half = Math.ceil(img.money.length / 2);
+      const one = PAINT.money(c, { money: img.money.slice(0, half), row: true }, cx, top, w, h / 2 - 1);
+      return one + 3 + PAINT.money(c, { money: img.money.slice(half), row: true }, cx, top + one + 3, w, h / 2 - 1);
+    }
+    // Vraies tailles entre les pièces (diamètre en mm) ; les billets sont réduits.
+    const MM = { 2: 25.75, 1: 23.25, 0.5: 24.25, 0.2: 22.25, 0.1: 19.75, 0.05: 21.25, 0.02: 18.75, 0.01: 16.25 };
+    const [GOLD, SILVER, COPPER] = ['#e0b548', '#cfd2d8', '#c87a4a'];
+    const NOTE = { 5: ['#a9b1b4', 60], 10: ['#dd9088', 63], 20: ['#7f9fdc', 66], 50: ['#eba95c', 70] };
+    const wide = (v) => (v >= 5 ? (NOTE[v]?.[1] ?? 70) : MM[v] * 1.28);
+    const total = img.money.reduce((s, v) => s + wide(v) + 4, -4);
+    const k = Math.min(1, (w - 8) / total, h / 36);
+    const H = 36 * k;
+    let x = cx - (total * k) / 2;
+    for (const v of img.money) {
+      const W = wide(v) * k;
+      const y = top + H / 2;
+      const mid = x + W / 2;
       if (v >= 5) {
-        // billet
-        c.fillStyle = { 5: '#9aa4a8', 10: '#d88a8a', 20: '#7a9ad8', 50: '#e8a050' }[v] ?? '#9ad89a';
-        c.fillRect(x, top, w, H);
+        c.beginPath();
+        c.roundRect(x, y - W * 0.26, W, W * 0.52, 2);
+        c.fillStyle = NOTE[v]?.[0] ?? '#9ad89a';
+        c.fill();
         c.strokeStyle = '#333';
         c.lineWidth = 0.6;
-        c.strokeRect(x, top, w, H);
+        c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,.55)';
+        c.lineWidth = 1.4 * k;
+        c.beginPath();
+        c.arc(x + W * 0.74, y + W * 0.14, W * 0.15, Math.PI, 0);
+        c.stroke();
+        label(c, moneyLabel(v), x + W * 0.36, y + 0.5, 13 * k, '#111');
       } else {
-        // pièce : 1 € et 2 € bicolores, centimes cuivre / or
-        const outer = v === 2 ? '#d8b040' : v === 1 ? '#c0c0c8' : v >= 0.1 ? '#d8b040' : '#c87a4a';
-        const rad = v >= 1 ? 7.5 : v >= 0.1 ? 6.5 : 5.5;
-        disc(c, x + w / 2, top + H / 2, rad, outer);
-        disc(c, x + w / 2, top + H / 2, rad * 0.65, v === 2 ? '#c0c0c8' : v === 1 ? '#d8b040' : outer);
+        // 1 € : anneau doré, cœur argenté ; 2 € : l'inverse ; centimes dorés (10, 20, 50) ou cuivrés (1, 2, 5)
+        const ring = v === 2 ? SILVER : v >= 0.1 ? GOLD : COPPER;
+        disc(c, mid, y, W / 2, ring, 'rgba(50,35,20,.7)', 0.6);
+        if (v >= 1) disc(c, mid, y, W * 0.35, v === 2 ? GOLD : SILVER, 'rgba(50,35,20,.35)', 0.4);
+        label(c, moneyLabel(v), mid, y + 0.5, (v >= 1 ? 9.5 : 8) * k, '#111');
       }
-      label(c, moneyLabel(v).replace(' ', ''), x + w / 2, top + H / 2 + 0.5, 5, '#111');
-      x += w + 3;
-    });
+      x += W + 4 * k;
+    }
     return H;
   },
 
   map(c, img, cx, top, w, h, solved) {
     const world = img.map === 'monde';
-    const [x0, x1, y0, y1] = world ? [-169.5, 190, -81, 84] : [-6.2, 10.2, 41.1, 51.5];
+    let [x0, x1, y0, y1] = world ? [-169.5, 190, -81, 84] : [-6.2, 10.2, 41.1, 51.5];
+    if (!world) {
+      // La carte remplit toute la largeur : on voit les pays voisins au lieu de deux bandes vides.
+      const need = ((w / h) * (y1 - y0)) / Math.cos((46.5 * Math.PI) / 180);
+      const more = Math.max(0, Math.min(need, 24.5) - (x1 - x0));
+      (x0 -= Math.min(3, more / 2)), (x1 += more - Math.min(3, more / 2));
+    }
     // Carte du monde : elle s'élargit un peu s'il le faut, pour remplir sa place.
     const kx = world ? Math.max(0.86, Math.min(1, (w / (x1 - x0)) / (h / (y1 - y0)))) : Math.cos((46.5 * Math.PI) / 180);
     const k = Math.min(w / ((x1 - x0) * kx), h / (y1 - y0));
@@ -254,57 +289,93 @@ const PAINT = {
     };
     const size = Math.max(2.4, H / 34);
     if (!img.city) for (const [n, pts] of Object.entries(MOUNTAINS)) if (n !== img.mountain) pts.forEach((p) => peak(at(p), '#c4a878', size * 0.7));
-    if (img.river) curve(RIVERS[img.river], RED, 2);
-    if (img.mountain) MOUNTAINS[img.mountain].forEach((p) => peak(at(p), RED, size * 1.3));
-    if (img.city !== 'Paris') {
+    if (img.river) curve(RIVERS[img.river], MARK, 2);
+    if (img.mountain) MOUNTAINS[img.mountain].forEach((p) => peak(at(p), MARK, size * 1.3));
+    if (img.city !== 'Paris' && !solved) {
       const [px, py] = at(CITIES.Paris);
       disc(c, px, py, 1.4, INK);
       label(c, 'Paris', px, py - 5, Math.max(4.5, H / 18));
     }
     if (img.city) {
       const [x, y] = at(CITIES[img.city]);
-      disc(c, x, y, Math.max(2.6, H / 26), RED, '#ffffff', 1);
+      disc(c, x, y, Math.max(2.6, H / 26), MARK, '#ffffff', 1);
     }
-    if (img.sea) question(c, ...at(SEAS[img.sea]), Math.max(5, H / 14));
+    if (img.sea && !solved) question(c, ...at(SEAS[img.sea]), Math.max(5, H / 14));
+    if (solved) {
+      // La réponse est connue : la carte écrit les noms, celui qu'on cherchait en plus grand.
+      const write = (text, x, y, main, align = 'center', color = INK) => {
+        const big = main ? Math.max(6, H / 15) : Math.max(4.6, H / 23);
+        c.font = `bold ${big}px Nunito, system-ui, sans-serif`;
+        c.textAlign = align;
+        c.strokeStyle = 'rgba(255,255,255,.92)';
+        c.lineWidth = big * 0.34;
+        const tw = c.measureText(text).width;
+        const shift = align === 'left' ? 0 : align === 'right' ? tw : tw / 2;
+        const X = Math.max(cx - W / 2 + 2 + shift, Math.min(cx + W / 2 - 2 - tw + shift, x));
+        c.strokeText(text, X, y);
+        c.fillStyle = color;
+        c.fillText(text, X, y);
+        c.textAlign = 'center';
+      };
+      const near = { Nice: [0, 1], Marseille: [-0.6, 1], Toulouse: [0, 1], Bordeaux: [-1, 0], Nantes: [-1, 0.4], Rennes: [0.3, -1], Brest: [0, -1], Lyon: [1, 0], Dijon: [1, 0], Strasbourg: [1, 0], Lille: [0, -1], Paris: [0, -1] };
+      const town = (name, main) => {
+        const [x, y] = at(CITIES[name]);
+        const [dx, dy] = near[name];
+        if (!main) disc(c, x, y, 1.2, INK);
+        const d = main ? H / 26 + 2 : 2.5;
+        write(name, x + dx * d, y + dy * (d + (main ? H / 30 : H / 46)), main, dx === 1 ? 'left' : dx === -1 ? 'right' : 'center', main ? MARK : INK);
+      };
+      if (img.city) for (const name of H < 90 ? ['Paris'] : Object.keys(CITIES)) if (name !== img.city) town(name, false); // petite carte : deux noms, sinon ils se touchent
+      if (img.city) town(img.city, true);
+      const spots = { river: { 'la Loire': [0.3, 46.75], 'la Seine': [4.9, 49.05], 'le Rhône': [6.1, 44.35], 'la Garonne': [-0.9, 43.75] }, mountain: { 'les Alpes': [9.6, 45.1], 'les Pyrénées': [0.5, 42.15], 'le Massif central': [2.6, 46.2], 'le Jura': [7.9, 46.75], 'les Vosges': [8.4, 48.15] }, sea: { 'la Manche': [-1.6, 50], 'l’océan Atlantique': [-4.4, 45.6], 'la mer Méditerranée': [5.6, 42] } };
+      for (const kind of ['river', 'mountain', 'sea']) {
+        if (!img[kind]) continue;
+        for (const [name, spot] of Object.entries(spots[kind])) if (H >= 90 || kind !== 'mountain' || name === img[kind]) write(name, ...at(spot), name === img[kind], 'center', name === img[kind] ? MARK : INK);
+      }
+    }
     return H;
   },
 
-  timeline(c, img, cx, top, w, h) {
+  timeline(c, img, cx, top, w, h, solved) {
     const n = img.timeline.length;
-    const W = Math.min(w, n * 46);
-    const bw = W / n;
-    const H = Math.min(h, 46);
-    const COL = ['#c9a06a', '#e8c65a', '#8fb4d8', '#a6cf7a', '#e39a86'];
+    const W = Math.min(w - 6, n * 46);
+    const H = Math.min(h, 60);
+    const split = (name) => (name.split(' ').length > 2 ? [name.split(' ').slice(0, -1).join(' '), name.split(' ').at(-1)] : name.split(' '));
+    c.font = 'bold 10px Nunito, system-ui, sans-serif';
+    const need = img.timeline.map(([, name]) => Math.max(26, ...split(name).map((l) => c.measureText(l).width)) + 4);
+    const all = need.reduce((a, b) => a + b, 0);
+    const size = Math.min(8, (10 * W) / all);
+    let from = cx - W / 2;
+    const COL = ['#c9a06a', '#e8c65a', '#8fb4d8', '#c9b0ea', '#f2b06a'];
     img.timeline.forEach(([pic, name], i) => {
-      const x = cx - W / 2 + i * bw;
-      const hidden = i === img.ask;
+      const x = from;
+      const bw = (need[i] / all) * W;
+      from += bw;
+      const asked = i === img.ask;
+      const hidden = asked && !solved;
       const tip = Math.min(5, bw * 0.14);
       path(c, [[x, top], [x + bw - 1, top], [x + bw - 1 + tip, top + H * 0.32], [x + bw - 1, top + H * 0.64], [x, top + H * 0.64], [x + (i ? tip : 0), top + H * 0.32]]);
       c.closePath();
-      c.fillStyle = hidden ? '#ffffff' : COL[i % COL.length];
+      c.fillStyle = asked ? '#ffffff' : COL[i % COL.length];
       c.fill();
+      if (asked) (c.strokeStyle = MARK), (c.lineWidth = 1.6), c.stroke();
       if (hidden) question(c, x + bw / 2 + tip / 2, top + H * 0.32, Math.min(7, H * 0.2));
       else label(c, pic, x + bw / 2 + tip / 2, top + H * 0.34, Math.min(bw * 0.5, H * 0.38), INK, EMOJI);
-      const words = hidden ? ['?'] : name.split(' ');
-      const lines = words.length > 2 ? [words.slice(0, -1).join(' '), words.at(-1)] : words;
-      let size = 6;
-      c.font = `bold ${size}px Nunito, system-ui, sans-serif`;
-      const wide = Math.max(...lines.map((l) => c.measureText(l).width));
-      if (wide > bw - 1) size *= (bw - 1) / wide;
+      const lines = hidden ? ['?'] : split(name);
       lines.forEach((l, k) => label(c, l, x + bw / 2, top + H * 0.74 + k * size * 1.1, size, '#fff4dc'));
     });
     return H;
   },
 
-  chain(c, img, cx, top, w, h) {
+  chain(c, img, cx, top, w, h, solved) {
     const n = img.chain.length;
     const size = Math.min(30, h - 6, (w / n) * 0.55);
     const step = Math.min(size * 1.9, w / n);
     const y = top + size / 2 + 3;
     img.chain.forEach((e, i) => {
       const x = cx + (i - (n - 1) / 2) * step;
-      disc(c, x, y, size / 2 + 3, PAPER, i === img.ask ? RED : '#8a7a5a', 1.2);
-      if (i === img.ask) question(c, x, y, size * 0.36);
+      disc(c, x, y, size / 2 + 3, PAPER, i === img.ask ? MARK : '#8a7a5a', i === img.ask ? 2 : 1.2);
+      if (i === img.ask && !solved) question(c, x, y, size * 0.36);
       else label(c, e, x, y + 1, size * 0.72, INK, EMOJI);
       if (i < n - 1) {
         const a = x + size / 2 + 5;
@@ -367,7 +438,7 @@ const PAINT = {
     return H;
   },
 
-  line(c, img, cx, top, w, h) {
+  line(c, img, cx, top, w, h, solved) {
     const [a, b, step] = img.line;
     const W = Math.min(w - 16, 200);
     const H = Math.min(h, 34);
@@ -384,11 +455,24 @@ const PAINT = {
     }
     // 100000 -> « 100 000 »
     const big = (n) => (n >= 10000 ? String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0') : String(n));
-    label(c, big(a), at(a), y + 9, 7, PAPER);
-    label(c, big(b), at(b), y + 9, 7, PAPER);
-    question(c, at(img.ask), y - 11, 5);
+    for (const v of [a, b]) {
+      c.font = 'bold 7px Nunito, system-ui, sans-serif';
+      const half = c.measureText(big(v)).width / 2;
+      label(c, big(v), Math.max(cx - w / 2 + half, Math.min(cx + w / 2 - half, at(v))), y + 9, 7, PAPER);
+    }
+    if (solved) {
+      c.font = 'bold 8px Nunito, system-ui, sans-serif';
+      const tw = c.measureText(big(img.ask)).width + 8;
+      c.beginPath();
+      c.roundRect(at(img.ask) - tw / 2, y - 17, tw, 11.5, 4);
+      c.fillStyle = MARK;
+      c.fill();
+      c.strokeStyle = '#ffffff';
+      c.stroke();
+      label(c, big(img.ask), at(img.ask), y - 11, 8, '#ffffff');
+    } else question(c, at(img.ask), y - 11, 5);
     path(c, [[at(img.ask) - 2, y - 5.5], [at(img.ask) + 2, y - 5.5], [at(img.ask), y - 2]]);
-    c.fillStyle = RED;
+    c.fillStyle = MARK;
     c.fill();
     return H;
   },
@@ -412,7 +496,7 @@ const PAINT = {
     }
     const bw = (W - 16) / img.bars.length;
     img.bars.forEach(([name, v], i) => {
-      c.fillStyle = ['#e8604a', '#4a90d8', '#f0b03a', '#58a85a', '#9a6ad0'][i % 5];
+      c.fillStyle = BARS[i % 5];
       c.fillRect(x0 + bw * (i + 0.2), base - v * unit, bw * 0.6, v * unit);
       label(c, name, x0 + bw * (i + 0.5), base + 5, Math.min(6, (bw / name.length) * 1.7));
     });
@@ -421,7 +505,7 @@ const PAINT = {
 
   flag(c, img, cx, top, w, h) {
     const H = Math.min(h, 60);
-    const W = H * 1.5;
+    const W = H * ({ 'la Suisse': 1, 'les États-Unis': 1.9 }[img.flag] ?? 1.5); // le drapeau suisse est carré
     const x = cx - W / 2;
     const [kind, ...cols] = FLAGS[img.flag];
     const [a, b, d] = cols;
@@ -439,13 +523,13 @@ const PAINT = {
         from += sizes[i];
       });
     }
-    if (kind === '+') (box(cx - H * 0.09, top + H * 0.2, H * 0.18, H * 0.6, b), box(cx - H * 0.3, top + H * 0.41, H * 0.6, H * 0.18, b));
+    if (kind === '+') (box(cx - H * 0.09375, top + H * 0.1875, H * 0.1875, H * 0.625, b), box(cx - H * 0.3125, top + H * 0.40625, H * 0.625, H * 0.1875, b));
     const nordic = (t, col) => (box(x + W * 0.3 + H * (0.1 - t / 2), top, H * t, H, col), box(x, top + H * (0.5 - t / 2), W, H * t, col));
     if (kind === 'x') (nordic(d ? 0.26 : 0.2, b), d && nordic(0.13, d));
     const star = (X, Y, rad) => {
       path(c, Array.from({ length: 10 }, (_, i) => [X + Math.sin((i * Math.PI) / 5) * rad * (i % 2 ? 0.4 : 1), Y - Math.cos((i * Math.PI) / 5) * rad * (i % 2 ? 0.4 : 1)]));
       c.closePath();
-      c.fillStyle = b;
+      c.fillStyle = kind === 'us' ? '#ffffff' : b;
       c.fill();
     };
     if (kind === '*') (star(x + W * 0.17, top + H * 0.26, H * 0.16), [[0.34, 0.1], [0.4, 0.2], [0.4, 0.34], [0.34, 0.44]].forEach(([u, v]) => star(x + W * u, top + H * v, H * 0.055)));
@@ -462,8 +546,9 @@ const PAINT = {
     }
     if (kind === 'us') {
       for (let i = 0; i < 13; i += 2) box(x, top + (i * H) / 13, W, H / 13, '#b8223a');
-      box(x, top, W * 0.42, (H * 7) / 13, '#2a3466');
-      for (let i = 0; i < 4; i++) for (let k = 0; k < 5; k++) disc(c, x + W * (0.05 + k * 0.08), top + H * (0.08 + i * 0.13), H * 0.018, '#ffffff');
+      box(x, top, W * 0.4, (H * 7) / 13, '#2a3466');
+      // 50 étoiles : neuf rangées de 6 et de 5
+      for (let i = 0; i < 9; i++) for (let k = i % 2; k < 11; k += 2) star(x + (W * 0.4 * (k + 1)) / 12, top + ((H * 7) / 13) * ((i + 1) / 10), H * 0.031);
     }
     if (kind === 'o') disc(c, cx, top + H / 2, H * 0.3, b);
     c.strokeStyle = '#3a3040';
@@ -472,13 +557,13 @@ const PAINT = {
     return H;
   },
 
-  compass(c, img, cx, top, w, h) {
+  compass(c, img, cx, top, w, h, solved) {
     const R = Math.min(h, 84) / 2;
     const y = top + R;
     disc(c, cx, y, R - 0.5, PAPER, '#8a6a3a', 1);
     const eight = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'];
     const diagonal = img.compass.includes('-');
-    // La flèche rouge en dernier : aucune autre pointe ne la recouvre.
+    // La flèche violette en dernier : aucune autre pointe ne la recouvre.
     [...eight].sort((d, e) => (d === img.compass) - (e === img.compass)).forEach((d) => {
       const i = eight.indexOf(d);
       if (i % 2 && !diagonal) return;
@@ -486,10 +571,11 @@ const PAINT = {
       const dir = [Math.cos(a), Math.sin(a)];
       path(c, [[cx + dir[0] * R * 0.55, y + dir[1] * R * 0.55], [cx - dir[1] * R * 0.14, y + dir[0] * R * 0.14], [cx + dir[1] * R * 0.14, y - dir[0] * R * 0.14]]);
       c.closePath();
-      c.fillStyle = d === img.compass ? RED : '#4a5a8a';
+      c.fillStyle = d === img.compass ? MARK : '#4a5a8a';
       c.fill();
       const p = [cx + dir[0] * R * 0.77, y + dir[1] * R * 0.77];
-      if (d === img.compass && !img.turn) question(c, ...p, R * 0.16);
+      if (d === img.compass && !img.turn && !solved) question(c, ...p, R * 0.16);
+      else if (solved) label(c, d.split('-').map((s) => s[0].toUpperCase()).join(''), ...p, R * (d.includes('-') ? 0.22 : 0.32), d === img.compass ? MARK : INK);
       else if (d === 'nord' || (img.compass === 'nord' && d === 'sud' && !img.turn)) label(c, d[0].toUpperCase(), ...p, R * 0.32);
     });
     return R * 2;
