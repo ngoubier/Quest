@@ -4,7 +4,7 @@ import { FRANCE, VOISINS, CONTINENTS } from '../../content/quiz/cartes.js';
 //   { clock: [h, m] }                       horloge à aiguilles
 //   { money: [2, 1, 0.5, 10] }              pièces et billets en euros
 //   { map: 'france', city | river | mountain | sea: nom }   carte de France, le lieu demandé en rouge
-//   { map: 'monde', continent | ocean: nom }                carte du monde
+//   { map: 'monde', continent | ocean: nom }                carte du monde, une couleur par continent, le lieu demandé porte un « ? »
 //   { timeline: [[image, nom], ...], ask: n }               frise du temps, la case n cachée
 //   { chain: ['🌿', '🐛', '🐦'], ask: n }                    chaîne alimentaire (la flèche veut dire « est mangé par »)
 //   { fraction: [3, 4] }                    tarte coupée en 4, 3 parts coloriées
@@ -14,7 +14,8 @@ import { FRANCE, VOISINS, CONTINENTS } from '../../content/quiz/cartes.js';
 //   { flag: 'France' }                      drapeau
 //   { compass: 'est' }                      rose des vents, une direction à nommer ('nord-est' : huit directions)
 //   { compass: 'est', turn: true }          la flèche rouge est connue, on demande une autre direction (N reste écrit)
-// drawPicture(r, img, cx, top, { w, h }) dessine dans w × h au plus et renvoie la hauteur utilisée.
+// drawPicture(r, img, cx, top, { w, h, solved }) dessine dans w × h au plus et renvoie la hauteur utilisée.
+// solved : la réponse est connue ; la carte du monde écrit alors le nom de tous les continents.
 
 const EMOJI = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',system-ui,sans-serif";
 const RED = '#e8342a';
@@ -41,6 +42,17 @@ export const MOUNTAINS = {
 export const SEAS = { 'la Manche': [-1.4, 49.95], 'l’océan Atlantique': [-3.7, 45.6], 'la mer Méditerranée': [5.3, 42.1] };
 export const OCEANS = { 'l’océan Atlantique': [-38, 28], 'l’océan Pacifique': [-140, 2], 'l’océan Indien': [78, -27] };
 export const CONTINENT_NAMES = { 'l’Afrique': 'afrique', 'l’Europe': 'europe', 'l’Asie': 'asie', 'l’Océanie': 'oceanie', 'l’Amérique du Nord': 'ameriqueNord', 'l’Amérique du Sud': 'ameriqueSud', 'l’Antarctique': 'antarctique' };
+
+/** Chaque continent : sa couleur (celles des cartes Montessori), où écrire son nom, et le nom en une ou deux lignes. */
+const LANDS = {
+  afrique: ['#4fae5a', [20, 8], 'Afrique'],
+  europe: ['#ea5a50', [27, 53], 'Europe'],
+  asie: ['#f7cf3e', [96, 48], 'Asie'],
+  oceanie: ['#b98254', [134, -25], 'Océanie'],
+  ameriqueNord: ['#f59a3c', [-101, 47], 'Amérique', 'du Nord'],
+  ameriqueSud: ['#ee8cc0', [-59, -13], 'Amérique', 'du Sud'],
+  antarctique: ['#ffffff', [20, -76], 'Antarctique'],
+};
 
 /**
  * Drapeaux : bandes ('v' verticales, 'h' horizontales, avec leurs largeurs si elles diffèrent),
@@ -84,7 +96,7 @@ export const isBig = (img) => !!img && typeof img === 'object' && !img.clock && 
 const points = new Map();
 const parse = (str) => points.get(str) ?? points.set(str, str.split(' ').map((p) => p.split(',').map(Number))).get(str);
 
-export function drawPicture(r, img, cx, top, { w = 150, h = 44 } = {}) {
+export function drawPicture(r, img, cx, top, { w = 150, h = 44, solved = false } = {}) {
   const c = r.ctx;
   const kind = ['clock', 'money', 'map', 'timeline', 'chain', 'fraction', 'shape', 'line', 'bars', 'flag', 'compass'].find((k) => img[k] != null);
   if (!kind) return 0;
@@ -93,7 +105,7 @@ export function drawPicture(r, img, cx, top, { w = 150, h = 44 } = {}) {
   c.lineCap = 'round';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  const used = PAINT[kind](c, img, cx, top, w, h);
+  const used = PAINT[kind](c, img, cx, top, w, h, solved);
   c.restore();
   return used;
 }
@@ -113,8 +125,8 @@ const label = (c, text, x, y, size, color = INK, font = 'Nunito, system-ui, sans
   c.fillStyle = color;
   c.fillText(text, x, y);
 };
-const question = (c, x, y, rad = 6) => {
-  disc(c, x, y, rad, RED, '#ffffff', 1);
+const question = (c, x, y, rad = 6, color = RED) => {
+  disc(c, x, y, rad, color, '#ffffff', 1);
   label(c, '?', x, y + rad * 0.08, rad * 1.5, '#ffffff');
 };
 
@@ -167,10 +179,11 @@ const PAINT = {
     return H;
   },
 
-  map(c, img, cx, top, w, h) {
+  map(c, img, cx, top, w, h, solved) {
     const world = img.map === 'monde';
-    const [x0, x1, y0, y1] = world ? [-172, 180, -80, 84] : [-6.2, 10.2, 41.1, 51.5];
-    const kx = world ? 1 : Math.cos((46.5 * Math.PI) / 180);
+    const [x0, x1, y0, y1] = world ? [-169.5, 190, -81, 84] : [-6.2, 10.2, 41.1, 51.5];
+    // Carte du monde : elle s'élargit un peu s'il le faut, pour remplir sa place.
+    const kx = world ? Math.max(0.74, Math.min(0.88, (w / (x1 - x0)) / (h / (y1 - y0)))) : Math.cos((46.5 * Math.PI) / 180);
     const k = Math.min(w / ((x1 - x0) * kx), h / (y1 - y0));
     const W = (x1 - x0) * kx * k;
     const H = (y1 - y0) * k;
@@ -192,9 +205,29 @@ const PAINT = {
       }
     };
     if (world) {
+      const inside = ([x, y], dx, dy) => [Math.max(cx - W / 2 + dx, Math.min(cx + W / 2 - dx, x)), Math.max(top + dy, Math.min(top + H - dy, y))];
       const on = CONTINENT_NAMES[img.continent];
-      for (const [id, list] of Object.entries(CONTINENTS)) land(list, id === on ? RED : '#e6d6a4', id === on ? '#8a1410' : '#a08c58', 0.4);
-      if (img.ocean) question(c, ...at(OCEANS[img.ocean]), 6);
+      const size = Math.max(4.4, H / 17);
+      for (const [id, list] of Object.entries(CONTINENTS)) if (id !== on) land(list, LANDS[id][0], 'rgba(60,40,30,.55)', 0.35);
+      if (on) {
+        // le continent demandé : un large bord blanc, puis un trait sombre
+        land(CONTINENTS[on], '#ffffff', INK, 2.6);
+        land(CONTINENTS[on], '#ffffff', '#ffffff', 1.6);
+        land(CONTINENTS[on], LANDS[on][0], INK, 0.5);
+        if (!solved) question(c, ...inside(at(LANDS[on][1]), H / 13, H / 13), H / 15, INK);
+      }
+      const name = ([px, py], lines, big, color = INK) => lines.forEach((text, i) => {
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = big * 0.32;
+        c.font = `bold ${big}px Nunito, system-ui, sans-serif`;
+        const [x, y] = inside([px, py], c.measureText(text).width / 2 + 2, big * 0.5);
+        const ty = y + (i - (lines.length - 1) / 2) * big;
+        c.strokeText(text, x, ty);
+        label(c, text, x, ty, big, color);
+      });
+      if (solved) for (const [id, [, where, ...lines]] of Object.entries(LANDS)) name(at(where), lines, id === on ? size * 1.25 : size);
+      if (img.ocean && !solved) question(c, ...at(OCEANS[img.ocean]), H / 15);
+      if (img.ocean && solved) name(at(OCEANS[img.ocean]), ['océan', img.ocean.replace('l’océan ', '')], size * 1.1, '#1b4f9c');
       return H;
     }
     land(VOISINS, '#d8cfb8', '#b0a488', 0.4);

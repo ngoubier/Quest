@@ -40,9 +40,9 @@ sea('l’océan Atlantique', 'L’océan Atlantique borde toute la côte ouest d
 sea('la mer Méditerranée', 'La mer Méditerranée borde le sud de la France et la Corse.');
 
 // ------------------------------------------------------------ géographie : carte du monde, boussole, drapeaux
-const continent = (name, ages, others, explain) => add(`continent-${CONTINENT_NAMES[name]}`, 'geographie', ages, { map: 'monde', continent: name }, 'Quel continent est en rouge ?', [name, ...others], explain);
+const continent = (name, ages, others, explain) => add(`continent-${CONTINENT_NAMES[name]}`, 'geographie', ages, { map: 'monde', continent: name }, 'Quel est le nom de ce continent ?', [name, ...others], explain);
 continent('l’Afrique', [6, 7], ['l’Europe', 'l’Asie', 'l’Océanie'], 'L’Afrique est au sud de l’Europe. L’équateur passe en son milieu.');
-continent('l’Europe', [6, 7], ['l’Afrique', 'l’Océanie', 'l’Amérique du Sud'], 'La France est en Europe.');
+continent('l’Europe', [6, 7], ['l’Afrique', 'l’Océanie', 'l’Amérique du Sud'], 'La France est en Europe. Les monts Oural la séparent de l’Asie.');
 continent('l’Asie', [6, 7], ['l’Europe', 'l’Afrique', 'l’Océanie'], 'L’Asie est le plus grand continent et le plus peuplé.');
 continent('l’Océanie', [6, 7], ['l’Asie', 'l’Afrique', 'l’Europe'], 'L’Océanie regroupe l’Australie et de très nombreuses îles.');
 continent('l’Amérique du Sud', [6, 7], ['l’Amérique du Nord', 'l’Afrique', 'l’Asie'], 'Le Brésil et la forêt amazonienne sont en Amérique du Sud.');
@@ -115,11 +115,11 @@ const onLand = (kind, ages, prompt, list, say) => list.forEach(([place, answer],
   add(`continent-${kind}-${CONTINENT_NAMES[place]}`, 'geographie', ages, { map: 'monde', continent: place }, prompt, [answer, ...wrong], say(place, answer));
 });
 const In = (p) => (p === 'l’Antarctique' ? 'En Antarctique' : p.replace(/^l’/, 'En '));
-onLand('animal', [7, 8], 'Quel animal sauvage vit sur le continent en rouge ?', [['l’Afrique', 'la girafe'], ['l’Océanie', 'le kangourou'], ['l’Asie', 'le panda géant'], ['l’Antarctique', 'le manchot empereur'], ['l’Amérique du Sud', 'le lama']], (p, a) => `${In(p)}, on peut voir ${a}. Le continent en rouge est ${p}.`);
-onLand('merveille', [8, 8], 'Que peut-on visiter sur le continent en rouge ?', [['l’Afrique', 'les pyramides de Gizeh'], ['l’Asie', 'la Grande Muraille de Chine'], ['l’Europe', 'la tour Eiffel'], ['l’Amérique du Nord', 'la statue de la Liberté'], ['l’Amérique du Sud', 'le Machu Picchu']], (p, a) => `${In(p)}, on peut visiter ${a}.`);
-onLand('pays', [9, 9], 'Quel pays est sur le continent en rouge ?', [['l’Afrique', 'le Sénégal'], ['l’Asie', 'l’Inde'], ['l’Europe', 'la Grèce'], ['l’Amérique du Nord', 'le Mexique'], ['l’Amérique du Sud', 'le Pérou'], ['l’Océanie', 'la Nouvelle-Zélande']], (p, a) => `${In(p)}, on trouve ${a}.`);
-onLand('fleuve', [9, 10], 'Quel fleuve coule sur le continent en rouge ?', [['l’Afrique', 'le Nil'], ['l’Asie', 'le Gange'], ['l’Europe', 'le Danube'], ['l’Amérique du Nord', 'le Mississippi'], ['l’Amérique du Sud', 'l’Amazone']], (p, a) => `${In(p)} coule ${a}.`);
-onLand('capitale', [10, 10], 'Quelle capitale est sur le continent en rouge ?', [['l’Afrique', 'Nairobi'], ['l’Asie', 'Tokyo'], ['l’Europe', 'Athènes'], ['l’Amérique du Nord', 'Ottawa'], ['l’Amérique du Sud', 'Buenos Aires'], ['l’Océanie', 'Canberra']], (p, a) => `${a} est la capitale ${{ Nairobi: 'du Kenya', Tokyo: 'du Japon', Athènes: 'de la Grèce', Ottawa: 'du Canada', 'Buenos Aires': 'de l’Argentine', Canberra: 'de l’Australie' }[a]}.`);
+onLand('animal', [7, 8], 'Quel animal sauvage vit sur ce continent ?', [['l’Afrique', 'la girafe'], ['l’Océanie', 'le kangourou'], ['l’Asie', 'le panda géant'], ['l’Antarctique', 'le manchot empereur'], ['l’Amérique du Sud', 'le lama']], (p, a) => `${In(p)}, on peut voir ${a}.`);
+onLand('merveille', [8, 8], 'Que peut-on visiter sur ce continent ?', [['l’Afrique', 'les pyramides de Gizeh'], ['l’Asie', 'la Grande Muraille de Chine'], ['l’Europe', 'la tour Eiffel'], ['l’Amérique du Nord', 'la statue de la Liberté'], ['l’Amérique du Sud', 'le Machu Picchu']], (p, a) => `${In(p)}, on peut visiter ${a}.`);
+onLand('pays', [9, 9], 'Quel pays est sur ce continent ?', [['l’Afrique', 'le Sénégal'], ['l’Asie', 'l’Inde'], ['l’Europe', 'la Grèce'], ['l’Amérique du Nord', 'le Mexique'], ['l’Amérique du Sud', 'le Pérou'], ['l’Océanie', 'la Nouvelle-Zélande']], (p, a) => `${In(p)}, on trouve ${a}.`);
+onLand('fleuve', [9, 10], 'Quel fleuve coule sur ce continent ?', [['l’Afrique', 'le Nil'], ['l’Asie', 'le Gange'], ['l’Europe', 'le Danube'], ['l’Amérique du Nord', 'le Mississippi'], ['l’Amérique du Sud', 'l’Amazone']], (p, a) => `${In(p)} coule ${a}.`);
+onLand('capitale', [10, 10], 'Quelle capitale est sur ce continent ?', [['l’Afrique', 'Nairobi'], ['l’Asie', 'Tokyo'], ['l’Europe', 'Athènes'], ['l’Amérique du Nord', 'Ottawa'], ['l’Amérique du Sud', 'Buenos Aires'], ['l’Océanie', 'Canberra']], (p, a) => `${a} est la capitale ${{ Nairobi: 'du Kenya', Tokyo: 'du Japon', Athènes: 'de la Grèce', Ottawa: 'du Canada', 'Buenos Aires': 'de l’Argentine', Canberra: 'de l’Australie' }[a]}.`);
 
 // Carte de France : trois grandes villes et les mers en CE1, puis les régions et les pays voisins en CM2.
 const first = (id, img, prompt, choices, explain) => add(id, 'geographie', [7, 7], { map: 'france', ...img }, prompt, choices, explain);
