@@ -183,7 +183,7 @@ const PAINT = {
     const world = img.map === 'monde';
     const [x0, x1, y0, y1] = world ? [-169.5, 190, -81, 84] : [-6.2, 10.2, 41.1, 51.5];
     // Carte du monde : elle s'élargit un peu s'il le faut, pour remplir sa place.
-    const kx = world ? Math.max(0.74, Math.min(0.88, (w / (x1 - x0)) / (h / (y1 - y0)))) : Math.cos((46.5 * Math.PI) / 180);
+    const kx = world ? Math.max(0.86, Math.min(1, (w / (x1 - x0)) / (h / (y1 - y0)))) : Math.cos((46.5 * Math.PI) / 180);
     const k = Math.min(w / ((x1 - x0) * kx), h / (y1 - y0));
     const W = (x1 - x0) * kx * k;
     const H = (y1 - y0) * k;
@@ -207,7 +207,7 @@ const PAINT = {
     if (world) {
       const inside = ([x, y], dx, dy) => [Math.max(cx - W / 2 + dx, Math.min(cx + W / 2 - dx, x)), Math.max(top + dy, Math.min(top + H - dy, y))];
       const on = CONTINENT_NAMES[img.continent];
-      const size = Math.max(4.4, H / 17);
+      const size = Math.max(4.4, W / 28);
       for (const [id, list] of Object.entries(CONTINENTS)) if (id !== on) land(list, LANDS[id][0], 'rgba(60,40,30,.55)', 0.35);
       if (on) {
         // le continent demandé : un large bord blanc, puis un trait sombre
