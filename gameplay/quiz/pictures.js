@@ -43,12 +43,12 @@ export const SEAS = { 'la Manche': [-1.4, 49.95], 'l’océan Atlantique': [-3.7
 export const OCEANS = { 'l’océan Atlantique': [-38, 28], 'l’océan Pacifique': [-140, 2], 'l’océan Indien': [78, -27] };
 export const CONTINENT_NAMES = { 'l’Afrique': 'afrique', 'l’Europe': 'europe', 'l’Asie': 'asie', 'l’Océanie': 'oceanie', 'l’Amérique du Nord': 'ameriqueNord', 'l’Amérique du Sud': 'ameriqueSud', 'l’Antarctique': 'antarctique' };
 
-/** Chaque continent : sa couleur (celles des cartes Montessori), où écrire son nom, et le nom en une ou deux lignes. */
+/** Chaque continent : sa couleur (ni rouge ni vert : ce sont les couleurs des réponses), où écrire son nom, et le nom en une ou deux lignes. */
 const LANDS = {
-  afrique: ['#4fae5a', [20, 8], 'Afrique'],
-  europe: ['#ea5a50', [27, 53], 'Europe'],
+  afrique: ['#bd8a5c', [20, 8], 'Afrique'],
+  europe: ['#9a78e6', [27, 53], 'Europe'],
   asie: ['#f7cf3e', [96, 48], 'Asie'],
-  oceanie: ['#b98254', [134, -25], 'Océanie'],
+  oceanie: ['#3f6fd0', [134, -25], 'Océanie'],
   ameriqueNord: ['#f59a3c', [-101, 47], 'Amérique', 'du Nord'],
   ameriqueSud: ['#ee8cc0', [-59, -13], 'Amérique', 'du Sud'],
   antarctique: ['#ffffff', [20, -76], 'Antarctique'],
@@ -226,7 +226,7 @@ const PAINT = {
         label(c, text, x, ty, big, color);
       });
       if (solved) for (const [id, [, where, ...lines]] of Object.entries(LANDS)) name(at(where), lines, id === on ? size * 1.25 : size);
-      if (img.ocean && !solved) question(c, ...at(OCEANS[img.ocean]), H / 15);
+      if (img.ocean && !solved) question(c, ...at(OCEANS[img.ocean]), H / 15, INK);
       if (img.ocean && solved) name(at(OCEANS[img.ocean]), ['océan', img.ocean.replace('l’océan ', '')], size * 1.1, '#1b4f9c');
       return H;
     }
