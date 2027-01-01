@@ -175,8 +175,8 @@ export class AlbumScene extends Scene {
       r.rect(m.x + 6, ty - 2, pw + 4, ph + 4, '#2a1b12');
       const px = m.x + 8 + pw / 2;
       const img = q.image.ask != null && !q.image.line ? { ...q.image, ask: -1 } : q.image; // la case cachée est dévoilée
-      const used = drawPicture(r, img, px, r.height + 999, { w: pw - 4, h: ph - 4 });
-      drawPicture(r, img, px, ty + (ph - used) / 2, { w: pw - 4, h: ph - 4 });
+      const used = drawPicture(r, img, px, r.height + 999, { w: pw - 4, h: ph - 4, solved: true });
+      drawPicture(r, img, px, ty + (ph - used) / 2, { w: pw - 4, h: ph - 4, solved: true });
       if (!side) ty += ph + 10;
     } else if (q.image) {
       r.fitText(q.image, cx, ty, cw, { size: 30, font: EMOJI, align: 'center' });

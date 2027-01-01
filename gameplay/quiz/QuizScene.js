@@ -303,10 +303,20 @@ export class QuizScene extends Scene {
     return { x: Math.round(W / 2 - 70), y: b.y + b.h + 2, w: 140, h: 12 };
   }
 
+  /** Une carte du monde : plus grande que les autres images, avec l'explication dessous quand elle est à gauche. */
+  get world() {
+    return this.q?.image?.map === 'monde';
+  }
+
+  /** Écran large : la part de la fenêtre laissée à l'image. La carte du monde est la plus grande. */
+  get share() {
+    return !this.world ? 0.46 : this.game.width < 230 ? 0.63 : 0.58;
+  }
+
   /** Milieu de la colonne de la question (à droite de l'image sur un écran large). */
   get mid() {
     const { x, w } = this.panelBox;
-    return isBig(this.q?.image) && this.wide ? x + w * 0.73 : this.game.width / 2;
+    return isBig(this.q?.image) && this.wide ? x + (w * (1 + this.share)) / 2 : this.game.width / 2;
   }
 
   /** Champ de réponse (le bouton Valider est à côté, ou dessous sur un écran haut). */
@@ -396,7 +406,7 @@ export class QuizScene extends Scene {
     if (this.hintButton) drawButton(r, this.hintButton, `💡 Indice${keys && this.q.type === 'choice' ? ' (H)' : ''} · reste ${left}`, { kind: left > 0 ? 'gold' : 'off', size, font: s.font });
     drawButton(r, this.skipButton, `Je ne sais pas${keys ? ' (Maj)' : ''}`, { kind: 'plain', size, font: s.font });
     if (this.hintMsg) {
-      const W = isBig(this.q.image) && this.wide ? this.game.width * 0.54 : this.game.width;
+      const W = isBig(this.q.image) && this.wide ? this.game.width * (1 - this.share) : this.game.width;
       const p = this.panelBox;
       const y = this._floor(this.q.type === 'choice' ? p.y + p.h - 2 : this.fieldY) - 18;
       r.textBlock(this.hintMsg, this.mid, y, W - 36, { color: s.bad, size: 6.5, font: s.font, align: 'center', lineHeight: 8, maxLines: 2 });
@@ -562,6 +572,7 @@ export class QuizScene extends Scene {
 
   /** Cadre sombre sous un dessin (traits clairs), comme un tableau. Renvoie la hauteur du dessin. */
   _drawBoard(r, img, cx, y, size) {
+    size = { ...size, solved: this.phase === 'feedback' };
     const used = drawPicture(r, img, cx, r.height + 999, size);
     roundRect(r, cx - size.w / 2 - 3, y - 3, size.w + 6, used + 6, 6, '#3b2768');
     drawPicture(r, img, cx, y, size);
@@ -623,13 +634,17 @@ export class QuizScene extends Scene {
     if (this.ear && this.sayButton) ty = this.sayButton.y + this.sayButton.h + 4;
     if (isBig(q.image) && this.wide) {
       // Écran large : l'image à gauche, la question et les réponses à droite.
-      const pw = Math.round(w * 0.46);
+      const pw = Math.round(w * this.share);
       const ph = h - 18;
-      this._drawBoard(r, q.image, x + 6 + pw / 2, ty, { w: pw - 10, h: ph });
+      const used = this._drawBoard(r, q.image, x + 6 + pw / 2, ty, { w: pw - 10, h: ph });
+      if (this.world && this.phase === 'feedback') {
+        let ey = ty + used + 9;
+        for (const l of this._wrapped(r, q.explain ?? '', pw - 10, 7.5)) (r.fitText(l, x + 6 + pw / 2, ey, pw - 8, { color: s.text, size: 7.5, font: s.font, align: 'center' }), (ey += 10.5));
+      }
       return this._drawBody(r, s, { x: x + pw, y, w: w - pw, h, ty });
     }
     if (q.image && typeof q.image === 'object') {
-      ty += this._drawBoard(r, q.image, W / 2, ty + 2, { w: w - 20, h: this._imageRoom(r, w, h) }) + 8;
+      ty += this._drawBoard(r, q.image, W / 2, ty + 2, { w: w - (this.world ? 8 : 20), h: this._imageRoom(r, w, h) }) + 8;
     } else if (q.image && q.type !== 'dictation') {
       const count = [...q.image].length;
       const size = count > 6 ? 16 : count > 3 ? 22 : 34;
@@ -676,7 +691,7 @@ export class QuizScene extends Scene {
     const q = this.q;
     const tall = isTall(r);
     const full = !isBig(q.image) ? 44 : tall ? 118 : 58;
-    if (this.phase !== 'feedback') return full;
+    if (this.phase !== 'feedback' || this.world) return full; // la carte du monde ne change jamais de taille
     const least = Math.min(full, tall ? 40 : 20);
     // Place juste : question plus petite et sans « Bravo ! », pour garder toutes les réponses affichées.
     for (const tight of [false, true]) {
@@ -689,7 +704,8 @@ export class QuizScene extends Scene {
   }
 
   get promptSize() {
-    return !this.tall ? 9 : this.tight && this.phase === 'feedback' ? 10 : 13;
+    if (this.world && this.tall && this.panelBox.h < 225) return 9; // téléphone court : la place va à la carte et aux réponses
+    return !this.tall ? (this.world && this.game.width < 230 ? 7.5 : 9) : this.tight && this.phase === 'feedback' ? 10 : 13;
   }
 
   /** Hauteur qui reste pour l'image et la correction, une fois la question écrite. */
@@ -706,29 +722,29 @@ export class QuizScene extends Scene {
     const as = q.kind === 'image' ? (tall ? 40 : 24) : tall ? 13 : 10;
     const es = tall ? 9 : 7.5;
     const answer = this._wrapped(r, q.answer, w - 24, as);
-    const explain = q.explain ? this._wrapped(r, q.explain, w - 28, es) : [];
+    const explain = q.explain && !(this.world && this.wide) ? this._wrapped(r, q.explain, w - 28, es) : [];
     const lead = res.ok ? 0 : es + 4;
     return { big, as, es, answer, explain, lead, needed: big + 6 + lead + answer.length * (as + 3) + 6 + explain.length * (es + 3) };
   }
 
   /** Mesures des réponses marquées : colonnes, texte dessous, plus petite hauteur possible. */
-  _marks(r, w) {
-    const { q, options } = this;
+  _marks(r, w, { options = this.options, tight = this.tight, pair = false } = {}) {
+    const { q } = this;
     const tall = isTall(r);
     const es = tall ? 9 : 7.5;
-    const big = this.tight ? 0 : tall ? 17 : 12;
-    const explain = q.explain ? this._wrapped(r, q.explain, w - 28, es) : [];
+    const big = tight ? 0 : tall ? 17 : 12;
+    const explain = q.explain && !(this.world && this.wide) ? this._wrapped(r, q.explain, w - 28, es) : [];
     const under = 4 + (big && big + 7) + explain.length * (es + 3);
     const half = (w - 22) / 2;
-    const cols = (!tall || this.tight) && options.every((o) => r.measure(`✓ ${o}`, 8, this.game.style.font, true) < half - 12) ? 2 : 1;
+    const cols = options.length > 1 && (!tall || tight || pair) && options.every((o) => r.measure(`✓ ${o}`, 8, this.game.style.font, true) < half - 12) ? 2 : 1;
     const rows = Math.ceil(options.length / cols);
     const low = tall ? 18 : 13;
-    return { es, big, explain, under, cols, rows, low, least: under + rows * low };
+    return { options, es, big, explain, under, cols, rows, low, least: under + rows * low };
   }
 
   /** Écran assez large pour deux colonnes ? */
   get wide() {
-    return this.game.width >= 230 && !isTall(this.game.renderer);
+    return (this.game.width >= 230 || this.world) && !isTall(this.game.renderer);
   }
 
   /** Question, réponses et correction, dans la colonne { x, w } à partir de ty. */
@@ -760,7 +776,7 @@ export class QuizScene extends Scene {
         // Place trop juste (téléphone couché, avec une image) : deux colonnes, plus faciles à toucher.
         const half = (w - 20) / 2;
         const short = this.options.every((o) => r.measure(o, 8, s.font, true) < half - 8);
-        const cols = (this.cols = free / this.options.length < 14 && short ? 2 : 1);
+        const cols = (this.cols = free / this.options.length < 14 && (short || this.world) ? 2 : 1);
         const row = Math.min(tall ? 33 : 19, free / Math.ceil(this.options.length / cols));
         const size = q.kind === 'image' ? Math.min(20, row * 0.62) : tall && row > 17 ? 11 : 8;
         const barH = row - (row > 14 ? 3 : 1.5);
@@ -770,7 +786,7 @@ export class QuizScene extends Scene {
           const sel = i === this.sel;
           const b = this.optionHits[i];
           // au doigt, aucune réponse ne semble déjà choisie ; au clavier, la réponse visée est pleine
-          drawButton(r, { x: b.x + 1, y: b.y, w: bw - 2, h: barH }, o, { kind: sel && !onTouch() ? 'main' : 'plain', focus: sel && !onTouch(), size, font: s.font });
+          this._drawOption(r, { x: b.x + 1, y: b.y, w: bw - 2, h: barH }, o, { kind: sel && !onTouch() ? 'main' : 'plain', focus: sel && !onTouch(), size, font: s.font });
         });
       } else {
         this.askY = ty; // bas de la question
@@ -783,7 +799,7 @@ export class QuizScene extends Scene {
 
     // Correction, au milieu de la place qui reste.
     const res = this.res;
-    if (this.free && q.type === 'choice' && this._drawMarked(r, s, { x, y, w, h, ty })) return;
+    if ((this.free || this.world) && q.type === 'choice' && this._drawMarked(r, s, { x, y, w, h, ty })) return;
     const font = s.titleFont ?? s.font;
     const { big, as, es, answer, explain, lead, needed } = this._correction(r, w);
     const floor = this._floor(y + h - 4) - 2;
@@ -806,21 +822,41 @@ export class QuizScene extends Scene {
     }
   }
 
+  /** Une réponse. Trop longue pour sa colonne (carte du monde, téléphone couché) : écrite sur deux lignes. */
+  _drawOption(r, b, text, o) {
+    if (!this.world || r.measure(text, 6.5, o.font, true) < b.w - 8) return drawButton(r, b, text, o);
+    let size = Math.min(6.5, b.h * 0.42);
+    const split = () => wrapText(text, b.w - 6, (t) => r.measure(t, size, o.font, true));
+    while (split().length > 2 && size > 4.5) size -= 0.25;
+    const lines = split();
+    drawButton(r, b, '', o);
+    const color = { go: '#ffffff', stop: '#ffffff', main: '#ffffff', off: '#8d8098' }[o.kind] ?? this.game.style.text;
+    lines.forEach((l, i) => r.fitText(l, b.x + b.w / 2, b.y + b.h * 0.46 + (i - lines.length / 2) * (size + 0.4), b.w - 4, { color, size, font: o.font, bold: true, align: 'center' }));
+  }
+
   /** Question répondue du mode Quiz : la bonne réponse en vert, celle de l'enfant en rouge si elle est fausse. Rend false si la place manque. */
   _drawMarked(r, s, { x, y, w, h, ty }) {
     const { q, res } = this;
     const tall = isTall(r);
     const mid = x + w / 2;
-    const { es, big, explain, under, cols, rows, low } = this._marks(r, w);
     const free = this._floor(y + h - 4) - 2 - ty;
+    let marks = this._marks(r, w);
+    if (this.world && marks.least > free) {
+      // Place juste : la carte garde sa taille, on retire les réponses qui ne servent plus (ni la bonne, ni celle de l'enfant),
+      // puis on met ces deux-là côte à côte, puis on enlève « Bravo ! ».
+      const options = this.options.filter((o) => o === q.answer || o === res.given);
+      const tries = [{ options }, { options, pair: true }, { options, pair: true, tight: true }].map((o) => this._marks(r, w, o));
+      marks = tries.find((m) => m.least <= free) ?? tries.at(-1);
+    }
+    const { options, es, big, explain, under, cols, rows, low } = marks;
     const row = Math.min(tall ? 28 : 18, (free - under) / rows);
     if (row < low - 1) return false;
     const bw = (w - 22) / cols;
     const size = q.kind === 'image' ? row * 0.58 : Math.min(tall ? 11 : 8, row * 0.55);
-    this.options.forEach((o, i) => {
+    options.forEach((o, i) => {
       const good = o === q.answer;
       const mine = !good && o === res.given;
-      drawButton(r, { x: x + 11 + (i % cols) * bw, y: ty + Math.floor(i / cols) * row, w: bw - (cols - 1) * 3, h: row - 2.5 }, `${good ? '✓ ' : mine ? '✗ ' : ''}${o}`, { kind: good ? 'go' : mine ? 'stop' : 'off', size, font: s.font });
+      this._drawOption(r, { x: x + 11 + (i % cols) * bw, y: ty + Math.floor(i / cols) * row, w: bw - (cols - 1) * 3, h: row - 2.5 }, `${good ? '✓ ' : mine ? '✗ ' : ''}${o}`, { kind: good ? 'go' : mine ? 'stop' : 'off', size, font: s.font });
     });
     let fy = ty + rows * row + (big ? 6 : 4);
     if (big) r.fitText(res.ok ? this.praise : res.given == null ? 'Pas grave !' : 'Presque !', mid, fy, w - 16, { color: res.ok ? s.good : '#c2561a', size: big, font: s.titleFont ?? s.font, bold: true, align: 'center' });
