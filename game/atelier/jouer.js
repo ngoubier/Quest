@@ -120,7 +120,7 @@ export class DungeonScene extends AdventureScene {
   _earnCards() {}
 
   openQuests() {
-    this.say('Trouve le coffre au trésor. Si tu es coincé, ouvre le menu et choisis « Revenir au départ » : les blocs et les dalles se remettent en place.', { speaker: 'Ton but' });
+    this.say('Trouve le coffre au trésor. Si tu ne peux plus avancer, ouvre le menu et choisis « Revenir au départ » : les blocs et les dalles se remettent en place.', { speaker: 'Ton but' });
   }
 
   // ---------------------------------------------------------------- à terre, coincé, gagné

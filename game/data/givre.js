@@ -143,14 +143,14 @@ const GRANNY = {
 
 const PINGO = {
   type: 'npc',
-  name: 'Pingo, le pingouin',
+  name: 'Pingo, le manchot',
   role: 'quiz',
   sprite: 'pingo',
   tile: 'snow',
   dialogue: [
     {
       do: [
-        { say: 'Coin coin ! Je joue au « dernier glaçon ». On prend 1, 2 ou 3 glaçons chacun son tour. Celui qui prend le dernier a perdu !' },
+        { say: 'Brrr, bonjour ! Je joue au « dernier glaçon ». On prend 1, 2 ou 3 glaçons chacun son tour. Celui qui prend le dernier a perdu !' },
         {
           ask: 'Une partie ? Tu commences.',
           choices: [

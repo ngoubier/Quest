@@ -334,7 +334,7 @@ export class LogicScene extends Scene {
       drawEnchanted(r, this.game.pictures, object, cx, y + h * 0.36, z, { t: this.t });
       line(object.name, y + h * 0.55, 13, s.text, true, title);
       line(object.power, y + h * 0.55 + 18, 9, s.text);
-      if (h > 170) line(`et ${coins} pièces`, y + h * 0.55 + 33, 9, s.dim);
+      if (h > 170) line(`et ${coins} euro${coins > 1 ? 's' : ''}`, y + h * 0.55 + 33, 9, s.dim);
     } else {
       line(star ? 'Une étoile gagnée !' : first >= 2 ? 'Bien joué !' : 'Tu progresses !', y + 10, 14, s.accent, true, title);
       line(`${first} sur ${SERIES} du premier coup`, y + 32, 9.5, s.text);

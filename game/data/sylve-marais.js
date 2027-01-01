@@ -17,7 +17,7 @@ export const MARAIS_ITEMS = {
   silver_lily: { icon: 'silver_lily', name: 'nénuphar d’argent', plural: 'nénuphars d’argent', description: 'Une fleur qui flotte et qui brille. Il en tombe des gouttes d’argent, pour les potions.', max: 8, quest: true },
   gold_moss: { icon: 'gold_moss', name: 'mousse d’or', plural: 'mousses d’or', description: 'Elle ne pousse que dans les cachettes des renards. On la réduit en poudre dorée.', max: 4, quest: true },
   feather_potion: { icon: 'feather_potion', name: 'potion de plume', plural: 'potions de plume', description: 'Bois-la, et tu flottes au-dessus de la vase pendant 16 secondes.', max: 3, use: drinkFeather },
-  toadlet: { icon: 'toadlet', name: 'petit crapaud', plural: 'petits crapauds', description: 'Un des petits de Barbotin. Il fait « croâ » dans ta poche.', max: 5, quest: true },
+  toadlet: { icon: 'toadlet', name: 'petit crapaud', plural: 'petits crapauds', description: 'Un des petits de Barbotin. Il fait « coâ » dans ta poche.', max: 5, quest: true },
   phoenix_feather: { icon: 'phoenix_feather', name: 'plume de phénix', description: 'Elle est toute chaude. Elle pointe toujours vers le ciel, comme si elle voulait rentrer chez elle...', quest: true },
 };
 
@@ -150,7 +150,7 @@ const ROSELLE = {
 
 // Un calcul selon l'âge : une différence, une multiplication, puis deux étapes.
 const family = [
-  { say: 'Croâ ! C’est juste ! Mes petits, dites merci !' },
+  { say: 'Coâ ! C’est juste ! Mes petits, dites merci !' },
   { take: 'toadlet', count: 5 },
   { setFlag: 'sy_toadlets' },
   { give: 'coin', count: 25, announce: true },
@@ -168,10 +168,10 @@ const BARBOTIN = {
       when: { quest: 'crapotins', status: 'none' },
       do: [
         {
-          ask: 'Croâ ! Mes cinq petits sont partis jouer, et je n’ai plus de bonnes jambes. Tu les retrouves ?\nQuête : {level:crapotins}',
+          ask: 'Coâ ! Mes cinq petits sont partis jouer, et je n’ai plus de bonnes jambes. Tu les retrouves ?\nQuête : {level:crapotins}',
           choices: [
             { label: 'Oui', do: [{ startQuest: 'crapotins' }, { say: 'Merci ! Un conseil de crapaud : si tu cherches quelque chose, c’est toujours au dernier endroit où tu regardes.' }] },
-            { label: 'Non', do: [{ say: 'Croâ... Un conseil de crapaud : ne mets jamais ta soupe dans tes bottes.' }] },
+            { label: 'Non', do: [{ say: 'Coâ... Un conseil de crapaud : ne mets jamais ta soupe dans tes bottes.' }] },
           ],
         },
       ],
@@ -292,7 +292,7 @@ export const MARAIS_MAPS = {
         shots: 'mud',
         moves: ['tongue', 'leap', 'volley'],
         rest: 1.3,
-        shieldText: '« CROÂÂÂ ! Repose-moi par terre ! Non ? Alors réponds à ma question ! »',
+        shieldText: '« COÂÂÂ ! Repose-moi par terre ! Non ? Alors réponds à ma question ! »',
         resistText: 'L’épée rebondit sur son gros dos. Soulève-le, avec le sort Lévitation !',
         defeatedText: 'Gobe-Lune recrache la lumière du marais : il est libre !',
       },
@@ -302,7 +302,7 @@ export const MARAIS_MAPS = {
         sprite: 'gobedoux',
         showWhen: 'gobelune_defeated',
         dialogue: [{ do: [{ say: ['Gobe-Lune te lèche la joue, du menton jusqu’au front. C’est chaud, et ça colle.', 'Il a l’air très content. Et très désolé.'] }] }],
-        echo: [{ do: [{ say: ['Croââ. J’avais une lune dans le ventre. Ça chatouille, et ça empêche de dormir.', 'Le sort qui soulève, c’était rigolo. On recommence quand tu veux. Mais doucement.'] }] }],
+        echo: [{ do: [{ say: ['Coââ. J’avais une lune dans le ventre. Ça chatouille, et ça empêche de dormir.', 'Le sort qui soulève, c’était rigolo. On recommence quand tu veux. Mais doucement.'] }] }],
       },
       M: {
         type: 'apparition',

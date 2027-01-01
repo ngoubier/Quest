@@ -39,25 +39,25 @@ export const VOLCAN_QUESTS = [
     won: 'Tu as vaincu Morgor et délivré Alia !',
     steps: [
       {
-        goal: `Acheter un premier morceau de l’Armure d’Iris à Brasier ({item:coin}/${PIECE_PRICE} pièces)`,
+        goal: `Acheter un premier morceau de l’Armure d’Iris à Brasier ({item:coin}/${PIECE_PRICE} euros)`,
         done: { any: [owned(1), { item: 'iris_armor' }] },
         hints: [
-          `Brasier vend le casque, le plastron et le bouclier, ${PIECE_PRICE} pièces chacun. Commence par celui que tu veux !`,
-          'Les monstres du volcan laissent beaucoup de pièces. Les pépites dorées en valent 10 !',
-          'Le sage Obsidien donne 3 pièces par bonne réponse, et Flammèche en donne si tu gagnes à « Plus ou moins ».',
+          `Brasier vend le casque, le plastron et le bouclier, ${PIECE_PRICE} euros chacun. Commence par celui que tu veux !`,
+          'Les monstres du volcan laissent beaucoup d’euros. Les pépites dorées en valent 10 !',
+          'Le sage Obsidien donne 3 euros par bonne réponse, et Flammèche en donne si tu gagnes à « Plus ou moins ».',
           'Deux coffres sont sur des îlots de lave : marche contre la lave, la Pierre de Givre la fige. Un autre est caché derrière un rocher fissuré (bombe), et des pépites dorment sous les cendres claires (pelle).',
         ],
       },
       {
         goal: [
-          { when: owned(2), text: `Acheter le dernier morceau de l’Armure d’Iris à Brasier ({item:coin}/${PIECE_PRICE} pièces)` },
-          { when: owned(1), text: `Acheter les 2 autres morceaux de l’Armure d’Iris à Brasier ({item:coin}/${PIECE_PRICE} pièces)` },
-          { text: `Acheter les 3 morceaux de l’Armure d’Iris à Brasier ({item:coin}/${PIECE_PRICE} pièces)` },
+          { when: owned(2), text: `Acheter le dernier morceau de l’Armure d’Iris à Brasier ({item:coin}/${PIECE_PRICE} euros)` },
+          { when: owned(1), text: `Acheter les 2 autres morceaux de l’Armure d’Iris à Brasier ({item:coin}/${PIECE_PRICE} euros)` },
+          { text: `Acheter les 3 morceaux de l’Armure d’Iris à Brasier ({item:coin}/${PIECE_PRICE} euros)` },
         ],
         done: { any: [ARMOR_PIECES.map((item) => ({ item })), { item: 'iris_armor' }] },
         // les morceaux s'assemblent
         onDone: [{ if: { item: 'iris_armor' }, then: [], else: [...ARMOR_PIECES.map((take) => ({ take })), { give: 'iris_armor' }] }],
-        hints: ['Brasier t’attend devant sa forge, au campement.', 'Les monstres, les pépites et les questions du sage Obsidien donnent des pièces.'],
+        hints: ['Brasier t’attend devant sa forge, au campement.', 'Les monstres, les pépites et les questions du sage Obsidien donnent des euros.'],
       },
       {
         goal: 'Briser les 2 sceaux de Morgor, dans le château',
@@ -114,8 +114,8 @@ const BRASIER = {
         {
           say: [
             'Le Cœur d’Iris lance un rayon arc-en-ciel ({b:item}). Lui seul perce le bouclier noir de Morgor.',
-            `Mais la chaleur du château te brûlerait. Il te faut l’Armure d’Iris : un casque, un plastron et un bouclier, à ${PIECE_PRICE} pièces chacun.`,
-            'Les monstres du volcan sont riches, des pépites brillent dans la cendre, et le sage Obsidien paie 3 pièces par bonne réponse !',
+            `Mais la chaleur du château te brûlerait. Il te faut l’Armure d’Iris : un casque, un plastron et un bouclier, à ${PIECE_PRICE} euros chacun.`,
+            'Les monstres du volcan sont riches, des pépites brillent dans la cendre, et le sage Obsidien paie 3 euros par bonne réponse !',
             'Et n’oublie pas : chacune de tes pierres te donne un pouvoir. Demande-moi si tu veux que je te les rappelle.',
           ],
         },
@@ -126,7 +126,7 @@ const BRASIER = {
     {
       do: [
         {
-          ask: `Chaque morceau de l’Armure d’Iris coûte ${PIECE_PRICE} pièces. Tu en as {item:coin}.`,
+          ask: `Chaque morceau de l’Armure d’Iris coûte ${PIECE_PRICE} euros. Tu en as {item:coin}.`,
           choices: [
             {
               label: 'Voir la forge',
@@ -164,7 +164,7 @@ const OBSIDIEN = {
   dialogue: [
     {
       do: [
-        { say: 'Je suis Obsidien, le sage du volcan. Pour chaque bonne réponse, je donne 3 pièces.' },
+        { say: 'Je suis Obsidien, le sage du volcan. Pour chaque bonne réponse, je donne 3 euros.' },
         {
           ask: 'Trois questions ?',
           choices: [

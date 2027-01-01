@@ -90,7 +90,7 @@ export const POWERS = {
 const placed = [...Object.values(MAPS).flatMap((m) => Object.values(m.objects ?? {})), { type: 'enemy', ...GOLDEN }];
 
 const NAMES = {
-  blob: 'Gluant', goldblob: 'Doré', flyer: 'Volant', snowman: 'Bonhomme', wolf: 'Loup', penguin: 'Pingouin', boar: 'Sanglier', wasp: 'Guêpe', squirrel: 'Écureuil', shroom: 'Champignon',
+  blob: 'Gluant', goldblob: 'Doré', flyer: 'Volant', snowman: 'Bonhomme', wolf: 'Loup', penguin: 'Manchot', boar: 'Sanglier', wasp: 'Guêpe', squirrel: 'Écureuil', shroom: 'Champignon',
   rat: 'Rat', bat: 'Chauve-souris', thief: 'Voleur', skeleton: 'Squelette', ghost: 'Fantôme', armor: 'Armure', snake: 'Serpent', scorpion: 'Scorpion', vulture: 'Vautour', mummy: 'Momie',
   wisp: 'Feu follet', toad: 'Crapotin', nimbus: 'Petit orage', crab: 'Crabe', jelly: 'Méduse', eel: 'Anguille', lantern: 'Lanterne', firebat: 'Chauve-feu', imp: 'Diablotin', lavawolf: 'Loup de lave', golem: 'Golem',
 };

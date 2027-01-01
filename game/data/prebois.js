@@ -174,7 +174,7 @@ const ELDER = {
         {
           ask: 'Vas-tu reprendre la carte ?\nQuête « La carte du royaume » : {level:relic}',
           choices: [
-            { label: 'Oui', do: [{ startQuest: 'relic' }, { say: "Merci ! {w:cave} est au sud-est, de l'autre côté de la rivière. Sois prudent." }] },
+            { label: 'Oui', do: [{ startQuest: 'relic' }, { say: "Merci ! {w:cave} est au sud-est, de l'autre côté de la rivière. Sois {g:prudent|prudente}." }] },
             { label: 'Pas maintenant', do: [{ say: 'Ne tarde pas trop... chaque jour, le royaume pâlit un peu plus.' }] },
           ],
         },
@@ -278,7 +278,7 @@ const GUARD = {
         },
       ],
     },
-    { when: { quest: 'hunt', step: 1 }, do: [{ say: 'Beau travail ! Voici un indice, garde-le pour quand tu seras bloqué.' }, { setFlag: 'hunt_reported' }, { give: 'hint', announce: true }, { give: 'coin', count: 10 }] },
+    { when: { quest: 'hunt', step: 1 }, do: [{ say: 'Beau travail ! Voici un indice, garde-le pour quand tu seras {g:bloqué|bloquée}.' }, { setFlag: 'hunt_reported' }, { give: 'hint', announce: true }, { give: 'coin', count: 10 }] },
     { when: { quest: 'hunt', status: 'active' }, do: [{ say: 'Encore un effort : {counter:kills_blob} sur 3.' }] },
     {
       do: [
@@ -337,8 +337,8 @@ const TEACHER = {
   role: 'quiz',
   sprite: 'teacher',
   dialogue: [
-    diploma(5, 'diploma_1', 'Élève curieux', [{ give: 'hint', announce: true }]),
-    diploma(15, 'diploma_2', 'Élève brillant', [{ give: 'hint', count: 2, announce: true }]),
+    diploma(5, 'diploma_1', 'Esprit curieux', [{ give: 'hint', announce: true }]),
+    diploma(15, 'diploma_2', 'Esprit brillant', [{ give: 'hint', count: 2, announce: true }]),
     diploma(30, 'diploma_3', 'Petit génie', [{ give: 'heart_container', announce: true }]),
     {
       do: [
@@ -465,7 +465,7 @@ const GARDENER = {
       do: [
         { say: 'Des {w:flowers} pour Léon ? Mes {w:flowers} se méritent !' },
         {
-          ask: 'Réponds juste à 2 questions sur 3 et elles sont à toi. Prêt ?',
+          ask: 'Réponds juste à 2 questions sur 3 et elles sont à toi. {g:Prêt|Prête} ?',
           choices: [
             {
               label: 'Oui',

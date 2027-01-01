@@ -320,7 +320,7 @@ export class Hero extends Actor {
       this.invuln = 0;
       if (!sky) this.hurt(1, null, { knockback: 0 });
       else (this.invuln = 1), this.world.add(new Effect(this.cx, this.cy));
-      this.adv.toast(sky ? this.adv.mapDef.caught ?? 'Hop ! Le phénix te rattrape au vol et te repose sur l’île.' : sunk ? 'Les sables mouvants t’ont avalé ! Ne reste pas dedans.' : 'Tu es tombé dans un trou !');
+      this.adv.toast(sky ? this.adv.mapDef.caught ?? 'Hop ! Le phénix te rattrape au vol et te repose sur l’île.' : sunk ? 'Les sables mouvants t’ont {g:avalé|avalée} ! Ne reste pas dedans.' : 'Tu es {g:tombé|tombée} dans un trou !');
       return true;
     }
     let near = false;
@@ -690,6 +690,7 @@ export class Hero extends Actor {
       // s'enfonce dans le sable : le bas du corps disparaît
       const k = Math.min(7, Math.round(this.sinking * 3.5));
       th.chars.draw(r, this.frameName(this.anim.frame), sx, sy + k, { flipX });
+      if (SpriteSheet.spy) return; // en 3D, le modèle s'enfonce pour de vrai
       r.rect(sx + 1, this.y + 5, 14, 4, '#c8a050');
       r.rect(sx + 3, this.y + 4, 10, 1, '#e0c070');
       return;

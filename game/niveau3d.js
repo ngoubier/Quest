@@ -48,7 +48,7 @@ export class Level3DScene extends Scene {
     this.over = true;
     this.close();
     this.manager.stack.find((s) => s.autosave)?.autosave(); // le record ne se perd pas
-    if (this.coins) this.toast?.(`Tes étoiles te rapportent ${this.coins} pièces !`);
+    if (this.coins) this.toast?.(`Tes étoiles te rapportent ${this.coins} euros !`);
     this.onDone?.();
   }
 

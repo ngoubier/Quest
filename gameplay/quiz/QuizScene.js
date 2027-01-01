@@ -730,7 +730,7 @@ export class QuizScene extends Scene {
   }
 
   /** Mesures des réponses marquées : colonnes, texte dessous, plus petite hauteur possible. */
-  _marks(r, w, { options = this.options, tight = this.tight, pair = false } = {}) {
+  _marks(r, w, { options = this.options, tight = this.tight, pair = false, short = false } = {}) {
     const { q } = this;
     const tall = isTall(r);
     const es = tall ? 9 : 7.5;
@@ -740,7 +740,7 @@ export class QuizScene extends Scene {
     const half = (w - 22) / 2;
     const cols = options.length > 1 && (!tall || tight || pair) && options.every((o) => r.measure(`✓ ${o}`, 8, this.game.style.font, true) < half - 12) ? 2 : 1;
     const rows = Math.ceil(options.length / cols);
-    const low = tall ? 18 : 13;
+    const low = tall ? (short ? 14 : 18) : 13;
     return { options, es, big, explain, under, cols, rows, low, least: under + rows * low };
   }
 
@@ -847,7 +847,7 @@ export class QuizScene extends Scene {
       // Place juste : la carte garde sa taille, on retire les réponses qui ne servent plus (ni la bonne, ni celle de l'enfant),
       // puis on met ces deux-là côte à côte, puis on enlève « Bravo ! ».
       const options = this.options.filter((o) => o === q.answer || o === res.given);
-      const tries = [{ options }, { options, pair: true }, { options, pair: true, tight: true }].map((o) => this._marks(r, w, o));
+      const tries = [{ options }, { options, pair: true }, { options, pair: true, tight: true }, { options, pair: true, tight: true, short: true }].map((o) => this._marks(r, w, o));
       marks = tries.find((m) => m.least <= free) ?? tries.at(-1);
     }
     const { options, es, big, explain, under, cols, rows, low } = marks;
