@@ -144,8 +144,8 @@ export function objectHD(c, name, p) {
       ellipse(c, 16, 12, 12, 7, tint(p.mushCap, -0.25));
       ellipse(c, 16, 11, 11, 6, p.mushCap);
       P(c, 5, 15, 23, 3, tint(p.mushCap, -0.25));
-      for (const [x, y, r] of [[10, 9, 2], [19, 7, 2], [22, 13, 1], [14, 14, 1]]) disc(c, x, y, r, '#ffffff');
-      P(c, 8, 7, 3, 1, tint(p.mushCap, 0.4));
+      ellipse(c, 16, 24, 6, 4, p.mushStem);
+      P(c, 8, 7, 5, 1, tint(p.mushCap, 0.35));
       return;
     case 'amulet':
       for (let i = 0; i <= 12; i++) P(c, 9 + i, 3 + Math.round(Math.abs(i - 6) * 0.7), 1, 1, p.metal);

@@ -44,7 +44,7 @@ export function print(n, small, tall) {
 export const WORDS = [
   { mot: 'PONT', aide: 'On marche dessus pour passer au-dessus de l’eau.', but: 'Trouve les lettres pour traverser', secrets: [['LION', 'un animal qui rugit']] },
   { mot: 'ÉCHELLE', aide: 'Elle a des barreaux et elle aide à monter.', but: 'Trouve les lettres pour grimper', secrets: [['CHAT', 'un animal qui ronronne']] },
-  { mot: 'LUNE', aide: 'Elle brille dans le ciel la nuit.', but: 'Trouve les lettres pour éclairer la nuit', secrets: [['LOUP', 'un animal qui hurle la nuit'], ['POULE', 'un oiseau qui pond des œufs']] },
+  { mot: 'LUNE', aide: 'Elle brille dans le ciel la nuit.', but: 'Trouve les lettres pour éclairer la nuit', secrets: [['LOUP', 'un animal qui hurle la nuit'], ['POULE', 'un oiseau qui vit à la ferme']] },
   { mot: 'GOMME', aide: 'Elle efface les traits de crayon.', but: 'Trouve les lettres pour effacer l’encre', secrets: [['ORAGE', 'des éclairs et du tonnerre']] },
 ];
 export const LAST = { mot: 'AMI', aide: 'Quelqu’un qu’on aime et avec qui on joue.', but: 'Ramasse les trois dernières lettres', secrets: [] };

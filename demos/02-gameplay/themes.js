@@ -148,9 +148,8 @@ function objectsSheet(p) {
         case 'mushroom':
           P(c, 3, 4, 10, 5, p.mushCap);
           P(c, 4, 3, 8, 1, p.mushCap);
-          P(c, 5, 5, 2, 2, '#fff');
-          P(c, 9, 4, 2, 2, '#fff');
-          P(c, 6, 9, 4, 4, p.mushStem);
+          P(c, 5, 4, 3, 1, '#c98a4c');
+          P(c, 5, 9, 6, 4, p.mushStem);
           return;
         case 'heart':
           heart(c, 4, 4, 1, p.heart, p.heartLight);
@@ -378,7 +377,7 @@ const EXTRA = {
     pal: {
       chest: '#a8672a', chestDark: '#5a3414', metal: '#d8c070', metalDark: '#7a6a3a', block: '#9a9488', blockLight: '#c4beb2', blockDark: '#5a564e',
       plate: '#b0a890', plateLight: '#d4ccb4', plateDark: '#6a6454', on: '#5aff5a', off: '#ff5a5a', coin: '#e8b830', coinLight: '#fff0a0', coinDark: '#9a6a10', bag: '#a8703a', bagDark: '#6a4220', key: '#ffd35a',
-      amulet: '#e83a5a', mushCap: '#d83a2a', mushStem: '#f4e8c8', heart: '#e8303a', heartLight: '#ff9aa0', blade: '#c8d0e0', hilt: '#8a5a2a',
+      amulet: '#e83a5a', mushCap: '#a5642e', mushStem: '#f4e8c8', heart: '#e8303a', heartLight: '#ff9aa0', blade: '#c8d0e0', hilt: '#8a5a2a',
       blob: '#5ac83a', blobDark: '#2a7a1a', flyer: '#6a3a8a', flyerWing: '#9a5aca', eye: '#ffde3a',
       flowerA: '#ff6a8a', flowerB: '#ffffff', ribbon: '#e83a5a', ribbonDark: '#a8203a', potion: '#e8303a', hint: '#ffe066',
     },

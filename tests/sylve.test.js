@@ -998,7 +998,7 @@ test('Grand vol : sans 3D, on revient au jeu avec un mot d’explication ; ferm�
   opts.onFinish({ lights: 90, stars: 1 });
   opts.leave();
   assert.deepEqual([removed, closed, good.manager.stack.length], [1, 1, 0]);
-  assert.match(good.log[0], /10 pièces/);
+  assert.match(good.log[0], /10 euros/);
 });
 
 test('Minuscule : ses modules reçoivent ce qu’il faut, et ses bruitages existent', async () => {

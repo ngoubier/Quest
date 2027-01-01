@@ -63,7 +63,7 @@ export function drinkFeather(adv) {
   hero.feather = FEATHER;
   adv.game.audio.play('lift');
   puff(hero, 'lift');
-  return 'Tu es aussi léger qu’une plume ! Même la vase te porte... mais pas longtemps. File !';
+  return 'Tu es aussi {g:léger|légère} qu’une plume ! Même la vase te porte... mais pas longtemps. File !';
 }
 
 /** Potion de pierre (objet du sac : `use`). */
@@ -162,7 +162,7 @@ export class Burrow extends WorldObject {
 
   talk(hero) {
     if (this.shut) return this.adv.say('Un terrier. Il est bouché par des pierres, de l’intérieur. Quelqu’un pourrait l’ouvrir... depuis l’autre bout.');
-    if (!hero.fox) return this.adv.say(this.adv.has('spell_fox') ? 'Un terrier tout rond, juste à la taille d’un renard. Lance le sort Métamorphose !' : 'Un terrier tout rond. Tu es bien trop grand pour y entrer...');
+    if (!hero.fox) return this.adv.say(this.adv.has('spell_fox') ? 'Un terrier tout rond, juste à la taille d’un renard. Lance le sort Métamorphose !' : 'Un terrier tout rond. Tu es bien trop {g:grand|grande} pour y entrer...');
     this.enter(hero);
   }
 

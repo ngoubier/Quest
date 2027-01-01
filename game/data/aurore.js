@@ -18,7 +18,7 @@ export const AURORE_ITEMS = {
   key_red: { icon: 'key_red', name: 'clé rouge', description: 'Elle ouvre la porte au toit rouge.', max: 1, quest: true },
   key_blue: { icon: 'key_blue', name: 'clé bleue', description: 'Elle ouvre la maison au toit bleu.', max: 1, quest: true },
   letter: { icon: 'letter', name: 'lettre', plural: 'lettres', description: 'Une lettre perdue par Paulin le facteur.', max: 5, quest: true },
-  bread: { icon: 'bread', name: 'pain', plural: 'pains', description: 'Un pain tout chaud de Rose, à livrer.', max: 4, quest: true },
+  bread: { icon: 'bread', name: 'pain', plural: 'pains', description: 'Un pain tout chaud de Colette, à livrer.', max: 4, quest: true },
 };
 
 const WITNESSES = ['wit_baker', 'wit_fisher', 'wit_guard'];
@@ -35,7 +35,7 @@ export const AURORE_QUESTS = [
       {
         goal: 'Interroger les 3 témoins : au marché, sur le quai, devant le beffroi',
         done: WITNESSES,
-        hints: ['Marius le boulanger est au marché, Lucien le pêcheur sur le quai du canal, Hector le garde devant le beffroi.'],
+        hints: ['Gustave le boulanger est au marché, Lucien le pêcheur sur le quai du canal, Hector le garde devant le beffroi.'],
       },
       {
         goal: 'Récupérer le boomerang du vieux Fernand (coffre à code)',
@@ -94,7 +94,7 @@ export const AURORE_QUESTS = [
     id: 'bread',
     difficulty: 1,
     kind: 'side',
-    title: 'Les 4 pains de Rose',
+    title: 'Les 4 pains de Colette',
     steps: [
       {
         goal: 'Livrer un pain à la maire, à Fernand, à Mme Pélagie et à Gaston',
@@ -102,11 +102,11 @@ export const AURORE_QUESTS = [
         hints: ['La maire est sur la place, près de la sortie. Fernand et Mme Pélagie sont chez eux, Gaston à l’auberge.'],
       },
     ],
-    rewards: [{ give: 'coin', count: 20 }, { give: 'cake' }, { toast: 'Rose te donne 20 pièces et un gâteau !' }],
+    rewards: [{ give: 'coin', count: 20 }, { give: 'cake' }, { toast: 'Colette te donne 20 euros et un gâteau !' }],
   },
 ];
 
-// Livraison d'un pain (quête de Rose) : première règle du dialogue des destinataires.
+// Livraison d'un pain (quête de Colette) : première règle du dialogue des destinataires.
 const breadRule = (flag, thanks) => ({
   when: [{ quest: 'bread', status: 'active' }, { flag, is: false }, { item: 'bread' }],
   do: [{ take: 'bread' }, { setFlag: flag }, { sound: 'pickup' }, { say: thanks }],
@@ -121,7 +121,7 @@ const MAYOR = {
   involved: ['bread'],
   sprite: 'mayor',
   dialogue: [
-    breadRule('bread_mayor', 'Un pain de Rose ! Merci, j’ai une faim de loup.'),
+    breadRule('bread_mayor', 'Un pain de Colette ! Merci, j’ai une faim de loup.'),
     {
       when: { quest: 'aurore', status: 'none' },
       do: [
@@ -129,17 +129,17 @@ const MAYOR = {
           say: [
             'Bienvenue à Bourg-Lanterne, {player}... Hélas, tu arrives au mauvais moment.',
             'Cette nuit, un voleur masqué a pris la Pierre d’Aurore ! Sans elle, nos lanternes s’éteignent une à une.',
-            'Trois habitants l’ont vu : Marius au marché, Lucien sur le quai du canal, Hector devant le beffroi. Interroge-les !',
+            'Trois habitants l’ont vu : Gustave au marché, Lucien sur le quai du canal, Hector devant le beffroi. Interroge-les !',
           ],
         },
         { startQuest: 'aurore' },
       ],
     },
     { when: { item: 'stone_aurore' }, do: [{ say: 'La Pierre d’Aurore ! Regarde : toutes les lanternes se rallument. Bourg-Lanterne te dit merci !' }] },
-    { when: { quest: 'aurore', step: 0 }, do: [{ say: 'Marius est au marché, Lucien sur le quai, Hector devant le beffroi. Écoute bien ce qu’ils ont vu.' }] },
+    { when: { quest: 'aurore', step: 0 }, do: [{ say: 'Gustave est au marché, Lucien sur le quai, Hector devant le beffroi. Écoute bien ce qu’ils ont vu.' }] },
     { when: { quest: 'aurore', step: 1 }, do: [{ say: 'Une clé sur un îlot ? Il faudrait un boomerang... Le vieux Fernand en avait un, il habite au nord.' }] },
     { when: { quest: 'aurore', step: 2 }, do: [{ say: 'Avec le boomerang ({b:item}), tu peux attraper des objets de loin. La clé rouge est sur l’îlot du bassin.' }] },
-    { do: [{ say: 'Les égouts sont sous le beffroi. Sois prudent, {player} !' }] },
+    { do: [{ say: 'Les égouts sont sous le beffroi. Sois {g:prudent|prudente}, {player} !' }] },
   ],
 };
 
@@ -147,13 +147,13 @@ const witness = (flag, clue) => ({ when: [{ quest: 'aurore', step: 0 }, { flag, 
 
 const BAKER = {
   type: 'npc',
-  name: 'Marius, le boulanger',
+  name: 'Gustave, le boulanger',
   role: 'quest',
   involved: ['aurore'],
   sprite: 'baker',
   dialogue: [
     witness('wit_baker', ['Le voleur ? Je l’ai vu ! Il portait un masque blanc, et une pierre qui brillait comme le soleil.', 'Il courait vers le canal. Demande à Lucien, le pêcheur : il est toujours sur le quai.']),
-    { do: [{ say: 'Ma femme Rose tient la boulangerie, à côté de l’auberge. Ses pains sont les meilleurs !' }] },
+    { do: [{ say: 'Ma femme Colette tient la boulangerie, à côté de l’auberge. Ses pains sont les meilleurs !' }] },
   ],
 };
 
@@ -213,7 +213,7 @@ const PELAGIE = {
   involved: ['bread'],
   sprite: 'pelagie',
   dialogue: [
-    breadRule('bread_pelagie', 'Oh, un pain de Rose ! Comme c’est gentil.'),
+    breadRule('bread_pelagie', 'Oh, un pain de Colette ! Comme c’est gentil.'),
     {
       when: { quest: 'cat', status: 'none' },
       do: [
@@ -286,7 +286,7 @@ const POSTMAN = {
 
 const ROSE = {
   type: 'npc',
-  name: 'Rose, la boulangère',
+  name: 'Colette, la boulangère',
   role: 'quest',
   gives: ['bread'],
   sprite: 'seller',
@@ -317,7 +317,7 @@ const GASTON = {
   sprite: 'innkeeper',
   tile: 'house_floor',
   dialogue: [
-    breadRule('bread_gaston', 'Le pain de Rose ! Mes clients vont se régaler.'),
+    breadRule('bread_gaston', 'Le pain de Colette ! Mes clients vont se régaler.'),
     {
       do: [
         { say: 'Bienvenue à l’auberge de la Lanterne ! Ici, on joue au Puissance 4 : il faut aligner 4 jetons, en ligne, en colonne ou en diagonale.' },

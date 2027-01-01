@@ -101,7 +101,7 @@ const BARNABE = {
         { say: 'Ma longue-vue ! Mille sabords, merci ! Marché conclu : voici ma combinaison de plongée.' },
         { take: 'spyglass' },
         { give: 'diving_suit', announce: true },
-        { say: ['On plonge au bout du ponton. Sous l’eau, ta bouteille d’oxygène se vide : attrape des bulles !', 'Et si l’air manque, remonte par la corde. Sinon, tu devras recommencer la plongée.'] },
+        { say: ['On plonge au bout du ponton. Sous l’eau, ta bouteille d’air se vide : attrape des bulles !', 'Et si l’air manque, remonte par la corde. Sinon, tu devras recommencer la plongée.'] },
       ],
     },
     { when: { item: 'stone_marees' }, do: [{ say: 'La Pierre des Marées ! La mer est redevenue bleue. Bravo, moussaillon !' }] },
