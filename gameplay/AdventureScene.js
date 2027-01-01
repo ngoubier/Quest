@@ -1548,7 +1548,7 @@ export class AdventureScene extends Scene {
     const t = this.toasts[0];
     if (t) {
       const s = this.game.style;
-      const y = this.cfg.hud.height + 6 + under;
+      const y = this.cfg.hud.height + 6 + under + (this._hudButtons.more ?? 0);
       const maxW = r.width - 16;
       const w = Math.min(maxW, r.measure(t.text, 8, s.font) + 14);
       const x = Math.round((r.width - w) / 2);
