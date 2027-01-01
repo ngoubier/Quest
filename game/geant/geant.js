@@ -9,6 +9,7 @@ import { EAR, HOLD, EARTH, POMPON, breathe, clamp, dist, fromHead, mix, normal, 
 import { BELL, DREAM_NAMES, HOUSES, IN, MOON, U, bell, bend, bigHand, bird, buildWorld, dormouse, sheep, wide } from './decor.js';
 import sculpture from './sculpture.js';
 import { questionsFor } from '../vol/calculs.js';
+import { nice } from '../typo.js';
 
 const { sin, cos, PI, max, min, abs, floor, hypot, atan2, sqrt } = Math, turn = (a) => atan2(sin(a), cos(a));
 const SIZE = 1.25, RUN = 7.6, CLIMB = 4.8, UP = 26, DOWN = 32, TIP = 0.5;
@@ -80,10 +81,10 @@ const snoring = () => S.phase < 2 && !S.eyeAt;
 
 // ------------------------------------------------------------------ l'écran du jeu
 const FACES = {}, NAMES = { dodo: 'Dodo le loir', giant: 'Dormont le géant' };
-const say = (who, text, time = 5200) => { $('#bulle img').src = FACES[who]; $('#bulle b').textContent = NAMES[who]; $('#bulle p').textContent = text.replace(/ ([!?:;])/g, '\u00a0$1'); $('#bulle').classList.add('on'); clearTimeout(say.t); if (time) say.t = later(hush, time); }, hush = () => $('#bulle').classList.remove('on');
+const say = (who, text, time = 5200) => { $('#bulle img').src = FACES[who]; $('#bulle b').textContent = NAMES[who]; $('#bulle p').textContent = nice(text); $('#bulle').classList.add('on'); clearTimeout(say.t); if (time) say.t = later(hush, time); }, hush = () => $('#bulle').classList.remove('on');
 const count = (n) => { S.got = max(0, S.got + n); $('#pollen b').textContent = S.got; const e = $('#pollen'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
-const bonus = (text, bad) => { root.querySelectorAll('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = text.replace(/ ([!?:;])/g, '\u00a0$1'); $('#jeu').append(e); later(() => e.remove(), 1700); };
-const goal = (text) => { if ($('#but span').textContent !== text) $('#but span').textContent = text; };
+const bonus = (text, bad) => { root.querySelectorAll('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = nice(text); $('#jeu').append(e); later(() => e.remove(), 1700); };
+const goal = (text) => { const t = nice(text); if ($('#but span').textContent !== t) $('#but span').textContent = t; };
 const ask = (who, text, q, then) => { say(who, text, 0); S.quiz = q; S.vx = S.vz = 0; root.querySelectorAll('.bonus').forEach((o) => o.remove()); stickIn.x = stickIn.y = 0; $('#question b').textContent = q.text; $('#question').className = 'on'; $('#question div').innerHTML = q.choices.map((c) => `<button>${c}</button>`).join('');
   [...$('#question div').children].forEach((b, i) => (b.onclick = () => { if (q.done) return; q.done = true; const ok = q.choices[i] === q.answer; $('#question b').textContent = q.full; $('#question').classList.add(ok ? 'oui' : 'non'); [...$('#question div').children].forEach((x, k) => x.classList.toggle('juste', q.choices[k] === q.answer)); if (ok) { S.right++; count(5); fanfare([784, 988, 1175, 1568]); bonus('Bravo ! +5'); } else audio.play('giant_wrong'); later(() => { if (S.quiz !== q) return; $('#question').className = ''; hush(); S.quiz = null; then(ok); }, ok ? 1300 : 3000); })); };
 /** Il ronfle ou il se tait : dit en mots, en couleur, et par une barre qui se vide. */

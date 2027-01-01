@@ -5,7 +5,7 @@ import { placed, toMap } from './plan.js';
 
 const TS = 16;
 const HEARTS = 5;
-export const clock = (s) => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')} s`;
+export const clock = (s) => (s < 60 ? `${Math.floor(s)} s` : `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')} s`);
 
 /** Le but du donjon : un coffre qui brille. */
 class Treasure extends Chest {
@@ -166,7 +166,7 @@ export class DungeonScene extends AdventureScene {
     const n = this.falls.length;
     this.over = true;
     this.game.scenes.push(new MomentScene(this, {
-      title: 'Trésor trouvé !', tone: 'gold', icon: 'chest_open', name: `Bravo, ${this.state.profile.name} !`, text: this.mapDef.name,
+      title: 'Trésor trouvé !', tone: 'gold', icon: 'chest_open', loot: 'icons/coin', name: `Bravo, ${this.state.profile.name} !`, text: this.mapDef.name,
       stats: [{ icon: 'icons/star', value: clock(time), label: 'temps' }, { icon: 'icons/heart', value: String(n), label: n > 1 ? 'chutes' : 'chute' }],
       sound: 'moment_treasure', buttons: [{ label: 'Continuer', kind: 'go', onSelect: () => this._leave(true) }],
     }));

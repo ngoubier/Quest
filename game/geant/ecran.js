@@ -32,6 +32,7 @@ h1,h2{margin:0;text-wrap:balance;font:600 clamp(40px,12vmin,78px)/1.05 'Iris Fre
 #bulle{top:calc(max(12px,env(safe-area-inset-top)) + 106px)}#question{top:calc(max(12px,env(safe-area-inset-top)) + 232px)}.bonus{top:42%}[data-etat=fin] #souffle{display:none}
 @media (max-height:520px){#souffle{top:max(12px,env(safe-area-inset-top));left:calc(max(12px,env(safe-area-inset-left)) + 108px);transform:none}#but{margin-left:auto}#bulle{top:calc(max(12px,env(safe-area-inset-top)) + 54px)}#question{top:auto}}
 @media (orientation:landscape){#fin{align-items:flex-start;padding-left:max(24px,env(safe-area-inset-left))}#fin>div{max-width:320px}#fin h2{font-size:34px}}@media (max-height:520px){#fin .gros{font-size:20px;min-height:44px;padding:4px 22px}#fin button{min-height:44px;padding:4px 14px}}
+/* un « Bravo ! » ne cache jamais la réponse */@media (max-height:520px){#question.on~.bonus{top:42%}}@media (min-height:521px){#question.on~.bonus{top:calc(max(12px,env(safe-area-inset-top)) + 408px)}}
 .bilan{white-space:pre-line}#question button:focus-visible{outline:4px solid #241a48}`;
 
 /** @param {{best:number,stars:number}} o  record du joueur */

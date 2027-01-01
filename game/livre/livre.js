@@ -8,11 +8,11 @@ import { Speech } from '../../engine/index.js';
 import { BRIGHT, Fold, GOLD, INKS, PAPER, clamp, cut, icon, inkOf, known, letter, mix, piece as P, range, smooth, widthOf } from './papier.js';
 import { DRAWINGS, FREE, lookup, plain } from './objets.js';
 import { D, LAST, Page, SECRETS, W, drawn, print } from './pages.js';
+import { nice } from '../typo.js';
 
 const { sin, cos, PI, max, min, abs, floor, hypot, atan2 } = Math, turn = (a) => atan2(sin(a), cos(a));
 /** Les cris de ce qui surgit. */
 const CRIES = { LION: 'book_lion', LOUP: 'book_wolf', ORAGE: 'book_storm', CHAT: 'book_cat', POULE: 'book_hen' };
-const nice = (t) => t.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 /** Trois étoiles pour quatre mots secrets, deux pour deux mots secrets ou presque aucune erreur, une pour l'histoire finie. */
 export const starsFor = (secrets, wrong) => (secrets >= 4 ? 3 : secrets >= 2 || wrong < 2 ? 2 : 1);
 

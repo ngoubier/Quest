@@ -8,6 +8,7 @@ import { instance } from '../vue3d/kit.js';
 import { ARENA, CLIFF, FLOWERS, GATE, GROGS, LEDGE, LOTUS, PEDESTAL, STREAM, TOP, U, buildForest, ground, kit, mix, pathX, range, smooth, wide } from './decor.js';
 import { buildStage, makeGiant, makeGrog, makeTrille, sign } from './acteurs.js';
 import { BASS, DANCE, FOREST_SONGS, NOTES, RHYTHM, SHAPES, SONGBOOK, TRAIL, flowers as flowerTunes, lullabies, trace, writing } from './notes.js';
+import { nice } from '../typo.js';
 
 /** Une étoile pour la fête, deux si on a fait peu de fautes ou trouvé la moitié des notes dorées, trois pour les deux (`gold` : de 0 à 1). */
 export const starsFor = (wrong, gold) => (wrong < 5 && gold >= 0.55 ? 3 : wrong < 14 || gold >= 0.5 ? 2 : 1);
@@ -60,10 +61,10 @@ const keys = { x: 0, y: 0 }, stick = { x: 0, y: 0 }, eye = new THREE.Vector3(), 
 
 // ------------------------------------------------------------------ l'écran du jeu
 const NAMES = { trille: 'Trille', grog: 'Un Grognon', giant: 'Grondebasse' };
-const say = (who, text, time = 5200) => { $('#bulle img').src = faces[who]; $('#bulle b').textContent = NAMES[who]; $('#bulle p').textContent = text.replace(/ ([!?:;])/g, '\u00a0$1'); $('#bulle').classList.add('on'); S.hush = time ? time / 1000 : 0; }, hush = () => { S.hush = 0; $('#bulle').classList.remove('on'); };
+const say = (who, text, time = 5200) => { $('#bulle img').src = faces[who]; $('#bulle b').textContent = NAMES[who]; $('#bulle p').textContent = nice(text); $('#bulle').classList.add('on'); S.hush = time ? time / 1000 : 0; }, hush = () => { S.hush = 0; $('#bulle').classList.remove('on'); };
 const count = (n) => { S.gold = max(0, S.gold + n); $('#or b').textContent = S.gold; const e = $('#or'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
-const bonus = (text, bad) => { root.querySelectorAll('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = text; $('#jeu').append(e); later(() => e.remove(), 1700); };
-const goal = (text) => { const e = $('#but span'); if (e.textContent !== text) { e.textContent = text; $('#but').classList.remove('pop'); void $('#but').offsetWidth; $('#but').classList.add('pop'); } };
+const bonus = (text, bad) => { root.querySelectorAll('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = nice(text); $('#jeu').append(e); later(() => e.remove(), 1700); };
+const goal = (text) => { const e = $('#but span'), t = nice(text); if (e.textContent !== t) { e.textContent = t; $('#but').classList.remove('pop'); void $('#but').offsetWidth; $('#but').classList.add('pop'); } };
 const path = (s) => `M${SHAPES[s].map(([a, b]) => `${(a * 10 + 12).toFixed(1)} ${(b * 10 + 12).toFixed(1)}`).join('L')}Z`;
 $('#notes').innerHTML = `${NOTES.map((n, i) => `<button data-n="${i}" style="--c:${n.color}" aria-label="${n.name}"><svg viewBox="-1 -1 26 26" aria-hidden="true"><path d="${path(n.shape)}" fill="${n.color}" stroke="#2a1c4a" stroke-width="2" stroke-linejoin="round"/></svg>${n.name}</button>`).join('')}<button class="saut">Sauter</button>`;
 const pads = [...root.querySelectorAll('#notes [data-n]')], flash = (k) => { const b = pads[k]; b.classList.add('joue'); clearTimeout(b.t); b.t = setTimeout(() => b.classList.remove('joue'), 170); };

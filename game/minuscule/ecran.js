@@ -27,6 +27,7 @@ h1,h2{margin:0;font:600 clamp(44px,13vmin,82px)/1.05 'Iris Fredoka',sans-serif;c
 @media (orientation:landscape){#titre{align-items:flex-start;justify-content:center!important;padding-left:max(5vw,env(safe-area-inset-left))}}.pause #bulle,.pause #question{visibility:hidden}
 @media (max-height:520px){#titre{gap:4px}#titre .bas{gap:7px;padding:10px 16px;max-width:680px}#titre h1{font-size:40px}#titre .aide{display:none}#titre .bas .choix button{min-height:44px;padding:4px 14px}#fin>div{gap:7px;padding:10px 20px}.etoiles i{width:38px;height:38px}#bulle img{width:52px;height:52px}#bulle p{font-size:15px;line-height:1.25}#question{top:auto;bottom:12px;padding:6px 16px 12px}#question>b{font-size:32px}#question div button{min-height:52px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}.bonus{animation-duration:1.7s!important}}
+/* un « Bravo ! » ne cache jamais la réponse */@media (max-height:520px){#question.on~.bonus{top:42%}}@media (min-height:521px){#question.on~.bonus{top:calc(max(12px,env(safe-area-inset-top)) + 360px)}}
 .bilan{white-space:pre-line}#question button:focus-visible{outline:4px solid #17361c}
 `;
 

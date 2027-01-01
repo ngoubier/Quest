@@ -1,7 +1,7 @@
 // L'ATELIER DES DONJONS — les donjons construits sur cet appareil : en créer, les changer, les faire essayer à quelqu'un.
 // Un donjon ne se propose qu'une fois gagné par celui qui l'a construit : il est donc toujours possible.
 // Après chaque essai, celui qui l'a construit voit les temps, l'avis des joueurs, et une croix là où ils sont tombés.
-import { MenuScene, Scene, clamp, drawButton, drawClose, drawNight, isTall, roundRect } from '../../engine/index.js';
+import { MenuScene, Scene, clamp, drawButton, drawClose, drawNight, isTall, roundRect, wrapText } from '../../engine/index.js';
 import { MessageScene } from '../../gameplay/index.js';
 import { LOOKS, MODELS } from '../data/donjons.js';
 import { drawPlan, drawThing } from './dessin.js';
@@ -182,8 +182,9 @@ class ModelScene extends Board {
       const pw = Math.min(h * 1.25, w * 0.46);
       drawPlan(r, this.game, d, { x: b.x + 5, y: b.y + 5, w: pw - 5, h: h - 12 });
       const room = w - pw - 12;
+      const lines = wrapText(d.name, room, (t) => r.measure(t, 9, s.font, true)).length;
       r.textBlock(d.name, b.x + pw + 7, b.y + 8, room, { color: INK, size: 9, font: s.font, bold: true, lineHeight: 10.5, maxLines: 2 });
-      r.textBlock(d.text, b.x + pw + 7, b.y + 32, room, { color: SOFT, size: 7, font: s.font, lineHeight: 9, maxLines: 3 });
+      r.textBlock(d.text, b.x + pw + 7, b.y + 11 + 10.5 * Math.min(2, lines), room, { color: SOFT, size: 7, font: s.font, lineHeight: 9, maxLines: 3 });
     });
     this.hits.push(cross);
   }

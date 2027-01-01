@@ -7,6 +7,7 @@ import { buildModel, humanAnim } from '../vue3d/models.js';
 import { instance } from '../vue3d/kit.js';
 import { END, FLAME, FLOOR, RISE, ROOMS, START, allStars, ground, heartGap, ledges, onLedge, roomAt, shadows, starsFor, wolfBig } from './regles.js';
 import { buildStage } from './decor.js';
+import { nice } from '../typo.js';
 
 const { sin, cos, PI, max, min, abs, hypot, atan2, sqrt, tan } = Math, clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k, smooth = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }, range = (n) => Array.from({ length: n }, (_, i) => i), turn = (a) => atan2(sin(a), cos(a));
 
@@ -56,9 +57,9 @@ const keys = { x: 0, y: 0, lx: 0, lz: 0 }, stick = { x: 0, y: 0 };
 // ------------------------------------------------------------------ l'écran du jeu
 const svg = (s) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${s}</svg>`)}`;
 const FACES = { flame: svg('<rect width="100" height="100" fill="#2b1d5c"/><circle cx="50" cy="54" r="46" fill="#ff9d3a" opacity=".25"/><path d="M50 8C58 28 82 38 80 64A30 30 0 0 1 20 64C19 46 34 42 36 26C42 32 46 24 50 8Z" fill="#ff8a2a"/><path d="M52 32C56 46 70 50 69 68A19 19 0 0 1 31 68C31 56 44 52 52 32Z" fill="#ffe27a"/><circle cx="42" cy="66" r="4.5" fill="#4a2410"/><circle cx="59" cy="66" r="4.5" fill="#4a2410"/><path d="M43 75Q50 83 58 75" stroke="#4a2410" stroke-width="3.5" fill="none" stroke-linecap="round"/>'), her: svg('<rect width="100" height="100" fill="#ffcf7a"/><circle cx="50" cy="46" r="25" fill="#17103a"/><path d="M18 100C20 74 80 74 82 100Z" fill="#17103a"/><circle cx="41" cy="46" r="4.5" fill="#fff"/><circle cx="59" cy="46" r="4.5" fill="#fff"/>') }, NAMES = { flame: 'Loupiote', her: 'Ton ombre' };
-const hush = () => $('#bulle').classList.remove('on'), say = (who, text, time = 6500) => { $('#bulle img').src = FACES[who]; $('#bulle b').textContent = NAMES[who]; $('#bulle p').textContent = text.replace(/ ([!?:;])/g, '\u00a0$1'); $('#bulle').classList.add('on'); clearTimeout(say.t); if (time) say.t = wait(hush, time); };
-const bonus = (text, bad) => { $$('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = text; $('#jeu').append(e); wait(() => e.remove(), 1700); };
-const goal = (text) => { if ($('#but').textContent !== text) $('#but').textContent = text; };
+const hush = () => $('#bulle').classList.remove('on'), say = (who, text, time = 6500) => { $('#bulle img').src = FACES[who]; $('#bulle b').textContent = NAMES[who]; $('#bulle p').textContent = nice(text); $('#bulle').classList.add('on'); clearTimeout(say.t); if (time) say.t = wait(hush, time); };
+const bonus = (text, bad) => { $$('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = nice(text); $('#jeu').append(e); wait(() => e.remove(), 1700); };
+const goal = (text) => { const t = nice(text); if ($('#but').textContent !== t) $('#but').textContent = t; };
 const count = () => { $('#etoiles b').textContent = `${S.stars}/${STARS.length}`; const e = $('#etoiles'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
 
 // ------------------------------------------------------------------ l'histoire, salle par salle
