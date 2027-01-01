@@ -8,6 +8,7 @@ import '../vue3d/models2.js';
 import { actor, ant, butterfly, flask, hen, key, ladybug } from './betes.js';
 import { ANTS, BRIDGE, BUG, CLOCKS, DROPS, LAKE, SHELTERS, SHROOMS, STUMP, SUN, YARD, buildGarden, edge, ground, lakeAt, mix, range, smooth } from './jardin.js';
 import { questionsFor } from '../vol/calculs.js';
+import { nice } from '../typo.js';
 
 const { sin, cos, PI, max, min, abs, floor, hypot, atan2 } = Math, clamp = (v, a, b) => max(a, min(b, v)), turn = (a) => atan2(sin(a), cos(a));
 const TINY = 1.25, HUGE = 46, SPEED = 8.4, KEY = new THREE.Vector3(STUMP.x + STUMP.r - 4.5, STUMP.hole, STUMP.z);
@@ -64,10 +65,10 @@ const keys = { x: 0, y: 0, up: 0 }, stick = { x: 0, y: 0, up: 0 }, tmp = new THR
 
 // ------------------------------------------------------------------ l'écran du jeu
 const FACES = { luciole: portrait }, NAMES = { luciole: 'Luciole', reine: 'La reine des fourmis', cocci: 'Capucine la coccinelle' };
-const say = (who, text, time = 5200) => { $('#bulle img').src = FACES[who]; $('#bulle b').textContent = NAMES[who]; $('#bulle p').textContent = text.replace(/ ([!?:;])/g, '\u00a0$1'); $('#bulle').classList.add('on'); clearTimeout(say.t); if (time) say.t = later(hush, time); }, hush = () => $('#bulle').classList.remove('on');
+const say = (who, text, time = 5200) => { $('#bulle img').src = FACES[who]; $('#bulle b').textContent = NAMES[who]; $('#bulle p').textContent = nice(text); $('#bulle').classList.add('on'); clearTimeout(say.t); if (time) say.t = later(hush, time); }, hush = () => $('#bulle').classList.remove('on');
 const count = (n) => { S.lights = max(0, S.lights + n); $('#pollen b').textContent = S.lights; const e = $('#pollen'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
-const bonus = (text, bad) => { root.querySelectorAll('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = text; $('#jeu').append(e); later(() => e.remove(), 1700); };
-const goal = (text) => { $('#but span').textContent = text; };
+const bonus = (text, bad) => { root.querySelectorAll('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = nice(text); $('#jeu').append(e); later(() => e.remove(), 1700); };
+const goal = (text) => { $('#but span').textContent = nice(text); };
 
 /** Une question : trois réponses. Juste ou non, l'histoire continue ; la bonne réponse est toujours montrée. */
 const ask = (who, text, q, then) => { say(who, text, 0); S.quiz = q; root.querySelectorAll('.bonus').forEach((o) => o.remove()); stick.x = stick.y = 0; $('#question b').textContent = q.text; $('#question').className = 'on'; $('#question div').innerHTML = q.choices.map((c) => `<button>${c}</button>`).join('');

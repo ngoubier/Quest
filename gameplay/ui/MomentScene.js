@@ -28,9 +28,9 @@ const INK = '#35206b';
 const pop = (k) => (k >= 1 ? 1 : 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2); // dépasse un peu, puis se pose
 
 export class MomentScene extends Scene {
-  constructor(adv, { title, tone = 'gold', pic = null, icon = null, duo = null, hero = 'win', stones = null, allStones = [], name = '', text = '', next = '', stats = null, sound = null, confetti = true, music = 0.25, buttons = null, onDone = null }) {
+  constructor(adv, { title, tone = 'gold', pic = null, icon = null, loot = null, duo = null, hero = 'win', stones = null, allStones = [], name = '', text = '', next = '', stats = null, sound = null, confetti = true, music = 0.25, buttons = null, onDone = null }) {
     super();
-    Object.assign(this, { adv, title, pic, icon, duo, heroPose: hero, stones, allStones, name, text, next, stats, sound, confetti, onDone });
+    Object.assign(this, { adv, title, pic, icon, loot, duo, heroPose: hero, stones, allStones, name, text, next, stats, sound, confetti, onDone });
     this.tone = Array.isArray(tone) ? tone : TONES[tone];
     this.musicLevel = music;
     this.buttons = buttons ?? [{ label: 'Continuer', kind: 'go' }];
@@ -42,6 +42,7 @@ export class MomentScene extends Scene {
   enter() {
     this.game.pictures?.get(this.heroPic); // chargées d'avance
     if (this.pic) this.game.pictures?.get(this.pic);
+    if (this.loot) this.game.pictures?.get(this.loot);
     if (this.sound) this.game.audio.play(this.sound);
   }
 
@@ -193,6 +194,9 @@ export class MomentScene extends Scene {
     else if (this.icon) {
       const q = Math.max(1, Math.floor((size * 0.8) / 16));
       this.game.themes?.current?.sprites.objects.draw(r, this.icon, cx - 8 * q, y - 8 * q, { scale: q });
+      // un coffre au trésor n'est jamais montré vide : `loot` est l'image qui le remplit
+      const coin = this.loot && this.game.pictures?.get(this.loot);
+      if (coin) for (const [a, b] of [[-3, -3.1], [0, -3.3], [3, -3.1], [-4, -1.5], [-1.5, -1.7], [1.5, -1.7], [4, -1.5]]) drawPic(r, coin, cx + (a - 1.7) * q, y + (b - 1.7) * q, 3.4 * q);
     }
     if (this.stones) this._stones(r, cx, base - 10, Math.min(17, box.w / 8));
   }

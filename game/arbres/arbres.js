@@ -9,6 +9,7 @@ import '../vue3d/models2.js';
 import '../vue3d/sylve.js';
 import { BRIDGE, D, FRUITS, NEST, P1, P2, P3, ROPE, ROUTE, START, SUN, SUPS, TREES, VINES, along, buildForest, grip, mix, place, rad, range, smooth, surf } from './foret.js';
 import { questionsFor } from '../vol/calculs.js';
+import { nice } from '../typo.js';
 
 const { sin, cos, PI, max, min, abs, floor, hypot, atan2, sqrt } = Math, clamp = (v, a, b) => max(a, min(b, v)), turn = (a) => atan2(sin(a), cos(a));
 const SIZE = 1.25, SPEED = 7.6, UP = 27, DOWN = 34, HANG = 2.0;
@@ -66,10 +67,10 @@ const young = () => age < 8, thr = () => ({ 6: 0.05, 7: 0.12, 8: 0.28 }[age] ?? 
 
 // ------------------------------------------------------------------ l'écran du jeu
 const FACES = { elf: portrait }, NAMES = { chick: 'Plumeau', squirrel: 'Noisette l’écureuil', elf: 'Elfe des lianes', maman: 'Maman chouette' };
-const say = (who, text, time = 5200) => { $('#bulle img').src = FACES[who]; $('#bulle b').textContent = NAMES[who]; $('#bulle p').textContent = text.replace(/ ([!?:;])/g, '\u00a0$1'); $('#bulle').classList.add('on'); clearTimeout(say.t); if (time) say.t = later(hush, time); }, hush = () => $('#bulle').classList.remove('on');
+const say = (who, text, time = 5200) => { $('#bulle img').src = FACES[who]; $('#bulle b').textContent = NAMES[who]; $('#bulle p').textContent = nice(text); $('#bulle').classList.add('on'); clearTimeout(say.t); if (time) say.t = later(hush, time); }, hush = () => $('#bulle').classList.remove('on');
 const count = (n) => { S.lights = max(0, S.lights + n); $('#pollen b').textContent = S.lights; const e = $('#pollen'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
-const bonus = (text, bad) => { root.querySelectorAll('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = text; $('#jeu').append(e); later(() => e.remove(), 1700); };
-const goal = (text) => { if ($('#but span').textContent !== text) $('#but span').textContent = text; };
+const bonus = (text, bad) => { root.querySelectorAll('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = nice(text); $('#jeu').append(e); later(() => e.remove(), 1700); };
+const goal = (text) => { const t = nice(text); if ($('#but span').textContent !== t) $('#but span').textContent = t; };
 /** Une question : trois réponses. Juste ou non, l'histoire continue ; la bonne réponse est toujours montrée. */
 const ask = (who, text, q, then) => { say(who, text, 0); S.quiz = q; S.vx = S.vz = 0; root.querySelectorAll('.bonus').forEach((o) => o.remove()); stick.x = stick.y = 0; $('#question b').textContent = q.text; $('#question').className = 'on'; $('#question div').innerHTML = q.choices.map((c) => `<button>${c}</button>`).join('');
   [...$('#question div').children].forEach((b, i) => (b.onclick = () => { if (q.done) return; q.done = true; const ok = q.choices[i] === q.answer; $('#question b').textContent = q.full; $('#question').classList.add(ok ? 'oui' : 'non'); [...$('#question div').children].forEach((x, k) => x.classList.toggle('juste', q.choices[k] === q.answer)); if (ok) { S.right++; count(10); fanfare([784, 988, 1175, 1568]); bonus('Bravo ! +10'); } else audio.play('tree_wrong'); later(() => { if (S.quiz !== q) return; $('#question').className = ''; hush(); S.quiz = null; then(ok); }, ok ? 1300 : 3000); })); };
@@ -158,7 +159,7 @@ function walk(dt, want) {
   if (!S.aim) { const k = min(1, dt * (S.air ? 5 : 12)); if (!S.dead) (S.vx += (wx * v - S.vx) * k), (S.vz += (wz * v - S.vz) * k); }
   if (l > 0.12) { const f = atan2(wx, wz); S.face += turn(f - S.face) * min(1, dt * 12); } S.push = l;
   // la vue se tourne toute seule vers la suite du chemin, sauf si l'on repart en arrière ou si un doigt la tient
-  const n = nextPoint(); let back = false; if (n) { const dx = n.x - S.x, dz = n.z - S.z, d = hypot(dx, dz); back = l > 0.3 && (dx * wx + dz * wz) / (d * l || 1) < -0.15; if (d > 1.2 && !S.hand && !back) S.yaw += turn(atan2(-dx, -dz) - S.yaw) * min(1, dt * (S.air ? 2.4 : 2.2)); }
+  const n = nextPoint(); let back = false; if (n) { const dx = n.x - S.x, dz = n.z - S.z, d = hypot(dx, dz); back = l > 0.3 && (dx * wx + dz * wz) / (d * l || 1) < -0.15; if (d > 1.2 && !S.hand && !back) S.yaw += turn(clearYaw(atan2(-dx, -dz)) - S.yaw) * min(1, dt * (S.air ? 2.4 : 2.2)); }
 
   S.jump = max(0, S.jump - dt); const D2 = l > 0.2 ? [wx / l, wz / l] : null; S.cand = !S.air && D2 && S.on?.kind !== 'singe' ? pick(...D2) : null;
   if (S.jump > 0 && !S.air && S.stun <= 0 && !S.quiz) { if (S.cand) leap(S.cand); else { S.jump = 0; S.vy = 11.5; S.air = true; S.base = S.on; S.on = null; audio.play('tree_jump'); } }
@@ -177,10 +178,17 @@ function walk(dt, want) {
 function hold(s, air) { const near = [s, ...touching.get(s).filter((o) => !o.off)]; let best = null, bd = 1e9; for (const o of near) { const f = surf(o, S.x, S.z, S.time), d = f.d; if (d <= 0 && (o === s || !air)) { if (best == null || bd > 0 || abs(f.y - S.y) < abs(best.f.y - S.y) - 0.05) (best = { o, f }), (bd = d); } else if (d < bd && bd > 0) (best = { o, f }), (bd = d); }
   if (bd > 0) { const { o, f } = best, dx = S.x - f.cx, dz = S.z - f.cz, d = hypot(dx, dz) || 1, r = (o.shape === 'disc' ? o.r : o.w) * 0.995; S.x = f.cx + (dx / d) * r; S.z = f.cz + (dz / d) * r; } if (!air && best.o !== s) { S.on = best.o; S.ot = best.f.t; S.was = null; S.safe = { s: best.o, t: clamp(best.f.t, best.o.t0 ?? 0, best.o.t1 ?? 0) }; arrive(best.o); } }
 function land(s, f) { S.air = false; S.aim = null; S.base = null; S.dead = false; S.on = s; S.ot = f.t; S.y = f.y; S.vy = 0; S.was = null; S.vx *= 0.3; S.vz *= 0.3; burst(tmp.set(S.x, S.y + 0.15, S.z), 7, s.kind === 'bois' ? '#e0c090' : '#8ae0a0', 2.6, 0.5, 0.8); if (s.kind === 'champi') { s.squash = 1; audio.play('tree_boing'); arrive(s); leap(plan(s.to)); return; } audio.play('tree_land'); S.safe = { s, t: s.shape === 'strip' ? clamp(f.t, s.l0, s.l1) : 0 }; arrive(s); }
-function hang(dt) { const v = S.v, p = grip(v, v.th, tmp), k = min(1, S.t * 5); S.x = mix(S.x, p.x, k); S.y = mix(S.y, p.y - HANG, k); S.z = mix(S.z, p.z, k); const f = atan2(v.a[0], v.a[1]); S.face += turn(f - S.face) * min(1, dt * 8); if (!S.hand) S.yaw += turn(f + PI - S.yaw) * min(1, dt * 2.4); S.vx = S.vz = 0; if (abs(v.th) < 0.05 && cos(v.phase) > 0 && !(S.whoosh > S.time - 1)) (audio.play('tree_swing'), (S.whoosh = S.time)); if (S.jump > 0) S.jump = 0; }
-function climb(dt, want) { const c = S.c, t = c.tree, R = hypot(c.x - t.x, c.z - t.z) + 0.42, x = t.x + sin(c.a) * R, z = t.z + cos(c.a) * R, k = min(1, dt * 9); S.x += (x - S.x) * k; S.z += (z - S.z) * k; S.pull = max(0, (S.pull ?? 0) - dt * 3); const y = want ? 1 : clamp(keys.y + stick.y, -1, 1), v = holdBtn ? 5 : S.pull > 0.02 ? 5.5 : y * 4.8, was = floor(S.y * 0.83); S.y = clamp(S.y + v * dt, c.y0, c.y1); if (floor(S.y * 0.83) !== was) audio.play('tree_step'); S.face += turn(c.a + PI - S.face) * min(1, dt * 8); if (!S.hand) S.yaw += turn(c.a + 0.35 - S.yaw) * min(1, dt * 1.8); S.vx = S.vz = 0;
+function hang(dt) { const v = S.v, p = grip(v, v.th, tmp), k = min(1, S.t * 5); S.x = mix(S.x, p.x, k); S.y = mix(S.y, p.y - HANG, k); S.z = mix(S.z, p.z, k); const f = atan2(v.a[0], v.a[1]); S.face += turn(f - S.face) * min(1, dt * 8); if (!S.hand) S.yaw += turn(clearYaw(f + PI) - S.yaw) * min(1, dt * 2.4); S.vx = S.vz = 0; if (abs(v.th) < 0.05 && cos(v.phase) > 0 && !(S.whoosh > S.time - 1)) (audio.play('tree_swing'), (S.whoosh = S.time)); if (S.jump > 0) S.jump = 0; }
+function climb(dt, want) { const c = S.c, t = c.tree, R = hypot(c.x - t.x, c.z - t.z) + 0.42, x = t.x + sin(c.a) * R, z = t.z + cos(c.a) * R, k = min(1, dt * 9); S.x += (x - S.x) * k; S.z += (z - S.z) * k; S.pull = max(0, (S.pull ?? 0) - dt * 3); const y = want ? 1 : clamp(keys.y + stick.y, -1, 1), v = holdBtn ? 5 : S.pull > 0.02 ? 5.5 : y * 4.8, was = floor(S.y * 0.83); S.y = clamp(S.y + v * dt, c.y0, c.y1); if (floor(S.y * 0.83) !== was) audio.play('tree_step'); S.face += turn(c.a + PI - S.face) * min(1, dt * 8); if (!S.hand) S.yaw += turn(clearYaw(c.a + 0.35) - S.yaw) * min(1, dt * 1.8); S.vx = S.vz = 0;
   if (S.y > c.y1 - 0.15) { S.mode = 'jeu'; S.t = 0; S.c = null; leap(plan(ROUTE[c.n + 1])); } else if (y < -0.5 && S.y <= c.y0 + 0.05 && S.t > 0.5) { S.mode = 'jeu'; S.on = ROUTE[c.n - 1]; S.air = false; S.c = null; } }
 
+/** L'œil ne rentre jamais dans un tronc. */
+const push = (p) => { for (const t of TREES) { const r = rad(t, p.y) + 1.4 + smooth(11, 0, p.y) * 3.4, dx = p.x - t.x, dz = p.z - t.z, d = hypot(dx, dz) || 1; if (d < r && p.y < t.h + 1) (p.x = t.x + (dx / d) * r), (p.z = t.z + (dz / d) * r); } return p; };
+/** Un tronc cache-t-il le héros, vu de là ? */
+const behind = (p) => TREES.some((t) => { const ax = S.x - p.x, az = S.z - p.z, l = ax * ax + az * az || 1, k = clamp(((t.x - p.x) * ax + (t.z - p.z) * az) / l, 0, 0.94), y = mix(p.y, S.y + 1.2, k); return y < t.h && hypot(p.x + ax * k - t.x, p.z + az * k - t.z) < rad(t, y) + 0.35; });
+const seat = (yaw, out) => out.set(S.x + sin(yaw) * (S.back ?? 9), S.y + (S.high ?? 3.5), S.z + cos(yaw) * (S.back ?? 9)), EYE = new THREE.Vector3();
+/** L'angle le plus proche d'où l'on voit le héros. Sans issue : l'angle demandé. */
+const clearYaw = (yaw) => { const free = (a) => !behind(push(seat(yaw + a, EYE))); if (free(0)) return yaw; for (let a = 0.1; a < PI; a += 0.1) { if (free(a)) return yaw + a + 0.05; if (free(-a)) return yaw - a - 0.05; } return yaw; };
 function camera(dt) { const { time } = S; let back = upright ? 9.6 : 8.6, high = 3.5 + S.tilt, lx = S.x, ly = S.y + 1.7 - S.tilt * 0.3, lz = S.z, yaw = S.yaw, k = S.fresh ? 1 : min(1, dt * 6);
   if (S.mode === 'titre') { const a = 0.42 + sin(time * 0.17) * 0.22, d = upright ? 6 : 5.4, side = upright ? 0 : -1.9; cam.position.set(S.x + sin(a) * d, 1.05, S.z + cos(a) * d); look.set(S.x + cos(a) * side + 0.6, upright ? 1.0 : 2.1, S.z - sin(a) * side); eye.copy(cam.position); cam.lookAt(look); return lights(); }
   if (S.mode === 'recit') { const a = 0.35; back = upright ? 6.4 : 5; high = 1.7; lx = 0.7; ly = upright ? 1.6 : 1.4; yaw = a; }
@@ -188,7 +196,10 @@ function camera(dt) { const { time } = S; let back = upright ? 9.6 : 8.6, high =
   if (S.mode === 'grimpe') { back = upright ? 9 : 7.6; high = 0.6; ly = S.y + 2.6; }
   if (S.aim?.o.shape === 'vine') back += 1.5; if (S.on?.kind === 'singe') (back = upright ? 9 : 7.6), (high = 2.7 + S.tilt);
   if (S.mode === 'fin') { const q = smooth(0.8, 4, S.t); yaw = mix(S.yaw, -0.12 + sin(S.t * 0.16) * 0.3, q); back = mix(9, upright ? 19 : 14.5, q); high = mix(3.5, 3.4, q); lx = mix(S.x, NEST.x, q); lz = mix(S.z, NEST.z, q); ly = mix(S.y + 1.7, NEST.y + (upright ? 0.4 : 3), q); S.yaw = S.yaw; tmp.set(lx + sin(yaw) * back, NEST.y + high, lz + cos(yaw) * back); } else tmp.set(S.x + sin(yaw) * back, S.y + high, S.z + cos(yaw) * back);
-  for (const t of TREES) { const r = rad(t, tmp.y) + 1.4 + smooth(11, 0, tmp.y) * 3.4, dx = tmp.x - t.x, dz = tmp.z - t.z, d = hypot(dx, dz) || 1; if (d < r && tmp.y < t.h + 1 && S.mode !== 'fin') (tmp.x = t.x + (dx / d) * r), (tmp.z = t.z + (dz / d) * r); } tmp.y = max(tmp.y, 0.7);
+  if (S.mode !== 'fin') push(tmp); S.back = back; S.high = high;
+  // Un tronc entre le héros et l'œil : la vue tourne jusqu'au premier angle dégagé, et les commandes tournent avec elle.
+  if (S.mode !== 'fin' && S.mode !== 'recit' && behind(tmp)) { const to = turn(clearYaw(yaw) - yaw); S.yaw += S.fresh ? to : clamp(to * 5, -2.6, 2.6) * dt; push(seat(S.yaw, tmp)); }
+  tmp.y = max(tmp.y, 0.7);
   eye.x += (tmp.x - eye.x) * k; eye.z += (tmp.z - eye.z) * k; eye.y += (tmp.y - eye.y) * (S.fresh ? 1 : min(1, dt * 4.5)); look.x += (lx - look.x) * (S.fresh ? 1 : min(1, dt * 10)); look.z += (lz - look.z) * (S.fresh ? 1 : min(1, dt * 10)); look.y += (ly - look.y) * (S.fresh ? 1 : min(1, dt * 7)); S.fresh = false; cam.position.copy(eye); cam.lookAt(look); lights(); }
 const TONE = [['#9ccabc', '#f0a08c', '#6a58b0'], ['#ffeec8', '#ffc894', '#c4ccff'], ['#dcf0ff', '#ffd8e0', '#a8a8ff'], ['#5d7a62', '#8a6a70', '#5c4a94']].map((l) => l.map((c) => new THREE.Color(c))), TC = new THREE.Color(), blend = (i, k) => (k < 0.5 ? TC.copy(TONE[i][0]).lerp(TONE[i][1], k * 2) : TC.copy(TONE[i][1]).lerp(TONE[i][2], k * 2 - 1));
 function lights() { const k = S.night, s = 48 / (mobile ? 1024 : 2048) * 6, q = (v) => Math.round(v / s) * s; light.target.position.set(q(S.x - sin(S.yaw) * 7), q(S.y), q(S.z - cos(S.yaw) * 7)); light.position.copy(light.target.position).addScaledVector(SUN, 62); scene.fog.color.copy(blend(0, k)); light.color.copy(blend(1, k)); hemi.color.copy(blend(2, k)); hemi.groundColor.copy(blend(3, k)); light.intensity = mix(3.2, 2.3, k); hemi.intensity = mix(1.7, 2.1, k); scene.fog.near = mix(24, 60, k); scene.fog.far = mix(170, 360, k); }
@@ -247,5 +258,5 @@ const loop = (now) => { if (off.signal.aborted) return; requestAnimationFrame(lo
   // l'image s'allège toute seule si le téléphone peine
   if (!document.hidden && raw < 0.4) { seen++; slow = mix(slow || raw, raw, 0.04); if (seen > 80 && slow > 1 / 38 && ratio > 0.8) { ratio = max(0.8, ratio * 0.82); if (ratio < 1.15 && slow > 1 / 26) light.castShadow = false; resize(); seen = 0; slow = 0; } } };
 requestAnimationFrame(loop);
-return Object.defineProperties(api, Object.getOwnPropertyDescriptors({ state: S, start, step, doAct, nextPoint, touching, ROUTE, LIGHTS, FRUITS, total, stick, get act() { return act; }, get forest() { return forest; }, get speed() { return { ratio, slow }; } }));
+return Object.defineProperties(api, Object.getOwnPropertyDescriptors({ state: S, start, step, doAct, nextPoint, touching, ROUTE, LIGHTS, FRUITS, total, stick, cam, get act() { return act; }, get forest() { return forest; }, get speed() { return { ratio, slow }; } }));
 }

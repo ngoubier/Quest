@@ -10,6 +10,7 @@ import { portrait as face } from '../niveau3d.js';
 import { LOOSE, M, PI, POSE, UP, abs, atan2, build, carpetTex, clamp, cos, dialTex, floor, hypot, max, min, mix, range, round, shell, signTex, sin, smooth, solid } from './meubles.js';
 import { LABY, ROOMS, SOCKS, hoursFor } from './pieces.js';
 import { advice, fall } from './bille.js';
+import { nice as glue } from '../typo.js';
 
 const turnTo = (a) => atan2(sin(a), cos(a)), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** Trois étoiles pour onze chaussettes sur douze, deux pour la moitié, une pour la maison guérie. */
@@ -58,7 +59,7 @@ const guide = mesh((p) => p.cyl('#ffd23a', 0, 0.35, 0, 0.42, 0.001, 0.7, undefin
 function mesh(make, mats) { const { o } = build(make), g = new THREE.Group(); for (const [k, glow] of [['solid', false], ['glow', true]]) if (o[k]) { const m = new THREE.Mesh(o[k], mats?.[glow ? 1 : 0] ?? solid(false, glow)); m.castShadow = !glow; m.receiveShadow = !glow; g.add(m); } return g; }
 
 // ------------------------------------------------------------------ l'écran du jeu
-const nice = (t) => t.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\d) (h|heures?|min)\b/g, '$1\u00a0$2');
+const nice = (t) => glue(t).replace(/(\d) (h|heures?|min)\b/g, '$1\u00a0$2');
 const hush = () => $('#bulle').classList.remove('on'), say = (text, time = 5200, who = 'cat') => { $('#bulle img').src = face(who); $('#bulle b').textContent = who === 'cat' ? 'Pirouette' : 'Mamie Zigzag'; $('#bulle').classList.toggle('tete', who === 'cat' && S.mode !== 'final'); $('#bulle p').textContent = nice(text); under(); $('#bulle').classList.add('on'); clearTimeout(say.t); if (time) say.t = wait(hush, time); };
 const under = () => { $('#bulle').style.top = portrait ? `${$('#gauche').getBoundingClientRect().bottom + 8}px` : ''; };
 const shout = (text, bad) => { $$('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = nice(text); $('#jeu').append(e); wait(() => e.remove(), 1700); };

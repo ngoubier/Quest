@@ -9,6 +9,7 @@ import { actor, dragon } from './dragon.js';
 import { END, buildWorld, midX, midY, mix, range, smooth, yawAt } from './monde.js';
 import { CLOUDS as ALL_CLOUDS, GAIN, LIGHTS as ALL_LIGHTS, NOTES, RACE, REACH, RINGS as ALL_RINGS, STORM, SUMS, racePath, starsFor } from './parcours.js';
 import { questionsFor } from './calculs.js';
+import { nice } from '../typo.js';
 
 const { sin, cos, PI, max, min, abs, floor, hypot } = Math, clamp = (v, a, b) => max(a, min(b, v));
 
@@ -64,9 +65,9 @@ const state = { mode: 'titre', s: 40, u: 0, v: 0, du: 0, dv: 0, speed: 0, time: 
 const key = { x: 0, y: 0 }, stick = { x: 0, y: 0 }, tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), aim = new THREE.Vector3(), eye = new THREE.Vector3(0, 30, 40), look = new THREE.Vector3(0, 25, 0), P = new THREE.Vector3();
 
 // ------------------------------------------------------------------ l'écran du jeu
-const say = (who, text, time = 4200) => { $('#bulle img').src = portraits[who]; $('#bulle p').textContent = text; $('#bulle').classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => $('#bulle').classList.remove('on'), time); };
+const say = (who, text, time = 4200) => { $('#bulle img').src = portraits[who]; $('#bulle p').textContent = nice(text); $('#bulle').classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => $('#bulle').classList.remove('on'), time); };
 const count = (n) => { state.lights = max(0, state.lights + n); $('#lumieres b').textContent = state.lights; const e = $('#lumieres'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
-const bonus = (text, bad) => { const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = text; $('#jeu').append(e); setTimeout(() => e.remove(), 1500); };
+const bonus = (text, bad) => { root.querySelectorAll('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = nice(text); $('#jeu').append(e); setTimeout(() => e.remove(), 1500); };
 
 const reset = () => { for (const l of [RINGS, LIGHTS, CLOUDS]) for (const o of l) { o.done = false; o.node?.removeFromParent(); o.node = null; } const list = questionsFor(age, QUIZ.length); QUIZ.forEach((q, i) => { q.nodes?.forEach((n) => n.removeFromParent()); Object.assign(q, list[i], { done: false, nodes: null, open: false }); }); TOLD.length = 0; live.length = 0; shot = null; bolt.visible = false; Object.assign(state, { s: -30, u: 0, v: 0, du: 0, dv: 0, speed: 0, lights: 0, rings: 0, right: 0, boost: 0, hurt: 0, joy: 0, quiz: null, storm: false, orbit: 0, t0: state.time, mode: 'vol' }); combo = 0; $('#lumieres b').textContent = 0; $('#question').classList.remove('on'); $('#souffle').classList.remove('on'); };
 const breathe = () => { if (state.mode !== 'vol' || shot || !state.storm) return; audio.play('fly_breath'); const t = CLOUDS.filter((c) => !c.done && c.s > state.s + 6 && c.s < state.s + 75).map((c) => [c, hypot(c.u - state.u, c.v - state.v) + (c.s - state.s) * 0.09]).sort((a, b) => a[1] - b[1])[0]; shot = { t: t && t[1] < 9.5 ? t[0] : null, s: state.s + 4, u: state.u, v: state.v + 0.8, age: 0 }; };

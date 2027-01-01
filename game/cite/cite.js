@@ -10,6 +10,7 @@ import '../vue3d/sylve.js';
 import { LAMP } from './rive.js';
 import { CAGE, GARDEN, HOUSES, LEVELS, QUAY, RIM, STONES, TEMPLE, YARD, boxes, buildCity, floorAt, lake as cliff, mix, range, smooth, supportAt } from './ville.js';
 import { questionsFor } from '../vol/calculs.js';
+import { nice } from '../typo.js';
 
 const { sin, cos, PI, max, min, abs, floor, hypot, atan2 } = Math, clamp = (v, a, b) => max(a, min(b, v)), turn = (a) => atan2(sin(a), cos(a));
 /** Les deux calculs de la porte. `at` : [en bas, au milieu, en haut] ; la bonne réponse n'est jamais en bas d'abord, ni deux fois à la même hauteur. */
@@ -65,10 +66,10 @@ const keys = { x: 0, y: 0 }, stick = { x: 0, y: 0 }, eye = new THREE.Vector3(), 
 
 // ------------------------------------------------------------------ l'écran du jeu
 const NAMES = { licornevive: 'Étoile' };
-const say = (who, text, time = 5200) => { $('#bulle img').src = faceOf; $('#bulle b').textContent = NAMES[who]; $('#bulle p').textContent = text.replace(/ ([!?:;])/g, '\u00a0$1'); $('#bulle').classList.add('on'); clearTimeout(say.t); if (time) say.t = later(hush, time); }, hush = () => $('#bulle').classList.remove('on');
+const say = (who, text, time = 5200) => { $('#bulle img').src = faceOf; $('#bulle b').textContent = NAMES[who]; $('#bulle p').textContent = nice(text); $('#bulle').classList.add('on'); clearTimeout(say.t); if (time) say.t = later(hush, time); }, hush = () => $('#bulle').classList.remove('on');
 const count = (n) => { S.drops += n; $('#pollen b').textContent = S.drops; const e = $('#pollen'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
-const bonus = (text, bad) => { root.querySelectorAll('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = text; $('#jeu').append(e); later(() => e.remove(), 1700); };
-const goal = (text, big) => { const e = $('#but span'); if (e.textContent !== text) { e.textContent = text; $('#but').classList.toggle('calcul', !!big); $('#but').classList.remove('pop'); void $('#but').offsetWidth; $('#but').classList.add('pop'); } };
+const bonus = (text, bad) => { root.querySelectorAll('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = nice(text); $('#jeu').append(e); later(() => e.remove(), 1700); };
+const goal = (text, big) => { const e = $('#but span'), t = nice(text); if (e.textContent !== t) { e.textContent = t; $('#but').classList.toggle('calcul', !!big); $('#but').classList.remove('pop'); void $('#but').offsetWidth; $('#but').classList.add('pop'); } };
 const touchy = matchMedia('(pointer: coarse)').matches, DOWN = touchy ? 'le bouton « Baisser l’eau »' : 'la touche R', RISE = touchy ? '« Monter l’eau »' : 'la touche E';
 
 // ------------------------------------------------------------------ la conque : l'eau monte, l'eau descend
@@ -86,7 +87,7 @@ const TALK = [
 const HELP = [`Il faut que l’eau soit tout en bas pour marcher dans le jardin.`, `Entre dans la tour quand l’eau est en bas. Une fois dedans, fais monter l’eau : elle te portera jusqu’en haut.`, `Mets l’eau au milieu, nage derrière la barque et pousse-la au-dessus de la dalle. Puis baisse l’eau.`];
 const nextPearl = () => range(3).find((i) => !S.got[i]);
 const tell = () => { const i = nextPearl(); if (i != null) { goal(GOALS[i]); say('licornevive', TALK[i], 9000); } else { S.k = 4; goal('Porte les trois perles au temple'); say('licornevive', 'Les trois perles ! Cours au grand temple, tout au bout de la rue.', 7000); } S.wait = 0; S.told = 0; };
-const ask = () => { const q = S.quiz[S.q]; stones.forEach((o, i) => { o.g.visible = true; o.shy = 0; o.m.map?.dispose(); o.m.map = face(q.at[i]); o.m.opacity = 1; o.m.needsUpdate = true; o.value = q.at[i]; o.near = i !== q.k; }); goal(`${q.text} = ?`, true); S.miss = 0; S.wait = 0; };
+const ask = () => { const q = S.quiz[S.q]; stones.forEach((o, i) => { o.g.visible = true; o.shy = 0; o.m.map?.dispose(); o.m.map = face(q.at[i]); o.m.opacity = 1; o.m.needsUpdate = true; o.value = q.at[i]; o.near = i !== q.k; }); goal(q.text, true); S.miss = 0; S.wait = 0; };
 
 function story(dt) { const { time } = S; S.wait += dt;
   if (S.k >= 1 && S.k < 4) { for (const [i, p] of PEARLS.entries()) { if (S.got[i] || (i === 2 && !S.plate)) continue; if (hypot(p.x - S.x, p.z - S.z) < 1.9 && abs(p.y - S.y - 0.9) < 1.9) { S.got[i] = true; count(5); audio.play('city_magic'); fanfare([587, 740, 880, 1175, 1480]); burst(p.at, 60, '#f0e0ff', 8, 1.2, 1.5, 3); bonus(`${p.name} !`); root.querySelectorAll('#perles i')[S.got.filter(Boolean).length - 1]?.classList.add('oui'); S.pause = 1.6; hush(); } }
@@ -97,7 +98,7 @@ function story(dt) { const { time } = S; S.wait += dt;
   if (S.k === 4 && abs(S.x) < 5 && S.z < TEMPLE.z + 7 && S.y < 3) { S.k = 5; S.q = 0; S.mode = 'serrure'; S.t = 0; S.sp = 0; hush(); goal('Regarde la porte !'); }
   if (S.k === 5) for (const [i, o] of stones.entries()) { o.shy = max(0, o.shy - dt); if (hypot(o.x - S.x, o.z - S.z) > 2.5 || abs(o.y - S.y - 1) > 1.9) { o.near = false; continue; } if (!o.g.visible || o.shy > 0 || o.near) continue; const q = S.quiz[S.q];
     if (o.value === q.answer) { audio.play('city_magic'); fanfare([587, 880, 1175, 1760]); burst(o.g.position, 44, '#ffe9a0', 8, 1, 1.4, 2); bonus('Bravo !'); count(5); S.q++; for (const s of stones) s.g.visible = false; if (S.q > 1) { S.k = 6; S.lv = 0; S.lock = true; showTide(); S.mode = 'porte'; S.t = 0; hush(); goal('La porte s’ouvre !'); } else S.next = 1.3; break; }
-    o.shy = 3; S.miss++; S.wrong++; audio.play('city_wrong'); bonus('Pas celle-là', true); burst(o.g.position, 12, '#b0a0ff', 5, 0.6); say('licornevive', S.miss > 1 ? `Refais le calcul doucement : ${q.text}.` : 'Regarde bien les autres pierres. Elles ne sont pas à la même hauteur !', 4500); }
+    o.shy = 3; S.miss++; S.wrong++; audio.play('city_wrong'); bonus('Pas celle-là', true); burst(o.g.position, 12, '#b0a0ff', 5, 0.6); say('licornevive', S.miss > 1 ? `Refais le calcul doucement : ${q.text}` : 'Regarde bien les autres pierres. Elles ne sont pas à la même hauteur !', 4500); }
   if (S.k === 5 && S.next > 0 && (S.next -= dt) <= 0) ask();
   if (S.k === 5 && S.wait > 30) { S.wait = 0; say('licornevive', 'Fais monter ou descendre l’eau pour toucher la bonne pierre.', 5000); }
   if (S.k === 6 && abs(S.x) < 2.4 && S.z < TEMPLE.z - 2.6) finish(); }

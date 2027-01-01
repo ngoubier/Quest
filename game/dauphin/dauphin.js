@@ -11,6 +11,7 @@ import { EXIT, GATE, ROOMS, U, bubblesAt, buildLake, ceilAt, floorAt, mix, range
 import { dolphin } from './corps.js';
 import { GUARDS, RIDE, tridentRide } from './trident.js';
 import { questionsFor } from '../vol/calculs.js';
+import { nice } from '../typo.js';
 
 const { sin, cos, PI, max, min, abs, floor, hypot, atan2 } = Math, clamp = (v, a, b) => max(a, min(b, v)), wrap = (a) => atan2(sin(a), cos(a));
 
@@ -72,10 +73,10 @@ let gateMat, lake, me, heroBody, perline, plouf, pod = [], clams = [], jelly = [
 const PORTRAITS = {};
 const S = { mode: 'titre', stage: 0, x: 0, y: -2, z: 36, yaw: 0, pitch: 0, roll: 0, speed: 6, vx: 0, vy: 0, vz: 0, air: false, leap: 0, dash: 0, cool: 0, spin: 0, time: 0, lights: 0, right: 0, leaps: 0, tricks: 0, hurt: 0, echo: 0, echoAt: -9, t: 0, turn: 0, lift: 0, hint: 0, goalN: 0 };
 const key = { x: 0, y: 0 }, stick = { x: 0, y: 0 }, P = new THREE.Vector3(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), eye = new THREE.Vector3(0, -2, 46), look = new THREE.Vector3();
-const say = (who, text, time = 4600) => { $('#bulle img').src = PORTRAITS[who]; $('#bulle p').textContent = typo(text); $('#bulle').classList.add('on'); clearTimeout(say.t); if (time) say.t = later(hush, time); }, hush = () => $('#bulle').classList.remove('on');
+const say = (who, text, time = 4600) => { $('#bulle img').src = PORTRAITS[who]; $('#bulle p').textContent = nice(text); $('#bulle').classList.add('on'); clearTimeout(say.t); if (time) say.t = later(hush, time); }, hush = () => $('#bulle').classList.remove('on');
 // le tuto de l'écho : la consigne reste tant que le joueur n'a pas essayé, et « ici ! » montre le bouton (S.tuto : 1 essaie, 2 on écoute, 3 va voir)
 const press = matchMedia('(pointer: coarse)').matches ? `touche « ${ride ? 'Trident' : 'Écho'} »` : 'appuie sur la touche E', teach = (text) => { S.tuto = 1; box.classList.add('tuto'); $('#echo').classList.add('on', 'appel'); say('perline', text, 0); };
-const typo = (t) => t.replace(/ ([!?:»])/g, '\u00a0$1').replace(/« /g, '«\u00a0'), goal = (text) => { $('#but').textContent = typo(text); const e = $('#but'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }, count = (n) => { S.lights = max(0, S.lights + n); $('#lumieres b').textContent = S.lights; const e = $('#lumieres'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }, bonus = (text, bad) => { const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = text; $('#jeu').append(e); later(() => e.remove(), 1500); };
+const goal = (text) => { $('#but').textContent = nice(text); const e = $('#but'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }, count = (n) => { S.lights = max(0, S.lights + n); $('#lumieres b').textContent = S.lights; const e = $('#lumieres'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }, bonus = (text, bad) => { root.querySelectorAll('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = nice(text); $('#jeu').append(e); later(() => e.remove(), 1500); };
 
 /** Tout ce qui n'est pas le décor : coquillages, méduses, portes, dauphins. */
 function populate() {
