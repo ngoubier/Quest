@@ -9,7 +9,7 @@ const add = (id, subject, ages, image, prompt, choices, explain) => out.push({ i
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
 
 // ------------------------------------------------------------ géographie : carte de France
-const city = (name, ages, others, explain) => (CITIES[name], add(`ville-${slug(name)}`, 'geographie', ages, { map: 'france', city: name }, 'Quelle ville est au point rouge ?', [name, ...others], explain));
+const city = (name, ages, others, explain) => (CITIES[name], add(`ville-${slug(name)}`, 'geographie', ages, { map: 'france', city: name }, 'Quelle ville est au point violet ?', [name, ...others], explain));
 city('Paris', [7, 8], ['Marseille', 'Lyon', 'Lille'], 'Paris, la capitale, est au nord du pays, sur la Seine.');
 city('Marseille', [8, 9], ['Lille', 'Strasbourg', 'Nantes'], 'Marseille est un grand port, au bord de la Méditerranée.');
 city('Lyon', [8, 9], ['Bordeaux', 'Rennes', 'Lille'], 'Lyon est à l’est, là où la Saône rejoint le Rhône.');
@@ -21,13 +21,13 @@ city('Strasbourg', [9, 9], ['Brest', 'Bordeaux', 'Toulouse'], 'Strasbourg est à
 city('Nice', [9, 9], ['Nantes', 'Lille', 'Paris'], 'Nice est au sud-est, au bord de la mer, près de l’Italie.');
 city('Nantes', [9, 10], ['Dijon', 'Marseille', 'Lille'], 'Nantes est à l’ouest, sur la Loire, près de l’océan.');
 
-const river = (name, explain) => add(`fleuve-${slug(name)}`, 'geographie', [8, 9], { map: 'france', river: name }, 'Quel fleuve est en rouge ?', [name, ...Object.keys(RIVERS).filter((n) => n !== name)], explain);
+const river = (name, explain) => add(`fleuve-${slug(name)}`, 'geographie', [8, 9], { map: 'france', river: name }, 'Quel fleuve est en violet ?', [name, ...Object.keys(RIVERS).filter((n) => n !== name)], explain);
 river('la Loire', 'La Loire est le plus long fleuve de France : environ 1 000 kilomètres.');
 river('la Seine', 'La Seine traverse Paris et se jette dans la Manche.');
 river('le Rhône', 'Le Rhône passe à Lyon et se jette dans la Méditerranée.');
 river('la Garonne', 'La Garonne passe à Toulouse et à Bordeaux.');
 
-const mountain = (name, ages, explain) => add(`montagne-${slug(name)}`, 'geographie', ages, { map: 'france', mountain: name }, 'Quelles montagnes sont en rouge ?', [name, ...Object.keys(MOUNTAINS).filter((n) => n !== name).slice(0, 3)], explain);
+const mountain = (name, ages, explain) => add(`montagne-${slug(name)}`, 'geographie', ages, { map: 'france', mountain: name }, 'Quelles montagnes sont en violet ?', [name, ...Object.keys(MOUNTAINS).filter((n) => n !== name).slice(0, 3)], explain);
 mountain('les Alpes', [8, 9], 'Les Alpes sont à l’est. Le mont Blanc en est le plus haut sommet.');
 mountain('les Pyrénées', [8, 9], 'Les Pyrénées séparent la France de l’Espagne.');
 mountain('le Massif central', [8, 9], 'Le Massif central est au centre du pays. On y trouve d’anciens volcans.');
@@ -55,7 +55,7 @@ ocean('l’océan Pacifique', 'Le Pacifique est le plus grand océan du monde.')
 ocean('l’océan Indien', 'L’océan Indien est entre l’Afrique, l’Asie et l’Australie.');
 
 const DIRS = { nord: 'La flèche du haut, sur une carte, montre presque toujours le nord.', est: 'L’est est à droite du nord. C’est de ce côté que le Soleil se lève.', sud: 'Le sud est à l’opposé du nord.', ouest: 'L’ouest est à gauche du nord. C’est de ce côté que le Soleil se couche.' };
-for (const [d, explain] of Object.entries(DIRS)) add(`boussole-${d}`, 'geographie', [6, 7], { compass: d }, 'Quelle direction montre la flèche rouge ?', [d, ...Object.keys(DIRS).filter((x) => x !== d)], explain);
+for (const [d, explain] of Object.entries(DIRS)) add(`boussole-${d}`, 'geographie', [6, 7], { compass: d }, 'Quelle direction montre la flèche violette ?', [d, ...Object.keys(DIRS).filter((x) => x !== d)], explain);
 
 // Drapeaux : du plus connu au plus rare, avec des voisins de plus en plus ressemblants.
 const flag = (name, ages, others, explain) => (FLAGS[name], add(`drapeau-${slug(name)}`, 'geographie', ages, { flag: name }, 'À quel pays est ce drapeau ?', [name, ...others], explain));
@@ -98,15 +98,15 @@ const turn = (id, d, by, ages, prompt, explain) => {
   const wrong = ROSE.filter((x) => x.includes('-') === answer.includes('-') && x !== answer);
   add(`boussole-${id}-${d}`, 'geographie', ages, { compass: d, turn: true }, prompt, [answer, ...wrong], explain(answer));
 };
-for (const d of ['nord', 'est', 'ouest']) turn('oppose', d, 4, [7, 7], 'Quelle direction est à l’opposé de la flèche rouge ?', (a) => `La flèche montre ${d === 'nord' ? 'le ' : 'l’'}${d}. De l’autre côté, c’est ${a === 'sud' ? 'le ' : 'l’'}${a}.`);
+for (const d of ['nord', 'est', 'ouest']) turn('oppose', d, 4, [7, 7], 'Quelle direction est à l’opposé de la flèche violette ?', (a) => `La flèche montre ${d === 'nord' ? 'le ' : 'l’'}${d}. De l’autre côté, c’est ${a === 'sud' ? 'le ' : 'l’'}${a}.`);
 for (const d of ['nord', 'est', 'sud', 'ouest']) {
-  turn('droite', d, 2, [8, 8], 'Tu suis la flèche rouge, puis tu tournes à droite. Vers où vas-tu ?', (a) => `En allant vers ${d}, la droite est du côté ${a}. Tourne la tête comme la flèche !`.replace(`vers ${d}`, d === 'nord' || d === 'sud' ? `vers le ${d}` : `vers l’${d}`));
-  turn('gauche', d, -2, [8, 8], 'Tu suis la flèche rouge, puis tu tournes à gauche. Vers où vas-tu ?', (a) => `En allant vers ${d}, la gauche est du côté ${a}. Tourne la tête comme la flèche !`.replace(`vers ${d}`, d === 'nord' || d === 'sud' ? `vers le ${d}` : `vers l’${d}`));
+  turn('droite', d, 2, [8, 8], 'Tu suis la flèche violette, puis tu tournes à droite. Vers où vas-tu ?', (a) => `En allant vers ${d}, la droite est du côté ${a}. Tourne la tête comme la flèche !`.replace(`vers ${d}`, d === 'nord' || d === 'sud' ? `vers le ${d}` : `vers l’${d}`));
+  turn('gauche', d, -2, [8, 8], 'Tu suis la flèche violette, puis tu tournes à gauche. Vers où vas-tu ?', (a) => `En allant vers ${d}, la gauche est du côté ${a}. Tourne la tête comme la flèche !`.replace(`vers ${d}`, d === 'nord' || d === 'sud' ? `vers le ${d}` : `vers l’${d}`));
 }
 for (const d of ROSE.filter((x) => x.includes('-'))) {
-  add(`boussole-${d}`, 'geographie', [9, 9], { compass: d }, 'Quelle direction montre la flèche rouge ?', [d, ...ROSE.filter((x) => x.includes('-') && x !== d)], `Entre le ${d.split('-')[0]} et l’${d.split('-')[1]}, c’est le ${d}.`);
-  turn('demi-tour', d, 4, [10, 10], 'Un bateau suit la flèche rouge, puis fait demi-tour. Vers où va-t-il ?', (a) => `L’opposé du ${d}, c’est le ${a} : on change les deux mots.`);
-  turn('quart', d, 2, [10, 10], 'Un bateau suit la flèche rouge, puis tourne d’un quart de tour à droite. Vers où va-t-il ?', (a) => `Un quart de tour à droite depuis le ${d} mène au ${a}.`);
+  add(`boussole-${d}`, 'geographie', [9, 9], { compass: d }, 'Quelle direction montre la flèche violette ?', [d, ...ROSE.filter((x) => x.includes('-') && x !== d)], `Entre le ${d.split('-')[0]} et l’${d.split('-')[1]}, c’est le ${d}.`);
+  turn('demi-tour', d, 4, [10, 10], 'Un bateau suit la flèche violette, puis fait demi-tour. Vers où va-t-il ?', (a) => `L’opposé du ${d}, c’est le ${a} : on change les deux mots.`);
+  turn('quart', d, 2, [10, 10], 'Un bateau suit la flèche violette, puis tourne d’un quart de tour à droite. Vers où va-t-il ?', (a) => `Un quart de tour à droite depuis le ${d} mène au ${a}.`);
 }
 
 // Carte du monde, classe après classe : animaux (CE1, CE2), pays (CM1), capitales et fleuves (CM2).
@@ -115,7 +115,7 @@ const onLand = (kind, ages, prompt, list, say) => list.forEach(([place, answer],
   add(`continent-${kind}-${CONTINENT_NAMES[place]}`, 'geographie', ages, { map: 'monde', continent: place }, prompt, [answer, ...wrong], say(place, answer));
 });
 const In = (p) => (p === 'l’Antarctique' ? 'En Antarctique' : p.replace(/^l’/, 'En '));
-onLand('animal', [7, 8], 'Quel animal sauvage vit sur ce continent ?', [['l’Afrique', 'la girafe'], ['l’Océanie', 'le kangourou'], ['l’Asie', 'le panda géant'], ['l’Antarctique', 'le manchot empereur'], ['l’Amérique du Sud', 'le lama']], (p, a) => `${In(p)}, on peut voir ${a}.`);
+onLand('animal', [7, 8], 'Quel animal sauvage vit sur ce continent ?', [['l’Afrique', 'la girafe'], ['l’Océanie', 'le kangourou'], ['l’Asie', 'le panda géant'], ['l’Antarctique', 'le manchot empereur'], ['l’Amérique du Sud', 'l’anaconda']], (p, a) => `${In(p)}, on peut voir ${a}.`);
 onLand('merveille', [8, 8], 'Que peut-on visiter sur ce continent ?', [['l’Afrique', 'les pyramides de Gizeh'], ['l’Asie', 'la Grande Muraille de Chine'], ['l’Europe', 'la tour Eiffel'], ['l’Amérique du Nord', 'la statue de la Liberté'], ['l’Amérique du Sud', 'le Machu Picchu']], (p, a) => `${In(p)}, on peut visiter ${a}.`);
 onLand('pays', [9, 9], 'Quel pays est sur ce continent ?', [['l’Afrique', 'le Sénégal'], ['l’Asie', 'l’Inde'], ['l’Europe', 'la Grèce'], ['l’Amérique du Nord', 'le Mexique'], ['l’Amérique du Sud', 'le Pérou'], ['l’Océanie', 'la Nouvelle-Zélande']], (p, a) => `${In(p)}, on trouve ${a}.`);
 onLand('fleuve', [9, 10], 'Quel fleuve coule sur ce continent ?', [['l’Afrique', 'le Nil'], ['l’Asie', 'le Gange'], ['l’Europe', 'le Danube'], ['l’Amérique du Nord', 'le Mississippi'], ['l’Amérique du Sud', 'l’Amazone']], (p, a) => `${In(p)} coule ${a}.`);
@@ -123,18 +123,18 @@ onLand('capitale', [10, 10], 'Quelle capitale est sur ce continent ?', [['l’Af
 
 // Carte de France : trois grandes villes et les mers en CE1, puis les régions et les pays voisins en CM2.
 const first = (id, img, prompt, choices, explain) => add(id, 'geographie', [7, 7], { map: 'france', ...img }, prompt, choices, explain);
-first('ville-ce1-marseille', { city: 'Marseille' }, 'Paris est au nord. Quelle grande ville est au point rouge ?', ['Marseille', 'Lille'], 'Marseille est tout au sud, au bord de la Méditerranée.');
-first('ville-ce1-lille', { city: 'Lille' }, 'Quelle ville du nord est au point rouge ?', ['Lille', 'Nice'], 'Lille est tout au nord, près de la Belgique.');
-first('mer-ce1-atlantique', { sea: 'l’océan Atlantique' }, 'Qu’y a-t-il au « ? »', ['un océan', 'une montagne', 'un lac'], 'C’est l’océan Atlantique, à l’ouest de la France.');
-first('montagne-ce1-alpes', { mountain: 'les Alpes' }, 'Que montrent les triangles rouges ?', ['des montagnes', 'des lacs', 'des forêts'], 'Ce sont les Alpes, les plus hautes montagnes de France.');
-first('fleuve-ce1-loire', { river: 'la Loire' }, 'Que montre la ligne rouge ?', ['un fleuve', 'une route', 'une frontière'], 'C’est la Loire. Un fleuve se jette dans la mer.');
+first('ville-ce1-marseille', { city: 'Marseille' }, 'Paris est au nord. Quelle grande ville est au point violet ?', ['Marseille', 'Lille'], 'Marseille est tout au sud, au bord de la Méditerranée.');
+first('ville-ce1-lille', { city: 'Lille' }, 'Quelle ville du nord est au point violet ?', ['Lille', 'Nice'], 'Lille est tout au nord, près de la Belgique.');
+first('mer-ce1-atlantique', { sea: 'l’océan Atlantique' }, 'Qu’y a-t-il à la place du « ? » ?', ['un océan', 'une montagne', 'un lac'], 'C’est l’océan Atlantique, à l’ouest de la France.');
+first('montagne-ce1-alpes', { mountain: 'les Alpes' }, 'Que montrent les triangles violets ?', ['des montagnes', 'des lacs', 'des forêts'], 'Ce sont les Alpes, les plus hautes montagnes de France.');
+first('fleuve-ce1-loire', { river: 'la Loire' }, 'Que montre la ligne violette ?', ['un fleuve', 'une route', 'une frontière'], 'C’est la Loire. Un fleuve se jette dans la mer.');
 const REGIONS = [['Lille', 'les Hauts-de-France'], ['Strasbourg', 'le Grand Est'], ['Brest', 'la Bretagne'], ['Toulouse', 'l’Occitanie'], ['Lyon', 'l’Auvergne-Rhône-Alpes'], ['Bordeaux', 'la Nouvelle-Aquitaine'], ['Dijon', 'la Bourgogne-Franche-Comté'], ['Nantes', 'les Pays de la Loire']];
-REGIONS.forEach(([town, region], i) => add(`ville-region-${slug(town)}`, 'geographie', [10, 10], { map: 'france', city: town }, 'Dans quelle région est la ville au point rouge ?', [region, ...[1, 3, 4].map((k) => REGIONS[(i + k) % REGIONS.length][1])], `C’est ${town}. Sa région : ${region}.`));
+REGIONS.forEach(([town, region], i) => add(`ville-region-${slug(town)}`, 'geographie', [10, 10], { map: 'france', city: town }, 'Dans quelle région est la ville au point violet ?', [region, ...[1, 3, 4].map((k) => REGIONS[(i + k) % REGIONS.length][1])], `C’est ${town}. Sa région : ${region}.`));
 for (const [m, land, others] of [['les Alpes', 'l’Italie', ['l’Espagne', 'la Belgique']], ['les Pyrénées', 'l’Espagne', ['l’Italie', 'l’Allemagne']], ['le Jura', 'la Suisse', ['l’Espagne', 'le Luxembourg']]]) add(`montagne-voisin-${slug(m)}`, 'geographie', [10, 10], { map: 'france', mountain: m }, 'Quel pays est de l’autre côté de ces montagnes ?', [land, ...others], `Ce sont ${m} : de l’autre côté, c’est ${land}.`.replace('Ce sont le ', 'C’est le '));
-for (const [f, town, others] of [['la Loire', 'Nantes', ['Lyon', 'Lille']], ['le Rhône', 'Lyon', ['Paris', 'Rennes']], ['la Garonne', 'Bordeaux', ['Marseille', 'Strasbourg']]]) add(`fleuve-ville-${slug(f)}`, 'geographie', [10, 10], { map: 'france', river: f }, 'Quelle ville est au bord du fleuve en rouge ?', [town, ...others], `Ce fleuve est ${f} : il passe à ${town}.`.replace('la Loire : il', 'la Loire, qui').replace('la Garonne : il', 'la Garonne, qui').replace('le Rhône : il', 'le Rhône, qui'));
+for (const [f, town, others] of [['la Loire', 'Nantes', ['Lyon', 'Lille']], ['le Rhône', 'Lyon', ['Paris', 'Rennes']], ['la Garonne', 'Bordeaux', ['Marseille', 'Strasbourg']]]) add(`fleuve-ville-${slug(f)}`, 'geographie', [10, 10], { map: 'france', river: f }, 'Quelle ville est au bord du fleuve en violet ?', [town, ...others], `Ce fleuve est ${f} : il passe à ${town}.`.replace('la Loire : il', 'la Loire, qui').replace('la Garonne : il', 'la Garonne, qui').replace('le Rhône : il', 'le Rhône, qui'));
 
 // ------------------------------------------------------------ histoire : frise du temps
-const PERIODS = [['🦣', 'Préhistoire'], ['🏛️', 'Antiquité'], ['🏰', 'Moyen Âge'], ['⛵', 'Temps modernes'], ['🚂', 'Notre époque']];
+const PERIODS = [['🦣', 'Préhistoire'], ['🏛️', 'Antiquité'], ['🏰', 'Moyen Âge'], ['⛵', 'Temps modernes'], ['🚂', 'Époque contemporaine']];
 const NAMES = ['la Préhistoire', 'l’Antiquité', 'le Moyen Âge', 'les Temps modernes', 'l’Époque contemporaine'];
 const WHEN = ['La Préhistoire vient en premier : on ne savait pas encore écrire.', 'L’Antiquité commence avec l’écriture : Égyptiens, Grecs, Romains.', 'Le Moyen Âge suit l’Antiquité : châteaux forts et chevaliers.', 'Les Temps modernes : les grands voyages, puis les rois comme Louis XIV.', 'L’Époque contemporaine commence avec la Révolution de 1789. Nous y sommes !'];
 NAMES.forEach((name, i) => add(`frise-${slug(name)}`, 'histoire', [7, 8], { timeline: PERIODS, ask: i }, 'Quelle période manque sur la frise ?', [name, ...NAMES.filter((_, k) => k !== i).slice(0, 3)], WHEN[i]));
@@ -154,7 +154,7 @@ period('objet', [8, 8], 'Que fabrique-t-on pendant la période cachée ?', [['de
 period('evenement', [9, 9], 'Que se passe-t-il pendant la période cachée ?', [['On peint la grotte de Lascaux.', 'Lascaux a été peinte à la Préhistoire, il y a environ 20 000 ans.'], ['Jules César fait la guerre aux Gaulois.', 'Alésia, en 52 avant Jésus-Christ : c’est l’Antiquité.'], ['Jeanne d’Arc délivre Orléans.', 'Jeanne d’Arc, en 1429 : c’est la fin du Moyen Âge.'], ['Louis XIV règne à Versailles.', 'Louis XIV, le Roi-Soleil, règne pendant les Temps modernes.'], ['On construit la tour Eiffel.', 'La tour Eiffel date de 1889 : Époque contemporaine.']]);
 period('debut', [9, 10], 'Quel événement ouvre la période cachée ?', [['l’invention de l’écriture', 'L’écriture, il y a plus de 5 000 ans, fait entrer dans l’Antiquité.'], ['la fin de l’Empire romain d’Occident', 'En 476, l’Empire romain d’Occident disparaît : le Moyen Âge commence.'], ['le voyage de Colomb en Amérique', '1492 marque souvent le début des Temps modernes.'], ['la Révolution française', '1789 ouvre l’Époque contemporaine.']], 1);
 const DATES = [['🇫🇷', '1789', 'la Révolution française', 'La Révolution commence en 1789 : prise de la Bastille.'], ['👑', '1804', 'Napoléon devient empereur', 'Napoléon Ier est sacré empereur en 1804.'], ['🏫', '1882', 'l’école devient obligatoire', 'En 1882, une loi de Jules Ferry rend l’école obligatoire.'], ['⚔️', '1914', 'la Première Guerre mondiale', 'La Première Guerre mondiale dure de 1914 à 1918.'], ['🗳️', '1944', 'le droit de vote des femmes', 'Les Françaises obtiennent ce droit en 1944 et votent en 1945.']];
-DATES.forEach(([, , answer, explain], i) => add(`frise-date-${i}`, 'histoire', [10, 10], { timeline: DATES.map(([pic, year]) => [pic, year]), ask: i }, 'Quel événement va à la place du « ? »', [answer, ...[1, 2, 3].map((k) => DATES[(i + k) % DATES.length][2])], explain));
+DATES.forEach(([, , answer, explain], i) => add(`frise-date-${i}`, 'histoire', [10, 10], { timeline: DATES.map(([pic, year]) => [pic, year]), ask: i }, 'Quel événement va à la place du « ? » ?', [answer, ...[1, 2, 3].map((k) => DATES[(i + k) % DATES.length][2])], explain));
 
 // ------------------------------------------------------------ sciences : chaînes alimentaires
 const ARROW = 'La flèche veut dire « est mangé par ». Qui manque ?';
@@ -190,7 +190,7 @@ role('sans-lion', [10, 10], ['🌿', '🦓', '🦁'], 2, 'Si l’être vivant ca
 const shape = (name, ages, others, explain) => add(`figure-${slug(name)}`, 'maths', ages, { shape: name }, 'Comment s’appelle cette figure ?', [name === 'triangle rectangle' ? 'un triangle rectangle' : `un ${name}`, ...others.map((o) => `un ${o}`)], explain);
 shape('cercle', [6, 6], ['carré', 'triangle'], 'Un cercle n’a ni côté ni coin.');
 shape('triangle', [6, 6], ['carré', 'rectangle'], 'Un triangle a 3 côtés.');
-shape('carré', [6, 7], ['triangle', 'rectangle'], 'Un carré a 4 côtés égaux et 4 angles droits.');
+shape('carré', [6, 7], ['triangle', 'cercle'], 'Un carré a 4 côtés égaux et 4 angles droits.');
 shape('rectangle', [6, 7], ['carré', 'cercle'], 'Un rectangle a 4 angles droits, et ses côtés sont égaux deux à deux.');
 shape('losange', [8, 9], ['rectangle', 'pentagone'], 'Un losange a 4 côtés égaux.');
 shape('pentagone', [8, 9], ['hexagone', 'losange'], 'Un pentagone a 5 côtés.');
@@ -199,7 +199,7 @@ shape('triangle rectangle', [8, 9], ['losange', 'rectangle'], 'Il a 3 côtés et
 
 // La même figure, avec des questions plus difficiles : côtés (CE1), angles (CE2), périmètre (CM1), symétrie et aire (CM2).
 shape('trapèze', [10, 10], ['parallélogramme', 'losange'], 'Un trapèze a deux côtés parallèles.');
-shape('parallélogramme', [10, 10], ['trapèze', 'rectangle'], 'Un parallélogramme a ses côtés parallèles deux à deux.');
+shape('parallélogramme', [10, 10], ['losange', 'rectangle'], 'Un parallélogramme a ses côtés parallèles deux à deux.');
 shape('octogone', [10, 10], ['hexagone', 'pentagone'], 'Un octogone a 8 côtés, comme le panneau « Stop ».');
 const about = (kind, ages, name, prompt, answer, others, explain) => add(`figure-${kind}-${slug(name)}`, 'maths', ages, { shape: name }, prompt, [answer, ...others].map(String), explain);
 for (const [name, n] of [['triangle', 3], ['carré', 4], ['pentagone', 5], ['hexagone', 6]]) about('cotes', [7, 7], name, 'Combien de côtés a cette figure ?', n, [n - 1, n + 1], `Compte les traits un par un : il y en a ${n}.`);
@@ -230,7 +230,7 @@ export const IMAGES_GENERATOR = {
       const [from, step] = rng.pick({ 6: [[0, 1], [10, 1]], 7: [[0, 10], [0, 100], [50, 5]], 8: [[0, 1000], [2000, 100], [100, 10]], 9: [[0, 10000], [1000, 100], [0, 50]], 10: [[0, 100000], [5000, 500], [0, 25]] }[age] ?? [[0, 10]]);
       const k = range(rng, 2, 8);
       const v = from + k * step;
-      return { id: `gen:img-ligne-${from}-${step}-${k}`, subject: 'maths', type: 'text', image: { line: [from, from + 10 * step, step], ask: v }, prompt: 'Quel nombre est au point rouge ?', answer: fmt(v), explain: `Chaque trait vaut ${fmt(step)}. ${from ? `On part de ${fmt(from)} et on avance` : 'On avance'} de ${k} traits.` };
+      return { id: `gen:img-ligne-${from}-${step}-${k}`, subject: 'maths', type: 'text', image: { line: [from, from + 10 * step, step], ask: v }, prompt: 'Quel nombre est au point violet ?', answer: fmt(v), explain: `Chaque trait vaut ${fmt(step)}. ${from ? `On part de ${fmt(from)} et on avance` : 'On avance'} de ${k} traits.` };
     }
     const names = shuffled(rng, ['Léa', 'Tom', 'Zoé', 'Sam', 'Lou']).slice(0, age >= 8 ? 4 : 3);
     const vals = shuffled(rng, age >= 10 ? [6, 7, 8, 9, 11, 12, 13, 14, 15] : age === 9 ? [3, 4, 5, 6, 7, 8, 9, 11, 12] : age === 8 ? [2, 3, 4, 5, 6, 7, 8, 9] : age === 7 ? [2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5]).slice(0, names.length);

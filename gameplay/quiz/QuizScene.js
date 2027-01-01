@@ -573,6 +573,7 @@ export class QuizScene extends Scene {
   /** Cadre sombre sous un dessin (traits clairs), comme un tableau. Renvoie la hauteur du dessin. */
   _drawBoard(r, img, cx, y, size) {
     size = { ...size, solved: this.phase === 'feedback' };
+    if (img.map === 'france') size.w = Math.min(size.w, size.h * 1.6); // pas de bandes vides autour de la carte
     const used = drawPicture(r, img, cx, r.height + 999, size);
     roundRect(r, cx - size.w / 2 - 3, y - 3, size.w + 6, used + 6, 6, '#3b2768');
     drawPicture(r, img, cx, y, size);
@@ -686,21 +687,22 @@ export class QuizScene extends Scene {
     this._drawBody(r, s, { x, y, w, h, ty });
   }
 
-  /** Hauteur laissée à l'image, au-dessus de la question. À la correction, elle rapetisse s'il le faut pour que l'explication tienne. */
+  /** Hauteur de l'image : choisie une fois, pour que la question ET la correction tiennent. Elle ne change donc jamais quand la réponse arrive. */
   _imageRoom(r, w, h) {
     const q = this.q;
     const tall = isTall(r);
-    const full = !isBig(q.image) ? 44 : tall ? 118 : 58;
-    if (this.phase !== 'feedback' || this.world) return full; // la carte du monde ne change jamais de taille
-    const least = Math.min(full, tall ? 40 : 20);
-    // Place juste : question plus petite et sans « Bravo ! », pour garder toutes les réponses affichées.
-    for (const tight of [false, true]) {
-      this.tight = tight;
-      const left = this._room(r, w, h) - this._marks(r, w).least;
-      if (this.free && q.type === 'choice' && left >= least) return Math.min(full, left);
-    }
-    this.tight = false;
-    return Math.min(full, Math.max(least, this._room(r, w, h) - this._correction(r, w).needed));
+    const full = q.image.clock ? (tall ? 92 : 52) : q.image.money ? (tall && q.image.money.length > 4 ? 76 : 44) : !isBig(q.image) ? 44 : tall ? 128 : 58;
+    if (this.world) return full;
+    const phase = this.phase;
+    const marked = q.type === 'choice';
+    const two = marked ? [q.answer, [...q.choices].filter((o) => o !== q.answer).sort((a, b) => b.length - a.length)[0]] : null;
+    const at = (ph, tight, fn) => ((this.phase = ph), (this.tight = tight), fn());
+    const ask = at('ask', false, () => this._room(r, w, h) - (marked ? q.choices.length * 19 : 60));
+    const least = at('feedback', true, () => this._room(r, w, h) - (marked ? this._marks(r, w, { options: two, pair: true, tight: true }).least : 74));
+    const size = Math.max(tall ? 40 : 20, Math.min(full, ask, least));
+    this.tight = phase === 'feedback' && marked && at('feedback', false, () => this._room(r, w, h) - this._marks(r, w, { options: two, pair: true, tight: false }).least) < size;
+    this.phase = phase;
+    return size;
   }
 
   get promptSize() {
@@ -799,12 +801,12 @@ export class QuizScene extends Scene {
 
     // Correction, au milieu de la place qui reste.
     const res = this.res;
-    if ((this.free || this.world) && q.type === 'choice' && this._drawMarked(r, s, { x, y, w, h, ty })) return;
+    if (q.type === 'choice' && this._drawMarked(r, s, { x, y, w, h, ty })) return;
     const font = s.titleFont ?? s.font;
     const { big, as, es, answer, explain, lead, needed } = this._correction(r, w);
     const floor = this._floor(y + h - 4) - 2;
     let fy = Math.max(ty, Math.min(floor - needed, ty + Math.max(0, floor - ty - needed) * 0.4));
-    const title = res.ok ? this.praise : res.given == null ? 'Pas grave !' : 'Presque !';
+    const title = res.ok ? this.praise : res.given == null ? 'Pas grave !' : 'Regarde la réponse !';
     r.fitText(title, mid, fy, w - 16, { color: res.ok ? s.good : '#c2561a', size: big, font, bold: true, align: 'center' });
     fy += big + 6;
     if (!res.ok) {
@@ -841,7 +843,7 @@ export class QuizScene extends Scene {
     const mid = x + w / 2;
     const free = this._floor(y + h - 4) - 2 - ty;
     let marks = this._marks(r, w);
-    if (this.world && marks.least > free) {
+    if (marks.least > free) {
       // Place juste : la carte garde sa taille, on retire les réponses qui ne servent plus (ni la bonne, ni celle de l'enfant),
       // puis on met ces deux-là côte à côte, puis on enlève « Bravo ! ».
       const options = this.options.filter((o) => o === q.answer || o === res.given);
@@ -859,7 +861,7 @@ export class QuizScene extends Scene {
       this._drawOption(r, { x: x + 11 + (i % cols) * bw, y: ty + Math.floor(i / cols) * row, w: bw - (cols - 1) * 3, h: row - 2.5 }, `${good ? '✓ ' : mine ? '✗ ' : ''}${o}`, { kind: good ? 'go' : mine ? 'stop' : 'off', size, font: s.font });
     });
     let fy = ty + rows * row + (big ? 6 : 4);
-    if (big) r.fitText(res.ok ? this.praise : res.given == null ? 'Pas grave !' : 'Presque !', mid, fy, w - 16, { color: res.ok ? s.good : '#c2561a', size: big, font: s.titleFont ?? s.font, bold: true, align: 'center' });
+    if (big) r.fitText(res.ok ? this.praise : res.given == null ? 'Pas grave !' : 'Regarde la réponse !', mid, fy, w - 16, { color: res.ok ? s.good : '#c2561a', size: big, font: s.titleFont ?? s.font, bold: true, align: 'center' });
     fy += big && big + 5;
     for (const l of explain) {
       r.fitText(l, mid, fy, w - 16, { color: s.text, size: es, font: s.font, align: 'center' });

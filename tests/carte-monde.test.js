@@ -19,5 +19,5 @@ test('carte du monde : la Russie est coupée à l’Oural', () => {
 });
 
 test('carte du monde : chaque lieu est sur son continent', () => {
-  for (const [at, id] of [[[2.35, 48.86], 'europe'], [[32, 39.9], 'asie'], [[31, 29], 'afrique'], [[-53, 4], 'ameriqueSud'], [[-84, 10], 'ameriqueNord'], [[-42, 70], 'ameriqueNord'], [[134, -25], 'oceanie'], [[90, -78], 'antarctique']]) assert.equal(where(at), id, String(at));
+  for (const [at, id] of [[[2.35, 48.86], 'europe'], [[32, 39.9], 'asie'], [[31, 29], 'afrique'], [[-53, 4], 'ameriqueSud'], [[-84, 10], 'ameriqueNord'], [[-42, 70], 'ameriqueNord'], [[134, -25], 'oceanie'], [[138, -4.5], 'oceanie'], [[145, -6], 'oceanie'], [[90, -78], 'antarctique']]) assert.equal(where(at), id, String(at));
 });

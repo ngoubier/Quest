@@ -162,7 +162,7 @@ const out = [];
   ['hist-cesar', [8, 9], 'Quel chef romain a conquis la Gaule ?', ['Jules César', 'Napoléon', 'Charlemagne'], 'Jules César'],
   ['hist-alesia', [8, 9], 'Dans quelle bataille Vercingétorix a-t-il été vaincu par les Romains ?', ['Alésia', 'Waterloo', 'Marignan'], 'Alésia'],
   ['hist-gallo-romain', [8, 9], 'Qu’ont construit les Romains en Gaule ?', ['des routes, des arènes et des aqueducs', 'des gratte-ciel', 'des gares'], 'des routes, des arènes et des aqueducs'],
-  ['hist-clovis', [9, 10], 'Qui était Clovis ?', ['le premier roi des Francs', 'un empereur romain', 'un chef gaulois'], 'le premier roi des Francs'],
+  ['hist-clovis', [9, 10], 'Qui était Clovis ?', ['le roi qui a uni les Francs', 'un empereur romain', 'un chef gaulois'], 'le roi qui a uni les Francs'],
   ['hist-moyen-age', [7, 9], 'Les chevaliers et les châteaux forts, c’est quelle période ?', ['le Moyen Âge', 'la Préhistoire', 'l’Antiquité'], 'le Moyen Âge'],
   ['hist-paysans', [9, 10], 'Au Moyen Âge, qui cultivait les terres du seigneur ?', ['les paysans', 'les chevaliers', 'les moines'], 'les paysans'],
   ['hist-cathedrale', [9, 10], 'Quel grand monument religieux a-t-on construit au Moyen Âge ?', ['les cathédrales', 'les pyramides', 'la tour Eiffel'], 'les cathédrales'],
