@@ -2,7 +2,7 @@ import { roundRect, drawHeart, drawPic, wrapText } from '../../engine/index.js';
 import { formatText } from '../script/text.js';
 
 // Bandeau d'informations, en pastilles posées sur le monde : cœurs, objectif de la quête, compteurs, Sac, Menu.
-// Sert aussi de boutons : renvoie leurs zones { quests, bag, menu }.
+// Sert aussi de boutons : renvoie leurs zones { quests, bag, menu } ; `more` : hauteur prise sous le bandeau.
 //   height     hauteur réservée en haut de l'écran
 //   counters   compteurs affichés : le premier toujours, les autres seulement s'il y en a
 //   tall       téléphone tenu droit : deux lignes, l'objectif sur la seconde
@@ -43,28 +43,38 @@ export function drawHud(r, adv, { height = 16, counters = ['coin', 'key'], tall 
     bag = round(right, y, h, 'bag');
   }
 
-  // Compteurs.
+  // Compteurs, et cœurs (2 points de vie par cœur). Téléphone couché, beaucoup de cœurs : ils passent sur deux rangs, à une taille
+  // lisible, et les compteurs se serrent s'il le faut. Rien ne se chevauche.
+  const hearts = Math.ceil(st.maxHp / 2);
   const shown = counters.filter((id, k) => k === 0 || st.count(id) > 0);
   const is = h * 0.72;
   const widths = shown.map((id) => is + 1.5 + Math.ceil(r.measure(String(st.count(id)), fs, s.font, true)));
-  const cw = widths.reduce((a, b) => a + b, 0) + (shown.length - 1) * 5 + 9;
+  const numbers = widths.reduce((a, b) => a + b, 0);
+  const wide = Math.min(right - numbers - (shown.length - 1) * 5 - 9 - m * 3 - 10, r.width * 0.36);
+  const two = !tall && hearts > 5 && hearts * h * 0.7 > wide;
+  const cols = two ? Math.ceil(hearts / 2) : hearts;
+  const tight = right - m * 3 - (cols * h * 0.43 + 8) - numbers - 9; // ce qui reste pour les espaces entre compteurs
+  const gap = two && shown.length > 1 ? Math.max(2, Math.min(5, tight / (shown.length - 1))) : 5;
+  const cw = numbers + (shown.length - 1) * gap + 9;
   right -= m + cw;
   roundRect(r, right, y, cw, h, h / 2, INK);
   let x = right + 4;
   shown.forEach((id, k) => {
     icon(id, x, y + (h - is) / 2, is);
     text(String(st.count(id)), x + is + 1.5, y + h / 2 + 0.5);
-    x += widths[k] + 5;
+    x += widths[k] + gap;
   });
 
-  // Cœurs (2 points de vie par cœur) : ils se serrent s'il y en a beaucoup.
-  const hearts = Math.ceil(st.maxHp / 2);
-  const room = Math.max(40, tall ? right - m * 2 - 10 : Math.min(right - m * 2 - 10, r.width * 0.36));
-  const step = Math.min(h * 0.7, room / hearts);
-  const size = Math.min(h * 0.62, step * 1.06);
-  const hw = hearts * step + 9;
-  roundRect(r, m, y, hw, h, h / 2, INK);
-  for (let i = 0; i < hearts; i++) drawHeart(r, m + 5 + i * step, y + (h - size) / 2, size, Math.max(0, Math.min(1, (st.hp - i * 2) / 2)));
+  const room = Math.max(two ? 20 : 40, tall ? right - m * 2 - 10 : Math.min(right - m * 2 - 10, r.width * 0.36));
+  const step = two ? Math.min(h * 0.46, room / cols) : Math.min(h * 0.7, room / hearts);
+  const size = two ? step * 0.98 : Math.min(h * 0.62, step * 1.06);
+  const hw = cols * step + (two ? 8 : 9);
+  roundRect(r, m, y, hw, h, two ? h * 0.36 : h / 2, INK);
+  for (let i = 0; i < hearts; i++) {
+    const row = two && i >= cols ? 1 : 0;
+    const top = two ? y + h / 2 + (row ? 0.2 : -0.2 - size) : y + (h - size) / 2;
+    drawHeart(r, m + (two ? 4 : 5) + (i - row * cols) * step, top, size, Math.max(0, Math.min(1, (st.hp - i * 2) / 2)));
+  }
   let left = m * 2 + hw;
 
   // Outil équipé.
@@ -84,6 +94,8 @@ export function drawHud(r, adv, { height = 16, counters = ['coin', 'key'], tall 
     bag = round(r.width - m - h, by, h, 'bag');
     quests = { x: m, y: by, w: r.width - m * 3 - h, h };
   } else quests = { x: left, y, w: right - m - left, h };
+  // Plus de place à côté des cœurs : le parchemin passe dessous, sauf pendant un combat de boss ou sous l'eau (leurs barres sont là).
+  if (!tall && quests.w < h + 4 && !adv.bossHere && adv.air == null) quests = { x: m, y: y + h + 3, w: r.width * 0.6, h };
   const label = goal ?? adv.cfg.noGoal ?? 'Mes quêtes';
   const qs = tall ? 8 : 7;
   const free = quests.w - h - 6;
@@ -107,7 +119,7 @@ export function drawHud(r, adv, { height = 16, counters = ['coin', 'key'], tall 
     roundRect(r, bag.x + bag.w - 9, bag.y + 2, 6, 6, 3, '#ffffff');
     roundRect(r, bag.x + bag.w - 8.2, bag.y + 2.8, 4.4, 4.4, 2.2, '#ef3f5b');
   }
-  return { quests: { x: quests.x - 1, y: quests.y - 2, w: quests.w + 2, h: h + 4 }, bag, menu };
+  return { quests: { x: quests.x - 1, y: quests.y - 2, w: quests.w + 2, h: h + 4 }, bag, menu, more: !tall && quests.y > y ? h : 0 };
 }
 
 /**
