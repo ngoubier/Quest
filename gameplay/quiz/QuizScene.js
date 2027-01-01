@@ -691,7 +691,7 @@ export class QuizScene extends Scene {
     const q = this.q;
     const tall = isTall(r);
     const full = !isBig(q.image) ? 44 : tall ? 118 : 58;
-    if (this.phase !== 'feedback') return full;
+    if (this.phase !== 'feedback' || this.world) return full; // la carte du monde ne change jamais de taille
     const least = Math.min(full, tall ? 40 : 20);
     // Place juste : question plus petite et sans « Bravo ! », pour garder toutes les réponses affichées.
     for (const tight of [false, true]) {
@@ -704,6 +704,7 @@ export class QuizScene extends Scene {
   }
 
   get promptSize() {
+    if (this.world && this.tall && this.panelBox.h < 225) return 9; // téléphone court : la place va à la carte et aux réponses
     return !this.tall ? (this.world && this.game.width < 230 ? 7.5 : 9) : this.tight && this.phase === 'feedback' ? 10 : 13;
   }
 
@@ -727,18 +728,18 @@ export class QuizScene extends Scene {
   }
 
   /** Mesures des réponses marquées : colonnes, texte dessous, plus petite hauteur possible. */
-  _marks(r, w) {
-    const { q, options } = this;
+  _marks(r, w, { options = this.options, tight = this.tight, pair = false } = {}) {
+    const { q } = this;
     const tall = isTall(r);
     const es = tall ? 9 : 7.5;
-    const big = this.tight ? 0 : tall ? 17 : 12;
+    const big = tight ? 0 : tall ? 17 : 12;
     const explain = q.explain && !(this.world && this.wide) ? this._wrapped(r, q.explain, w - 28, es) : [];
     const under = 4 + (big && big + 7) + explain.length * (es + 3);
     const half = (w - 22) / 2;
-    const cols = (!tall || this.tight) && options.every((o) => r.measure(`✓ ${o}`, 8, this.game.style.font, true) < half - 12) ? 2 : 1;
+    const cols = options.length > 1 && (!tall || tight || pair) && options.every((o) => r.measure(`✓ ${o}`, 8, this.game.style.font, true) < half - 12) ? 2 : 1;
     const rows = Math.ceil(options.length / cols);
     const low = tall ? 18 : 13;
-    return { es, big, explain, under, cols, rows, low, least: under + rows * low };
+    return { options, es, big, explain, under, cols, rows, low, least: under + rows * low };
   }
 
   /** Écran assez large pour deux colonnes ? */
@@ -775,7 +776,7 @@ export class QuizScene extends Scene {
         // Place trop juste (téléphone couché, avec une image) : deux colonnes, plus faciles à toucher.
         const half = (w - 20) / 2;
         const short = this.options.every((o) => r.measure(o, 8, s.font, true) < half - 8);
-        const cols = (this.cols = free / this.options.length < 14 && short ? 2 : 1);
+        const cols = (this.cols = free / this.options.length < 14 && (short || this.world) ? 2 : 1);
         const row = Math.min(tall ? 33 : 19, free / Math.ceil(this.options.length / cols));
         const size = q.kind === 'image' ? Math.min(20, row * 0.62) : tall && row > 17 ? 11 : 8;
         const barH = row - (row > 14 ? 3 : 1.5);
@@ -798,7 +799,7 @@ export class QuizScene extends Scene {
 
     // Correction, au milieu de la place qui reste.
     const res = this.res;
-    if (this.free && q.type === 'choice' && this._drawMarked(r, s, { x, y, w, h, ty })) return;
+    if ((this.free || this.world) && q.type === 'choice' && this._drawMarked(r, s, { x, y, w, h, ty })) return;
     const font = s.titleFont ?? s.font;
     const { big, as, es, answer, explain, lead, needed } = this._correction(r, w);
     const floor = this._floor(y + h - 4) - 2;
@@ -823,7 +824,7 @@ export class QuizScene extends Scene {
 
   /** Une réponse. Trop longue pour sa colonne (carte du monde, téléphone couché) : écrite sur deux lignes. */
   _drawOption(r, b, text, o) {
-    if (!(this.world && this.wide) || r.measure(text, 6.5, o.font, true) < b.w - 8) return drawButton(r, b, text, o);
+    if (!this.world || r.measure(text, 6.5, o.font, true) < b.w - 8) return drawButton(r, b, text, o);
     let size = Math.min(6.5, b.h * 0.42);
     const split = () => wrapText(text, b.w - 6, (t) => r.measure(t, size, o.font, true));
     while (split().length > 2 && size > 4.5) size -= 0.25;
@@ -838,13 +839,21 @@ export class QuizScene extends Scene {
     const { q, res } = this;
     const tall = isTall(r);
     const mid = x + w / 2;
-    const { es, big, explain, under, cols, rows, low } = this._marks(r, w);
     const free = this._floor(y + h - 4) - 2 - ty;
+    let marks = this._marks(r, w);
+    if (this.world && marks.least > free) {
+      // Place juste : la carte garde sa taille, on retire les réponses qui ne servent plus (ni la bonne, ni celle de l'enfant),
+      // puis on met ces deux-là côte à côte, puis on enlève « Bravo ! ».
+      const options = this.options.filter((o) => o === q.answer || o === res.given);
+      const tries = [{ options }, { options, pair: true }, { options, pair: true, tight: true }].map((o) => this._marks(r, w, o));
+      marks = tries.find((m) => m.least <= free) ?? tries.at(-1);
+    }
+    const { options, es, big, explain, under, cols, rows, low } = marks;
     const row = Math.min(tall ? 28 : 18, (free - under) / rows);
     if (row < low - 1) return false;
     const bw = (w - 22) / cols;
     const size = q.kind === 'image' ? row * 0.58 : Math.min(tall ? 11 : 8, row * 0.55);
-    this.options.forEach((o, i) => {
+    options.forEach((o, i) => {
       const good = o === q.answer;
       const mine = !good && o === res.given;
       this._drawOption(r, { x: x + 11 + (i % cols) * bw, y: ty + Math.floor(i / cols) * row, w: bw - (cols - 1) * 3, h: row - 2.5 }, `${good ? '✓ ' : mine ? '✗ ' : ''}${o}`, { kind: good ? 'go' : mine ? 'stop' : 'off', size, font: s.font });
