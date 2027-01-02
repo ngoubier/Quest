@@ -96,7 +96,7 @@ export function drawHud(r, adv, { height = 16, counters = ['coin', 'key'], tall 
   } else quests = { x: left, y, w: right - m - left, h };
   // Plus de place à côté des cœurs : le parchemin passe dessous, sauf pendant un combat de boss ou sous l'eau (leurs barres sont là).
   if (!tall && quests.w < h + 4 && !adv.bossHere && adv.air == null) quests = { x: m, y: y + h + 3, w: r.width * 0.6, h };
-  const label = goal ?? adv.cfg.noGoal ?? 'Mes quêtes';
+  const label = goal ?? adv.cfg.noGoal ?? adv.hereAdvice ?? 'Mes quêtes';
   const qs = tall ? 8 : 7;
   const free = quests.w - h - 6;
   const need = Math.ceil(r.measure(label, qs, s.font, true));
@@ -189,8 +189,8 @@ export function drawAirBar(r, adv, { height = 16, tall = false } = {}, under = 0
   return h + 6;
 }
 
-/** Objectif de la quête active la plus importante (principale d'abord). */
+/** Objectif de la quête la plus importante du monde où l'on est (principale d'abord), ou null. */
 export function currentGoal(adv) {
-  const q = adv.quests.journal().find((j) => j.status === 'active' && j.goal);
+  const q = adv.questsHere.find((j) => j.goal);
   return q ? formatText(q.goal, { state: adv.state, word: (k, p) => adv.game.themes.word(k, p) }) : null;
 }

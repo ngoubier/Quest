@@ -1,9 +1,10 @@
-import { Scene, wrapText } from '../../engine/index.js';
+import { Scene, wrapText, roundRect, isTall } from '../../engine/index.js';
 import { drawPanel } from '../../engine/index.js';
 
 // Liste des quêtes : celles à faire d'abord (principale ★ en tête), avec leur DIFFICULTÉ,
 // l'objectif en cours et les indices déjà révélés ; puis les quêtes terminées.
-// Haut/Bas : faire défiler · Action / B : fermer.
+// Deux onglets dès qu'une quête se joue ailleurs : le monde où l'on est (choisi à l'ouverture), ou tous les mondes.
+// Haut/Bas : faire défiler · Gauche/Droite : changer d'onglet · Action / B : fermer.
 
 export const DIFFICULTY = {
   1: { label: 'Facile', color: '#1c8a43' },
@@ -19,14 +20,37 @@ export class QuestLogScene extends Scene {
     this.adv = adv;
     this.scroll = 0;
     this.contentH = 0;
+    this.viewH = 0;
+    this.all = false; // false : seulement les quêtes de ce monde
+    this.tabs = []; // zones des onglets, mises à jour par draw
+  }
+
+  /** Y a-t-il des quêtes (commencées ou finies) dans un autre monde ? Sinon, pas d'onglets. */
+  get split() {
+    return this.adv.quests.journal().some((q) => !this.adv.questHere(q.id));
+  }
+
+  /** Montre les quêtes de ce monde, ou de tous. */
+  show(all) {
+    if (!this.split || all === this.all) return;
+    this.all = all;
+    this.scroll = 0;
+    this.game.audio.play('menu_move');
   }
 
   update() {
     const i = this.input;
-    const viewH = this.game.height - 46;
+    const { viewH } = this;
     const max = Math.max(0, this.contentH - viewH);
     if (i.down('down')) this.scroll = Math.min(max, this.scroll + 2);
     if (i.down('up')) this.scroll = Math.max(0, this.scroll - 2);
+    if (i.pressed('left')) this.show(false);
+    if (i.pressed('right')) this.show(true);
+    const tab = this.tabs.find((b) => i.tappedIn(b));
+    if (tab) {
+      i.consumeTaps();
+      return this.show(tab.all);
+    }
     // Toucher l'écran : la suite de la liste, puis fermer.
     if (i.takeTap()) {
       if (this.scroll >= max) return this.close();
@@ -47,17 +71,28 @@ export class QuestLogScene extends Scene {
     const y = 6;
     const w = r.width - 12;
     // la fenêtre s'arrête où la liste s'arrête
-    const h = Math.min(r.height - 12, Math.max(110, this.contentH + 40));
+    const h = Math.min(r.height - 12, Math.max(110, this.contentH + (this.split ? 46 : 40)));
     drawPanel(r, x, y, w, h, s);
+    const { split } = this;
+    const here = adv.questsHere;
     const list = adv.quests.journal();
-    const active = list.filter((q) => q.status === 'active');
-    const done = list.filter((q) => q.status === 'done');
-    r.text(`QUÊTES À FAIRE (${active.length})`, r.width / 2, y + 7, { color: s.accent, size: 9, font: s.font, bold: true, align: 'center' });
-    r.rect(x + 6, y + 21, w - 12, 1, s.border);
+    const away = list.filter((q) => q.status === 'active' && !adv.questHere(q.id));
+    const all = this.all && split;
+    // tous les mondes : celui où l'on est d'abord, puis dans l'ordre de l'aventure
+    const regions = [...new Set([...adv.quests.defs.values()].map((d) => d.region))];
+    const regionOf = (q) => adv.quests.def(q.id).region;
+    const active = all ? [...here, ...regions.flatMap((g) => away.filter((q) => regionOf(q) === g))] : here;
+    const done = list.filter((q) => q.status === 'done' && (all || adv.questHere(q.id)));
+    this.tabs = [];
+    if (split) this._drawTabs(r, x + 7, y + 6, w - 26, here.length, here.length + away.length);
+    else {
+      r.text(`QUÊTES À FAIRE (${active.length})`, r.width / 2, y + 7, { color: s.accent, size: 9, font: s.font, bold: true, align: 'center' });
+      r.rect(x + 6, y + 21, w - 12, 1, s.border);
+    }
 
     // Zone qui défile
-    const top = y + 26;
-    const viewH = h - 34;
+    const top = y + (split ? 32 : 26);
+    const viewH = (this.viewH = h - (top - y) - 8);
     const c = r.ctx;
     c.save();
     c.beginPath();
@@ -69,20 +104,32 @@ export class QuestLogScene extends Scene {
     const lines = (text, size) => wrapText(text, wrapW, (t) => r.measure(t, size, s.font));
 
     // Aucune quête principale : quel monde découvrir ensuite.
-    const next = adv.nextPlace;
-    if (next) {
+    const inside = adv.mapDef?.region;
+    const advice = here.length ? null : adv.hereAdvice;
+    const next = all || !here.length ? adv.nextPlace : null;
+    if (next && next.id !== inside) {
       for (const l of lines(`★ Prochaine aventure : ${next.name ?? next.label}`, 8)) (r.text(l, tx, ty, { color: s.accent, size: 8, font: s.font, bold: true }), (ty += 11));
       for (const l of lines('→ Prends la route à la sortie, puis choisis ce lieu sur la carte.', 7)) (r.text(l, tx + 4, ty, { color: s.text, size: 7, font: s.font }), (ty += 9));
       ty += 7;
     }
-    if (!active.length && !next) {
-      for (const l of lines('Aucune quête en cours. Parle aux habitants pour en trouver !', 7)) {
-        r.text(l, tx, ty, { color: s.dim, size: 7, font: s.font });
-        ty += 10;
+    if (!active.length && (!next || next.id === inside)) {
+      const others = away.length > 1 ? `${away.length} quêtes t’attendent dans d’autres mondes.` : 'Une quête t’attend dans un autre monde.';
+      for (const t of [advice ?? 'Aucune quête en cours. Parle aux habitants pour en trouver !', ...(away.length ? [others] : [])]) {
+        for (const l of lines(t, 8)) (r.text(l, tx, ty, { color: s.text, size: 8, font: s.font }), (ty += 11));
+        ty += 4;
       }
-      ty += 6;
+      ty += 4;
     }
+    let world = null;
     for (const q of active) {
+      // Tous les mondes : le nom du monde au-dessus de ses quêtes
+      if (all && regionOf(q) !== world) {
+        world = regionOf(q);
+        const mine = adv.questHere(q.id);
+        roundRect(r, tx - 3, ty - 1, wrapW + 6, 13, 5, mine ? s.accent : (s.row ?? 'rgba(128,128,128,.14)'));
+        r.fitText(`${adv.worldName(world) ?? ''}${mine ? ' (tu y es)' : ''}`, tx + 3, ty + 1.5, wrapW - 6, { color: mine ? s.box : s.text, size: 8, font: s.font, bold: true });
+        ty += 16;
+      }
       const def = adv.quests.def(q.id);
       const d = DIFFICULTY[def.difficulty ?? 1];
       const level = def.difficulty ?? 1;
@@ -96,8 +143,9 @@ export class QuestLogScene extends Scene {
       ty += 10;
       // Lieu
       const place = adv.questPlace(q.id);
-      if (place) {
-        r.fitText(`📍 ${place.name}${place.here ? ' (tu y es)' : ''}`, tx + 4, ty, wrapW - 4, { color: place.here ? s.good : s.text, size: 7, font: s.font, bold: true });
+      if (place && (place.on || !split)) { // avec des onglets, le monde est déjà écrit
+        const name = split && place.on ? place.name.replace(` (${place.on})`, '') : place.name;
+        r.fitText(`📍 ${name}${place.here ? ' (tu y es)' : ''}`, tx + 4, ty, wrapW - 4, { color: place.here ? s.good : s.text, size: 7, font: s.font, bold: true });
         ty += 10;
       }
       // Objectif
@@ -135,5 +183,20 @@ export class QuestLogScene extends Scene {
       const pos = Math.round((this.scroll / (this.contentH - viewH)) * (viewH - bar));
       r.rect(x + w - 5, top + pos, 2, bar, s.border);
     }
+  }
+
+  /** Deux onglets : « Mont Givré (2) » et « Tous les mondes (5) ». Celui qu'on lit est plein. */
+  _drawTabs(r, x, y, w, here, total) {
+    const s = this.game.style;
+    const bw = (w - 4) / 2;
+    const h = 19;
+    const name = this.adv.worldName(this.adv.mapDef?.region) ?? 'Ce monde';
+    [[name, here, false], [isTall(r) ? 'Tous' : 'Tous les mondes', total, true]].forEach(([label, n, all], k) => {
+      const b = { x: x + k * (bw + 4), y, w: bw, h, all };
+      const on = all === this.all;
+      roundRect(r, b.x, b.y, bw, h, 6, on ? s.accent : (s.row ?? 'rgba(128,128,128,.14)'));
+      r.fitText(`${label} (${n})`, b.x + bw / 2, b.y + h / 2 + 0.5, bw - 8, { color: on ? s.box : s.text, size: 8, font: s.font, bold: true, align: 'center', baseline: 'middle' });
+      this.tabs.push({ ...b, y: y - 4, h: h + 6 });
+    });
   }
 }

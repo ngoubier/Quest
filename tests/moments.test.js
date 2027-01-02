@@ -15,7 +15,7 @@ const fakeCtx = () => new Proxy({}, { get: (o, k) => o[k] ?? (k === 'createRadia
 const fakeRenderer = (width, height) => ({ width, height, ctx: fakeCtx(), rect() {}, text() {}, fitText() {}, withAlpha: (a, f) => f(), measure: (t, s) => String(t).length * s * 0.52 });
 const fakeAdv = (over = {}) => {
   const state = new GameState({ maxHp: 6 });
-  return { state, cfg: { items: ITEMS, moments: { treasures: TREASURES, stones: STONES } }, quests: { journal: () => [] }, itemDef: (i) => ITEMS[i] ?? {}, itemIcon: (i) => i, itemName: (i) => ITEMS[i].name ?? i, hasSave: () => false, game: null, ...over };
+  return { state, cfg: { items: ITEMS, moments: { treasures: TREASURES, stones: STONES } }, questsHere: [], quests: { journal: () => [] }, itemDef: (i) => ITEMS[i] ?? {}, itemIcon: (i) => i, itemName: (i) => ITEMS[i].name ?? i, hasSave: () => false, game: null, ...over };
 };
 const show = (scene, played = []) => {
   const pressed = new Set();

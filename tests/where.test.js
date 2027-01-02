@@ -393,3 +393,60 @@ test('Théâtre des ombres : il s’ouvre quand les dragons sont sauvés, « Nou
   assert.equal(keepShadow(state, { lights: 0, stars: 1 }), 0, 'une partie moins bonne ne retire rien');
   assert.deepEqual([state.counter('ombres_lights'), state.counter('ombres_stars')], [17, 3]);
 });
+
+test('Parchemin du haut : une quête du monde où l’on est, jamais celle d’un autre', async () => {
+  const { currentGoal } = await import('../gameplay/ui/Hud.js');
+  const at = (id, adv) => Object.assign(adv, { mapId: id, mapDef: MAPS[id], game: { debug: {}, themes: { word: (k) => k } } });
+  const ids = (adv) => adv.questsHere.map((q) => q.id);
+  const adv = at('givre', adventure());
+  adv.state.setFlag('world_open');
+  adv.quests.start('marees');
+  adv.quests.start('harvest');
+  assert.equal(currentGoal(adv), null, 'la quête principale est ailleurs');
+  assert.match(adv.hereAdvice, /cherche le « ! »/);
+  adv.quests.start('wool');
+  assert.match(currentGoal(adv), /pelotes/);
+  adv.quests.start('givre');
+  assert.deepEqual(ids(adv), ['givre', 'wool'], 'la principale d’abord');
+  assert.deepEqual(ids(at('givre_temple', adv)), ['givre', 'wool'], 'aussi dans les maisons et les temples');
+  assert.deepEqual(ids(at('marees_fond', adv)), ['marees']);
+  assert.deepEqual(ids(at('overworld', adv)), ['harvest']);
+  // monde fini, d'autres quêtes ailleurs
+  for (const q of QUESTS.filter((d) => d.region === 'temps')) adv.state.quests[q.id] = { status: 'done' };
+  at('temps', adv);
+  assert.equal(currentGoal(adv), null);
+  assert.equal(adv.hereAdvice, 'Plus de quête ici : pars vers un autre monde !');
+  // Sylvelune : un seul monde ; à importance égale, la quête du lieu où l'on est passe devant
+  adv.quests.start('licornes');
+  adv.quests.start('marais');
+  adv.quests.start('crapotins');
+  assert.deepEqual(ids(at('sylve_marais', adv)), ['marais', 'licornes', 'crapotins']);
+  assert.deepEqual(ids(at('sylve_tour', adv)), ['licornes', 'marais', 'crapotins']);
+});
+
+test('Liste des quêtes : ce monde à l’ouverture, tous les mondes à un toucher', async () => {
+  const { QuestLogScene } = await import('../gameplay/index.js');
+  const adv = adventure('givre');
+  adv.game.themes = { word: (k) => k };
+  const out = [];
+  const style = { accent: '#a', text: '#b', dim: '#c', box: '#d', border: '#e', good: '#f' };
+  const r = { width: 192, height: 416, ctx: new Proxy({}, { get: () => () => {}, set: () => true }), measure: (t, k) => t.length * k * 0.5, withAlpha: (a, f) => f(), rect() {}, strokeRect() {}, text: (t) => out.push(t), fitText: (t) => out.push(t) };
+  const log = new QuestLogScene(adv);
+  log.manager = { game: { style, audio: { play() {} }, width: 192, height: 416, time: 0 } };
+  Object.defineProperty(log, 'game', { value: log.manager.game });
+  const seen = () => ((out.length = 0), log.draw(r), out.join('\n'));
+  adv.quests.start('givre');
+  adv.quests.start('wool');
+  assert.match(seen(), /QUÊTES À FAIRE \(2\)/);
+  assert.equal(log.tabs.length, 0, 'rien ailleurs : pas d’onglets');
+  adv.quests.start('harvest');
+  adv.state.quests.relic = { status: 'done' };
+  let t = seen();
+  assert.match(t, /Mont Givré \(2\)/);
+  assert.match(t, /Tous \(3\)/);
+  assert.doesNotMatch(t, /cuisinière|carte du royaume/);
+  log.show(true);
+  t = seen();
+  assert.ok(t.indexOf('Mont Givré (tu y es)') < t.indexOf('La recette de la cuisinière'), 'ce monde d’abord');
+  assert.match(t, /✓ La carte du royaume/);
+});
