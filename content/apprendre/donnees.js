@@ -2,6 +2,7 @@
 // Le premier nombre de chaque ligne (ou `cl`) est le niveau à partir duquel les jeux la demandent : 0 = CP, 1 = CE1, 2 = CE2, 3 = CM1, 4 = CM2.
 // Tout est visible à tout âge : seuls les jeux suivent le niveau. Frise : `role` dit qui c'est, `fait` ce que marque la date.
 export const ROUE = '<svg viewBox="0 0 24 24" width="1em" height="1em"><circle cx="12" cy="12" r="10.5" fill="#a9713f" stroke="#5a3518" stroke-width="1.5"/><path d="M7.5 2.6v18.8M16.5 2.6v18.8" stroke="#5a3518"/><circle cx="12" cy="12" r="2.4" fill="#f3e6cf" stroke="#5a3518"/></svg>'; // trois planches, comme les premières roues
+export const EIFFEL = '<svg viewBox="0 0 24 24" width="1em" height="1em"><path fill="#8b5e34" d="M11.700 .3h.6v2h.5v1.300h-.3c.1 4.600.7 8 1.700 11h-4.400c1-3 1.600-6.400 1.700-11h-.3V2.300h.5z"/><path fill="#8b5e34" fill-rule="evenodd" d="M9.700 14.400h4.600c.9 3.500 2.700 6.700 5.400 9.300h-4.200c-.3-2.300-1.600-3.700-3.500-3.700s-3.200 1.400-3.500 3.700H4.300c2.700-2.600 4.500-5.800 5.400-9.300zM11.200 15.600c-.3 1.200-.6 2-1 2.800h3.600c-.4-.8-.7-1.600-1-2.800z"/><path fill="#5f3d1e" d="M9 13.600h6v1.200H9zM7 18.400h10v1.300H7zM11 3h2v.8h-2z"/><path d="M11.600 7.500l1.100 2.200-1.700 2 2.300 1.900M12.400 7.500l-1.100 2.200 1.700 2-2.300 1.900M6.800 23l2.300-2.600M17.200 23l-2.300-2.600" stroke="#d9b184" stroke-width=".45" fill="none"/></svg>';
 export const PYRAMIDE = '<svg viewBox="0 0 24 24" width="1em" height="1em"><path d="M1 21L12 3l11 18z" fill="#efc466"/><path d="M12 3l11 18h-7z" fill="#c8953f"/><path d="M8 10h7M5 15h11" stroke="#a87c38" stroke-width=".8"/></svg>';
 export const PONT = '<svg viewBox="0 0 24 24" width="1em" height="1em"><path fill="#d9b27a" fill-rule="evenodd" d="M0 3h24v18H0zM1.5 21v-4a2.5 2.5 0 0 1 5 0v4zM8.5 21v-5a3.5 3.5 0 0 1 7 0v5zM17.500 21v-4a2.500 2.500 0 0 1 5 0v4zM1.500 12v-2a2.500 2.500 0 0 1 5 0v2zM8.500 11.500v-1a3.500 3.500 0 0 1 7 0v1zM17.500 12v-2a2.500 2.500 0 0 1 5 0v2z"/><path d="M0 3h24M0 13.200h24" stroke="#8a6432"/></svg>'; // des arches, comme le vrai pont romain
 export const PERIODES = [
@@ -52,7 +53,7 @@ export const FRISE = [
   [0, 4, 'i', 1879, '💡', 'Éclairage électrique', 'L’ampoule', 'l’ampoule d’Edison', 'Aux États-Unis, l’ampoule de Thomas Edison éclaire pendant des heures.'],
   [1, 4, 'e', 1882, '🏫', 'Loi', 'L’instruction obligatoire', 'la loi de Jules Ferry', 'Le ministre Jules Ferry fait voter la loi : tous les enfants de 6 à 13 ans doivent s’instruire.'],
   [2, 4, 'p', 1885, '💉', 'Savant', 'Louis Pasteur', 'le vaccin contre la rage', 'Ce savant français étudie les microbes. Son vaccin contre la rage protège un enfant de neuf ans, Joseph Meister.', '1822 à 1895'],
-  [0, 4, 'e', 1889, '🗼', 'Monument', 'La tour Eiffel', 'son ouverture, à Paris', 'L’entreprise de Gustave Eiffel la construit en un peu plus de deux ans pour une grande exposition.'],
+  [0, 4, 'e', 1889, EIFFEL, 'Monument', 'La tour Eiffel', 'son ouverture, à Paris', 'L’entreprise de Gustave Eiffel la construit en un peu plus de deux ans pour une grande exposition.'],
   [1, 4, 'i', 1895, '🎬', 'Spectacle', 'Le cinéma', 'la première séance payante', 'À Paris, les frères Lumière montrent leurs films au public.'],
   [1, 4, 'p', 1903, '🧪', 'Physicienne et chimiste', 'Marie Curie', 'son premier prix Nobel', 'Elle étudie la radioactivité. C’est la première femme à recevoir un prix Nobel. Elle en aura un deuxième en 1911.', '1867 à 1934'],
   [0, 4, 'i', 1903, '🛩️', 'Moyen de transport', 'L’avion', 'le premier vol à moteur', 'Aux États-Unis, l’avion des frères Wright vole pendant 12 secondes.'],
@@ -115,7 +116,7 @@ export const MONDE = {
     [3, 165, -76, '🦭', 'le phoque de Weddell', 'Il vit en Antarctique. Il peut plonger à 600 mètres, pendant près d’une heure.'],
   ],
   monuments: [
-    [0, 2.3, 48.9, '🗼', 'la tour Eiffel', 'À Paris, en France. Construite en 1889, elle mesure 330 mètres.'],
+    [0, 2.3, 48.9, EIFFEL, 'la tour Eiffel', 'À Paris, en France. Construite en 1889, elle mesure 330 mètres.'],
     [0, 31, 30, PYRAMIDE, 'les pyramides de Gizeh', 'En Égypte. La plus grande a environ 4 600 ans.'],
     [1, -74, 40.7, '🗽', 'la statue de la Liberté', 'À New York. C’est un cadeau de la France aux États-Unis, installé en 1886.'],
     [1, 116.6, 40.4, '🧱', 'la Grande Muraille', 'En Chine. Ses murs, construits pendant des siècles, font des milliers de kilomètres.'],
@@ -142,7 +143,7 @@ export const FLEUVES = {
 };
 export const MONTS = { 'les Alpes': ['Les plus hautes montagnes de France, près de l’Italie. Le mont Blanc dépasse 4 800 mètres.', [[6.6, 45.3], [6.9, 44.6], [6.2, 44.7], [6.8, 46]]], 'les Pyrénées': ['Elles séparent la France de l’Espagne.', [[-.7, 42.95], [.2, 42.75], [1.1, 42.75], [2, 42.5]]], 'le Massif central': ['De vieilles montagnes, avec des volcans endormis ou éteints.', [[2.8, 45.1], [3.3, 44.5], [2.5, 45.7], [3.6, 45.3]]], 'le Jura': ['Le long de la Suisse. Il a donné son nom au Jurassique, le temps des dinosaures.', [[5.8, 46.5], [6.3, 46.95]]], 'les Vosges': ['Des montagnes aux sommets arrondis, appelés « ballons ».', [[6.9, 48.3], [7, 47.9]]] };
 export const VISITES = [
-  [0, 2.3, 48.86, '🗼', 'la tour Eiffel', 'Elle mesure 330 mètres. On la repeint environ tous les sept ans.'],
+  [0, 2.3, 48.86, EIFFEL, 'la tour Eiffel', 'Elle mesure 330 mètres. On la repeint environ tous les sept ans.'],
   [0, 6.86, 45.83, '🏔️', 'le mont Blanc', 'Le plus haut sommet des Alpes, toujours couvert de neige.'],
   [1, -1.51, 48.64, '⛪', 'le Mont-Saint-Michel', 'Une abbaye sur un rocher. Aux très grandes marées, la mer l’entoure.'],
   [1, 1.52, 47.62, '🏰', 'le château de Chambord', 'François Ier l’a fait construire. Son grand escalier a deux rampes qui ne se croisent jamais.'],
