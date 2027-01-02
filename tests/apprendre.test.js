@@ -241,3 +241,11 @@ test('Passeport : chaque tampon se gagne une fois, quand il y a assez de découv
   assert.deepEqual(lireProgres(saves, { id: 'a', age: 8 }).tampon, etat.tampon);
   for (const s of M.SURPRISES) assert.match(s[2], /^(corps|espace|animaux|rue):[a-z]+$/);
 });
+
+test('Apprendre : tous les jeux fêtent une victoire de la même façon (bravo.js)', () => {
+  const lis = (f) => readFileSync(new URL(`../game/apprendre/${f}.js`, import.meta.url), 'utf8');
+  for (const f of ['vue', 'maths', 'langues', 'decouvrir']) {
+    assert.match(lis(f), /\bgagne\(/, f);
+    assert.doesNotMatch(lis(f), /Bravo/, `${f} : « Bravo ! » s'écrit dans bravo.js`);
+  }
+});
