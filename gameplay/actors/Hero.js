@@ -7,6 +7,7 @@ import { cutTile } from './cut.js';
 import { Projectile } from './Projectile.js';
 import { Boomerang } from './Boomerang.js';
 import { Bomb } from './Bomb.js';
+import { Hook, hookTarget } from './Hook.js';
 import { RIDE_SPEED, dismount, rideTick } from './riding.js';
 import { FOX_SPEED, diveTick, floating, shapeTick, treadsOf, turnBack } from './shape.js';
 import { isFoe, combatSettings, COMBAT_GAUGE } from '../difficulty.js';
@@ -74,6 +75,7 @@ export class Hero extends Actor {
 
   /** Hauteur au-dessus du sol (pixels), lue aussi par la vue 3D : la potion de plume le fait flotter. */
   get up() {
+    if (this.reel) return Math.sin(Math.PI * Math.min(1, this.reel.t / this.reel.time)) * 12;
     return floating(this);
   }
 
@@ -104,7 +106,7 @@ export class Hero extends Actor {
 
   /** Bulle des Marées : elle bloque un coup (pas une chute), puis se recharge. */
   hurt(amount, from, opts) {
-    if (this.show || this.dive) return false;
+    if (this.show || this.dive || this.reel) return false;
     if (this.ride) {
       // à dos de monture : rien ne le touche, et un monstre bousculé s'envole
       if (from?.has?.('enemy') && !(from.invuln > 0)) from.hurt?.(1, this);
@@ -182,6 +184,7 @@ export class Hero extends Actor {
       return;
     }
 
+    if (this._reelTick(dt)) return;
     if (diveTick(this, dt)) return;
     shapeTick(this, dt);
 
@@ -194,6 +197,7 @@ export class Hero extends Actor {
     }
 
     if (this._charge(input, dt)) return;
+    if (this.adv.equipped === 'grappin') this._edge(this.solid_ ?? this);
     if (this._checkPit(dt)) return;
     this._current(dt);
     this.toolCooldown -= dt;
@@ -225,7 +229,7 @@ export class Hero extends Actor {
       const keep = (this.facing === 'left' && x < 0) || (this.facing === 'right' && x > 0) || (this.facing === 'up' && y < 0) || (this.facing === 'down' && y > 0);
       if (!keep) this.facing = x < 0 ? 'left' : x > 0 ? 'right' : y < 0 ? 'up' : 'down';
       const len = Math.hypot(x, y);
-      const sp = (this.ride ? RIDE_SPEED : this.fox ? FOX_SPEED : this.speed * (this.adv.power('swift') ? 1.2 : 1)) * (this.sinking > 0 ? 0.35 : 1) * (this.adv.mapDef.underwater ? 0.85 : 1) * (this.windup > 0.15 ? 0.6 : 1);
+      const sp = (this.ride ? RIDE_SPEED : this.fox ? FOX_SPEED : this.speed * (this.adv.power('swift') ? 1.2 : 1)) * (this.sinking > 0 ? 0.35 : 1) * (this.adv.mapDef.underwater ? 0.85 : 1) * (this.windup > 0.15 ? 0.6 : 1) * (this.barrel ? 0.62 : 1);
       const res = this.move((x / len) * sp * dt, (y / len) * sp * dt, { cornerAssist: 6 });
       this.anim.play(`walk_${animDir(this.facing)}`);
       this._footstep(sp * dt, res);
@@ -416,6 +420,52 @@ export class Hero extends Actor {
     const k = d.x && d.y ? 6.5 : 9;
     this.world.add(new Projectile({ x: this.cx + d.x * k, y: this.cy - 3 + d.y * k, dir: d, kind, speed, range, owner: this, cuts, breaks, damage }));
     this.game.audio.play(sound);
+    return true;
+  }
+
+  /** Grappin en main, il s'arrête au bord du vide : on peut se tourner vers un anneau sans tomber. Un coup ne l'y pousse pas non plus. */
+  _edge(from) {
+    const tm = this.world.tilemap;
+    const over = (x, y) => tm.propAt(Math.floor((x + this.w / 2) / tm.tileSize), Math.floor((y + this.h / 2) / tm.tileSize), 'pit');
+    if (!over(this.x, this.y)) return void (this.solid_ = { x: this.x, y: this.y });
+    if (over(from.x, from.y)) return;
+    if (!over(this.x, from.y)) this.y = from.y;
+    else if (!over(from.x, this.y)) this.x = from.x;
+    else [this.x, this.y] = [from.x, from.y];
+  }
+
+  /** Lance le grappin (un seul à la fois). */
+  throwHook() {
+    if (this.reel || this.world.entities.some((e) => e instanceof Hook && !e.dead)) return false;
+    this.world.add(new Hook({ hero: this, target: hookTarget(this) }));
+    this.game.audio.play('throw');
+    return true;
+  }
+
+  /** Le grappin le tire jusqu'à `to`, par-dessus le vide. */
+  startReel(to, speed) {
+    const from = { x: this.x, y: this.y };
+    this.attack = this.lunge = this.slide = this.glide = this.windup = this.knock = null;
+    this.reel = { from, to, t: 0, time: Math.max(0.18, Math.hypot(to.x - from.x, to.y - from.y) / speed) };
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    this.diagonal = null;
+    this.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+  }
+
+  _reelTick(dt) {
+    const k = this.reel;
+    if (!k) return false;
+    k.t += dt;
+    const p = Math.min(1, k.t / k.time);
+    const e = p * p * (3 - 2 * p) * 0.5 + p * 0.5;
+    this.x = k.from.x + (k.to.x - k.from.x) * e;
+    this.y = k.from.y + (k.to.y - k.from.y) * e;
+    if (p < 1) return true;
+    this.reel = null;
+    this.safe = { x: this.x, y: this.y };
+    this.invuln = Math.max(this.invuln, 0.5);
+    this.game.audio.play('hook_land');
+    this.world.add(new Effect(this.cx, this.cy + 3, { duration: 0.25 }));
     return true;
   }
 
@@ -658,7 +708,8 @@ export class Hero extends Actor {
     const flipX = this.facing === 'left';
     const dir = animDir(this.facing);
     const sx = this.x - 3;
-    const sy = this.y - 8 - (SpriteSheet.spy ? 0 : floating(this));
+    const sy = this.y - 8 - (this.reel ? this.up : SpriteSheet.spy ? 0 : floating(this));
+    if (this.barrel) return th.objects.draw(r, 'tonneau', sx, sy + (this.anim.frame.endsWith('1') ? -1 : 0));
     if (this.fox && !this.ride) return th.chars.draw(r, `renardmoi_${dir}_${this.anim.frame.endsWith('1') ? 1 : 0}`, sx, sy, { flipX });
     if (this.ride) return this._drawRide(r, dir, sx, sy, flipX);
     if (this.attack?.spin) return this._drawSpin(r, sx, sy);

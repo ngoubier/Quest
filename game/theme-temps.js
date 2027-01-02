@@ -113,6 +113,7 @@ export const TEMPS_TILES = {
 export const TEMPS_OBJECT_FRAMES = [
   'bomb_0', 'bomb_1', 'crystal_blue', 'crystal_red', 'block_red', 'block_red_down', 'block_blue', 'block_blue_down', 'clockgate',
   'spikes_up', 'spikes_down', 'trap_down', 'trap_up', 'trap_left', 'trap_right', 'crumble', 'crumble_crack', 'hourglass', 'maze_map',
+  'grappin_0', 'anneau', 'anneau_lit', 'tonneau',
   'skeleton_0', 'skeleton_1', 'ghost_0', 'ghost_1', 'armor_0', 'armor_1',
 ];
 
@@ -136,6 +137,21 @@ export function paintTempsObject(c, name) {
   const [kind, f] = name.split(/_(?=[01]$)/);
   const step = f === '1' ? 1 : 0;
   switch (kind) {
+    case 'grappin':
+      P(c, 7, 2, 2, 9, '#c8d0de');
+      P(c, 3, 8, 2, 4, '#c8d0de'); P(c, 11, 8, 2, 4, '#c8d0de'); P(c, 4, 11, 8, 2, '#8a92a4');
+      P(c, 6, 0, 4, 3, '#d8b070');
+      return;
+    case 'anneau':
+    case 'anneau_lit':
+      P(c, 7, 7, 2, 8, '#6a4220');
+      P(c, 4, 0, 8, 8, kind === 'anneau' ? '#c89a2a' : '#fff0a0');
+      c.clearRect(6, 2, 4, 4);
+      return;
+    case 'tonneau':
+      P(c, 3, 2, 10, 13, '#a0692f'); P(c, 3, 4, 10, 1, '#5a5a6a'); P(c, 3, 11, 10, 1, '#5a5a6a');
+      P(c, 5, 6, 6, 3, '#1a1008'); P(c, 6, 7, 1, 1, '#ffffff'); P(c, 9, 7, 1, 1, '#ffffff');
+      return;
     case 'bomb':
       P(c, 3, 13, 10, 2, 'rgba(0,0,0,.3)');
       P(c, 4, 6, 9, 8, '#2a2a3a');

@@ -66,6 +66,10 @@ LOOKS.soleil_dune = { ...LOOKS.soleil, fill: 2.7, power: 4.8 };
 // intérieurs et lieux d'à côté : la lumière de leur monde, un peu retenue
 for (const id of ['seve_bois1', 'seve_bois2', 'seve_bois3', 'seve_clairiere']) REAL[id] = REAL.seve;
 REAL.soleil_dune = REAL.soleil;
+// Bourg-Lanterne en pleine nuit : la lune, et les lanternes qui comptent vraiment
+LOOKS.aurore_nuit = { ...LOOKS.aurore, from: [9, 13, 6], sun: '#b4c4ff', power: 1.7, sky: '#5a62c8', ground: '#2c2650', fill: 2.2, haze: '#2a2860', mist: 0.3, halo: 0.95, cool: '#ccd0ff', warm: '#ffeccc' };
+REAL.aurore_nuit = { ...LOOKS.aurore_nuit, power: 1.5, fill: 1.3 };
+REAL.temps_ponts = REAL.temps;
 REAL.sylve_mare = REAL.sylve_marais;
 REAL.sylve_nid = { ...REAL.sylve_iles, sun: '#f0dcf0', power: 2.9, sky: '#8c98d0', haze: '#98a4d4' };
 REAL.temps_arene = { ...REAL.temps, sun: '#ffd8a4', power: 3.7 };

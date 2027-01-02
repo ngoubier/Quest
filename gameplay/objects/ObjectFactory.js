@@ -5,6 +5,7 @@ import { CloudSheep } from './echo.js';
 import { Cauldron } from './potions.js';
 import { Mount } from '../actors/riding.js';
 import { Burrow } from '../actors/shape.js';
+import { Ring } from '../actors/Hook.js';
 import { Boss } from '../actors/Boss.js';
 import { Enemy } from '../actors/Enemy.js';
 
@@ -60,6 +61,7 @@ export function standardFactory() {
   f.register('buried', (s) => new Buried(s));
   f.register('statue', (s) => new Statue(s));
   f.register('drum', (s) => new Drum(s));
+  f.register('ring', (s) => new Ring(s));
   f.register('post', (s) => new Post(s));
   f.register('geyser', (s) => new Geyser(s));
   f.register('sprout', (s) => new Sprout(s));

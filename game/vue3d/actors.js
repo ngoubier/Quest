@@ -173,7 +173,7 @@ export function place(e, heardNow, world, dt, time, covered = null) {
   // où regarde-t-il ? héros et habitants : leur direction ; compagnon et monstres : leur marche, sinon le héros
   const h = world.adv?.hero;
   let want;
-  if (e.has?.('hero') || e.has?.('npc')) want = e.show ? 0 : headingOf(e);
+  if (e.has?.('hero') || e.has?.('npc') || e.has?.('suspect')) want = e.show ? 0 : headingOf(e);
   else if (e.has?.('projectile') || MODELS[heardNow[0].model]?.[2]?.fixed) want = 0;
   else if (h && heardNow[0].sheet.frameH === 32) want = Math.atan2(h.cx - e.cx, h.cy - e.cy); // un boss regarde toujours le héros
   else if (v > 6 && !e.knock) want = Math.atan2(dx, dy);

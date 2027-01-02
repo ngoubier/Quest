@@ -232,6 +232,11 @@ export class Enemy extends Actor {
   update(dt) {
     if (!this.active) return;
     if (!this.tuned) this._tune();
+    if (this.sink != null) {
+      // tombé dans le vide
+      if ((this.sink += dt) > 0.45) this.die();
+      return;
+    }
     if (this.updateStatus(dt)) return;
     if (this.stunned > 0) return void (this.stunned -= dt);
     this.anim.update(dt);
@@ -298,7 +303,7 @@ export class Enemy extends Actor {
 
   draw(r) {
     if (this.flashing && !(this.hitFlash > 0)) return; // clignote, sauf pendant l'éclair du coup
-    const sprite = () => this.game.themes.current.sprites.objects.draw(r, this.anim.frame, this.x - 2, this.y - 6);
+    const sprite = () => this.game.themes.current.sprites.objects.draw(r, this.anim.frame, this.x - 2, this.y - 6 + (this.sink ?? 0) * 70);
     withPose(r, this, () => {
       sprite();
       flashOver(r, this, sprite);

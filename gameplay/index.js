@@ -66,6 +66,8 @@ export * as memory from './minigames/memory.js';
 export { Connect4Scene } from './minigames/Connect4Scene.js';
 export * as connect4 from './minigames/connect4.js';
 export { DigitLockScene } from './ui/DigitLockScene.js';
+export { Hook, Ring, careful, hookTarget, HOOK_RANGE } from './actors/Hook.js';
+export { Suspect, toggleBarrel, SIGHT } from './actors/tail.js';
 export { Boomerang } from './actors/Boomerang.js';
 export { Bomb } from './actors/Bomb.js';
 export { MastermindScene } from './minigames/MastermindScene.js';

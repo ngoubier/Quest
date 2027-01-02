@@ -140,6 +140,7 @@ const vent = (hot) => (k) => { const p = k.part('a').cyl(hot ? '#ff8a2a' : '#3a1
 const log = (p, r, w, y) => p.cyl('#9a6432', 0, y, 0, r, r, w, [0, 0, PI / 2]).cyl('#e8c088', 0, y, 0, r * 0.86, r * 0.86, w + 0.02, [0, 0, PI / 2]).cyl('#c89a5e', 0, y, 0, r * 0.45, r * 0.45, w + 0.03, [0, 0, PI / 2]);
 
 // ------------------------------------------------------------------ la liste
+const ringPost = (lit) => (k) => { const p = k.part('a'); p.cyl('#8a8290', 0, 0.06, 0, 0.24, 0.28, 0.12).cyl('#a59cac', 0, 0.38, 0, 0.11, 0.15, 0.6).cyl('#8a8290', 0, 0.7, 0, 0.16, 0.13, 0.08).ring(lit ? '#fff3b0' : GOLD, 0, 1.0, 0, 0.24, lit ? 0.075 : 0.06, undefined, lit); if (lit) p.ring('#ffd35a', 0, 0.13, 0, 0.42, 0.03, upright, true); };
 const OBJECTS = {
   // à ramasser
   coin: [(k) => k.part('a').cyl(GOLD, 0, 0.42, 0, 0.32, 0.32, 0.09, upright).ring('#ffdf6a', 0, 0.42, 0, 0.3, 0.045).cyl('#d89a18', 0, 0.42, 0, 0.21, 0.21, 0.1, upright).ring('#fff0a0', 0.03, 0.42, 0.055, 0.1, 0.022).box('#fff0a0', -0.03, 0.45, 0.06, 0.15, 0.025, 0.02).box('#fff0a0', -0.03, 0.39, 0.06, 0.15, 0.025, 0.02).ring('#fff0a0', 0.03, 0.42, -0.055, 0.1, 0.022)],
@@ -223,6 +224,11 @@ const OBJECTS = {
   drum: [drum(false)],
   drum_hit: [drum(true)],
   post: [(k) => k.part('a').cyl(WOOD, 0, 0.35, 0, 0.055, 0.08, 0.7).ring('#e02a2a', 0, 0.55, 0, 0.09, 0.035, upright).box('#3a2a20', 0, 0.74, 0, 0.32, 0.06, 0.32).box('#ffe27a', 0, 0.87, 0, 0.22, 0.2, 0.22, undefined, 0.25, true).cyl('#3a2a20', 0, 1.01, 0, 0.03, 0.15, 0.1)],
+  // l'anneau du grappin : un poteau de pierre, un crochet, un gros anneau d'or ('lit' : à portée)
+  anneau: [ringPost(false)],
+  anneau_lit: [ringPost(true)],
+  grappin_0: [(k) => { const p = k.part('a').cyl(STEEL, 0, 0.5, 0, 0.035, 0.035, 0.3, upright).ring(GOLD, 0, 0.5, -0.17, 0.06, 0.022); for (const i of range(3)) { const a = i * PI * 2 / 3, x = sin(a), y = cos(a); p.tube(STEEL, [[0, 0.5, 0.14], [x * 0.1, 0.5 + y * 0.1, 0.17], [x * 0.19, 0.5 + y * 0.19, 0.08], [x * 0.2, 0.5 + y * 0.2, -0.03]], 0.032, 0.012); } }, { aim: true }],
+  tonneau: [(k) => { const p = k.part('a'), c = '#a8702f'; p.lathe(c, [[0.001, 0.02], [0.31, 0.02], [0.37, 0.25], [0.39, 0.48], [0.37, 0.7], [0.31, 0.94], [0.001, 0.94]]); for (const [y, r] of [[0.14, 0.352], [0.33, 0.389], [0.68, 0.385], [0.84, 0.352]]) p.cyl('#5c5a6a', 0, y, 0, r, r, 0.05); p.cyl(tint(c, 0.2), 0, 0.95, 0, 0.28, 0.28, 0.02); p.box('#140c06', 0, 0.56, 0.35, 0.42, 0.14, 0.12, undefined, 0.3); for (const s of [-1, 1]) p.ball('#ffffff', s * 0.09, 0.56, 0.405, 0.05, 0.055, 0.03).ball('#20160f', s * 0.09, 0.555, 0.432, 0.024, 0.032, 0.014); for (const s of [-1, 1]) p.ball('#5a3418', s * 0.14, 0.03, 0.1, 0.1, 0.06, 0.15); }],
   book: [(k) => { const p = k.part('a').cyl(WOOD, 0, 0.22, 0, 0.08, 0.16, 0.44).box(WOOD, 0, 0.46, 0, 0.6, 0.05, 0.4, [0.5, 0, 0]); for (const s of [-1, 1]) { p.box('#fbf4e2', s * 0.17, 0.54, 0.02, 0.34, 0.06, 0.4, [0.5, 0, s * 0.14], 0.25); for (const i of range(3)) p.box('#8a7a68', s * 0.17, 0.625 - i * 0.05, -0.07 + i * 0.09, 0.2, 0.012, 0.02, [0.5, 0, s * 0.14]); } }],
   bomb_0: [bomb(false)],
   bomb_1: [bomb(true)],

@@ -9,6 +9,7 @@ import { Mirror, flow, setWater } from './water.js';
 import { setRim } from './kit.js';
 import { STEPS, OUTSIDE, PLACES } from './realiste/choix.js';
 import { SparkCloud } from './etincelles.js';
+import { Lines } from './corde.js';
 import { actors, listen, place, sweep, warm } from './actors.js';
 
 const TS = 16;
@@ -57,7 +58,7 @@ function quads(material, normal) {
 
 /** Ce qui fabrique le décor réaliste de chaque lieu de `PLACES` (realiste/choix.js). */
 const KEPT = 3; // intérieurs gardés en mémoire, en plus de celui où l'on est
-export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js'), seve: () => import('./realiste/seve.js'), sylve: () => import('./realiste/sylve.js'), sylve_marais: () => import('./realiste/sylve.js'), sylve_mare: () => import('./realiste/sylve.js'), sylve_plage: () => import('./realiste/plage.js'), sylve_iles: () => import('./realiste/sylve.js'), sylve_nid: () => import('./realiste/sylve.js'), sylve_malombre: () => import('./realiste/tour.js'), sylve_cime: () => import('./realiste/tour.js'), aurore: () => import('./realiste/aurore.js'), temps: () => import('./realiste/temps.js'), soleil: () => import('./realiste/soleil.js'), marees: () => import('./realiste/marees.js'), volcan: () => import('./realiste/volcan.js'), volcan_chateau: () => import('./realiste/chateau.js'), cave: () => import('./realiste/grotte.js'), givre_temple: () => import('./realiste/temple-glace.js'), soleil_temple: () => import('./realiste/temple-soleil.js'), seve_chene: () => import('./realiste/chene.js'), aurore_egouts: () => import('./realiste/egouts.js'), temps_arene: () => import('./realiste/temps.js'), soleil_dune: () => import('./realiste/soleil.js'), marees_fond: () => import('./realiste/abysses.js'), marees_kraken: () => import('./realiste/abysses.js') };
+export const VILLAGES = { overworld: () => import('./realiste/prebois.js'), givre: () => import('./realiste/givre.js'), seve: () => import('./realiste/seve.js'), sylve: () => import('./realiste/sylve.js'), sylve_marais: () => import('./realiste/sylve.js'), sylve_mare: () => import('./realiste/sylve.js'), sylve_plage: () => import('./realiste/plage.js'), sylve_iles: () => import('./realiste/sylve.js'), sylve_nid: () => import('./realiste/sylve.js'), sylve_malombre: () => import('./realiste/tour.js'), sylve_cime: () => import('./realiste/tour.js'), aurore_nuit: () => import('./realiste/aurore.js'), temps_ponts: () => import('./realiste/temps.js'), aurore: () => import('./realiste/aurore.js'), temps: () => import('./realiste/temps.js'), soleil: () => import('./realiste/soleil.js'), marees: () => import('./realiste/marees.js'), volcan: () => import('./realiste/volcan.js'), volcan_chateau: () => import('./realiste/chateau.js'), cave: () => import('./realiste/grotte.js'), givre_temple: () => import('./realiste/temple-glace.js'), soleil_temple: () => import('./realiste/temple-soleil.js'), seve_chene: () => import('./realiste/chene.js'), aurore_egouts: () => import('./realiste/egouts.js'), temps_arene: () => import('./realiste/temps.js'), soleil_dune: () => import('./realiste/soleil.js'), marees_fond: () => import('./realiste/abysses.js'), marees_kraken: () => import('./realiste/abysses.js') };
 for (const id of PLACES) VILLAGES[id] ??= id.startsWith('seve_') && id !== 'seve_shop' ? VILLAGES.seve : () => import('./realiste/maison.js'); // les bois et la clairière ; les maisons et les boutiques
 
 export class View3D {
@@ -114,6 +115,7 @@ export class View3D {
     this.lying = quads(lit(new THREE.MeshLambertMaterial({ map, transparent: true, alphaTest: 0.02, depthWrite: false })), [0, 1, 0]); // à plat au sol
     this.scene.add(this.stand, this.lying);
     this.sparks = new SparkCloud(this.scene);
+    this.lines = new Lines(this.scene);
     this.labels = []; // personnages qui ont aussi un dessin 2D (repère, prénom, points de vie)
     this.pt = new THREE.Vector3();
     this.target = new THREE.Vector3();
@@ -593,8 +595,9 @@ export class View3D {
     const c = adv.world.camera;
     const box = c.mode === 'rooms' ? c.roomRect() : { x: 0, y: 0, w: tm.width * TS, h: tm.height * TS };
     const [bx, by, bw, bh] = [box.x / TS, box.y / TS, box.w / TS, box.h / TS];
-    const gx = cl(hero.cx / TS, bx + half - 0.5, bx + bw - half + 0.5);
-    const gz = cl((hero.y + hero.h) / TS, by + 4, by + bh - (wide ? 3 : 4.5));
+    const { x: ox = 0, y: oz = 0 } = c.lead ?? {}; // filature : l'image se décale vers celui qu'on suit
+    const gx = cl((hero.cx + ox) / TS, bx + half - 0.5, bx + bw - half + 0.5);
+    const gz = cl((hero.y + hero.h + oz) / TS, by + 4, by + bh - (wide ? 3 : 4.5));
     // même vitesse de suivi quel que soit le nombre d'images par seconde
     const k = this.snap ? 1 : 1 - Math.exp(-7.5 * Math.min(0.25, Math.max(0, this.game.time - this.last)));
     this.snap = false;
@@ -621,6 +624,7 @@ export class View3D {
     if (this.dim) this._lights(hero, bx, by, bw, bh);
     flow(this.game.time);
     this._entities(adv.world);
+    this.lines.show(adv.world);
     if (this.cold) this.cold = warm();
     const filter = saturation < 1 ? `saturate(${saturation.toFixed(2)})` : '';
     if (this.filter !== filter) this.canvas.style.filter = this.filter = filter;
