@@ -41,7 +41,7 @@ export function serieDe(P, themes, age, count = SERIE) {
     const a = age(t.niv), l = [];
     for (const b of [6, 7, 8, 9, 10].sort((x, y) => Math.abs(x - a) - Math.abs(y - a) || x - y)) {
       if (l.length >= count) break;
-      for (const q of dansClasse(P, t, b, count)) if (!l.some((x) => x.id === q.id)) l.push({ ...q, niv: t.niv, rubrique: t.mat.nom, ...(t.mat.id === 'vie' && { part: 'quotidien' }) }); // l'heure et les pièces : suivies avec la Vie quotidienne
+      for (const q of dansClasse(P, t, b, count)) if (!l.some((x) => x.id === q.id)) l.push({ ...q, niv: t.niv, rubrique: t.mat.nom, ...(t.mat.id === 'vie' && { part: 'quotidien' }), ...(P.modes[q.part]?.dans && { part: P.modes[q.part].dans }) }); // l'heure et les pièces : suivies avec la Vie quotidienne
     }
     return l;
   });

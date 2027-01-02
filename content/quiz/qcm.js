@@ -1,6 +1,7 @@
 // MODE QUIZ : toutes les questions de la banque, rangées par matière et par thème, toujours en choix multiples.
 // Une question à écrire (ou une dictée) devient un QCM grâce aux mauvaises réponses ci-dessous,
 // ou à celles qu'on calcule (nombres) ou qu'on prend à ses voisines (images à nommer, capitales).
+import { MODE_PAYS } from './pays.js';
 import { fmt, makeKind, MATHS_KINDS } from './maths.js';
 import { IMAGES_GENERATOR } from './images.js';
 import { englishOf } from '../../gameplay/quiz/english.js';
@@ -385,7 +386,7 @@ export const TOPICS = {
   ],
   geographie: [
     { id: 'france', label: 'La France', ids: /^(img-(ville|fleuve|montagne|mer)|geo-(capitale-fr|loire|ocean-ouest|mer-sud|regions|rennes|marseille|ile$|seine|hexagone|voisin|pays$|pyrenees|alpes|manche|rhone|garonne|lyon|outre-mer|mont-blanc|prog-(rhin|maroni|guyane|prefecture|departements|martinique|occitanie|grand-est|hauts|mayotte)))/ },
-    { id: 'europe', label: 'Capitales, drapeaux, Europe', ids: /^(img-drapeau|geo-(drapeau|capitale|botte|ue|prog-ue))/ },
+    { id: 'europe', label: 'Capitales, drapeaux, Europe', ids: /^(?!(img-drapeau-(le-japon|la-chine|les-etats-unis|la-cote-d-ivoire|le-mali|la-guinee|la-colombie)|geo-capitale-(tokyo|pekin|washington))$)(img-drapeau|geo-(drapeau|capitale|botte|ue|prog-ue))/ }, // les pays des autres continents : « Le monde »,
     { id: 'climats', label: 'Climats et paysages', ids: /^(lieu-deserts|geo-(climat|desert|littoral|montagne|ile-def|mer-eau|fleuve|ville|ferme|prog-(polaire|tempere|tropical|source|affluent|eau|epuration)))/ },
     { id: 'reperes', label: 'Carte et boussole', ids: /^(img-boussole|geo-(soleil|plan$|boussole|points|coucher|equateur|prog-(globe|planisphere|oppose|bleu)))/ },
     { id: 'monde', label: 'Le monde', ids: /./ },
@@ -491,4 +492,4 @@ const listenMode = (bank) => {
 };
 
 /** Les modes à part, à côté des matières. */
-export const makeModes = (bank) => ({ images: imageMode(bank), ecoute: listenMode(bank) });
+export const makeModes = (bank) => ({ images: imageMode(bank), ecoute: listenMode(bank), pays: MODE_PAYS });

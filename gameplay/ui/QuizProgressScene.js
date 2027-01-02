@@ -43,7 +43,7 @@ export class QuizProgressScene extends Scene {
   /** Les matières et les modes, pour la classe choisie. */
   _rows() {
     const { practice: p, age } = this;
-    this.rows = [...p.subjects, ...Object.keys(p.modes)].map((id) => ({ id, label: SUBJECTS[id] ?? p.modes[id].label, look: LOOK[id], ...p.progress(age, id), ...p.trend(age, id, this.now) }));
+    this.rows = [...p.subjects, ...Object.keys(p.modes).filter((m) => !p.modes[m].dans)].map((id) => ({ id, label: SUBJECTS[id] ?? p.modes[id].label, look: LOOK[id], ...p.progress(age, id), ...p.trend(age, id, this.now) }));
   }
 
   get kind() {

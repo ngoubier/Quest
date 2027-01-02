@@ -14,7 +14,7 @@ function enfant() {
   const store = {}, saves = { load: (k) => (store[k] ? { data: store[k] } : null), save: (k, v) => { store[k] = structuredClone(v); } }, profile = { id: 'x', age: 8 };
   const ouvre = () => new Practice({ bank, content: { ...QCM, topics: QCM.TOPICS }, saves, profile, rng: createRng(4) });
   const P = ouvre(), etat = lireProgres(saves, profile);
-  for (const t of PLAN.flatMap((m) => m.themes)) serieDe(P, [t], () => 8).forEach((q, k) => { P.record([{ id: q.id, ok: k > 1, question: q }]); juger(etat, t.niv, true); });
+  for (const t of PLAN.flatMap((m) => m.themes)) serieDe(P, [t], () => 8).forEach((q, k) => { P.record([{ id: q.id, ok: k > 0, question: q }]); juger(etat, t.niv, true); });
   etat.vu['f:x'] = 1;
   return { P, etat, ouvre };
 }

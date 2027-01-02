@@ -55,8 +55,20 @@ const LANDS = {
   antarctique: ['#ffffff', [20, -76], 'Antarctique'],
 };
 
+export const flagPictures = { url: null }; // (nom du pays) => adresse de son image, donnée par le jeu : le vrai drapeau, avec ses armoiries
+const flagImages = new Map();
+/** L'image d'un drapeau, ou null si elle n'est pas (encore) là : on dessine alors celui de FLAGS. */
+function flagImage(name) {
+  if (!flagImages.has(name)) {
+    const url = flagPictures.url?.(name) ?? null;
+    flagImages.set(name, url && typeof Image !== 'undefined' ? Object.assign(new Image(), { src: url }) : null);
+  }
+  const img = flagImages.get(name);
+  return img?.complete && img.naturalWidth ? img : null;
+}
+
 /**
- * Drapeaux : bandes ('v' verticales, 'h' horizontales, avec leurs largeurs si elles diffèrent),
+ * Drapeaux dessinés par le jeu, en attendant l'image : bandes ('v' verticales, 'h' horizontales, avec leurs largeurs si elles diffèrent),
  * croix ('+', 'x' avec un bord en plus), rond 'o', étoiles '*', et deux dessins à part : 'uk', 'us'.
  */
 export const FLAGS = {
@@ -504,6 +516,15 @@ const PAINT = {
   },
 
   flag(c, img, cx, top, w, h) {
+    const real = flagImage(img.flag);
+    if (real) {
+      const q = real.naturalWidth / real.naturalHeight, H = Math.min(h, 60, (w / q) * 0.9), W = H * q;
+      c.imageSmoothingEnabled = true;
+      c.drawImage(real, cx - W / 2, top, W, H);
+      if (img.flag !== 'le Népal') (c.strokeStyle = '#22304f'), (c.lineWidth = 0.6), c.strokeRect(cx - W / 2, top, W, H);
+      return H;
+    }
+    if (!FLAGS[img.flag]) return Math.min(h, 60); // pas encore chargé
     const H = Math.min(h, 60);
     const W = H * ({ 'la Suisse': 1, 'les États-Unis': 1.9 }[img.flag] ?? 1.5); // le drapeau suisse est carré
     const x = cx - W / 2;

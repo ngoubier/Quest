@@ -180,4 +180,11 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}d
 /* tuiles à trois dessins : aucun n'est coupé */
 @media(max-width:480px){.tuile .art:has(>span:nth-child(3)){font-size:37px;gap:5px}.choisir.c-cartes .tuile .art:has(>span:nth-child(3)){font-size:31px}}
 .mot span svg{width:1.3em;height:1.3em;vertical-align:middle}
+/* album des drapeaux */
+.coins{overflow-x:auto;flex-wrap:nowrap}.coins button{flex:none}.coins [aria-pressed=true]{background:var(--or)}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;padding:2px 2px 8px}
+.album button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 4px 7px;min-width:0}.album span{height:66px;display:flex;align-items:center;justify-content:center}.album b{font-size:14px;line-height:1.1;font-weight:800;overflow-wrap:anywhere}
+.drapeau.nu{border:0;border-radius:0}
+.grand-drapeau{display:flex;justify-content:center;align-items:center;min-height:190px}.devine .choix button{font-size:16px}
+@media(max-height:480px){.grand-drapeau{min-height:110px}.grand-drapeau .drapeau{width:auto;height:110px}}
 `;

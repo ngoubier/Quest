@@ -15,7 +15,7 @@ const THEMES = PLAN.flatMap((m) => m.themes);
 
 test('Plan commun : chaque question de la banque est dans un thème, et un seul', () => {
   const P = practice();
-  const vues = THEMES.flatMap((t) => idsQuiz(P, t)).filter((i) => !i.startsWith('ecoute:'));
+  const vues = THEMES.flatMap((t) => idsQuiz(P, t)).filter((i) => !/^(ecoute:|pays-)/.test(i));
   assert.equal(new Set(vues).size, vues.length, 'une question dans deux thèmes');
   assert.equal(vues.length, bank.questions.length);
   assert.equal(new Set(THEMES.flatMap((t) => idsQuiz(P, t)).filter((i) => i.startsWith('ecoute:'))).size, P.modes.ecoute.questions.length);

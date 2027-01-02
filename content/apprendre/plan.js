@@ -4,10 +4,11 @@
 // matière : { id, nom, im, c (couleur), clair (fond), niv (niveau caché, game/apprendre/progres.js), themes }. Ni rouge ni vert : ils sont gardés pour les réponses.
 // thème : { id, nom, activites, questions, art?, niv? }
 //   activites : adresses du mode Apprendre (« cartes:continents »), ou { nom, cible, art, per? } ; cible : voir liens.js ; per : période de la frise
-//   questions : [matière du Quiz, thème du Quiz] (content/quiz/qcm.js), ou { kinds } pour des calculs fabriqués
+//   questions : [matière du Quiz, thème du Quiz] (content/quiz/qcm.js ; « pays » : content/quiz/pays.js), ou { kinds } pour des calculs fabriqués
 //   art : le dessin (emojis, ou adresse d'une activité) ; sans lui, celui de la première activité
 const ere = (per) => ({ nom: 'Sur la frise', cible: { page: 'frise', ere: per }, art: 'frise:tout', per });
-const europe = (vue, nom, art) => ({ nom, cible: { page: 'cartes', couche: 'europe', vue }, art, ids: 'cartes:europe' });
+const pays = (r) => [['pays', 'Pays', `cartes:${r}`], ['capitales', 'Capitales', '🏙️ 📍'], ['drapeaux', 'Drapeaux', `drapeaux:${r}`]].map(([vue, nom, art]) => ({ nom, cible: { page: 'cartes', couche: r, vue }, art, ids: `cartes:${r}` }));
+const continent = (id, nom, r = id) => ({ id, nom, activites: pays(r), questions: [...(r === 'europe' ? [['geographie', r]] : []), ['pays', r]], art: `cartes:${r}` });
 
 export const PLAN = [
   { id: 'francais', nom: 'Français', im: '📖', c: '#a83f93', clair: '#f6dff1', niv: 'Français', themes: [
@@ -33,8 +34,13 @@ export const PLAN = [
     { id: 'contemporain', nom: 'De la Révolution à nos jours', activites: [ere(4)], questions: [['histoire', 'republique']], art: '🚂 🚀' },
   ] },
   { id: 'geographie', nom: 'Géographie', im: '🌍', c: '#1f74b8', clair: '#d8eafa', niv: 'Géographie', themes: [
-    { id: 'monde', nom: 'Le monde', activites: ['cartes:continents', 'cartes:animaux', 'cartes:monuments', 'cartes:capitales'], questions: [['geographie', 'monde']] },
-    { id: 'europe', nom: 'L’Europe', activites: [europe('pays', 'Pays', '🗺️'), europe('capitales', 'Capitales', '🏙️ 📍'), europe('drapeaux', 'Drapeaux', 'cartes:europe')], questions: [['geographie', 'europe']], art: 'cartes:europe' },
+    { id: 'monde', nom: 'Le monde', activites: ['cartes:continents', 'cartes:animaux', 'cartes:monuments', 'cartes:capitales', 'drapeaux:monde'], questions: [['geographie', 'monde']] },
+    continent('europe', 'L’Europe'),
+    continent('afrique', 'L’Afrique'),
+    continent('asie', 'L’Asie'),
+    continent('amerique-nord', 'L’Amérique du Nord', 'ameriqueNord'),
+    continent('amerique-sud', 'L’Amérique du Sud', 'ameriqueSud'),
+    continent('oceanie', 'L’Océanie'),
     { id: 'france', nom: 'La France', activites: ['cartes:departements', 'cartes:villes', 'cartes:visites', 'cartes:relief'], questions: [['geographie', 'france']] },
     { id: 'paysages', nom: 'Paysages et climats', activites: ['fiche-paysage', 'fiche-volcan'], questions: [['geographie', 'climats']] },
     { id: 'reperer', nom: 'Se repérer', activites: [], questions: [['geographie', 'reperes']], art: '🧭 🗺️' },

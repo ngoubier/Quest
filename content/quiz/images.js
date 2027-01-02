@@ -59,20 +59,20 @@ for (const [d, explain] of Object.entries(DIRS)) add(`boussole-${d}`, 'geographi
 
 // Drapeaux : du plus connu au plus rare, avec des voisins de plus en plus ressemblants.
 const flag = (name, ages, others, explain) => (FLAGS[name], add(`drapeau-${slug(name)}`, 'geographie', ages, { flag: name }, 'À quel pays est ce drapeau ?', [name, ...others], explain));
-flag('la France', [6, 6], ['le Japon', 'la Suisse'], 'Bleu, blanc, rouge : c’est le drapeau français.');
-flag('le Japon', [6, 6], ['la France', 'l’Italie'], 'Le rond rouge représente le Soleil.');
+flag('la France', [6, 6], ['l’Italie', 'la Suisse'], 'Bleu, blanc, rouge : c’est le drapeau français.');
+flag('le Japon', [6, 6], ['la Chine', 'l’Inde'], 'Le rond rouge représente le Soleil.');
 flag('l’Italie', [6, 7], ['la France', 'l’Allemagne'], 'Vert, blanc, rouge : c’est le drapeau italien.');
-flag('la Suisse', [6, 7], ['la France', 'le Japon'], 'Une croix blanche sur fond rouge. Le drapeau suisse est carré.');
-flag('les États-Unis', [6, 7], ['le Japon', 'la France'], 'Il y a 50 étoiles : une pour chaque État du pays.');
-flag('le Royaume-Uni', [7, 8], ['les États-Unis', 'la France'], 'Ses croix réunissent celles de l’Angleterre, de l’Écosse et de l’Irlande.');
+flag('la Suisse', [6, 7], ['la France', 'l’Italie'], 'Une croix blanche sur fond rouge. Le drapeau suisse est carré.');
+flag('les États-Unis', [6, 7], ['le Canada', 'le Mexique'], 'Il y a 50 étoiles : une pour chaque État du pays.');
+flag('le Royaume-Uni', [7, 8], ['l’Allemagne', 'la France'], 'Ses croix réunissent celles de l’Angleterre, de l’Écosse et de l’Irlande.');
 flag('l’Allemagne', [7, 8], ['la Belgique', 'l’Italie'], 'Trois bandes couchées : noir, rouge et jaune d’or.');
 flag('la Belgique', [7, 8], ['l’Allemagne', 'la France'], 'Trois bandes debout : noir, jaune et rouge.');
-flag('l’Espagne', [7, 8], ['l’Italie', 'la Belgique'], 'Rouge, jaune, rouge : la bande jaune est deux fois plus large.');
+flag('l’Espagne', [7, 8], ['l’Italie', 'la Belgique'], 'Rouge, jaune, rouge, avec les armoiries de l’Espagne. La bande jaune est deux fois plus large.');
 flag('la Suède', [8, 9], ['la Suisse', 'l’Irlande'], 'Une croix jaune sur fond bleu.');
 flag('l’Irlande', [8, 9], ['l’Italie', 'les Pays-Bas'], 'Vert, blanc, orange. À ne pas confondre avec l’Italie !');
 flag('les Pays-Bas', [8, 9], ['la France', 'l’Autriche', 'la Belgique'], 'Rouge, blanc, bleu, comme la France, mais les bandes sont couchées.');
 flag('l’Autriche', [8, 9], ['la Suisse', 'l’Espagne', 'la Pologne'], 'Rouge, blanc, rouge : trois bandes couchées.');
-flag('la Chine', [8, 9], ['le Japon', 'l’Espagne', 'la Suisse'], 'Une grande étoile et quatre petites, jaunes sur fond rouge.');
+flag('la Chine', [8, 9], ['le Japon', 'l’Inde', 'le Viêt Nam'], 'Une grande étoile et quatre petites, jaunes sur fond rouge.');
 flag('le Danemark', [9, 9], ['la Suède', 'la Norvège', 'la Finlande'], 'Croix blanche sur fond rouge. Les pays du nord de l’Europe ont tous une croix.');
 flag('la Finlande', [9, 9], ['le Danemark', 'la Suède', 'la Norvège'], 'Une croix bleue sur fond blanc, comme les lacs et la neige.');
 flag('la Pologne', [9, 9], ['l’Autriche', 'l’Ukraine', 'le Danemark'], 'Deux bandes couchées : blanc en haut, rouge en bas.');
@@ -82,10 +82,10 @@ flag('la Norvège', [9, 10], ['le Danemark', 'la Finlande', 'le Royaume-Uni'], '
 flag('la Russie', [9, 10], ['les Pays-Bas', 'la France', 'la Bulgarie'], 'Blanc, bleu, rouge, en bandes couchées.');
 flag('la Hongrie', [10, 10], ['l’Italie', 'la Bulgarie', 'l’Irlande'], 'Rouge, blanc, vert, couchés. L’Italie a les bandes debout.');
 flag('la Bulgarie', [10, 10], ['la Hongrie', 'la Russie', 'l’Italie'], 'Blanc, vert, rouge, en bandes couchées.');
-flag('la Côte d’Ivoire', [10, 10], ['l’Irlande', 'l’Italie', 'le Nigeria'], 'Orange, blanc, vert : c’est l’Irlande, mais à l’envers !');
-flag('le Mali', [10, 10], ['la Guinée', 'la Roumanie', 'la Côte d’Ivoire'], 'Vert, jaune, rouge. La Guinée a les mêmes couleurs dans l’autre sens.');
-flag('la Guinée', [10, 10], ['le Mali', 'la Belgique', 'la Roumanie'], 'Rouge, jaune, vert. Le Mali a les mêmes couleurs dans l’autre sens.');
-flag('la Colombie', [10, 10], ['la Roumanie', 'l’Espagne', 'l’Ukraine'], 'Jaune, bleu, rouge : la bande jaune prend la moitié du drapeau.');
+flag('la Côte d’Ivoire', [10, 10], ['le Mali', 'le Cameroun', 'le Nigeria'], 'Orange, blanc, vert : c’est l’Irlande, mais à l’envers !');
+flag('le Mali', [10, 10], ['la Guinée', 'le Bénin', 'la Côte d’Ivoire'], 'Vert, jaune, rouge. La Guinée a les mêmes couleurs dans l’autre sens.');
+flag('la Guinée', [10, 10], ['le Mali', 'le Bénin', 'le Nigeria'], 'Rouge, jaune, vert. Le Mali a les mêmes couleurs dans l’autre sens.');
+flag('la Colombie', [10, 10], ['le Brésil', 'le Pérou', 'la Bolivie'], 'Jaune, bleu, rouge : la bande jaune prend la moitié du drapeau.');
 // CM2 : reconnaître le pays, puis trouver sa capitale.
 const CAPITALS = [['l’Italie', 'Rome'], ['l’Allemagne', 'Berlin'], ['l’Espagne', 'Madrid'], ['la Belgique', 'Bruxelles'], ['l’Irlande', 'Dublin'], ['l’Autriche', 'Vienne'], ['la Pologne', 'Varsovie'], ['la Suède', 'Stockholm'], ['le Royaume-Uni', 'Londres']];
 CAPITALS.forEach(([name, town], i) => add(`drapeau-capitale-${slug(town)}`, 'geographie', [10, 10], { flag: name }, 'Quelle est la capitale du pays de ce drapeau ?', [town, ...[1, 3, 5].map((k) => CAPITALS[(i + k) % CAPITALS.length][1])], `C’est le drapeau de ${name} : la capitale est ${town}.`.replace('de le ', 'du ')));

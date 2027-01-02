@@ -10,6 +10,8 @@ import { ambienceFor, TILE_LIGHTS } from './ambience.js';
 import { END_STORY } from './data/story.js';
 import { frenchSchoolBank } from '../content/quiz/index.js';
 import * as QCM from '../content/quiz/qcm.js';
+import { TOUS } from '../content/apprendre/pays.js';
+import { flagPictures } from '../gameplay/quiz/pictures.js';
 import { FONT, TITLE_FONT, loadFonts, UI_COLORS, creamPanel } from './art/ui.js';
 import { makePictures, TREASURES } from './art/pictures.js';
 import { DECOR_KINDS } from './art/decor.js';
@@ -212,6 +214,7 @@ game.pictures.preload('heros/');
 
 const nearSigns = new NearSigns();
 const bank = frenchSchoolBank();
+flagPictures.url = (name) => { const p = Object.values(TOUS).find((x) => x[1] === name); return p ? new URL(`./img/apprendre/drapeaux/${p[2]}.webp`, import.meta.url).href : null; };
 const makePractice = (profile, saves) => new Practice({ bank, content: { ...QCM, topics: QCM.TOPICS }, saves, profile }); // progrès du Quiz, aussi pour l'Espace parents
 const config = () => ({
   maps: MAPS,

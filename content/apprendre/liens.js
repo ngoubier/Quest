@@ -3,7 +3,7 @@
 //   { page: 'frise', nom } ou { page: 'frise', ere } · { page: 'cartes', couche, id?, vue? } · { page: 'mots', jeu, langue, mot }
 //   { page: 'tables', op, a, b } · { page: 'fiche', id }
 // Une cible doit montrer la réponse : tests/apprendre.test.js vérifie que chacune existe.
-import { PAYS } from './details.js';
+import { TOUS, regionsDe } from './pays.js';
 import { CONTRAIRES, FAMILLES, MONDE, PERIODES, TERRES } from './donnees.js';
 
 const frise = (nom) => ({ page: 'frise', nom });
@@ -124,11 +124,11 @@ function parMot(q) {
   return c ? { page: 'mots', jeu: 'contraires', langue, mot: a(c[2]) ? c[2] : c[4] } : null;
 }
 
-/** Un pays d'Europe, son drapeau ou sa capitale : la carte de l'Europe. */
+/** Un pays, son drapeau ou sa capitale : la carte de son continent. */
 function parPays({ id, answer }) {
-  const vue = /capitale/.test(id) ? 'capitales' : /^img-drapeau-/.test(id) ? 'drapeaux' : 'pays';
-  const hit = /^(geo-capitale-|geo-botte$|img-drapeau-|img-montagne-voisin-)/.test(id) && Object.entries(PAYS).find(([, p]) => p[vue === 'capitales' ? 3 : 1] === answer);
-  return hit ? { ...carte('europe', hit[0]), vue } : null;
+  const vue = /capitale/.test(id) ? 'capitales' : /drapeau-/.test(id) ? 'drapeaux' : 'pays';
+  const hit = /^(geo-capitale-|geo-botte$|img-drapeau-|img-montagne-voisin-|pays-)/.test(id) && Object.entries(TOUS).find(([, p]) => p[vue === 'capitales' ? 3 : 1] === answer);
+  return hit ? { ...carte(regionsDe(hit[0])[0], hit[0]), vue } : null;
 }
 
 /** Où revoir la réponse de cette question dans le mode Apprendre ? */

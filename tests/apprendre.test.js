@@ -7,6 +7,9 @@ import { frenchSchoolBank } from '../content/quiz/index.js';
 import * as QCM from '../content/quiz/qcm.js';
 import * as D from '../content/apprendre/donnees.js';
 import { DETAILS, PAYS } from '../content/apprendre/details.js';
+import { CAPITALE_DISCUTEE, REGIONS, TOUS, largeur } from '../content/apprendre/pays.js';
+import { CARTES } from '../content/apprendre/continents-pays.js';
+import { QUESTIONS_PAYS } from '../content/quiz/pays.js';
 import { PHOTOS } from '../content/apprendre/photos.js';
 import { EUROPE, EUROPE_NOMS } from '../content/apprendre/europe.js';
 import { DEPTS, DEPTS_NOMS, DEPTS_FORMES, DEPTS_LOUPE, DEPTS_CADRES } from '../content/apprendre/departements.js';
@@ -50,6 +53,28 @@ test('Apprendre : 42 pays d’Europe, avec leur forme, leur capitale et leur dra
   for (const [id, p] of Object.entries(PAYS)) assert.ok(EUROPE[id] && EUROPE_NOMS[id]?.length === 9 && p[3] && img(`drapeaux/${p[2]}`), id);
 });
 
+test('Apprendre : 196 pays sur six cartes, chacun avec sa forme, sa capitale et son drapeau', () => {
+  assert.equal(Object.keys(TOUS).length, 196);
+  assert.equal(new Set(Object.values(TOUS).map((p) => p[2])).size, 196);
+  assert.deepEqual(Object.values(REGIONS).map((r) => Object.keys(r.pays).length), [42, 54, 48, 23, 12, 14]);
+  for (const [id, p] of Object.entries(TOUS)) assert.ok(p[0] >= 0 && p[0] <= 5 && p.slice(1, 4).every(Boolean) && p.slice(5, 9).every(Boolean) && img(`drapeaux/${p[2]}`) && largeur(p[2]) > 0.8, id);
+  for (const [r, c] of Object.entries(CARTES)) for (const [id] of Object.entries(REGIONS[r].pays)) {
+    const n = c.noms[id], b = REGIONS[r].boite;
+    assert.ok(c.formes[id].length && n.length === 9 && n.every(Number.isFinite), id);
+    if (id !== 'RUS') assert.ok(n[4] > b[0] && n[4] < b[1] && n[5] > b[2] && n[5] < b[3], `${id} : capitale hors de la carte`);
+  }
+});
+
+test('Quiz : un thème ne montre que les pays de son continent, réponses comprises', () => {
+  const P = new Practice({ bank: frenchSchoolBank(), content: { ...QCM, topics: QCM.TOPICS }, saves: store(), profile: { id: 'x', age: 8 } });
+  const noms = Object.values(TOUS).map((p) => p[1]);
+  for (const [r, x] of Object.entries(REGIONS)) {
+    const ici = Object.values({ ...x.pays, ...x.petits }).map((p) => p[1]), l = r === 'europe' ? [...P.pool(6, 'geographie', r), ...P.pool(8, 'geographie', r), ...P.pool(10, 'geographie', r)] : [];
+    for (const q of [...l, ...QUESTIONS_PAYS.filter((y) => y.region === r)]) for (const c of [q.answer, ...(q.choices ?? [])]) if (noms.includes(c)) assert.ok(ici.includes(c), `${r} : ${q.id} montre ${c}`);
+  }
+  for (const q of QUESTIONS_PAYS) assert.ok(new Set(q.choices).size === 4 && q.choices.every((c) => c.length <= 34) && !(q.prompt.startsWith('Quelle') && CAPITALE_DISCUTEE.some((i) => q.id.endsWith(i))), q.id);
+});
+
 test('Apprendre : les animaux ont chacun leur nom, leur texte et une pastille à part sur la carte', () => {
   const A = D.MONDE.animaux;
   assert.ok(A.length >= 34);
@@ -76,7 +101,7 @@ test('Apprendre : 101 départements, avec leur forme, leur chef-lieu et leur tex
 });
 
 /** Une cible de « Revoir la fiche » existe-t-elle ? */
-const PLACES = { continents: Object.keys(D.TERRES), villes: Object.keys(D.VILLES), europe: Object.keys(PAYS), relief: [...Object.keys(D.FLEUVES), ...Object.keys(D.MONTS)], visites: D.VISITES.map((m) => m[4]), ...Object.fromEntries(Object.entries(D.MONDE).map(([k, l]) => [k, l.map((m) => m[4])])) };
+const PLACES = { continents: Object.keys(D.TERRES), villes: Object.keys(D.VILLES), ...Object.fromEntries(Object.entries(REGIONS).map(([r, x]) => [r, Object.keys(x.pays)])), relief: [...Object.keys(D.FLEUVES), ...Object.keys(D.MONTS)], visites: D.VISITES.map((m) => m[4]), ...Object.fromEntries(Object.entries(D.MONDE).map(([k, l]) => [k, l.map((m) => m[4])])) };
 const nu = (s) => s.replace(/^(la |le |les |l’)/, '');
 function exists(c) {
   if (c.page === 'frise') return c.nom ? D.FRISE.some((x) => x.nom === c.nom) : !!D.PERIODES[c.ere];
