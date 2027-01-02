@@ -27,7 +27,7 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   const vu = (id) => { if (!etat.vu[id]) { etat.vu[id] = 1; garde(); } };
   const nbVu = (ids) => ids.filter((i) => etat.vu[i]).length;
   const cl = (x) => x.cl ?? x[0], niveau = (m) => etat.niv[m];
-  let dedans = false, voulu = null, montre = null; // dans un jeu d'une page ; mot à montrer d'abord ; montrer un calcul
+  let voulu = null, montre = null; // mot à montrer d'abord ; montrer un calcul
   const juge = (m, bon) => { juger(etat, m, bon); garde(); };
   // ce qui peut être demandé à ce niveau (au moins quatre choses, les plus simples d'abord)
   const pourJeu = (l, m) => { const p = l.filter((x) => cl(x) <= niveau(m)); return p.length >= 4 ? p : [...l].sort((a, b) => cl(a) - cl(b)).slice(0, 4); };
@@ -65,7 +65,7 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   // ---------------------------------------------------------------- frise du temps
   const an = (a) => (a < 0 ? (a <= -5000 ? `il y a ${Math.abs(a) >= 1e6 ? '3,3 millions d’années' : `environ ${({ 400000: '400 000', 18000: '20 000', 9000: '11 000' })[-a]} ans`}` : `vers −${-a}`) : a === 50 || a === 105 || a === 500 || a === 1100 || a === 1290 || a === 1450 || a === 1503 || a === 1827 ? `vers ${a}` : String(a)).replace('vers −776', '−776').replace('vers −52', '−52').replace('vers −51', '−51');
   const ilya = (a) => { const n = new Date().getFullYear() - a - (a < 0 ? 1 : 0); return a <= -5000 ? '' : n > 1000 ? `il y a environ ${(Math.round(n / 100) * 100).toLocaleString('fr-FR')} ans` : `il y a ${n} ans`; };
-  const noteFrise = (x) => `<div class="haut"><span class="im">${x.im}</span><div><h2>${x.nom}</h2><span class="role">${x.role}</span>${x.vie ? `<span class="vie">${maj(x.vie)}</span>` : ''}</div>${ecoute(`${x.nom}, ${x.role}. ${maj(an(x.an))} : ${x.fait}. ${x.txt}`)}</div><p class="fait"><b>${maj(an(x.an))}${x.an > -5000 ? `, ${ilya(x.an)}` : ''} :</b> ${x.fait}.</p><p>${x.txt}</p><div class="rangee"><button class="or" data-fiche="${esc(x.nom)}">📖 La fiche</button><button data-jeu="frise">🎲 Jouer</button></div>`;
+  const noteFrise = (x) => `<div class="haut"><span class="im">${x.im}</span><div><h2>${x.nom}</h2><span class="role">${x.role}</span>${x.vie ? `<span class="vie">${maj(x.vie)}</span>` : ''}</div>${ecoute(`${x.nom}, ${x.role}. ${maj(an(x.an))} : ${x.fait}. ${x.txt}`)}</div><p class="fait"><b>${maj(an(x.an))}${x.an > -5000 ? `, ${ilya(x.an)}` : ''} :</b> ${x.fait}.</p><p>${x.txt}</p><div class="rangee"><button class="or" data-fiche="${esc(x.nom)}">📖 La fiche</button></div>`;
   let genre = '';
   // la barre du temps : le début de chaque période, puis des années rondes, à leur place entre les cartes voisines
   const REPERES = [[[-1e5, '−100 000'], [-1e4, '−10 000']], [-3000, -2000, -1000, [1, 'an 1'], 200, 400], [600, 800, 1000, 1200, 1400], [1500, 1550, 1600, 1650, 1700, 1750], [1800, 1850, 1900, 1950, 2000]], DEBUTS = [-4e6, -3300, 476, 1492, 1789, new Date().getFullYear() + 1];
@@ -77,39 +77,19 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   };
   function frise() {
     const l = FRISE.filter((x) => !genre || x.g === genre), carteFrise = (x, c) => x ? `<button class="carte ${c} ${etat.vu['f:' + x.nom] ? 'vu' : ''}" data-f="${FRISE.indexOf(x)}"><span>${x.im}</span><b>${x.nom}</b><em>${an(x.an)}</em></button>` : '';
-    vue.innerHTML = `<div class="barre genres">${[['', 'Tout'], ['p', 'Personnages'], ['i', 'Inventions'], ['e', 'Événements']].map(([k, n]) => `<button data-genre="${k}" aria-pressed="${genre === k}">${n}</button>`).join('')}</div>
-  <div class="barre epoques">${PERIODES.map((p, i) => `<button style="--c:${p.c}" data-ere="${i}">${p.nom}</button>`).join('')}</div>
-  <div class="duo"><div class="scene"><div class="frise" tabindex="0" aria-label="Frise du temps, à faire glisser">${PERIODES.map((p, i) => { const m = l.filter((x) => x.per === i); return `<section class="ere" style="--c:${p.c};--n:${Math.max(1, Math.ceil(m.length / 2))}"><h3>${p.nom}<small>${p.de}</small></h3>${barre(m, i, Math.max(1, Math.ceil(m.length / 2)))}<div class="cols">${[...Array(Math.max(1, Math.ceil(m.length / 2)))].map((_, k) => `<div class="col">${carteFrise(m[2 * k], 'h')}${carteFrise(m[2 * k + 1], 'b')}</div>`).join('')}</div></section>`; }).join('')}</div></div>
-  <div class="note frise-note" aria-live="polite">${note('👆', 'Fais glisser la frise', '', 'À gauche, le plus ancien. À droite, aujourd’hui. Touche une carte pour savoir qui c’est, ou à quoi ça sert.', '<div class="rangee"><button class="or" data-jeu="frise">🎲 Jouer</button><button data-vrai>⏱️ En vraie taille</button></div>')}</div></div>`;
+    const GENRES = [['', 'Tout'], ['p', 'Personnages'], ['i', 'Inventions'], ['e', 'Événements']];
+    vue.innerHTML = `<div class="tri"><button id="choix" aria-expanded="false">${GENRES.find(([k]) => k === genre)[1]} ▾</button><div class="barre epoques">${PERIODES.map((p, i) => `<button style="--c:${p.c}" data-ere="${i}">${p.nom}</button>`).join('')}</div><div class="menu" hidden>${GENRES.map(([k, n]) => `<button data-genre="${k}" aria-pressed="${genre === k}">${n}</button>`).join('')}</div></div>
+<div class="duo"><div class="scene"><div class="frise" tabindex="0" aria-label="Frise du temps, à faire glisser">${PERIODES.map((p, i) => { const m = l.filter((x) => x.per === i); return `<section class="ere" style="--c:${p.c};--n:${Math.max(1, Math.ceil(m.length / 2))}"><h3>${p.nom}<small>${p.de}</small></h3>${barre(m, i, Math.max(1, Math.ceil(m.length / 2)))}<div class="cols">${[...Array(Math.max(1, Math.ceil(m.length / 2)))].map((_, k) => `<div class="col">${carteFrise(m[2 * k], 'h')}${carteFrise(m[2 * k + 1], 'b')}</div>`).join('')}</div></section>`; }).join('')}</div></div>
+  <div class="note frise-note" aria-live="polite">${note('👆', 'Fais glisser la frise', '', 'À gauche, le plus ancien. À droite, aujourd’hui. Touche une carte pour savoir qui c’est, ou à quoi ça sert.')}</div></div>`;
     const f = $('.frise'), eres = [...f.children], bt = [...vue.querySelectorAll('[data-ere]')];
     const suit = () => { const x = f.scrollLeft + f.clientWidth / 2; let n = 0; eres.forEach((e, i) => { if (e.offsetLeft <= x) n = i; }); if (suit.n !== n) { suit.n = n; bt.forEach((b, i) => b.setAttribute('aria-current', i === n)); const q = bt[n].parentNode; q.scrollTo({ left: bt[n].offsetLeft - (q.clientWidth - bt[n].offsetWidth) / 2, behavior: 'smooth' }); } };
     f.onscroll = suit; suit();
     bt.forEach((b, i) => (b.onclick = () => f.scrollTo({ left: eres[i].offsetLeft, behavior: 'smooth' })));
     f.onwheel = (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); if (!f.pas) { f.pas = 1; setTimeout(() => (f.pas = 0), 180); f.scrollBy({ left: Math.sign(e.deltaY) * $('.col').offsetWidth, behavior: 'smooth' }); } } };
     vue.querySelectorAll('[data-genre]').forEach((b) => (b.onclick = () => { genre = b.dataset.genre; frise(); }));
-    $('.note').onclick = (e) => { if (e.target.closest('[data-jeu]')) jeuFrise(); else if (e.target.closest('[data-vrai]')) vraieTaille(); };
+    const menu = $('.menu'), deplie = (o) => { menu.hidden = !o; $('#choix').setAttribute('aria-expanded', o); };
+    vue.onclick = (e) => { if (e.target.closest('#choix')) deplie(menu.hidden); else if (!menu.hidden && !e.target.closest('.menu')) deplie(false); };
     f.onclick = (e) => { const b = e.target.closest('.carte'); if (!b) return; const x = FRISE[b.dataset.f]; vu('f:' + x.nom); b.classList.add('vu'); f.querySelectorAll('.carte').forEach((c) => c.setAttribute('aria-pressed', c === b)); pose($('.note'), noteFrise(x)); };
-  }
-  function jeuFrise() {
-    dedans = true;
-    // quatre cartes bien séparées dans le temps
-    const l = pourJeu(FRISE.filter((x) => !genre || x.g === genre), 'Histoire'), pris = [];
-    for (const x of melange(l)) if (pris.length < 4 && pris.every((y) => Math.abs(x.an - y.an) > (niveau('Histoire') < 2 ? 60 : 20))) pris.push(x);
-    const ordre = [...pris].sort((a, b) => a.an - b.an); let n = 0, faux = 0;
-    vue.innerHTML = `<div class="jeu"><div class="rangee"><p class="message"><b>Range la frise.</b> Touche d’abord le plus ancien, puis le suivant.</p></div><div class="choix large">${ordre.map((_, i) => `<div class="place">${i === 0 ? 'le plus ancien' : i === ordre.length - 1 ? 'le plus récent' : '…'}</div>`).join('')}</div><div class="choix large">${melange(pris).map((x) => `<button data-i="${ordre.indexOf(x)}"><span style="font-size:34px">${x.im}</span><br>${x.nom}</button>`).join('')}</div><div class="rangee"><button id="encore" class="or" hidden>Encore une</button><button id="fini">Retour à la frise</button></div></div>`;
-    const msg = $('.message');
-    vue.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => {
-      if (+b.dataset.i !== n) { if (++faux === 2) juge('Histoire', false); b.classList.add('non'); setTimeout(() => b.classList.remove('non'), 700); msg.textContent = `${ordre[b.dataset.i].nom} : pas encore. Il reste quelque chose de plus ancien.`; return; }
-      const x = ordre[n], p = vue.querySelectorAll('.place')[n]; p.classList.add('ok', 'bon'); p.innerHTML = `<span style="font-size:26px">${x.im}</span><span>${x.nom}<br><small>${an(x.an)}</small></span>`; b.style.visibility = 'hidden'; n++;
-      msg.textContent = n === ordre.length ? 'Bravo ! Ta frise est dans le bon ordre.' : 'Oui ! Et ensuite ?'; if (n === ordre.length) { $('#encore').hidden = false; if (!faux) juge('Histoire', true); }
-    }));
-    $('#encore').onclick = jeuFrise; $('#fini').onclick = affiche;
-  }
-  function vraieTaille() {
-    dedans = true;
-    const s = (ans) => { const t = Math.round(86400 - ans / 3.3e6 * 86400); return `${t / 3600 | 0} h ${String((t % 3600) / 60 | 0).padStart(2, '0')} min ${String(t % 60).padStart(2, '0')} s`; }, y = new Date().getFullYear();
-    vue.innerHTML = `<div class="jeu"><h2>Et si tout tenait en une journée ?</h2><p>La frise est rétrécie, sinon elle serait bien trop longue. Imagine que l’histoire commence à minuit avec les premiers outils, et que maintenant, il est minuit le lendemain.</p><div class="temps" role="img" aria-label="La Préhistoire prend presque toute la barre"></div><p>En brun, la Préhistoire. Tout le reste tient dans le mince trait jaune, à droite !</p>${[['🔨', 'Les premiers outils', 3.3e6], ['🔥', 'Le feu apprivoisé', 4e5], ['🐂', 'La grotte de Lascaux', 2e4], ['✍️', 'L’écriture', y + 3299], ['🇫🇷', 'La Révolution française', y - 1789], ['👨‍🚀', 'Le premier pas sur la Lune', y - 1969]].map(([i, n, a]) => `<div class="rangee"><span style="font-size:28px">${i}</span><b style="flex:1">${n}</b><b>${a === 3.3e6 ? 'minuit' : s(a)}</b></div>`).join('')}<div class="rangee"><button id="fini" class="or">Retour à la frise</button></div></div>`;
-    $('#fini').onclick = affiche;
   }
 
   // ---------------------------------------------------------------- cartes
@@ -382,13 +362,12 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   const pile = []; // pages ouvertes : « retour » revient à la précédente
   function affiche() {
     const h = pile.at(-1), F = FICHES.find((f) => 'fiche-' + f.id === h);
-    Speech.stop(); dedans = false; $('#titre').textContent = F ? F.nom : PAGES[h][0];
+    Speech.stop(); $('#titre').textContent = F ? F.nom : PAGES[h][0];
     F ? fiche(F) : PAGES[h][1]();
   }
   const va = (h) => { const i = pile.indexOf(h); if (i >= 0) pile.length = i; pile.push(h); affiche(); };
   function retour() {
     if (fermeFiche()) return;
-    if (dedans) return affiche(); // un jeu ouvert depuis une page
     pile.pop(); if (!pile.length) return onClose(); affiche();
   }
   /** Ouvre ce que montre une cible de content/apprendre/liens.js. */
