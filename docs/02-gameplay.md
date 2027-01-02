@@ -267,6 +267,8 @@ Les deux modes ont les mêmes pages : accueil (7 matières), matière, thème. U
 - `content/apprendre/plan.js` : les 7 matières et les 31 thèmes, avec les activités et les questions de chacun. `tests/plan.test.js` vérifie que chaque question a une place et une seule. Un thème sans activité ouvre directement une série.
 - `game/apprendre/menus.js` (pages communes, « Mes progrès ») et `series.js` (séries : le niveau de l'enfant d'abord, puis les niveaux voisins s'il manque des questions ; « Tout mélanger » commence par les questions des parents).
 
+- `game/apprendre/remise.js` : Espace parents, un enfant, « Effacer les réponses au Quiz » (demande de Nicolas) : toutes les matières ou une seule, niveau caché gardé sauf si le parent coche le contraire, confirmation, puis « Tout remettre » tant que la page est ouverte.
+
 ## Le mode Apprendre
 
 Bouton « Apprendre » de l'accueil : frise du temps, cartes (monde, Europe, France), mots, tables, fiches à explorer. Tout est visible à tout âge, sans classe affichée.

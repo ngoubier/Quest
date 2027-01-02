@@ -109,7 +109,7 @@ export class TitleScene extends Scene {
   }
 
   parents(backup = false) {
-    openParentSpace({ game: this.game, saves: this.adv.saves, profiles: this.profiles, questDefs: QUESTS, reportWhen: 'always', backup, makePractice: this.adv.cfg.makePractice, makeLevels: (p) => this.o.makeLearn(p, this.adv.saves, { start: { page: 'parents' } }), extra: [{ label: 'Tous les mondes (mode libre)', onSelect: () => this.worlds() }] });
+    openParentSpace({ game: this.game, saves: this.adv.saves, profiles: this.profiles, questDefs: QUESTS, reportWhen: 'always', backup, makePractice: this.adv.cfg.makePractice, makeLevels: (p, page = 'parents') => this.o.makeLearn(p, this.adv.saves, { start: { page } }), extra: [{ label: 'Tous les mondes (mode libre)', onSelect: () => this.worlds() }] });
   }
 
   // ---------------------------------------------------------------- nouveau joueur

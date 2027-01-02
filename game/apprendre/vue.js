@@ -17,6 +17,7 @@ import { idsMaison, idsTrain, idsVerbes, jeuxDeLangue } from './langues.js';
 import { MATIERES, CLASSES, juger } from './progres.js';
 import { maths } from './maths.js';
 import { menus } from './menus.js';
+import { deNom, remise } from './remise.js';
 import { STYLES_MENUS } from './menus-styles.js';
 
 const IMG = new URL('../img/', import.meta.url).href;
@@ -27,7 +28,7 @@ const maj = (s) => s[0].toUpperCase() + s.slice(1);
 /**
  * Ouvre le mode dans `racine` (un shadow root). Renvoie { retour, ouvre, juge, ferme }.
  * @param {{ nom: string, etat: object, garde: () => void, hibou: string, start?: object, mode?: 'apprendre' | 'quiz', practice: object, quiz: object, onPlayer?: (mode: string) => void, onQuiz?: (F: object) => void, onClose: () => void }} o
- *   start : où ouvrir (content/apprendre/liens.js, ou { page: 'parents' }) ; « retour » ferme alors le mode
+ *   start : où ouvrir (content/apprendre/liens.js, ou { page: 'parents' } et { page: 'remise' }) ; « retour » ferme alors le mode
  */
 export function openView(racine, { nom, etat, garde, hibou, start = null, mode = 'apprendre', practice, quiz, onPlayer = null, onQuiz = null, onClose }) {
   racine.innerHTML = `<style>${STYLES}${STYLES_DECOUVRIR}${STYLES_LANGUES}${STYLES_MENUS}</style><div id="fond"><div id="app"><header><button id="retour" aria-label="Retour">‹</button><h1 id="titre">Apprendre</h1>${onPlayer ? `<button id="joueur" aria-label="Changer de joueur">${esc(nom)} ▾</button>` : ''}</header><main id="vue"></main></div></div>`;
@@ -399,7 +400,7 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, mode =
   const ecran = (h) => { const M = MENUS.page(h); if (M) return M; if (PAGES[h]) return PAGES[h]; const jeu = deLangue(h); if (jeu) return jeu; const F = FICHES.find((f) => 'fiche-' + f.id === h); if (F) return [F.nom, () => fiche(F)]; const [p, k] = h.split(':'); return k ? [CHOIX[p].flatMap((g) => g[1]).find((x) => x[0] === k)[1], () => PREPARE[p](k)] : PAGES[p]; };
 
   // ---------------------------------------------------------------- navigation
-  const PAGES = { frise: ['La frise du temps', menu('frise')], cartes: ['Les cartes', menu('cartes')], mots: ['Mots et phrases', menu('mots')], maths: ['Les maths', menu('maths')], tables: ['Les tables', menu('tables')], ...Object.fromEntries(Object.entries(THEMES).map(([k, x]) => [k, [x[0], menu(k)]])), fiches: ['Les fiches', fiches], parents: [`Niveaux : ${nom}`, parents], passeport: ['Mon passeport', () => PASSEPORT.page()] };
+  const PAGES = { frise: ['La frise du temps', menu('frise')], cartes: ['Les cartes', menu('cartes')], mots: ['Mots et phrases', menu('mots')], maths: ['Les maths', menu('maths')], tables: ['Les tables', menu('tables')], ...Object.fromEntries(Object.entries(THEMES).map(([k, x]) => [k, [x[0], menu(k)]])), fiches: ['Les fiches', fiches], parents: [`Niveaux : ${nom}`, parents], remise: [`Quiz ${deNom(nom)}`, remise({ vue, nom, etat, garde, practice, esc })], passeport: ['Mon passeport', () => PASSEPORT.page()] };
   const DEC = decouvrir({ racine, vue, etat, vu, juge }), existe = (h) => { try { return !!ecran(h)?.[1]; } catch { return false; } };
   const PASSEPORT = passeport({ racine, vue, nom, etat, garde, va: (h) => va(h), existe });
   Object.assign(PAGES, DEC.PAGES);
@@ -432,7 +433,7 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, mode =
     if (c.page === 'fiche') return va('fiche-' + c.id);
     if (c.page === 'cartes') vueE = c.vue ?? 'pays';
     if (c.page === 'mots') voulu = c.mot;
-    va(c.page + { cartes: ':' + c.couche, mots: `:${c.langue}-${c.jeu}`, tables: c.op === '×' ? ':mul' : ':add', frise: ':tout', parents: '' }[c.page]);
+    va(c.page + ({ cartes: ':' + c.couche, mots: `:${c.langue}-${c.jeu}`, tables: c.op === '×' ? ':mul' : ':add', frise: ':tout', parents: '' }[c.page] ?? ''));
     if (c.page === 'cartes' && c.id) touche(c.id);
     if (c.page === 'tables') montre(c.a, c.b);
     if (c.page === 'frise') { const f = $('.frise'), el = c.nom ? f.querySelector(`[data-f="${FRISE.findIndex((x) => x.nom === c.nom)}"]`) : null; f.scrollLeft = el ? el.parentNode.offsetLeft + el.closest('.ere').offsetLeft - (f.clientWidth - el.parentNode.offsetWidth) / 2 : f.children[c.ere].offsetLeft; el?.click(); }

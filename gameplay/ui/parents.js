@@ -32,7 +32,7 @@ const DELAYS = [1, 2, 5, 10, 15, 30]; // minutes
  * @param {() => void} [o.autosaveLive]  sauvegarde automatique de la partie en cours (avant une copie de sécurité)
  * @param {{ label: string, onSelect: (m: object) => void }[]} [o.extra]  lignes propres au jeu, après les enfants
  * @param {(profile: object, saves: object) => import('../quiz/practice.js').Practice} [o.makePractice]  progrès du mode Quiz
- * @param {(profile: object) => object} [o.makeLevels]  écran des niveaux du mode Apprendre
+ * @param {(profile: object, page?: string) => object} [o.makeLevels]  écran des niveaux, ou page « remise » (effacer les réponses au Quiz)
  * @param {boolean} [o.backup]  ouvrir tout de suite la copie de sécurité (rappel de l'écran titre)
  */
 export function openParentSpace({ game, saves, profiles, questDefs = [], reportWhen = 'end', live = null, defaultCooldown = 600, saveLive = null, autosaveLive = null, backup = false, extra = [], makePractice = null, makeLevels = null }) {
@@ -78,7 +78,7 @@ export function openParentSpace({ game, saves, profiles, questDefs = [], reportW
                 },
               }]
             : []),
-          ...(makeLevels ? [{ label: 'Niveaux du mode Apprendre', onSelect: () => game.scenes.push(makeLevels(profiles.get(p.id) ?? p)) }] : []),
+          ...(makeLevels ? [{ label: 'Niveaux du mode Apprendre', onSelect: () => game.scenes.push(makeLevels(profiles.get(p.id) ?? p)) }, { label: 'Effacer les réponses au Quiz', onSelect: () => game.scenes.push(makeLevels(profiles.get(p.id) ?? p, 'remise')) }] : []),
           {
             label: 'Niveau de difficulté',
             onSelect: () => {
