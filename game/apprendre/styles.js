@@ -117,4 +117,9 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}d
 @media(orientation:portrait) and (min-height:641px){.vues{top:auto;bottom:8px;flex-direction:row;gap:5px}.vues button{min-height:38px}}
 
 /* un portrait se voit en entier, de la tête aux pieds */
-.photos img.haute{object-fit:contain;background:#0b1d3b}`;
+.photos img.haute{object-fit:contain;background:#0b1d3b}
+
+/* départements */
+.plaque{display:inline-block;font:800 24px/1 'Iris Nunito';background:#1b4a96;color:#fff;border-radius:8px;padding:8px 9px;min-width:46px;text-align:center}
+@media(max-height:640px) and (orientation:portrait){.departements .zoom{right:auto;left:8px;gap:6px}.departements .vues{top:60px}}
+@media(orientation:portrait) and (min-height:641px){.departements+.note{height:232px}}`;
