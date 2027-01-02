@@ -1135,7 +1135,7 @@ test('Grand vol : tout est à portée d’Azurine, et chaque calcul a une seule 
   }
 });
 
-test('Dauphin : Perline attend dans la mer, au bord de sa plage ; on devient dauphin ; son trident, au bout du ponton, fait monter sur son dos', () => {
+test('Dauphin : Perline attend dans la mer, au bord de sa plage ; on devient sirène ou triton ; son trident, au bout du ponton, fait monter sur son dos', () => {
   const beach = MAPS.sylve_plage, legend = { ...LEGEND, ...beach.legend };
   for (const [ch, o] of Object.entries(beach.objects)) legend[ch] = { tile: o.tile ?? 'sand', marker: o.type, props: o };
   const { tilemap, markers } = Tilemap.fromAscii({ rows: beach.rows, legend, tileset });
@@ -1168,7 +1168,7 @@ test('Dauphin : Perline attend dans la mer, au bord de sa plage ; on devient dau
   adv.quests.evaluate();
   assert.equal(state.quests.dauphin.status, 'done');
   talk();
-  assert.equal(asked.length, 2, 'Perline ne propose que de devenir dauphin');
+  assert.equal(asked.length, 2, 'Perline ne propose que la plongée');
   asked[0].onSelect();
   talk(trident);
   assert.equal(state.quests.tresor_perline.status, 'active');
@@ -1199,7 +1199,7 @@ test('Dauphin : ses modules reçoivent ce qu’il faut, et ses bruitages existen
   scene.enter();
   await new Promise((ok) => setTimeout(ok, 5));
   assert.equal(opts.age, 8);
-  const code = ['dauphin', 'trident'].map((n) => readFileSync(new URL(`../game/dauphin/${n}.js`, import.meta.url), 'utf8')).join('\n');
+  const code = ['dauphin', 'trident', 'sirene'].map((n) => readFileSync(new URL(`../game/dauphin/${n}.js`, import.meta.url), 'utf8')).join('\n');
   const names = [...code.matchAll(/'((?:lac|fly)_\w+)'/g)].map((m) => m[1]);
   assert.ok(names.length > 6);
   for (const name of names) assert.ok(SFX[name], name);

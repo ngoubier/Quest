@@ -179,7 +179,7 @@ Même principe encore (`game/niveau3d.js`, `cover`).
 - `dauphin.js` : l'histoire en étapes (`STAGES`), la nage, le saut (il vise tout seul l'anneau proche), l'écho, la caméra, les commandes.
 - Le tuto de l'écho (`teach`, `S.tuto`) : la consigne reste affichée tant qu'on n'a pas essayé, dans les algues puis dans la grotte.
 - `trident.js` : la balade sur le dos de Perline (`ride`). Il ajoute le héros assis, le trident qui vise tout seul (`look`), les trois clés, le coffre et ses propres `STAGES` ; la nage reste celle de `dauphin.js`.
-- `lac.js` : la forme de la mer (`floorAt`, `ceilAt` : quatre salles et trois passages), le décor, l'eau, et l'écho qui éclaire la roche (`U`). `corps.js` : les dauphins.
+- `lac.js` : la forme de la mer (`floorAt`, `ceilAt` : quatre salles et trois passages), le décor, l'eau, et l'écho qui éclaire la roche (`U`). `corps.js` : les dauphins. `sirene.js` : le héros en sirène ou en triton (buste, queue, voiles et cheveux suivent une même ligne qui ondule).
 - `openAt` : là où un banc à fleur d'eau remplace la rive, pour voir l'horizon.
 - On glisse le long des parois (`slide`) : ni le dauphin, ni la caméra n'entrent dans la roche.
 
