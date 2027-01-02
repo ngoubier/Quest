@@ -9,6 +9,9 @@ import { DEPTS, DEPTS_NOMS, DEPTS_FORMES, DEPTS_LOUPE, DEPTS_CADRES } from '../.
 import { EUROPE, EUROPE_NOMS } from '../../content/apprendre/europe.js';
 import { SCENES } from '../../content/apprendre/scenes.js';
 import { STYLES } from './styles.js';
+import { STYLES_DECOUVRIR } from './decouvrir-styles.js';
+import { decouvrir } from './decouvrir.js';
+import { passeport, sceau } from './passeport.js';
 import { STYLES_LANGUES } from './langues-styles.js';
 import { idsMaison, idsTrain, idsVerbes, jeuxDeLangue } from './langues.js';
 import { MATIERES, CLASSES, juger } from './progres.js';
@@ -24,9 +27,9 @@ const maj = (s) => s[0].toUpperCase() + s.slice(1);
  *   start : où ouvrir (content/apprendre/liens.js, ou { page: 'parents' }) ; « retour » ferme alors le mode
  */
 export function openView(racine, { nom, etat, garde, hibou, start = null, onPlayer = null, onQuiz = null, onClose }) {
-  racine.innerHTML = `<style>${STYLES}${STYLES_LANGUES}</style><div id="fond"><div id="app"><header><button id="retour" aria-label="Retour">‹</button><h1 id="titre">Apprendre</h1>${onPlayer ? `<button id="joueur" aria-label="Changer de joueur">${esc(nom)} ▾</button>` : ''}</header><main id="vue"></main></div></div>`;
+  racine.innerHTML = `<style>${STYLES}${STYLES_DECOUVRIR}${STYLES_LANGUES}</style><div id="fond"><div id="app"><header><button id="retour" aria-label="Retour">‹</button><h1 id="titre">Apprendre</h1>${onPlayer ? `<button id="joueur" aria-label="Changer de joueur">${esc(nom)} ▾</button>` : ''}</header><main id="vue"></main></div></div>`;
   const $ = (s, d = racine) => d.querySelector(s), vue = $('#vue'), fond = $('#fond');
-  const vu = (id) => { if (!etat.vu[id]) { etat.vu[id] = 1; garde(); } };
+  const vu = (id) => { if (!etat.vu[id]) { etat.vu[id] = 1; PASSEPORT.verifie(id); garde(); } };
   const nbVu = (ids) => ids.filter((i) => etat.vu[i]).length;
   const cl = (x) => x.cl ?? x[0], niveau = (m) => etat.niv[m];
   let voulu = null, montre = null; // mot à montrer d'abord ; montrer un calcul
@@ -61,6 +64,8 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   ${t('mots', '', ['<span>🌳</span><span>🧲</span>', 'style="background:#dff0d4"'], 'Mots et phrases', 'En français et en anglais.', compte(idsMots()))}
   ${t('tables', '', [`<svg viewBox="0 0 150 96">${[...Array(28)].map((_, i) => `<path d="M${5 + (i % 7) * 20} ${8 + (i / 7 | 0) * 20}h18v18h-18z" fill="${(i % 7) < 4 && i < 21 ? '#ffc53d' : '#dbe6f8'}"/>`).join('')}</svg>`, 'style="background:#f4f7fd"'], 'Les tables', 'Addition et multiplication à toucher.')}
   ${t('fiches', '', [`<svg viewBox="40 0 320 200" preserveAspectRatio="xMidYMid slice">${SCENES.chateau()}</svg>`, ''], 'Les fiches', 'Des dessins à explorer.', compte(idsFiche()))}
+  ${t('decouvrir', '', ['<span>🪐</span><span>🦋</span>', 'style="background:#cfe3f7"'], 'Découvrir', 'Le corps, l’espace, les animaux et la rue.')}
+  ${t('passeport', '', [`<span class="mini">${sceau('espace')}</span><span class="mini">${sceau('animaux')}</span>`, 'style="background:#f6efdc"'], 'Mon passeport', 'Un tampon par thème.', `<i>${PASSEPORT.bilan()}</i>`)}
   </div></div>`;
   }
 
@@ -398,16 +403,20 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   };
   const deLangue = jeuxDeLangue({ $, vue, etat, vu, niveau, juge, dire, ecoute, esc, melange, va: (h) => va(h), titre: (t) => ($('#titre').textContent = t) });
   /** Une page : « cartes » est l'écran de choix, « cartes:europe » la carte. Renvoie [titre, dessiner]. */
-  const ecran = (h) => { const jeu = deLangue(h); if (jeu) return jeu; const F = FICHES.find((f) => 'fiche-' + f.id === h); if (F) return [F.nom, () => fiche(F)]; const [p, k] = h.split(':'); return k ? [CHOIX[p].flatMap((g) => g[1]).find((x) => x[0] === k)[1], () => PREPARE[p](k)] : PAGES[p]; };
+  const ecran = (h) => { if (PAGES[h]) return PAGES[h]; const jeu = deLangue(h); if (jeu) return jeu; const F = FICHES.find((f) => 'fiche-' + f.id === h); if (F) return [F.nom, () => fiche(F)]; const [p, k] = h.split(':'); return k ? [CHOIX[p].flatMap((g) => g[1]).find((x) => x[0] === k)[1], () => PREPARE[p](k)] : PAGES[p]; };
 
   // ---------------------------------------------------------------- navigation
-  const PAGES = { accueil: ['Apprendre', accueil], frise: ['La frise du temps', menu('frise')], cartes: ['Les cartes', menu('cartes')], mots: ['Mots et phrases', menu('mots')], tables: ['Les tables', menu('tables')], fiches: ['Les fiches', fiches], parents: [`Niveaux : ${nom}`, parents] };
+  const PAGES = { accueil: ['Apprendre', accueil], frise: ['La frise du temps', menu('frise')], cartes: ['Les cartes', menu('cartes')], mots: ['Mots et phrases', menu('mots')], tables: ['Les tables', menu('tables')], fiches: ['Les fiches', fiches], parents: [`Niveaux : ${nom}`, parents], passeport: ['Mon passeport', () => PASSEPORT.page()] };
+  const DEC = decouvrir({ racine, vue, etat, vu, juge }), existe = (h) => { try { return !!ecran(h)?.[1]; } catch { return false; } };
+  const PASSEPORT = passeport({ racine, vue, nom, etat, garde, va: (h) => va(h), existe });
+  Object.assign(PAGES, DEC.PAGES);
   const hauts = {}; let avant = null; // où chaque liste était descendue
   const pile = []; // pages ouvertes : « retour » revient à la précédente
   function affiche() {
     const h = pile.at(-1), [titre, dessine] = ecran(h);
-    Speech.stop(); hauts[avant] = $('.defile')?.scrollTop; $('#titre').textContent = titre; dessine();
-    if ($('.defile')) $('.defile').scrollTop = hauts[h] ?? 0; avant = h;
+    Speech.stop(); DEC.quitte(); PASSEPORT.quitte(); hauts[avant] = $('.defile,.cle')?.scrollTop; $('#titre').textContent = titre;
+    vue.classList.toggle('dec', !!DEC.PAGES[h] || h === 'passeport'); dessine();
+    if ($('.defile,.cle')) $('.defile,.cle').scrollTop = hauts[h] ?? 0; avant = h;
   }
   const va = (h) => { const i = pile.indexOf(h); if (i >= 0) pile.length = i; pile.push(h); affiche(); };
   function retour() {
@@ -428,5 +437,5 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   $('#retour').onclick = retour; if (onPlayer) $('#joueur').onclick = onPlayer;
   let large = innerWidth; const ro = new ResizeObserver(() => { if (pile.at(-1).startsWith('cartes:') && fond.clientWidth && innerWidth !== large) { trace(true); large = innerWidth; } }); ro.observe(fond);
   start ? ouvre(start) : va('accueil');
-  return { retour, juge, ferme: () => { ro.disconnect(); Speech.stop(); } };
+  return { retour, juge, ferme: () => { DEC.quitte(); PASSEPORT.quitte(); ro.disconnect(); Speech.stop(); } };
 }

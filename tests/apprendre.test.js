@@ -11,6 +11,9 @@ import { PHOTOS } from '../content/apprendre/photos.js';
 import { EUROPE, EUROPE_NOMS } from '../content/apprendre/europe.js';
 import { DEPTS, DEPTS_NOMS, DEPTS_FORMES, DEPTS_LOUPE, DEPTS_CADRES } from '../content/apprendre/departements.js';
 import { SCENES } from '../content/apprendre/scenes.js';
+import * as M from '../content/apprendre/decouvrir.js';
+import { RUE } from '../content/apprendre/rue.js';
+import { TAMPONS, passeport } from '../game/apprendre/passeport.js';
 import { lessonOf } from '../content/apprendre/liens.js';
 import { MATIERES, juger, lireProgres, slotOf } from '../game/apprendre/progres.js';
 
@@ -142,4 +145,56 @@ test('Apprendre : les progrès suivent la copie de sécurité et le transfert, e
 
 test('Apprendre : les photos ne sont pas dans la première installation', () => {
   assert.match(readFileSync(new URL('../tools/build-sw.mjs', import.meta.url), 'utf8'), /img\/apprendre\/photos\//);
+});
+
+const grande = (f) => existsSync(new URL(`../game/img/apprendre/decouvrir/${f}`, import.meta.url));
+
+test('Découvrir : chaque partie du corps a son nom, son rôle, son texte, et chaque image existe', () => {
+  for (const c of [M.PEAU, M.MUSCLES, M.SQUELETTE, Object.fromEntries(Object.entries(M.ORGANES).map(([k, o]) => [k, o.t]))]) for (const [k, t] of Object.entries(c)) assert.ok(t[0] && t[1] && t[2].length <= 135 && t[3] >= 0 && t[3] <= 4, k);
+  for (const k of Object.keys(M.ORGANES)) assert.ok(grande(`corps/o_${k}.webp`), k);
+  for (const c of ['peau', 'mus', 'os']) for (const d of [0, 1]) assert.ok(grande(`corps/${c}${d}.webp`) && grande(`corps/${c}${d}_id.png`), c + d);
+  for (const [nom, txt, org] of M.TARTINE) assert.ok(nom && txt && (!org || M.ORGANES[org]), nom);
+});
+
+test('Découvrir : huit planètes dans l’ordre du Soleil, avec leurs images', () => {
+  assert.equal(M.PLANETES.length, 8);
+  for (const [i, p] of M.PLANETES.entries()) assert.ok(!i || p.an > M.PLANETES[i - 1].an, p.nom);
+  for (const a of M.ASTRES) assert.ok(grande(`espace/${a.im}.webp`) && grande(`espace/s_${a.id}.webp`) && (M.TAILLE[a.id] || a.id === 'lune'), a.id);
+});
+
+test('Découvrir : chaque animal a son groupe, sa photo et son auteur', () => {
+  assert.equal(M.ANIMAUX.length, 28);
+  for (const a of M.ANIMAUX) {
+    const p = M.PHOTOS_ANIMAUX[a.id];
+    assert.ok(M.GROUPES[a.g] && a.t && grande(`animaux/${a.id}.webp`), a.id);
+    assert.match(p[1], /^(CC BY(-SA)? \d\.\d|CC0|domaine public|Art libre)$/, a.id);
+    assert.ok(p[0] && /^https:/.test(p[2]) && (p[1] === 'domaine public' || /^https:/.test(p[3])), a.id);
+    for (const c of a.c) assert.ok(c === '2' || M.QUESTIONS.some(([k]) => k === c), `${a.id} ${c}`);
+  }
+  for (const g of Object.keys(M.GROUPES)) assert.ok(M.ANIMAUX.some((a) => a.g === g), g);
+});
+
+test('Découvrir : la rue a tous ses objets à chaque époque, et chaque intrus est expliqué', () => {
+  for (let e = 0; e < 5; e++) for (const [k, l] of Object.entries(M.CHOSES)) {
+    assert.equal(l.length, 5, k);
+    assert.ok(RUE.dessine(e).includes(`data-k="${k}"`), `${k} ${M.EPOQUES[e][1]}`);
+  }
+  assert.deepEqual(Object.keys(RUE.I).sort(), Object.keys(M.INTRUS).sort());
+});
+
+test('Passeport : chaque tampon se gagne une fois, quand il y a assez de découvertes, et reste dans la sauvegarde', () => {
+  const possible = { f: D.FRISE.length, fiche: D.FICHES.length, m: D.FAMILLES.fr.length + D.FAMILLES.en.length, corps: 7 + 13 + 13 + 11, espace: M.ASTRES.length, animaux: M.ANIMAUX.length, rue: 35 };
+  for (const [t, n] of Object.entries(possible)) assert.ok(TAMPONS[t][1] <= n, t);
+  const saves = store(), etat = lireProgres(saves, { id: 'a', age: 8 });
+  const p = passeport({ etat, garde() {}, existe: () => true });
+  for (const a of M.ASTRES) {
+    assert.equal(etat.tampon.espace, undefined);
+    etat.vu['espace:' + a.id] = 1;
+    p.verifie('espace:' + a.id);
+  }
+  p.quitte();
+  assert.ok(etat.tampon.espace);
+  saves.save(slotOf('a'), etat);
+  assert.deepEqual(lireProgres(saves, { id: 'a', age: 8 }).tampon, etat.tampon);
+  for (const s of M.SURPRISES) assert.match(s[2], /^(corps|espace|animaux|rue):[a-z]+$/);
 });
