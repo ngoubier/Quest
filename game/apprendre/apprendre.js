@@ -45,6 +45,7 @@ export class LearnScene extends Scene {
         },
         onPlayer: this.onPlayer && ((mode) => ((this.host.hidden = true), this.onPlayer(mode))),
         onQuiz: (fiche) => this._serie(fiche.nom, this.practice.about(fiche.quiz)), // trois questions sur le sujet d'une fiche
+        son: (nom) => this.game.audio.play(nom),
         onClose: () => this.close(),
       });
     } catch (e) {

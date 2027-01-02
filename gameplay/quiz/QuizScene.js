@@ -824,8 +824,9 @@ export class QuizScene extends Scene {
       return;
     }
 
-    // Correction, au milieu de la place qui reste.
     const res = this.res;
+    if (res.ok && this._drawWon(r, s, { x, y, w, h, ty })) return;
+    // Correction, au milieu de la place qui reste.
     if (q.type === 'choice' && this._drawMarked(r, s, { x, y, w, h, ty })) return;
     const font = s.titleFont ?? s.font;
     const { big, as, es, answer, explain, lead, needed } = this._correction(r, w);
@@ -859,6 +860,49 @@ export class QuizScene extends Scene {
     drawButton(r, b, '', o);
     const color = { go: '#ffffff', stop: '#ffffff', blue: '#ffffff', off: '#8d8098' }[o.kind] ?? this.game.style.text;
     lines.forEach((l, i) => r.fitText(l, b.x + b.w / 2, b.y + b.h * 0.46 + (i - lines.length / 2) * (size + 0.4), b.w - 4, { color, size, font: o.font, bold: true, align: 'center' }));
+  }
+
+  /**
+   * Bonne réponse : « Bravo ! » en grand et en vert, dans un contour vert, comme dans le mode Apprendre (game/apprendre/bravo.js).
+   * L'image garde sa taille. Si la place manque, les autres réponses s'en vont, puis « Bravo ! » rapetisse, puis la réponse s'écrit à côté. Rend false si rien ne tient.
+   */
+  _drawWon(r, s, { x, y, w, h, ty }) {
+    const q = this.q;
+    const tall = isTall(r);
+    const mid = x + w / 2;
+    const free = this._floor(y + h - 5) - 1 - ty;
+    const es = tall ? 9 : 7.5;
+    const choice = q.type === 'choice';
+    const explain = q.explain && !(this.world && this.wide) ? this._wrapped(r, q.explain, w - 36, es) : [];
+    const band = (big) => 6 + big + 3 + explain.length * (es + 3) + 4;
+    const sizes = tall ? [26, 20, 15] : [18, 14, 11];
+    const all = choice && { ...this._marks(r, w, { pair: true }), options: this.options };
+    const one = { options: [q.answer], cols: 1, rows: 1 };
+    const top = tall ? 26 : 17;
+    const low = tall ? 17 : 13;
+    const tries = [...(all ? [{ ...all, big: sizes[0] }] : []), ...sizes.map((big) => ({ ...one, big })), ...sizes.slice(1).map((big) => ({ options: [], cols: 1, rows: 0, big }))];
+    const fit = tries.find((m) => band(m.big) + m.rows * low + 3 <= free);
+    if (!fit) return false;
+    const { options, cols, rows, big } = fit;
+    const row = rows && Math.min(top, (free - 3 - band(big)) / rows);
+    const bw = (w - 22) / cols;
+    const size = q.kind === 'image' ? row * 0.58 : Math.min(tall ? 11 : 8, row * 0.55);
+    options.forEach((o, i) => {
+      const good = o === q.answer;
+      this._drawOption(r, { x: x + 11 + (i % cols) * bw, y: ty + Math.floor(i / cols) * row, w: bw - (cols - 1) * 3, h: row - 2.5 }, `${good ? '✓ ' : ''}${o}`, { kind: good ? 'go' : 'off', size, font: s.font });
+    });
+    const by = ty + rows * row + 3;
+    const bh = Math.min(free - rows * row - 3, band(big) + (tall ? 16 : 6));
+    roundRect(r, x + 7, by, w - 14, bh, 7, QUIZ.won);
+    roundRect(r, x + 8.3, by + 1.3, w - 16.6, bh - 2.6, 5.8, '#fffdf6');
+    let fy = by + (bh - band(big)) / 2 + 6;
+    r.fitText(rows ? this.praise : `${this.praise} ${q.answer}`, mid, fy, w - 30, { color: QUIZ.won, size: big, font: s.titleFont ?? s.font, bold: true, align: 'center' });
+    fy += big + 3;
+    for (const l of explain) {
+      r.fitText(l, mid, fy, w - 30, { color: s.text, size: es, font: s.font, align: 'center' });
+      fy += es + 3;
+    }
+    return true;
   }
 
   /** Question répondue du mode Quiz : la bonne réponse en vert, celle de l'enfant en rouge si elle est fausse. Rend false si la place manque. */

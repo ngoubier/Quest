@@ -95,7 +95,7 @@ export const STYLES_DECOUVRIR = `.dec .fixe{display:none;position:absolute;left:
 .dec .vignettes [aria-pressed=true]{outline:4px solid var(--or);outline-offset:-4px}
 .dec .choix.un{grid-template-columns:1fr;gap:9px}
 .dec .choix.un button{min-height:48px}
-.dec .ranger-note{height:auto!important;flex:0 0 auto}
+.dec .ranger-note{height:auto!important;flex:0 0 auto;min-height:min(266px,42vh)}
 .dec .trombi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none}
 .dec .trombi button{padding:0;overflow:hidden;position:relative;aspect-ratio:1/1.02;min-height:0;transition:opacity .3s,filter .3s,transform .3s}
 .dec .trombi img{width:100%;height:100%;object-fit:cover;display:block}
