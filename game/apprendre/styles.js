@@ -146,11 +146,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}d
 .mj .rang{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;align-items:center}
 .mj .coupes button{width:52px;padding:0}.mj .en{flex:0 0 100%;text-align:center}.mj .coupes [aria-pressed=true]{background:var(--or);box-shadow:0 4px 0 #c98f10}
 .mj .choix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 10px}.mj .choix button,.mj .bleu{background:#e9f0fc;box-shadow:0 4px 0 #b9c9e6}.mj .choix button{min-height:52px;font-size:19px}
-<<<<<<< HEAD
-.mj .b:has(>.fin:only-child){min-height:118px}.mj .fin{display:flex;gap:10px;align-items:center;min-height:85px}.mj .fin p{flex:1;font-size:16px;line-height:1.3}.mj .fin p b{color:var(--titre)}.mj .fin button{flex:none}
-=======
-.mj .fin{display:flex;gap:10px;align-items:center;min-height:89px}.mj .fin p{flex:1;font-size:16px;line-height:1.3}.mj .fin p b{color:var(--titre)}.mj .fin button{flex:none}
->>>>>>> 24d8eecf6e476768157e73432efb50867d2b8527
+.mj .b:has(>.fin:only-child){min-height:118px}.mj .fin{display:flex;gap:10px;align-items:center;min-height:89px}.mj .fin p{flex:1;font-size:16px;line-height:1.3}.mj .fin p b{color:var(--titre)}.mj .fin button{flex:none}
 .mj .bon{background:#bfe9c5!important;box-shadow:0 4px 0 #55a863!important}.mj .non{background:#ffd0cb!important;box-shadow:0 4px 0 #d4675c!important}
 .mj .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font:600 26px/1 'Iris Fredoka',sans-serif;color:var(--titre)}.mj .fr i{font-style:normal;padding:3px 6px}.mj .fr i+i{border-top:3px solid currentColor}
 .mj .grande .fr{font-size:42px}.mj .grande{display:flex;gap:14px;align-items:center;justify-content:center;min-height:98px;text-align:left}.mj .grande p{flex:0 1 230px}.mj .grande p b{display:block;font:600 21px/1.15 'Iris Fredoka';color:var(--titre)}
@@ -176,11 +172,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}d
 .mj .planche{flex:1;min-height:0;overflow-y:auto;width:100%;display:flex;flex-direction:column;gap:12px;justify-content:center}.mj .planche .rang{gap:11px 13px}.mj .planche .sous[aria-pressed=true] svg{filter:drop-shadow(0 0 0 #16305f);outline:4px solid var(--or);outline-offset:3px;border-radius:50%}.mj .planche .sous.billet[aria-pressed=true] svg{border-radius:4px}
 .mj .fichep{min-height:176px;display:flex;flex-direction:column;gap:5px;border-top:3px solid #eee3c8;padding-top:10px}.mj .fichep .haut{display:flex;align-items:center;gap:10px}.mj .fichep h2{flex:1;font-size:24px}.mj .ecoute{width:46px;padding:0;font-size:21px;background:#e9f0fc;box-shadow:0 4px 0 #b9c9e6;flex:none}
 
-<<<<<<< HEAD
 @media(max-height:620px) and (orientation:portrait){.mj{padding:9px 10px;gap:7px}.mj .b{gap:8px}.mj .fin{min-height:82px}.mj .fin p{font-size:15px;line-height:1.22}.mj .choix button{min-height:46px}.mj .q{font-size:19px}.mj .etal>span{font-size:34px}.mj .prix{font-size:19px;padding:6px 10px}.mj .fichep{min-height:150px;font-size:16px}.mj .grande{min-height:84px}.mj .grande .fr{font-size:34px}.mj .ciel{flex-basis:25%;min-height:80px}.mj .d{min-height:130px}}
-=======
-@media(max-height:620px) and (orientation:portrait){.mj{padding:9px 10px;gap:7px}.mj .b{gap:8px}.mj .fin{min-height:81px}.mj .fin p{font-size:15px;line-height:1.22}.mj .choix button{min-height:46px}.mj .q{font-size:19px}.mj .etal>span{font-size:34px}.mj .prix{font-size:19px;padding:6px 10px}.mj .fichep{min-height:150px;font-size:16px}.mj .grande{min-height:84px}.mj .grande .fr{font-size:34px}.mj .ciel{flex-basis:25%;min-height:80px}.mj .d{min-height:130px}}
->>>>>>> 24d8eecf6e476768157e73432efb50867d2b8527
 @media(orientation:landscape) and (min-width:600px){.mj{grid-template:"d q" auto "d b" minmax(0,1fr)/minmax(0,1.1fr) minmax(0,1fr);gap:10px 16px}.mj .b{justify-content:center}.mj.jour{grid-template:"d q" auto "d c" minmax(0,1fr) "d b" auto/minmax(0,1.1fr) minmax(0,1fr)}.mj.jour .d{display:contents}.mj.jour .ciel{grid-area:c;min-height:0;max-height:300px;align-self:center;height:100%}.mj.jour .d>svg{grid-area:d}}
 @media(max-height:480px){.mj{padding:9px 12px}.mj .d{min-height:0}.mj .b{gap:8px}.mj .fin{min-height:62px}.mj .fin p{font-size:15px;line-height:1.22}.mj .choix button{min-height:44px}.mj .choix{gap:9px}.mj .grande{min-height:84px}.mj .fichep{min-height:0;font-size:16px}.mj .etal>span{font-size:32px}.mj .tiroir{padding:6px;gap:4px 7px}.mj .q{font-size:19px}}
 `;
