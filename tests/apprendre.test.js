@@ -16,7 +16,7 @@ import { RUE } from '../content/apprendre/rue.js';
 import { TAMPONS, passeport } from '../game/apprendre/passeport.js';
 import { lessonOf } from '../content/apprendre/liens.js';
 import { MATIERES, juger, lireProgres, slotOf } from '../game/apprendre/progres.js';
-import { maths } from '../game/apprendre/maths.js';
+import { lire12, maths, mots } from '../game/apprendre/maths.js';
 import { BILLETS, PIECES, argent, ciel, droite, horloge, pizza, tablette } from '../game/apprendre/maths-dessins.js';
 
 const store = () => {
@@ -246,6 +246,17 @@ test('Apprendre : tous les jeux fêtent une victoire de la même façon (bravo.j
   const lis = (f) => readFileSync(new URL(`../game/apprendre/${f}.js`, import.meta.url), 'utf8');
   for (const f of ['vue', 'maths', 'langues', 'decouvrir']) {
     assert.match(lis(f), /\bgagne\(/, f);
+    assert.match(lis(f), /\b(perdu|encore)\(/, `${f} : une réponse fausse a le même panneau, en orange`);
     assert.doesNotMatch(lis(f), /Bravo/, `${f} : « Bravo ! » s'écrit dans bravo.js`);
   }
+});
+
+test('Apprendre : le bouton dit l’heure comme on la dit vraiment, toutes les cinq minutes de la journée', () => {
+  const h = (a, b = 0) => a * 60 + b;
+  for (const [t, dit] of [[h(3), 'trois heures du matin'], [h(3, 15), 'trois heures et quart du matin'], [h(3, 30), 'trois heures et demie du matin'], [h(3, 40), 'quatre heures moins vingt du matin'], [h(3, 45), 'quatre heures moins le quart du matin'],
+    [h(1), 'une heure du matin'], [h(13, 5), 'une heure cinq de l’après-midi'], [h(21, 30), 'neuf heures et demie du soir'], [h(17, 45), 'six heures moins le quart du soir'],
+    [h(12), 'midi'], [h(12, 30), 'midi et demi'], [h(11, 40), 'midi moins vingt'], [h(0), 'minuit'], [h(0, 30), 'minuit et demi'], [h(23, 45), 'minuit moins le quart'], [h(0, 40), 'une heure moins vingt du matin']]) assert.equal(mots(t, true), dit);
+  for (let t = 0; t < 1440; t += 5) assert.match(mots(t, true), /^(midi|minuit|(une heure|(deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze) heures))( (cinq|dix|vingt|vingt-cinq|et quart|et demie?|moins (cinq|dix|vingt|vingt-cinq|le quart)))?( (du matin|de l’après-midi|du soir))?$/, String(t));
+  assert.equal(new Set(Array.from({ length: 288 }, (_, i) => mots(i * 5, true))).size, 288);
+  assert.deepEqual([lire12(0), lire12(h(0, 30)), lire12(h(11, 45)), lire12(h(1, 15))], ['midi', 'midi et demi', 'midi moins le quart', 'une heure et quart']);
 });
