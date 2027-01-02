@@ -267,7 +267,9 @@ Bouton « Apprendre » de l'accueil : frise du temps, cartes (monde, Europe, Fra
 - **Écrans** : `game/apprendre/apprendre.js` (la scène du jeu) charge `vue.js` seulement à l'ouverture. Les écrans sont en HTML dans un shadow DOM : leurs styles (`styles.js`) ne touchent pas le reste.
 - **Contenu** : `content/apprendre/` : `donnees.js` (frise, lieux, mots, fiches), `details.js` (fiches détaillées, pays d'Europe), `photos.js` (photos libres : légende, auteur, licence, page d'origine), `europe.js` (contours), `scenes.js` (dessins).
 - **Niveau caché** (`game/apprendre/progres.js`) : un par matière, de 0 (CP) à 4 (CM2), gardé dans `apprendre-<profil>`. Il part de l'âge ; trois bonnes réponses de suite le montent, trois mauvaises le baissent. Il ne choisit que ce que les jeux demandent. L'enfant ne le voit pas ; un parent peut le lire et le corriger : Espace parents, un enfant, « Niveaux du mode Apprendre ».
+- **Cartes à découvrir** (Animaux, Monuments, France à visiter) : les pastilles montrent « ? », puis « ✓ » une fois touchées ; le dessin n'apparaît que sur la pastille choisie. Dans le jeu « Où est… ? », tout redevient « ? », et un rond jaune aide après deux erreurs. L'Europe compte 42 pays : Andorre, Monaco, Saint-Marin, le Vatican et le Liechtenstein n'y sont pas (choix de Nicolas).
 - **Trois questions du Quiz** à la fin d'une fiche : `FICHES[].quiz` dit lesquelles (`Practice.about`).
+- **Barre de la frise** : chaque période est une flèche qui pointe vers la suivante (`.ligne`, hauteur `--b`). En foncé, l'année où la période commence ; en clair, des années rondes (`REPERES`), placées entre les cartes voisines. Une année qui n'a pas la place n'est pas écrite.
 - **Règles de la frise** : pas de fonction sur les cartes de la frise ; dans la note, elle est sous le nom, et on dit ce que marque la date.
 - Les photos sont gardées hors ligne quand on les a vues une fois (`tools/build-sw.mjs`) ; sans elles, la fiche montre son dessin.
 

@@ -117,9 +117,4 @@ export const PAYS = {
   KOS: [4, 'le Kosovo', 'xk', 'Pristina', 0, 'moins de 2 millions', 'albanais et serbe', 'euro', 'Il s’est déclaré indépendant en 2008. La France le reconnaît comme un pays, mais d’autres, comme la Serbie, ne le reconnaissent pas.'],
   MLT: [4, 'Malte', 'mt', 'La Valette', 1, 'plus de 500 000', 'maltais et anglais', 'euro', 'C’est le plus petit pays de l’Union européenne.'],
   CYP: [4, 'Chypre', 'cy', 'Nicosie', 1, '1 million', 'grec et turc', 'euro', 'Cette île est tout près de l’Asie. Le nord est occupé par la Turquie depuis 1974. Son drapeau montre la forme de l’île.', 'Chypre (pays)', 'Chypre (pays)'],
-  AND: [4, 'Andorre', 'ad', 'Andorre-la-Vieille', 0, '90 000', 'catalan', 'euro', 'Dans ce petit pays des Pyrénées, le président français porte aussi le titre de prince.'],
-  MCO: [4, 'Monaco', 'mc', 'Monaco', 0, '40 000', 'français', 'euro', 'C’est le deuxième plus petit pays du monde : on le traverse à pied en une heure.'],
-  SMR: [4, 'Saint-Marin', 'sm', 'Saint-Marin', 0, '34 000', 'italien', 'euro', 'Ce pays est entièrement entouré par l’Italie.'],
-  VAT: [4, 'le Vatican', 'va', 'Vatican', 0, 'moins de 1 000', 'italien et latin', 'euro', 'C’est le plus petit pays du monde. Il est dans la ville de Rome, et le pape y habite.'],
-  LIE: [4, 'le Liechtenstein', 'li', 'Vaduz', 0, '40 000', 'allemand', 'franc suisse', 'Il est si petit qu’il n’a pas d’aéroport.'],
 };
