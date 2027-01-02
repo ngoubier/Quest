@@ -1,7 +1,7 @@
-// LA MER DE SYLVELUNE : le héros se change en dauphin. Nager, sauter, écouter l'écho, retrouver Plouf, sauter devant la lune.
+// LA MER DE SYLVELUNE : le héros se change en sirène (ou en triton). Nager, sauter, chanter, retrouver Plouf, sauter devant la lune.
 // Ou bien (`ride`) il monte sur le dos de Perline, trident à la main : la même mer, les mêmes commandes, une autre histoire (trident.js).
 // Une vue 3D à part, posée sur le jeu (DauphinScene.js l'ouvre et la ferme).
-// La mer : lac.js. Les dauphins : corps.js. Les calculs : ceux du grand vol. L'écran : ecran.js.
+// La mer : lac.js. Les dauphins : corps.js. La sirène : sirene.js. Les calculs : ceux du grand vol. L'écran : ecran.js.
 import * as THREE from '../vue3d/three.js';
 import { glowDots } from '../vue3d/etincelles.js';
 import { buildModel, humanAnim } from '../vue3d/models.js';
@@ -9,6 +9,7 @@ import '../vue3d/models2.js';
 import { instance } from '../vue3d/kit.js';
 import { EXIT, GATE, ROOMS, U, bubblesAt, buildLake, ceilAt, floorAt, mix, range, room, sea, smooth } from './lac.js';
 import { dolphin } from './corps.js';
+import { mermaid } from './sirene.js';
 import { GUARDS, RIDE, tridentRide } from './trident.js';
 import { questionsFor } from '../vol/calculs.js';
 import { nice } from '../typo.js';
@@ -42,6 +43,8 @@ const resize = () => { const w = innerWidth, h = innerHeight; portrait = h > w; 
 // ------------------------------------------------------------------ le son
 const SCALE = [587, 659, 740, 880, 988, 1175, 1319, 1480]; let combo = 0, comboAt = 0;
 const chime = (i) => audio.play({ type: 'harp', vol: 0.2, notes: [[SCALE[i % 8], 0.16]] }), fanfare = (l, vol = 0.24) => audio.play({ type: 'bell', vol, notes: l.map((f) => [f, 0.11]) }), whistle = (k = 1, vol = 0.13) => audio.play({ type: 'flute', vol, notes: [[1175 * k, 0.05], [1480 * k, 0.05], [1760 * k, 0.09], [1397 * k, 0.05], [1976 * k, 0.12]] }), ping = () => audio.play({ type: 'bell', vol: 0.26, notes: [[1760, 0.05], [2349, 0.5]] });
+/** Le chant de la sirène : trois notes tenues, et un tintement. */
+const song = (k = 1) => { const j = sex === 'f' ? k : k / 2; audio.play({ type: 'flute', vol: 0.2, notes: [[880 * j, 0.16], [1175 * j, 0.16], [1480 * j, 0.5]] }); audio.play({ type: 'harp', vol: 0.12, notes: [[1760, 0.16], [2349, 0.5]] }); };
 
 // ------------------------------------------------------------------ ce qu'on trouve dans le lac
 const HOOPS = [{ x: 0, z: 13 }, { x: -9, z: -13 }, { x: 5, z: -39 }].map((o) => ({ ...o, y: 3.8 })), PLOUF = { x: 17, z: -249 }, COLUMN = { x: ROOMS[3].x, z: ROOMS[3].z - 2 };
@@ -74,8 +77,8 @@ const PORTRAITS = {};
 const S = { mode: 'titre', stage: 0, x: 0, y: -2, z: 36, yaw: 0, pitch: 0, roll: 0, speed: 6, vx: 0, vy: 0, vz: 0, air: false, leap: 0, dash: 0, cool: 0, spin: 0, time: 0, lights: 0, right: 0, leaps: 0, tricks: 0, hurt: 0, echo: 0, echoAt: -9, t: 0, turn: 0, lift: 0, hint: 0, goalN: 0 };
 const key = { x: 0, y: 0 }, stick = { x: 0, y: 0 }, P = new THREE.Vector3(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), eye = new THREE.Vector3(0, -2, 46), look = new THREE.Vector3();
 const say = (who, text, time = 4600) => { $('#bulle img').src = PORTRAITS[who]; $('#bulle p').textContent = nice(text); $('#bulle').classList.add('on'); clearTimeout(say.t); if (time) say.t = later(hush, time); }, hush = () => $('#bulle').classList.remove('on');
-// le tuto de l'écho : la consigne reste tant que le joueur n'a pas essayé, et « ici ! » montre le bouton (S.tuto : 1 essaie, 2 on écoute, 3 va voir)
-const press = matchMedia('(pointer: coarse)').matches ? `touche « ${ride ? 'Trident' : 'Écho'} »` : 'appuie sur la touche E', teach = (text) => { S.tuto = 1; box.classList.add('tuto'); $('#echo').classList.add('on', 'appel'); say('perline', text, 0); };
+// le tuto du chant : la consigne reste tant que le joueur n'a pas essayé, et « ici ! » montre le bouton (S.tuto : 1 essaie, 2 on écoute, 3 va voir)
+const press = matchMedia('(pointer: coarse)').matches ? `touche « ${ride ? 'Trident' : 'Chanter'} »` : 'appuie sur la touche E', teach = (text) => { S.tuto = 1; box.classList.add('tuto'); $('#echo').classList.add('on', 'appel'); say('perline', text, 0); };
 const goal = (text) => { $('#but').textContent = nice(text); const e = $('#but'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }, count = (n) => { S.lights = max(0, S.lights + n); $('#lumieres b').textContent = S.lights; const e = $('#lumieres'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }, bonus = (text, bad) => { root.querySelectorAll('.bonus').forEach((o) => o.remove()); const e = document.createElement('div'); e.className = `bonus${bad ? ' non' : ''}`; e.textContent = nice(text); $('#jeu').append(e); later(() => e.remove(), 1500); };
 
 /** Tout ce qui n'est pas le décor : coquillages, méduses, portes, dauphins. */
@@ -88,16 +91,16 @@ function populate() {
   perline = dolphin({ back: '#d86aa0', side: '#f6b0cc', star: true }); fx.add(perline.root); plouf = dolphin({ ...(friend === 'Plouf' ? { back: '#3aa8a0', side: '#9ae8d8' } : { back: '#e08a3a', side: '#ffdca0' }), scale: 0.55, head: 1.22 }); fx.add(plouf.root); pod = [{ back: '#7a6ad0', side: '#b8b0f0' }, { back: '#3f7ab8', side: '#8ac0ea' }, { back: '#4a9ac0', side: '#a8e0ee', scale: 0.8 }].map((o) => { const d = dolphin({ ...o, detail: 0 }); fx.add(d.root); d.root.visible = false; return d; });
   rockAt = new THREE.Mesh(lake.round(3, 4, 0.35), mats.stone); lake.dye(rockAt.geometry, (o, x, y) => o.set('#9a92ac').multiplyScalar(0.7 + 0.3 * y)); rockAt.position.set(0, -0.5, 42); rockAt.scale.set(2.4, 1.5, 2); fx.add(rockAt); for (const o of HOOPS) { o.node = hoop(); o.node.position.set(o.x, o.y, o.z); fx.add(o.node); }
 }
-const wear = (sex) => { me?.root.removeFromParent(); heroBody?.group.removeFromParent(); me = dolphin(ride ? RIDE : { scarf: sex === 'f' ? '#e0507a' : '#3fae54', star: true }); fx.add(me.root); heroBody = instance(buildModel(sex === 'f' ? 'heroine' : 'player')); heroBody.group.scale.setScalar(1.15); heroBody.group.visible = false; fx.add(heroBody.group); if (T) { T.wear(heroBody); T.mount(me); } };
+const wear = (sex) => { me?.root.removeFromParent(); heroBody?.group.removeFromParent(); me = ride ? dolphin(RIDE) : mermaid({ sex }); fx.add(me.root); heroBody = instance(buildModel(sex === 'f' ? 'heroine' : 'player')); heroBody.group.scale.setScalar(1.15); heroBody.group.visible = false; fx.add(heroBody.group); if (T) { T.wear(heroBody); T.mount(me); } };
 /** Le portrait d'un dauphin, dessiné par le jeu lui-même. */
 const portrait3d = (name, d) => { const sc = new THREE.Scene(), a = new THREE.HemisphereLight('#ffffff', '#88b8d8', 2.6), b = new THREE.DirectionalLight('#fff', 2.4), c2 = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 50), up = d.root.parent, u = U.under.value, k = d.body.scale.x, was = d.root.visible; b.position.set(-2, 4, -4); sc.background = new THREE.Color('#3f9cc8'); sc.add(a, b, d.root); U.under.value = 1; d.root.visible = true; d.root.position.set(0, 0, 0); d.root.rotation.set(0, 0, 0); const z = 5.4 * k * (portrait ? 1.7 : 1); c2.position.set(1.9 * z / 5.4, 0.45 * k, -0.95 * k - z * 0.92); c2.lookAt(0, 0, -0.95 * k); d.update(1, 0.01); const shown = gl.shadowMap.enabled; gl.render(sc, c2); const w = gl.domElement.width, h = gl.domElement.height, s = min(w, h) * (portrait ? 0.86 : 0.8), c = document.createElement('canvas'); c.width = c.height = 144; const x = c.getContext('2d'); x.fillStyle = '#4ab0d8'; x.fillRect(0, 0, 144, 144); x.drawImage(gl.domElement, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 144, 144); PORTRAITS[name] = c.toDataURL(); up?.add(d.root); d.root.visible = was; U.under.value = u; };
 
 // ------------------------------------------------------------------ l'histoire
 const stage = (n) => { S.stage = n; S.t = 0; S.hint = 0; (T?.STAGES ?? STAGES)[n]?.(); }, hoops = () => HOOPS.filter((o) => !o.done).length, pearls = () => SHELLS.filter((o) => o.got).length;
 const STAGES = {
-  1: () => { goal('Saute dans les anneaux : 0 sur 3'); whistle(); say('perline', 'Bravo, te voilà dauphin ! Vise un anneau, puis touche « Sauter ».', 6000); },
+  1: () => { goal('Saute dans les anneaux : 0 sur 3'); whistle(); say('perline', `Bravo, te voilà ${sex === 'f' ? 'sirène' : 'triton'} ! Vise un anneau, puis touche « Sauter ».`, 6000); },
   2: () => { goal('Suis Perline dans les algues'); whistle(); say('perline', 'Tu sautes bien ! Mon petit Plouf s’est perdu. Viens, il faut le retrouver !', 6000); },
-  3: () => { goal('Lance ton écho : perles 0 sur 3'); teach(`Trois coquillages dorment dans les algues. Pour les réveiller, ${press} !`); },
+  3: () => { goal('Chante : perles 0 sur 3'); teach(`Trois coquillages dorment dans les algues. Pour les réveiller, ${press} !`); },
   4: () => { goal('Ouvre la grille de corail'); fanfare([784, 988, 1175, 1568]); say('perline', 'Les trois perles ! Cherche la bulle qui porte la bonne réponse.', 5200); setQuiz(0); },
   5: () => { goal('Trouve Plouf dans la grotte'); teach(`Je suis trop grande pour passer. Il fait noir ? Alors ${press} : la grotte s’éclaire !`); },
   6: () => { goal('Ramène Plouf vers la lumière'); fanfare([784, 988, 1175, 1568, 1760], 0.26); whistle(1.35, 0.16); say('plouf', 'Un ami ! J’avais si peur dans le noir. Je reste collé à toi.', 5200); setQuiz(1); },
@@ -110,7 +113,7 @@ const answer = (n) => { const q = S.quiz; if (n.pop) return; n.pop = 0.01; if (n
 const openAir = () => ceilAt(S.x, S.z) > 50;
 /** Le grand bouton : sauter près de la surface, filer en profondeur, tourner sur soi-même en l'air. */
 const act = () => { if (S.mode !== 'jeu') return; if (S.air) { if (!S.spin) { S.spin = 0.01; S.tricks++; count(1); chime(5); } return; } if (S.leap || S.cool > 0) return; S.cool = 0.35; if (openAir() && S.y > -11 && !(S.stage === 8 && S.lifted)) { S.leap = 0.01; audio.play('lac_dash'); } else { S.dash = 0.9; audio.play('lac_dash'); } };
-const echo = () => { if (T) { T.fire(); return; } if (S.mode !== 'jeu' || S.stage < 3 || S.time - S.echoAt < 0.9) return; S.echoAt = S.time; U.echo.value.set(S.x, S.y, S.z, 0.5); U.trail.value = 1; ping(); $('#echo').classList.remove('appel'); if (S.tuto === 1) { S.tuto = 2; box.classList.remove('tuto'); hush(); } S.woke = 0; for (const c of clams) c.heard = false; S.reply = S.stage === 5; };
+const echo = () => { if (T) { T.fire(); return; } if (S.mode !== 'jeu' || S.stage < 3 || S.time - S.echoAt < 0.9) return; S.echoAt = S.time; U.echo.value.set(S.x, S.y, S.z, 0.5); U.trail.value = 1; song(); $('#echo').classList.remove('appel'); if (S.tuto === 1) { S.tuto = 2; box.classList.remove('tuto'); hush(); } S.woke = 0; for (const c of clams) c.heard = false; S.reply = S.stage === 5; };
 
 const reset = () => { for (const o of STARS) o.done = false; for (const o of HOOPS) (o.done = false), (o.t = 0); for (const c of clams) (c.o.got = false), (c.open = 0), (c.awake = false); numbers.forEach((n) => n.g.removeFromParent()); numbers = []; S.quizzes = questionsFor(age, 2); live.length = air.length = 0; combo = 0; Object.assign(S, { mode: 'intro', stage: 0, x: 0, y: 0, z: 36, yaw: 0, pitch: 0, roll: 0, speed: 7, vx: 0, vy: 0, vz: 0, air: false, leap: 0, dash: 0, cool: 0, spin: 0, lights: 0, right: 0, leaps: 0, tricks: 0, hurt: 0, t: 0, quiz: null, gates: [0, 0], found: false, met: false, lifted: false, final: 0, splashed: false, changed: false, t0: S.time, guide: 0, moonSeen: false, tuto: 0, tell: 0 }); hush(); box.classList.remove('tuto'); perline.p = new THREE.Vector3(5, -3, 24); perline.yaw = 0; plouf.p = new THREE.Vector3(PLOUF.x, floorAt(PLOUF.x, PLOUF.z) + 3, PLOUF.z); plouf.yaw = 1; pod.forEach((d) => (d.root.visible = false)); U.trail.value = 0; U.echo.value.w = -1; $('#lumieres b').textContent = 0; $('#question').classList.remove('on', 'oui'); $('#echo').classList.remove('on', 'appel'); goal(ride ? 'Sur le dos de Perline' : 'La baie de lune'); $('#jeu').classList.add('calme'); if (T) { T.reset(); plouf.p.set(4, -2.5, 27); plouf.yaw = 0; fx.add(heroBody.group); $('#echo').classList.add('on'); } };
 
@@ -145,7 +148,7 @@ function step(dt) {
   if (m === 'intro') (ride ? introRide : intro)(dt);
   if (m === 'jeu') { if (S.final) finale(dt); else swim(dt, ix, iy); events(dt); if (S.y < -0.5 && !S.air) S.roll = mix(S.roll, -S.turn * 0.55, min(1, dt * 5)); else if (!S.air) S.roll = mix(S.roll, -S.turn * 0.25, min(1, dt * 5)); }
   if (m === 'fin') party(dt);
-  P.set(S.x, S.y, S.z); me.root.position.copy(P); me.root.rotation.set(S.pitch, S.yaw, S.roll + (S.spin ? smooth(0, 1, S.spin) * PI * 2 : 0) + (S.hurt && !calm ? sin(S.hurt * 24) * 0.2 * S.hurt : 0), 'YXZ'); me.update(t, dt, { turn: S.turn, lift: S.air ? clamp(S.vy / 9, -1, 1) * 0.8 : S.lift * 0.6, beat: S.air ? 0.25 : clamp((S.speed - 3) / 14, 0.12, 1) });
+  P.set(S.x, S.y, S.z); me.root.position.copy(P); me.root.rotation.set(S.pitch, S.yaw, S.roll + (S.spin ? smooth(0, 1, S.spin) * PI * 2 : 0) + (S.hurt && !calm ? sin(S.hurt * 24) * 0.2 * S.hurt : 0), 'YXZ'); me.update(t, dt, { turn: S.turn, lift: S.air ? clamp(S.vy / 9, -1, 1) * 0.8 : S.lift * 0.6, beat: S.air ? 0.25 : clamp((S.speed - 3) / 14, 0.12, 1), fly: S.air || !!S.leap });
   if (T) { T.step(dt); if (heroBody.group.parent === me.root) T.sit(t); } friends(dt); camera(dt); lake.update(t, dt, cam.position, scene, P, { hemi, sun }); sun.target.position.copy(P); sun.position.copy(P).add(tmp.set(-7, 26, 6)); draw(dt);
 }
 
@@ -154,9 +157,9 @@ function introRide(dt) { const t = S.t, h = heroBody.group, k = smooth(1.15, 1.9
   if (k < 1) { h.position.set(0, mix(1.1, S.y + 0.2, k) + sin(k * PI) * 1.9, mix(42, S.z, k)); h.rotation.set(0, PI, 0, 'YXZ'); h.scale.setScalar(1.3); S.thrust = smooth(0.25, 0.6, t) * (1 - k); T.sit(S.time, k); if (t > 0.35 && !S.changed) { S.changed = true; audio.play('lac_magic'); fanfare([587, 880, 1175], 0.2); } if (t > 0.3 && Math.random() < dt * 30) burst(tmp.set((Math.random() - 0.5) * 1.6, h.position.y + 1 + Math.random() * 1.6, h.position.z), 2, '#ffe08a', 1.6, 0.8, 1.3, -1); return; }
   if (h.parent !== me.root) { T.mount(me); splash(P, 0.8); whistle(); audio.play('lac_splash'); } if (t > 2.5) { splash(P, 1.2); fizz(P, 30, 0.9, -1.5); audio.play('lac_out'); S.mode = 'jeu'; S.speed = 9; S.sink = 0.5; S.air = false; $('#jeu').classList.remove('calme'); stage(1); } }
 
-/** Le sort : le héros, sur son rocher, saute et devient dauphin. */
+/** Le sort : le héros, sur son rocher, saute et devient sirène. */
 function intro(dt) { const t = S.t, h = heroBody.group; me.root.visible = t > 2.15; h.visible = !me.root.visible; const k = smooth(1.35, 2.2, t); if (t < 2.2) { h.position.set(0, 0.95 + sin(k * PI * 0.62) * 3.4, 42 - k * 5); h.rotation.set(-k * 1.2, PI, 0, 'YXZ'); humanAnim(heroBody.j, { t: S.time, walk: 0, move: 0, arms: 0, attack: null, glide: 0, side: 0 }); const up = smooth(0.3, 0.8, t); heroBody.j.armL.rotation.x = heroBody.j.armR.rotation.x = -2.8 * up; if (t > 0.4 && Math.random() < dt * 40) burst(tmp.set(h.position.x + (Math.random() - 0.5) * 1.6, h.position.y + Math.random() * 2, h.position.z), 2, ['#8af0ff', '#ffe08a', '#ff9ae0'][floor(Math.random() * 3)], 1.6, 0.8, 1.3, -1); if (t > 0.5 && !S.changed) { S.changed = true; audio.play('lac_magic'); audio.play({ type: 'flute', vol: 0.16, notes: [[587, 0.12], [880, 0.12], [698, 0.12], [1175, 0.4]] }); } S.x = 0; S.y = h.position.y + 0.8; S.z = h.position.z; S.vy = 0; S.yaw = 0; }
-  else { if (!S.flash) { S.flash = true; burst(P, 90, '#bff4ff', 9, 1, 1.6); whistle(1.1); } S.vy -= 15 * dt; S.y += S.vy * dt; S.z -= 8.5 * dt; S.pitch = clamp(S.vy / 12, -0.9, 0.3); if (S.y < -0.3) { S.flash = false; splash(P, 1.3); fizz(P, 30, 0.9, -1.5); audio.play('lac_splash'); S.mode = 'jeu'; S.speed = 9; S.sink = 0.4; S.air = false; me.root.visible = true; $('#jeu').classList.remove('calme'); stage(1); } } }
+  else { if (!S.flash) { S.flash = true; burst(P, 90, '#bff4ff', 9, 1, 1.6); song(1.12); } S.vy -= 15 * dt; S.y += S.vy * dt; S.z -= 8.5 * dt; S.pitch = clamp(S.vy / 12, -0.9, 0.3); if (S.y < -0.3) { S.flash = false; splash(P, 1.3); fizz(P, 30, 0.9, -1.5); audio.play('lac_splash'); S.mode = 'jeu'; S.speed = 9; S.sink = 0.4; S.air = false; me.root.visible = true; $('#jeu').classList.remove('calme'); stage(1); } } }
 
 function events(dt) { const st = S.stage, t = S.time;
   for (const o of STARS) if (!o.done && hypot(o.x - S.x, o.y - S.y, o.z - S.z) < 2.3) { o.done = true; combo = t - comboAt < 1.6 ? combo + 1 : 0; comboAt = t; chime(combo); count(1); burst(o, 6, '#ffe08a', 4, 0.5, 0.9); }
@@ -167,9 +170,9 @@ function events(dt) { const st = S.stage, t = S.time;
   if (S.call) { const c = S.call; c.t += dt; for (const i of range(2)) { const k = clamp(c.t / 1.4, 0, 1) - i * 0.03; if (k > 0) burst(tmp.copy(c.a).lerp(P, k).add(tmp2.set(sin(k * 20) * 0.5, cos(k * 17) * 0.5, 0)), 2, '#7affd8', 0.5, 4, 1.5, 0); } if (c.t > 1.4) S.call = null; }
   if (!T) {
   if (st === 3 && S.tuto === 2 && t - S.echoAt > 2) teach(`Aucun coquillage n’a entendu. Avance un peu, puis ${press} encore !`);
-  if (st === 5 && S.tuto === 3 && t > S.tell) { S.tuto = 0; say('perline', 'C’est lui ! Suis la traînée turquoise. Quand il refait noir, relance ton écho.', 6500); }
+  if (st === 5 && S.tuto === 3 && t > S.tell) { S.tuto = 0; say('perline', 'C’est lui ! Suis la traînée turquoise. Quand il refait noir, chante encore.', 6500); }
   if (st === 2 && S.z < -84) stage(3);
-  if (st === 3) { for (const c of clams) if (c.awake && !c.o.got && hypot(c.o.x - S.x, c.o.y + 2.2 - S.y, c.o.z - S.z) < 3) { c.o.got = true; count(5); burst(tmp.set(c.o.x, c.o.y + 2.2, c.o.z), 50, '#fff0c0', 9); fanfare([988, 1319, 1568, 1976]); bonus('Une perle ! +5'); goal(`Lance ton écho : perles ${pearls()} sur 3`); if (S.tuto) { S.tuto = 0; box.classList.remove('tuto'); if (pearls() < 3) say('perline', 'Bravo ! Fais pareil pour les autres. S’ils dorment encore, relance ton écho.', 5200); } if (pearls() === 3) later(() => S.mode === 'jeu' && S.stage === 3 && stage(4), 1100); } if (!S.tuto && S.t - (S.hint || 0) > 14 && t - S.echoAt > 9) { S.hint = S.t; $('#echo').classList.add('appel'); say('perline', 'Lance encore ton écho, et regarde ce qui brille !', 3800); } }
+  if (st === 3) { for (const c of clams) if (c.awake && !c.o.got && hypot(c.o.x - S.x, c.o.y + 2.2 - S.y, c.o.z - S.z) < 3) { c.o.got = true; count(5); burst(tmp.set(c.o.x, c.o.y + 2.2, c.o.z), 50, '#fff0c0', 9); fanfare([988, 1319, 1568, 1976]); bonus('Une perle ! +5'); goal(`Chante : perles ${pearls()} sur 3`); if (S.tuto) { S.tuto = 0; box.classList.remove('tuto'); if (pearls() < 3) say('perline', 'Bravo ! Fais pareil pour les autres. S’ils dorment encore, chante encore.', 5200); } if (pearls() === 3) later(() => S.mode === 'jeu' && S.stage === 3 && stage(4), 1100); } if (!S.tuto && S.t - (S.hint || 0) > 14 && t - S.echoAt > 9) { S.hint = S.t; $('#echo').classList.add('appel'); say('perline', 'Chante encore, et regarde ce qui brille !', 3800); } }
   }
   if (S.quiz) { const q = S.quiz, near = hypot(q.o.x - S.x, q.o.z + 8 - S.z); $('#question').classList.toggle('on', near < 42 || q.i === 0 && near < 60); for (const n of numbers) if (hypot(n.g.position.x - S.x, n.g.position.y - S.y, n.g.position.z - S.z) < 2.35) { answer(n); break; } }
   if (st === 5 && !T) { if (!S.tuto && S.t - (S.hint || 0) > 11 && t - S.echoAt > 8) { S.hint = S.t; $('#echo').classList.add('appel'); if (S.z < -190) say('plouf', 'Hiii... Il y a quelqu’un ?', 3000), whistle(1.35, 0.1); } if (hypot(plouf.p.x - S.x, plouf.p.y - S.y, plouf.p.z - S.z) < 4) { count(10); burst(plouf.p, 60, '#7affd8', 9); S.found = true; S.tuto = 0; box.classList.remove('tuto'); stage(6); } }

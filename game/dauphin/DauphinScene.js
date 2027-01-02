@@ -1,4 +1,4 @@
-// LA MER DE SYLVELUNE, vue du jeu : depuis sa plage, Perline change le héros en dauphin, ou le prend sur son dos (`ride`).
+// LA MER DE SYLVELUNE, vue du jeu : depuis sa plage, Perline change le héros en sirène, ou le prend sur son dos (`ride`).
 import { Level3DScene, keepBest } from '../niveau3d.js';
 
 /** Garde la meilleure partie, une par niveau. Renvoie les pièces gagnées. */
@@ -19,7 +19,7 @@ export class DauphinScene extends Level3DScene {
 
   open([{ openScreen }, { dive }]) {
     const { state, ride } = this, name = ride ? 'ride' : 'dolphin', best = state.counter(`${name}_lights`);
-    this.screen = openScreen({ best, stars: state.counter(`${name}_stars`), ride });
+    this.screen = openScreen({ best, stars: state.counter(`${name}_stars`), ride, sex: state.profile?.sex === 'f' ? 'f' : 'm' });
     this.play = dive(this.screen.root, { ...this.common, best, ride, friend: ride && !state.flag('sy_dolphin') ? 'Sorbet' : 'Plouf', onFinish: (r) => (this.coins += keepSea(state, r, ride)) });
   }
 }

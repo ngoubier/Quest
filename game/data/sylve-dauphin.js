@@ -1,4 +1,4 @@
-// PERLINE, la maman dauphin rose, au bord de la mer de Sylvelune (carte `sylve_plage`). Elle change le héros en dauphin pour
+// PERLINE, la maman dauphin rose, au bord de la mer de Sylvelune (carte `sylve_plage`). Elle change le héros en sirène (fille) ou en triton (garçon) pour
 // retrouver Plouf. Son trident, au bout du ponton, est l'autre entrée : le héros monte sur son dos, trident à la main. Les deux niveaux : game/dauphin/.
 // On y va quand le petit d'Étoile est retrouvé ; on replonge autant de fois qu'on veut.
 import { DauphinScene } from '../dauphin/DauphinScene.js';
@@ -12,9 +12,9 @@ export const DAUPHIN_QUESTS = [
     title: 'Le petit Plouf',
     steps: [
       {
-        goal: 'Se changer en dauphin et retrouver Plouf au fond de la mer',
+        goal: 'Plonger avec Perline et retrouver Plouf au fond de la mer',
         done: 'sy_dolphin',
-        hints: [HOME, 'Sous l’eau, ton écho réveille les coquillages, et Plouf lui répond.'],
+        hints: [HOME, 'Sous l’eau, ton chant réveille les coquillages, et Plouf lui répond.'],
       },
     ],
     rewards: [{ give: 'coin', count: 30 }],
@@ -36,13 +36,13 @@ export const DAUPHIN_QUESTS = [
 ];
 
 const dive = (ride) => [{ sound: 'lift' }, { call: (ctx) => ctx.game.scenes.push(new DauphinScene({ state: ctx.state, toast: ctx.toast, ride })) }];
-/** Se changer en dauphin ; monter sur le dos de Perline. */
+/** Se changer en sirène ; monter sur le dos de Perline. */
 export const plunge = dive(false), ride = dive(true);
 const NO = { label: 'Pas maintenant', do: [] };
-const ready = { ask: 'Tu veux devenir dauphin ?', choices: [{ label: 'Oui, je plonge !', do: plunge }, NO] };
+const ready = { ask: 'Tu veux devenir {g:triton|sirène} ?', choices: [{ label: 'Oui, je plonge !', do: plunge }, NO] };
 
 // Deux entrées séparées (demande de Nicolas, 30/12/2026). Elles s'ouvrent dès l'arrivée, sans ordre ; tant que Plouf est perdu, c'est son
-// ami Sorbet qui guide la balade (voir DauphinScene) : Perline, pour devenir dauphin ;
+// ami Sorbet qui guide la balade (voir DauphinScene) : Perline, pour devenir sirène ;
 // son trident, au bout du ponton, pour monter sur son dos.
 export const PERLINE = {
   type: 'npc',
@@ -57,7 +57,7 @@ export const PERLINE = {
     {
       when: { quest: 'dauphin', status: 'none' },
       do: [
-        { say: ['Oh, {player} ! C’est toi qui as ramené le petit d’Étoile ? Alors tu peux m’aider, moi aussi.', 'Mon petit Plouf s’est perdu au fond de la mer. Le passage est trop étroit pour moi.', 'Je peux te changer en dauphin, le temps d’une plongée. Tu sauras nager, sauter et chanter comme nous !'] },
+        { say: ['Oh, {player} ! C’est toi qui as ramené le petit d’Étoile ? Alors tu peux m’aider, moi aussi.', 'Mon petit Plouf s’est perdu au fond de la mer. Le passage est trop étroit pour moi.', 'Je peux te changer en {g:triton, un garçon-sirène|sirène}, le temps d’une plongée. Tu sauras nager, sauter, et ton chant sera magique !'] },
         { startQuest: 'dauphin' },
         ready,
       ],
@@ -127,7 +127,7 @@ export const DAUPHIN_MAPS = {
       d: PERLINE,
       t: TRIDENT,
       V: { type: 'warp', tile: 'sand', worldMap: true, back: [14, 16] },
-      I: { type: 'sign', tile: 'sand', text: ['LA PLAGE DE PERLINE. Au large, sous les vagues : le palais englouti des elfes.', 'Perline, dans l’eau : devenir dauphin. Le trident, au bout du ponton : monter sur son dos.'] },
+      I: { type: 'sign', tile: 'sand', text: ['LA PLAGE DE PERLINE. Au large, sous les vagues : le palais englouti des elfes.', 'Perline, dans l’eau : devenir {g:triton|sirène}. Le trident, au bout du ponton : monter sur son dos.'] },
       C: { type: 'chest', tile: 'sand', item: 'coin', count: 10 },
       h: { type: 'pickup', tile: 'sand', item: 'heart' },
     },
