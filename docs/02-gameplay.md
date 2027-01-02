@@ -258,6 +258,20 @@ Bouton « Quiz » de l'accueil : toutes les questions, par classe, matière et t
 
 **Joueur et progrès.** En haut du Quiz, le joueur : le toucher permet d'en changer ou d'en créer un, sans passer par l'aventure. Chaque réponse est gardée aussitôt (`Practice.record`), avec le jour, la classe et la matière (`days`). `gameplay/ui/QuizProgressScene.js` les montre : à l'enfant (« Mes progrès » : sa semaine, ses matières) et aux parents (Espace parents, un enfant, « Progrès du quiz » : en plus, l'évolution sur six semaines, les pourcentages et les erreurs à revoir). Un pourcentage par matière n'est comparé à « avant » qu'à partir de 10 réponses de chaque côté. La copie de sécurité prend aussi un enfant qui n'a joué qu'au Quiz.
 
+Après une erreur, « 📖 Revoir la fiche » (touche H) ouvre le mode Apprendre à l'endroit qui donne la réponse ; « retour » revient au Quiz. La cible vient de `lessonOf(question)` (`content/apprendre/liens.js`) ; sans cible utile, le bouton n'est pas là.
+
+## Le mode Apprendre
+
+Bouton « Apprendre » de l'accueil : frise du temps, cartes (monde, Europe, France), mots, tables, fiches à explorer. Tout est visible à tout âge, sans classe affichée.
+
+- **Écrans** : `game/apprendre/apprendre.js` (la scène du jeu) charge `vue.js` seulement à l'ouverture. Les écrans sont en HTML dans un shadow DOM : leurs styles (`styles.js`) ne touchent pas le reste.
+- **Contenu** : `content/apprendre/` : `donnees.js` (frise, lieux, mots, fiches), `details.js` (fiches détaillées, pays d'Europe), `photos.js` (photos libres : légende, auteur, licence, page d'origine), `europe.js` (contours), `scenes.js` (dessins).
+- **Niveau caché** (`game/apprendre/progres.js`) : un par matière, de 0 (CP) à 4 (CM2), gardé dans `apprendre-<profil>`. Il part de l'âge ; trois bonnes réponses de suite le montent, trois mauvaises le baissent. Il ne choisit que ce que les jeux demandent. L'enfant ne le voit pas ; un parent peut le lire et le corriger : Espace parents, un enfant, « Niveaux du mode Apprendre ».
+- **Trois questions du Quiz** à la fin d'une fiche : `FICHES[].quiz` dit lesquelles (`Practice.about`).
+- **Règles de la frise** : pas de fonction sur les cartes de la frise ; dans la note, elle est sous le nom, et on dit ce que marque la date.
+- Les photos sont gardées hors ligne quand on les a vues une fois (`tools/build-sw.mjs`) ; sans elles, la fiche montre son dessin.
+
+
 - Sur téléphone et tablette, l'aventure pose aussi ses questions à écrire et ses dictées en choix multiples (`toChoice` dans la configuration) ; sur ordinateur, on écrit. Seules les questions des parents dont la réponse n'est pas un nombre gardent le clavier : l'écran remonte alors au-dessus de lui (`keyboardShift`, `engine/ui/TextField.js`).
 - Nouvelle question à écrire ou nouvelle dictée : une ligne `id = mauvaise 1|mauvaise 2` dans `qcm.js`. Nouveau calcul : son nom dans un thème de `TOPICS.maths`. `tests/practice.test.js` échoue tant qu'il en manque.
 - Deux modes à côté des matières (`makeModes` dans `qcm.js`) : « En images » (cartes, drapeaux, boussole, frises…) et « Écoute l'anglais » (la voix de l'appareil dit le mot, écrit seulement à la correction ; bouton « Lentement »).

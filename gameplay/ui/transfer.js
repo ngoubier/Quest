@@ -5,7 +5,7 @@ import { Scene } from '../../engine/index.js';
 //  - copier puis coller sur l'autre appareil (par message, e-mail...),
 //  - envoyer (Drive, e-mail...) avec le partage de l'appareil,
 //  - ou télécharger / ouvrir comme fichier.
-// Une copie de sécurité (backup.js) a la même forme, avec toutes les parties : { app, v, all: [{ profile, save, custom, quiz }] }.
+// Une copie de sécurité (backup.js) a la même forme, avec toutes les parties : { app, v, all: [{ profile, save, custom, quiz, learn }] }.
 
 const PREFIX_Z = 'QUEST1:'; // compressé (deflate)
 const PREFIX_RAW = 'QUEST0:'; // non compressé
@@ -38,7 +38,7 @@ export async function decodeTransfer(code) {
   else throw new Error('Ce n’est pas un code de partie Quest.');
   const obj = JSON.parse(new TextDecoder().decode(bytes));
   const parts = obj?.all ?? [obj];
-  if (obj?.app !== 'quest' || !Array.isArray(parts) || (!parts.length && !obj.dungeons?.length) || parts.some((x) => !x?.profile || !(x.save || x.quiz))) throw new Error('Code incomplet ou abîmé.');
+  if (obj?.app !== 'quest' || !Array.isArray(parts) || (!parts.length && !obj.dungeons?.length) || parts.some((x) => !x?.profile || !(x.save || x.quiz || x.learn))) throw new Error('Code incomplet ou abîmé.');
   return obj;
 }
 

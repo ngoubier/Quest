@@ -23,8 +23,8 @@ export const SHORT = { maths: 'Maths', quotidien: 'Quotidien', ecoute: 'Écoute'
 const SMALLEST = 4; // un thème plus petit n'a pas son bouton : ses questions sont dans « Tout mélanger »
 
 export class QuizModeScene extends Scene {
-  /** @param {{ practice: import('../quiz/practice.js').Practice, profile: { age: number }, onPlayer?: () => void, count?: number }} o  onPlayer : changer de joueur */
-  constructor({ practice, profile, onPlayer = null, count = 10 }) {
+  /** @param {{ practice: import('../quiz/practice.js').Practice, profile: { age: number }, onPlayer?: () => void, lesson?: (q: object) => (() => void) | null, count?: number }} o  onPlayer : changer de joueur ; lesson : voir QuizScene.js */
+  constructor({ practice, profile, onPlayer = null, lesson = null, count = 10 }) {
     super();
     this.closable = 'screen';
     this.margin = QUIZ.margin;
@@ -32,6 +32,7 @@ export class QuizModeScene extends Scene {
     this.count = count;
     this.profile = profile;
     this.onPlayer = onPlayer;
+    this.lesson = lesson;
     this.age = Math.max(6, Math.min(10, profile.age ?? 8));
     this.subject = null; // null : écran des matières
     this.index = 0;
@@ -82,6 +83,7 @@ export class QuizModeScene extends Scene {
       questions,
       speaker: title,
       quittable: true,
+      lesson: this.lesson,
       onAnswer: (res) => this.practice.record([res]),
       onDone: () => this._refresh(),
     });

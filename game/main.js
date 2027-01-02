@@ -22,6 +22,8 @@ import { LoadingScreen } from './chargement.js';
 import { TitleScene } from './accueil.js';
 import { ArenaScene, arenaConfig } from './arene.js';
 import { FreeScene, freeConfig } from './libre.js';
+import { LearnScene } from './apprendre/apprendre.js';
+import { lessonOf } from '../content/apprendre/liens.js';
 import { AtelierScene } from './atelier/atelier.js';
 import { DungeonStore } from './atelier/garder.js';
 import { DungeonScene, dungeonConfig } from './atelier/jouer.js';
@@ -292,11 +294,21 @@ const makeWorkshop = (player, saves, profiles) =>
     onLeave: () => (views.hide(), game.scenes.replace(title())),
   });
 // Mode Quiz : les questions du jeu, par classe et par thème (gameplay/ui/QuizModeScene.js).
-const makeQuiz = (profile, saves, onPlayer) => new QuizModeScene({ profile, onPlayer, practice: makePractice(profile, saves) });
+const makeQuiz = (profile, saves, onPlayer) => {
+  const practice = makePractice(profile, saves);
+  // Après une erreur : la fiche, la carte ou la table qui donne la réponse. Mêmes progrès, pour ne rien écraser.
+  const lesson = (q) => {
+    const start = lessonOf(q);
+    return start && (() => game.scenes.push(makeLearn(profile, saves, { start, practice })));
+  };
+  return new QuizModeScene({ profile, onPlayer, practice, lesson });
+};
+// Mode Apprendre (game/apprendre/). `more` : { start, onPlayer, practice }.
+const makeLearn = (profile, saves, more) => new LearnScene({ profile, saves, practice: makePractice(profile, saves), ...more });
 
 // ------------------------------------------------------------------ écran d'accueil (game/accueil.js)
 // La vue 3D se prépare pendant l'accueil et l'histoire en images.
-const title = () => new TitleScene({ makeAdventure, makeArena, makeFree, makeQuiz, makeWorkshop, onEnter: () => (showTool(null), views.prepare()) });
+const title = () => new TitleScene({ makeAdventure, makeArena, makeFree, makeQuiz, makeLearn, makeWorkshop, onEnter: () => (showTool(null), views.prepare()) });
 
 game.scenes.push(title());
 game.start();

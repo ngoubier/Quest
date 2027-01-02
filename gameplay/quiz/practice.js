@@ -101,6 +101,22 @@ export class Practice {
     return out;
   }
 
+  /** Quelques questions sur un sujet précis (`ids`), celles de la classe de l'enfant d'abord ; complétées par le thème. */
+  about({ subject, topic, ids, count = 3 }) {
+    const { rng, age } = this;
+    const far = (q) => Math.max(0, q.ages[0] - age, age - q.ages[1]);
+    const mix = (list) => list.map((q) => [rng(), q]).sort((a, b) => far(a[1]) - far(b[1]) || this.ok.has(a[1].id) - this.ok.has(b[1].id) || a[0] - b[0]).map(([, q]) => q);
+    const mine = mix(this.bank.questions.filter((q) => q.subject === subject && ids.test(q.id)));
+    const list = [...mine, ...this.series({ age, subject, topic, count })];
+    const out = [];
+    for (const q of list) {
+      if (out.length === count) break;
+      const c = q.part ? q : this.content.toChoice(q, { rng, questions: this.bank.questions });
+      if (c && !out.some((o) => o.id === c.id)) out.push({ ...c, age, part: c.part ?? c.subject });
+    }
+    return out;
+  }
+
   /** Les erreurs à revoir, les plus anciennes d'abord. Avec `age` : celles faites dans cette classe. */
   review(count = 10, age = null) {
     return [...this.missed.values()].filter((q) => !age || !q.age || q.age === age).slice(0, count);

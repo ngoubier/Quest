@@ -1,5 +1,5 @@
 // ÉCRAN D'ACCUEIL — l'affiche du jeu et un seul gros bouton : « Jouer » reprend la partie du dernier joueur.
-// Dans la barre du bas : le joueur, Quiz, Arène, Atelier, Parents. À la création : prénom, fille ou garçon, âge.
+// Dans la barre du bas : le joueur, Quiz, Apprendre, Arène, Atelier, Parents. À la création : prénom, fille ou garçon, âge.
 import { Scene, MenuScene, clamp, drawButton, drawPic, isTall, roundRect } from '../engine/index.js';
 import { openParentSpace, PromptScene, HeroChoiceScene, MessageScene, StoryScene, keepData, needsBackup, openRestore, formatText, help, drawFace } from '../gameplay/index.js';
 import { INTRO_STORY } from './data/story.js';
@@ -13,7 +13,7 @@ const GOLD = '#ffc53a';
 const INK = '#35206b';
 
 export class TitleScene extends Scene {
-  /** @param {{ makeAdventure: () => object, makeArena: () => object, makeFree: () => object, makeQuiz: (profile: object, saves: object, onPlayer: () => void) => object, makeWorkshop: (profile: object, saves: object, profiles: object) => object, onEnter?: () => void }} o */
+  /** @param {{ makeAdventure: () => object, makeArena: () => object, makeFree: () => object, makeQuiz: (profile: object, saves: object, onPlayer: () => void) => object, makeLearn: (profile: object, saves: object, more?: object) => object, makeWorkshop: (profile: object, saves: object, profiles: object) => object, onEnter?: () => void }} o */
   constructor(o) {
     super();
     this.o = o;
@@ -53,6 +53,7 @@ export class TitleScene extends Scene {
       { id: 'play', label: 'Jouer', sub: this._place(p), go: () => this.start(p, has) },
       { id: 'who', label: p.name, disc: '#bfe6c4', go: () => this.players() },
       { id: 'quiz', label: 'Quiz', icon: 'portraits/owl', disc: '#4a74f0', go: () => this.quiz(p) },
+      { id: 'learn', label: 'Apprendre', icon: 'portraits/teacher', disc: '#ffc53a', go: () => this.learn(p) },
       { id: 'arena', label: 'Arène', icon: 'portraits/minotaure', disc: '#f06a3c', go: () => this.arena(p) },
       { id: 'workshop', label: 'Atelier', icon: 'portraits/carpenter', disc: '#36b38a', go: () => this.workshop(p) },
       { id: 'parents', label: 'Parents', disc: '#e6dcff', go: () => this.parents() },
@@ -86,6 +87,16 @@ export class TitleScene extends Scene {
     g.scenes.push(this.o.makeQuiz(this.profiles.get(p.id), saves, () => this.players((x) => this.quiz(x))));
   }
 
+  /** Le mode Apprendre (game/apprendre/) : même joueur que le Quiz. */
+  learn(p) {
+    const g = this.game;
+    const { saves } = this.adv;
+    keepData();
+    while (g.scenes.top !== this) g.scenes.pop();
+    saves.save('quiz-joueur', { id: p.id });
+    g.scenes.push(this.o.makeLearn(this.profiles.get(p.id), saves, { onPlayer: () => this.players((x) => this.learn(x)) }));
+  }
+
   /** L'Arène (game/arene.js) : tout essayer, sans toucher à la partie du joueur. */
   arena(p) {
     const g = this.game;
@@ -108,7 +119,7 @@ export class TitleScene extends Scene {
   }
 
   parents(backup = false) {
-    openParentSpace({ game: this.game, saves: this.adv.saves, profiles: this.profiles, questDefs: QUESTS, reportWhen: 'always', backup, makePractice: this.adv.cfg.makePractice, extra: [{ label: 'Tous les mondes (mode libre)', onSelect: () => this.worlds() }] });
+    openParentSpace({ game: this.game, saves: this.adv.saves, profiles: this.profiles, questDefs: QUESTS, reportWhen: 'always', backup, makePractice: this.adv.cfg.makePractice, makeLevels: (p) => this.o.makeLearn(p, this.adv.saves, { start: { page: 'parents' } }), extra: [{ label: 'Tous les mondes (mode libre)', onSelect: () => this.worlds() }] });
   }
 
   // ---------------------------------------------------------------- nouveau joueur
@@ -254,20 +265,26 @@ export class TitleScene extends Scene {
     const rad = tall ? 12 : 10;
     roundRect(r, 0, top - 2, r.width, h + 2 + rad, rad, '#cfc3a4');
     roundRect(r, 0, top, r.width, h + rad, rad, '#ffffff');
-    const q = tall ? 16 : 14; // rayon des ronds
+    const span = Math.min(r.width - 6, 300);
+    // Chaque bouton est aussi large que son mot : « Apprendre » tient à côté de « Quiz ».
+    const size = Math.min(tall ? 8 : 7.5, r.width / 27);
+    const q = Math.min(tall ? 16 : 14, (span / list.length) * 0.44); // rayon des ronds
+    const words = list.map((b) => Math.max(q * 2, Math.min(span / 5, r.measure(b.label, size, s.font, true))));
+    const free = (span - words.reduce((a, k) => a + k, 0)) / list.length;
     const cy = top + (tall ? 6.5 : 2.5);
-    const span = Math.min(r.width - 6, 260);
-    const w = span / list.length;
     const disc = (cx, k, color) => (c.beginPath(), c.arc(cx, cy, k, 0, Math.PI * 2), (c.fillStyle = color), c.fill());
+    let x = (r.width - span) / 2;
     list.forEach((b, k) => {
-      const x = (r.width - span) / 2 + k * w;
-      const cx = x + w / 2;
-      const focus = place(b, { x, y: cy - q, w, h: r.height - cy + q });
+      const w = words[k] + free;
+      const left = x;
+      x += w;
+      const cx = left + w / 2;
+      const focus = place(b, { x: left, y: cy - q, w, h: r.height - cy + q });
       disc(cx, q, focus ? GOLD : '#ffffff');
       disc(cx, q - 2, b.disc);
       if (b.id === 'parents') this._family(c, cx, cy, q);
       else this._face(r, b, cx, cy, q);
-      r.fitText(b.label, cx, r.height - (tall ? 9.5 : 7), w - 4, { color: INK, size: tall ? 8 : 7.5, font: s.font, bold: true, align: 'center', baseline: 'middle' });
+      r.fitText(b.label, cx, r.height - (tall ? 9.5 : 7), w - 3, { color: INK, size, font: s.font, bold: true, align: 'center', baseline: 'middle' });
     });
   }
 

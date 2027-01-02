@@ -123,7 +123,7 @@ test('Accueil : la barre du bas tient à l’écran, sans que deux boutons se ch
     saves.save(autoSlot(profiles.slot(p.id)), { state: {}, mapId: 'givre' }, 1, '2026-12-28T10:00:00Z');
     title.backupDue = due;
     step();
-    fits(due ? 7 : 6);
+    fits(due ? 8 : 7);
     assert.equal(title.buttons.find((b) => b.id === 'play').sub, 'Continuer : Le Mont Givré');
     let opened = 0;
     title.arena = () => opened++;

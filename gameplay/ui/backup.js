@@ -22,6 +22,7 @@ const saveOf = (saves, id) => {
   return slot ? saves.load(slot) : null;
 };
 const quizOf = (saves, id) => saves.load(`quiz-${id}`);
+const learnOf = (saves, id) => saves.load(`apprendre-${id}`); // mode Apprendre
 const played = (saved) => saved?.data?.state?.playTime ?? 0;
 
 /** Demande à l'appareil de garder les parties. true : accordé ; false : refusé ; null : impossible à savoir. */
@@ -39,8 +40,9 @@ export function backupData(saves, profiles) {
   const all = profiles.list().flatMap((p) => {
     const saved = saveOf(saves, p.id);
     const quiz = quizOf(saves, p.id);
-    // Un enfant peut n'avoir joué qu'au Quiz : `save` est alors null.
-    return saved || quiz ? [{ profile: { ...p }, savedAt: (saved ?? quiz).savedAt, save: saved?.data ?? null, custom: saves.load(`custom-${p.id}`)?.data ?? [], quiz: quiz?.data ?? null }] : [];
+    const learn = learnOf(saves, p.id);
+    // Un enfant peut n'avoir joué qu'au Quiz, ou au mode Apprendre : `save` est alors null.
+    return saved || quiz || learn ? [{ profile: { ...p }, savedAt: (saved ?? quiz ?? learn).savedAt, save: saved?.data ?? null, custom: saves.load(`custom-${p.id}`)?.data ?? [], quiz: quiz?.data ?? null, learn: learn?.data ?? null }] : [];
   });
   const dungeons = dungeonsOf(saves);
   return { app: 'quest', v: 1, all, ...(dungeons.length && { dungeons }) };
@@ -79,7 +81,7 @@ export function restore(obj, saves, profiles) {
   const list = obj.all ?? [obj];
   // Déjà sur l'appareil, au moins aussi avancée : on n'en fait pas un double.
   const here = (x) => {
-    const mine = x.savedAt && profiles.get(x.profile.id) && (x.save ? saveOf : quizOf)(saves, x.profile.id);
+    const mine = x.savedAt && profiles.get(x.profile.id) && (x.save ? saveOf : x.quiz ? quizOf : learnOf)(saves, x.profile.id);
     return !!mine && mine.savedAt >= x.savedAt;
   };
   const todo = list.filter((x) => !here(x));
@@ -95,6 +97,7 @@ export function restore(obj, saves, profiles) {
     if (save) saves.save(profiles.slot(np.id), save);
     if (x.custom?.length) saves.save(`custom-${np.id}`, x.custom);
     if (x.quiz) saves.save(`quiz-${np.id}`, x.quiz);
+    if (x.learn) saves.save(`apprendre-${np.id}`, x.learn);
     // Elle vient d'une copie : pas de rappel tout de suite.
     const last = lastBackup(saves) ?? { at: Date.now(), played: {} };
     saves.save('copie', { ...last, played: { ...last.played, [np.id]: save?.state?.playTime ?? 0 }, quiz: { ...last.quiz, [np.id]: quizAnswers(x.quiz) } });

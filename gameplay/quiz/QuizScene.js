@@ -27,9 +27,10 @@ export class QuizScene extends Scene {
    * @param {{ left: () => number, spend: () => boolean }} [o.hints]
    *   indices du jeu (compteur) : 2 au plus par question, chacun coûte 1 indice
    * @param {(res: object) => void} [o.onAnswer]  après chaque réponse (mode Quiz : rien n'est perdu si on ferme le jeu)
+   * @param {(q: object) => (() => void) | null} [o.lesson]  mode Quiz, après une erreur : de quoi ouvrir la fiche qui donne la réponse
    * @param {boolean} [o.quittable]  mode Quiz : une croix arrête la série avant la fin, et les questions se feuillettent
    */
-  constructor({ questions, speaker = null, portrait = null, onDone = null, onAnswer = null, hints = null, quittable = false }) {
+  constructor({ questions, speaker = null, portrait = null, onDone = null, onAnswer = null, hints = null, lesson = null, quittable = false }) {
     super();
     this.hints = hints;
     this.margin = QUIZ.margin;
@@ -39,6 +40,7 @@ export class QuizScene extends Scene {
     this.portrait = portrait;
     this.onDone = onDone;
     this.onAnswer = onAnswer;
+    this.lesson = lesson;
     this.rng = createRng(Date.now() % 1e9);
     this.results = [];
     this.pages = []; // état de chaque question déjà vue
@@ -348,9 +350,16 @@ export class QuizScene extends Scene {
     return this.q && this.phase === 'ask' ? this._foot(this.free ? 'mid' : 'right') : null;
   }
 
+  /** « Revoir la fiche », après une erreur : { x, y, w, h, go }. Prend la place de la flèche de gauche. */
+  get lessonButton() {
+    if (!this.free || !this.lesson || this.phase !== 'feedback' || this.res.ok) return null;
+    const go = this.lesson(this.q);
+    return go && { ...this._foot('left'), go };
+  }
+
   /** Mode Quiz : une flèche à chaque bout de la rangée du bas. */
   get arrows() {
-    return this.swipes ? [{ ...this._foot('prev'), d: -1 }, { ...this._foot('next'), d: 1 }] : [];
+    return this.swipes && !this.lessonButton ? [{ ...this._foot('prev'), d: -1 }, { ...this._foot('next'), d: 1 }] : [];
   }
 
   /** Bouton « Écouter » d'une question d'anglais : en bas de la fenêtre. */
@@ -403,6 +412,11 @@ export class QuizScene extends Scene {
     if (this.free && this.phase === 'summary') {
       drawButton(r, this._foot('left'), 'Revoir', { ...big, kind: 'plain' });
       return drawButton(r, this._foot('right'), 'Terminer', big);
+    }
+    const lesson = this.lessonButton;
+    if (lesson) {
+      drawButton(r, lesson, '📖 Revoir la fiche', { kind: 'gold', size: size + 0.5, font: s.font });
+      return drawButton(r, this._foot('right'), this.finished ? 'Voir le bilan' : 'Continuer', big);
     }
     if (this.free && this.phase !== 'ask') return drawButton(r, this._foot('mid'), this.finished ? 'Voir le bilan' : 'Continuer', big);
     if (this.phase !== 'ask') return drawButton(r, this._foot('all'), keys ? 'Continuer (Espace)' : 'Continuer', { kind: 'go', size: size + 2, font: s.titleFont ?? s.font });
@@ -479,6 +493,12 @@ export class QuizScene extends Scene {
       }
       if (input.pressed('secondary') && this.t > 0.2) this._answer(null); // « Je ne sais pas »
     } else if (this.phase === 'feedback') {
+      const lesson = this.lessonButton;
+      if (lesson && this.t > 0.2 && (input.pressed('hint') || input.takeTap(lesson))) { // touche H
+        input.consumeTaps();
+        this.game.audio.play('menu_ok');
+        return lesson.go();
+      }
       if (this.t > 0.4 && this._next) {
         this._continue();
       }
@@ -504,7 +524,7 @@ export class QuizScene extends Scene {
   /** Passer à la suite : A, B, Start, ou toucher l'écran n'importe où (mode Quiz : le bouton du bas). */
   get _next() {
     const i = this.input;
-    const foot = this.free && this._foot(this.phase === 'summary' ? 'right' : 'mid');
+    const foot = this.free && this._foot(this.phase === 'summary' || this.lessonButton ? 'right' : 'mid');
     return (foot ? i.tappedIn(foot) : i.taps.length > 0) || i.pressed('action') || i.pressed('secondary') || i.pressed('start');
   }
 
