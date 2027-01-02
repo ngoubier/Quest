@@ -1,15 +1,26 @@
 // LES MATHS DU MODE APPRENDRE : fractions, heure et marché (les tables sont dans vue.js). Chaque thème a une activité à
 // explorer et trois jeux. Dessins : maths-dessins.js. Niveaux : une matière chacun dans progres.js (Fractions, Heure, Monnaie).
 import { BILLETS, PIECES, argent, billet, ciel, droite, horloge, largeur, piece, pizza, tablette } from './maths-dessins.js';
+import { marques } from './bravo.js';
 
 const SAIT = { fractions: 'Fractions', heure: 'Heure', marche: 'Monnaie' };
+
+const HEURES = ['minuit', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'midi'], MINS = { 5: 'cinq', 10: 'dix', 20: 'vingt', 25: 'vingt-cinq' };
+/** « huit heures et quart ». jour : ajoute « du matin », « de l'après-midi », « du soir ». */
+export function mots(t, jour = false) {
+  const m = t % 60, H = (Math.floor(t / 60) + (m > 30 ? 1 : 0)) % 24, nom = H === 0 ? 'minuit' : H === 12 ? 'midi' : `${HEURES[H % 12]} heure${H % 12 === 1 ? '' : 's'}`, seul = H === 0 || H === 12;
+  const q = !m ? '' : m === 15 ? ' et quart' : m === 30 ? (seul ? ' et demi' : ' et demie') : m === 45 ? ' moins le quart' : m < 30 ? ` ${MINS[m]}` : ` moins ${MINS[60 - m]}`;
+  return nom + q + (jour && !seul ? (H < 12 ? ' du matin' : H < 18 ? ' de l’après-midi' : ' du soir') : '');
+}
+// sur un cadran d'école, midi se lit « midi » ; on garde donc les heures de 1 à 12
+export const lire12 = (t) => mots(t % 720 < 60 ? (t % 720) + 720 : t % 720);
 
 /**
  * Les trois thèmes, pour les écrans de choix de vue.js : { fractions: [titre, fond, dessin, [[clé, nom, dessin, ouvrir], …]], … }.
  * @param {{ vue: HTMLElement, juge: (matiere: string, bon: boolean) => void, niveau: (matiere: string) => number, dire: (texte: string) => void, vu: (id: string) => void, gagne: (zone: HTMLElement, o: object) => void }} o
  *   vu : ce qui est découvert ou réussi, « fraction:3/4 », « heure:7h30 », « marche:200 » (une pièce, en centimes) ou « marche:payer »
  */
-export function maths({ vue, juge: note, niveau, dire, vu, gagne }) {
+export function maths({ vue, juge: note, niveau, dire, vu, gagne, perdu, encore }) {
   let sujet = ''; // ce que la question en cours fait découvrir
   const juge = (m, ok) => { note(m, ok); if (ok) vu(sujet); }, sur = (id) => { sujet = id; };
   const cleH = (t) => `heure:${Math.floor(t / 60) % 12 || 12}h${String(t % 60).padStart(2, '0')}`;
@@ -26,23 +37,23 @@ export function maths({ vue, juge: note, niveau, dire, vu, gagne }) {
     vue.innerHTML = `<div class="mj ${cls}"><h2 class="q">${typo(q)}</h2><div class="d">${d}</div><div class="b">${typo(b)}<div class="fin" aria-live="polite"><p></p></div></div></div>`;
   }
   const msg = (t) => { $('.fin').innerHTML = `<p>${typo(t)}</p>`; };
-  function termine(bon, texte, suite) {
+  function termine(bon, texte, suite, reponses = '') {
     const bouton = '<button class="or" id="suite">Suivant</button>';
-    if (bon) gagne($('.b'), { texte: typo(texte), boutons: bouton }); else $('.fin').innerHTML = `<p><b class="rate">Regarde la réponse\u00a0!</b> ${typo(texte)}</p>${bouton}`;
+    if (bon) gagne($('.b'), { texte: typo(texte), boutons: bouton }); else perdu($('.b'), { titre: 'Regarde !', marques: reponses, texte: typo(texte), boutons: bouton });
     $('#suite').onclick = suite;
   }
   const valider = (nom) => `<div class="rang"><button class="or" id="ok">${nom}</button></div>`;
   /** Une question à choix : [texte, bon]. */
   const choix = (l) => `<div class="choix">${l.map(([t, b], i) => `<button data-c="${i}" data-b="${b ? 1 : 0}">${t}</button>`).join('')}</div>`;
   function ecouteChoix(m, texte, suite, apres) {
-    $$('.choix button').forEach((b) => (b.onclick = () => { const ok = b.dataset.b === '1'; juge(SAIT[m], ok); $$('.choix button').forEach((x) => { x.disabled = true; if (x.dataset.b === '1') x.classList.add('bon'); }); if (!ok) b.classList.add('non'); apres?.(ok); termine(ok, texte, suite); }));
+    $$('.choix button').forEach((b) => (b.onclick = () => { const ok = b.dataset.b === '1'; juge(SAIT[m], ok); $$('.choix button').forEach((x) => { x.disabled = true; if (x.dataset.b === '1') x.classList.add('bon'); }); if (!ok) b.classList.add('non'); apres?.(ok); termine(ok, texte, suite, ok ? '' : marques(b.innerHTML, $$('.choix button').find((x) => x.dataset.b === '1').innerHTML)); }));
   }
   /** Une construction à valider : au premier oubli on aide, au second on montre. */
   function construit(m, { juste, aide, texte, montre, suite }) {
     let essai = 0, clos = false;
     $('#ok').onclick = () => {
       if (clos) return; const ok = juste(); if (!essai) juge(SAIT[m], ok); essai++;
-      if (!ok && essai < 2) return msg(aide());
+      if (!ok && essai < 2) return encore($('.fin'), typo(aide().replace(/ Essaie encore\.$/, '')));
       clos = true; $('#ok').disabled = true; $('#ok').style.visibility = 'hidden'; montre(ok); termine(ok, texte(), suite);
     };
     return () => clos;
@@ -116,16 +127,9 @@ export function maths({ vue, juge: note, niveau, dire, vu, gagne }) {
   }
 
   // ------------------------------------------------------------------ heure
-  const HEURES = ['minuit', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'midi'], MINS = { 5: 'cinq', 10: 'dix', 20: 'vingt', 25: 'vingt-cinq' };
   const num = (t) => { const h = Math.floor(t / 60) % 24, m = t % 60; return m ? `${h}\u00a0h\u00a0${String(m).padStart(2, '0')}` : `${h}\u00a0h`; };
-  /** « huit heures et quart ». jour : ajoute « du matin », « de l'après-midi », « du soir ». */
-  function mots(t, jour = false) {
-    const m = t % 60, H = (Math.floor(t / 60) + (m > 30 ? 1 : 0)) % 24, nom = H === 0 ? 'minuit' : H === 12 ? 'midi' : `${HEURES[H % 12]} heure${H % 12 === 1 ? '' : 's'}`, seul = H === 0 || H === 12;
-    const q = !m ? '' : m === 15 ? ' et quart' : m === 30 ? (seul ? ' et demi' : ' et demie') : m === 45 ? ' moins le quart' : m < 30 ? ` ${MINS[m]}` : ` moins ${MINS[60 - m]}`;
-    return nom + q + (jour && !seul ? (H < 12 ? ' du matin' : H < 18 ? ' de l’après-midi' : ' du soir') : '');
-  }
-  // sur un cadran d'école, midi se lit « midi » ; on garde donc les heures de 1 à 12
-  const lire12 = (t) => mots(t % 720 < 60 ? (t % 720) + 720 : t % 720);
+  /** Le bouton qui dit l'heure comme on la dit vraiment ; vue.js écoute data-dire. Jamais avant la réponse quand il faut la lire. */
+  const voix = (phrase, nom = 'Écouter l’heure', dedans = '') => `<button class="ecoute heure" data-dire="${phrase}." aria-label="${nom}">${dedans}<span>🔊</span></button>`;
   /** Branche les deux aiguilles du cadran. Elles restent liées : la petite suit la grande. */
   function aiguilles(s, lis, change, pas = 5) {
     let quoi = null, avant = 0, brut = 0;
@@ -141,8 +145,8 @@ export function maths({ vue, juge: note, niveau, dire, vu, gagne }) {
 
   function journee() {
     let t = 495;
-    cadre('Tourne les aiguilles', `<div class="ciel"></div>${horloge(t, { minutes: true, mobile: true })}`, `<div class="dit" aria-live="polite"></div>${REGLE}`, 'jour'); $('.fin').remove();
-    const s = $('.cadran'), voir = () => { const c = MOMENTS.findLast((x) => x[0] <= t); if (t !== 495) vu(`heure:${c[2]}`); $('.ciel').innerHTML = `${ciel(t)}<p class="moment"><span>${c[1]}</span>${c[2]}</p>`; $('.dit').innerHTML = `<b>${num(t)}</b>${maj(mots(t, true))}`; tourne(s, t); };
+    cadre('Tourne les aiguilles', `<div class="ciel"></div>${horloge(t, { minutes: true, mobile: true })}`, `<div class="dit"><p aria-live="polite"></p>${voix('')}</div>${REGLE}`, 'jour'); $('.fin').remove();
+    const s = $('.cadran'), voir = () => { const c = MOMENTS.findLast((x) => x[0] <= t); if (t !== 495) vu(`heure:${c[2]}`); $('.ciel').innerHTML = `${ciel(t)}<p class="moment"><span>${c[1]}</span>${c[2]}</p>`; $('.dit p').innerHTML = `<b>${num(t)}</b>${maj(mots(t, true))}`; $('.dit .ecoute').dataset.dire = `Il est ${mots(t, true)}.`; tourne(s, t); };
     const va = (x) => { t = ((x % 1440) + 1440) % 1440; voir(); }; aiguilles(s, () => t, (x) => va(x)); $$('[data-k]').forEach((b) => (b.onclick = () => va(t + +b.dataset.k))); voir();
   }
   const heureAuHasard = (N) => (ent(1, 12) % 12) * 60 + (N === 0 ? 0 : N === 1 ? de([0, 30, 30]) : N === 2 ? de([15, 30, 45, 15, 45]) : N === 3 ? de([5, 10, 20, 25, 35, 15, 45]) : de([5, 20, 25, 35, 40, 50, 55]));
@@ -155,16 +159,16 @@ export function maths({ vue, juge: note, niveau, dire, vu, gagne }) {
     if (m > 30) ajoute(t + 60); else ajoute(t - 60); if (N >= 1) ajoute(h * 60 + ((60 - m) % 60)); for (let i = 0; faux.size < 3 && i < 30; i++) ajoute(N === 0 ? ent(0, 11) * 60 : h * 60 + de([0, 15, 30, 45]) + de([0, 60]));
     const mot = N >= 3 && Math.random() < .5, nom = (x) => (mot ? maj(lire12(x)) : num12(x));
     sur(cleH(t)); cadre('Quelle heure est-il ?', horloge(t), choix(melange([[nom(t), 1], ...[...faux].slice(0, 3).map((x) => [nom(x), 0])])).replace(/vingt-cinq/g, '<span style="white-space:nowrap">vingt-cinq</span>')); msg('La petite aiguille bleue montre l’heure. La grande, les minutes.');
-    ecouteChoix('heure', `${num12(t)}, c’est ${lire12(t)}.${m ? ` La grande aiguille est sur le ${m / 5} : ${m} minutes.` : ' La grande aiguille est sur le 12.'}`, lireHeure);
+    ecouteChoix('heure', `${num12(t)}, c’est ${lire12(t)}.${m ? ` Grande aiguille sur le ${m / 5} : ${m} minutes.` : ' Grande aiguille sur le 12.'}`, lireHeure, () => $('.d').insertAdjacentHTML('beforeend', voix(`Il est ${lire12(t)}`)));
   }
   function regler() {
     const N = niveau(SAIT.heure), b = nouveau(() => heureAuHasard(N)); let t = ((b + de([2, 3, 4, 8, 9]) * 60) - (b % 60) + 720) % 720;
-    sur(cleH(b)); cadre(`Mets l’horloge à ${N >= 2 && Math.random() < .5 ? lire12(b) : num12(b)}`, horloge(t, { mobile: true, minutes: N < 3 }), REGLE + valider('C’est l’heure !')); msg('Tourne les aiguilles avec le doigt, ou touche les boutons.');
+    sur(cleH(b)); cadre(`<span class="qv"><span>Mets l’horloge à ${N >= 2 && Math.random() < .5 ? lire12(b) : num12(b)}</span> ${voix(`Mets l’horloge à ${lire12(b)}`, 'Écouter la consigne')}</span>`, horloge(t, { mobile: true, minutes: N < 3 }), REGLE + valider('C’est l’heure !')); msg('Tourne les aiguilles avec le doigt, ou touche les boutons.');
     const s = $('.cadran'), va = (x) => { if (clos()) return; t = ((x % 720) + 720) % 720; tourne(s, t); };
     const clos = construit('heure', {
       juste: () => t === b,
       aide: () => t % 60 !== b % 60 ? `Regarde la grande aiguille. Chaque chiffre vaut 5 minutes : ${b % 60 ? `le ${b % 60 / 5} vaut ${b % 60} minutes` : 'sur le 12, l’heure est pile'}. Essaie encore.` : `Les minutes sont bonnes. Regarde la petite aiguille bleue : elle montre l’heure. Essaie encore.`,
-      texte: () => `${num12(b)}, c’est ${lire12(b)}.${b % 60 ? ` La petite aiguille est entre le ${Math.floor(b / 60) || 12} et le ${Math.floor(b / 60) + 1}.` : ''}`, montre: () => { tourne(s, b); s.style.pointerEvents = 'none'; $$('[data-k]').forEach((x) => (x.disabled = true)); }, suite: regler,
+      texte: () => `${num12(b)}, c’est ${lire12(b)}.${b % 60 ? ` Petite aiguille entre le ${Math.floor(b / 60) || 12} et le ${Math.floor(b / 60) + 1}.` : ''}`, montre: () => { tourne(s, b); s.style.pointerEvents = 'none'; $$('[data-k]').forEach((x) => (x.disabled = true)); }, suite: regler,
     });
     aiguilles(s, () => t, va); $$('[data-k]').forEach((x) => (x.onclick = () => va(t + +x.dataset.k)));
   }
@@ -173,7 +177,7 @@ export function maths({ vue, juge: note, niveau, dire, vu, gagne }) {
     const N = niveau(SAIT.heure), [a, d] = nouveau(() => N === 0 ? [ent(9, 16) * 60, ent(1, 3) * 60] : N === 1 ? de([[ent(9, 17) * 60 + 30, ent(1, 3) * 60], [ent(9, 17) * 60, de([30, 90])]]) : N === 2 ? [ent(9, 17) * 60 + de([0, 15, 30]), de([15, 30, 45, 75, 90])] : N === 3 ? [ent(9, 17) * 60 + de([30, 40, 45, 50]), de([20, 25, 35, 40, 50])] : [ent(9, 17) * 60 + de([20, 35, 40, 50, 55]), de([75, 85, 95, 110, 130, 145])]);
     const f = a + d, quoi = de(d <= 30 ? ['Le goûter', 'Le dessin animé'] : d <= 75 ? ['Le match de foot', 'La leçon de musique'] : d <= 150 ? ['Le film', 'La balade à vélo'] : ['Le voyage en train', 'La sortie au musée']);
     const faux = new Set(); const plus = (x) => { if (x > 0 && x !== d) faux.add(x); }; if (N >= 2) plus(Math.abs((f % 60) - (a % 60)) + (f % 60 < a % 60 ? 60 : 0)); melange(N < 2 ? [d + 60, d - 60, d + 30, d - 30, d + 120] : [d + 60, d + 10, d - 10, d + 15, d - 5, d + 30]).forEach(plus);
-    sur('heure:durer'); cadre(`${quoi} : combien de temps ?`, `<div class="deux">${[['Début', a], ['Fin', f]].map(([n, t]) => `<figure>${horloge(t)}<figcaption><small>${n}</small> ${num(t)}</figcaption></figure>`).join('')}</div>`, choix(melange([[duree(d), 1], ...[...faux].slice(0, 3).map((x) => [duree(x), 0])])));
+    sur('heure:durer'); cadre(`${quoi} : combien de temps ?`, `<div class="deux">${[['Début', a], ['Fin', f]].map(([n, t]) => `<figure>${horloge(t)}<figcaption>${voix(mots(t, true), `${n} : ${num(t)}. Écouter l’heure`, `<small>${n}</small> <b>${num(t)}</b> `)}</figcaption></figure>`).join('')}</div>`, choix(melange([[duree(d), 1], ...[...faux].slice(0, 3).map((x) => [duree(x), 0])])));
     const pas = []; let t = a; if (t % 60 && Math.ceil(t / 60) * 60 <= f) { const u = Math.ceil(t / 60) * 60; pas.push([u, u - t]); t = u; } if (f - t >= 60) { const u = t + Math.floor((f - t) / 60) * 60; pas.push([u, u - t]); t = u; } if (t < f) pas.push([f, f - t]);
     const texte = (a % 60 === f % 60 || pas.length === 1) ? `De ${num(a)} à ${num(f)}, il y a ${duree(d)}.` : `De ${num(a)}${pas.map(([u, k], i) => `${i ? ', puis' : ''} à ${num(u)} : ${duree(k)}`).join('')}. En tout : ${duree(d)}.`;
     msg('Pars du début, et avance jusqu’à la fin.'); ecouteChoix('heure', texte, durer);
