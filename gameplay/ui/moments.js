@@ -1,5 +1,6 @@
 import { MomentScene } from './MomentScene.js';
 import { currentGoal } from './Hud.js';
+import { meansOf } from '../restart.js';
 import { Chest } from '../objects/objects.js';
 
 // Les écrans de victoire, à partir de ce qui vient d'arriver dans la partie. Réglage du jeu :
@@ -24,12 +25,12 @@ export function treasureMoment(adv, item, onDone = null) {
   const stone = stones.find((k) => item === `stone_${k}`);
   const base = { pic: `moments/${item}`, icon: adv.itemIcon(item), name: cap(adv.itemName(item)), onDone };
   if (stone) {
-    const got = stones.filter((k) => k === stone || adv.state.count(`stone_${k}`) > 0);
+    const got = stones.filter((k) => k === stone || meansOf(adv.state).count(`stone_${k}`) > 0);
     const left = stones.length - got.length;
     const text = left ? `Tu as ${got.length} pierre${got.length > 1 ? 's' : ''} sur ${stones.length} !` : `Tu as les ${stones.length} pierres !`;
     return new MomentScene(adv, { ...base, title: 'Pierre magique !', tone: 'stone', stones: got, allStones: stones, text, sound: 'moment_stone' });
   }
-  return new MomentScene(adv, { ...base, title: 'Trésor trouvé !', tone: 'gold', text: def.description ?? '', next: def.quest && !def.tool ? nextGoal(adv) : '', sound: 'moment_treasure' });
+  return new MomentScene(adv, { ...base, title: 'Trésor trouvé !', tone: 'gold', text: item === 'heart_container' && adv.sameHeart ? 'Tu avais déjà ce cœur : ta vie est remplie !' : (def.description ?? ''), next: def.quest && !def.tool ? nextGoal(adv) : '', sound: 'moment_treasure' });
 }
 
 export function bossMoment(adv, { sprite, text }) {

@@ -1,4 +1,5 @@
 import { check } from './conditions.js';
+import { gainHeart } from '../restart.js';
 
 // LANGAGE D'ACTIONS — décrit "ce qui se passe" (dialogues de PNJ, récompenses de quêtes,
 // coffres, déclencheurs...). Une liste d'actions s'exécute dans l'ordre ; les dialogues
@@ -86,7 +87,7 @@ function exec(a, ctx, next) {
   else if ('setCounter' in a) s.setCounter(a.setCounter, a.value ?? 0);
   else if ('startQuest' in a) ctx.quests.start(a.startQuest);
   else if ('heal' in a) s.heal(a.heal === 'full' ? s.maxHp : a.heal);
-  else if ('maxHp' in a) s.setMaxHp(s.maxHp + a.maxHp, true);
+  else if ('maxHp' in a) gainHeart(s, a.maxHp);
   else if ('sound' in a) ctx.game?.audio.play(a.sound);
   else if ('toast' in a) ctx.toast(a.toast);
   else if ('travel' in a) ctx.travel(a.travel); // { to: carte, at: [x, y], facing }

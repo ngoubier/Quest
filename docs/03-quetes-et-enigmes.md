@@ -9,7 +9,7 @@
 |---|---|---|
 | Arme secondaire | Pas pour l'instant | — |
 | Vie | 3 cœurs au départ | ✓ (+1 cœur : quête principale ou boutique) |
-| Monstres | Vaincus pour de bon, **sauf si on repart de l'entrée après une défaite**, ou si on les fait revenir une fois le boss vaincu (carte du royaume) | ✓ |
+| Monstres | Vaincus pour de bon, **sauf si on repart de l'entrée après une défaite**, si on les fait revenir une fois le boss vaincu, ou si on recommence leur monde (carte du royaume) | ✓ |
 | Défaite | **On repart de l'entrée du niveau, sans rien perdre** | ✓ « Repartir de l’entrée » |
 | Énigmes | **Questions scolaires selon l'âge**, posées par des PNJ, pour gagner objets ou argent | ✓ |
 | Économie | L'argent sert à acheter chez des marchands | ✓ boutique |
