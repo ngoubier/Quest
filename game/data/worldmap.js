@@ -32,7 +32,7 @@ export const WORLD_NODES = [
   { id: 'marees', boss: 'kraken_defeated', label: '7 · Les Abysses de Corail (Pierre des Marées)', kind: 'stone', tall: [0.18, 0.645], wide: [0.14, 0.72], sign: ['Abysses', 'de Corail'], region: 'marees', open: null, mapId: 'marees', at: [20, 22], facing: 'up' },
   { id: 'volcan', boss: 'morgor_defeated', label: '8 · Le Volcan Noir (château de Morgor)', kind: 'final', tall: [0.5, 0.565], wide: [0.5, 0.6], sign: ['Volcan Noir'], color: '#ff5a1a', open: ALL_STONES, closedText: 'Fermé : il faut les 6 pierres.', mapId: 'volcan', at: [20, 22], facing: 'up', openText: 'Le château de Morgor est ouvert', done: 'alia_free', doneText: 'Alia est libre ✓' },
 ].map((n) => ({ ...n, name: n.label.replace(/^\d · | \(.*\)$/g, '') })) // nom court, pour le journal des quêtes
-  .map((n) => (n.region ? { ...n, color: STONE_COLORS[n.region][0], done: { item: `stone_${n.region}` }, openText: `${n.label.match(/\((.*)\)/)[1]} à trouver`, doneText: `${n.label.match(/\((.*)\)/)[1]} trouvée ✓` } : n));
+  .map((n) => (n.region ? { ...n, color: STONE_COLORS[n.region][0], done: { item: `stone_${n.region}` }, openText: `${n.label.match(/\((.*)\)/)[1]} à trouver`, doneText: `${n.label.match(/\((.*)\)/)[1]} trouvée ✓`, againText: 'Monde recommencé, pierre gardée' } : n));
 
 const foundStones = (state) => new Set(STONES.filter((k) => state.count(`stone_${k}`) > 0));
 
@@ -92,6 +92,30 @@ export const SYLVE_MAP = {
     const ts = cfg.tileSize ?? 16;
     return !hero || hero.y >= 18 * ts ? 'sylve' : 'sy_ecole'; // au sud ou au nord de la rivière
   },
+};
+
+// Recommencer un monde du royaume (gameplay/restart.js) : ce que le héros garde, et ce que la fenêtre lui dit.
+const LAST = { prebois: 'Ta carte du royaume', givre: 'Ton bâton de feu et ta pierre', seve: 'Ton arc et ta pierre', aurore: 'Ton boomerang et ta pierre', temps: 'Tes bombes et ta pierre', soleil: 'Ta pelle et ta pierre', marees: 'Ton trident et ta pierre', volcan: 'Ton armure et le Cœur d’Iris' };
+const BOSS = { prebois: 'le Roi Gluant', givre: 'le Yéti', seve: 'Ronce-Noire', aurore: 'le Chef des Masques', temps: 'le Minotaure', soleil: 'le Ver des Dunes', marees: 'le Kraken', volcan: 'Morgor' };
+export const RESTART = {
+  keep: ['diploma_1', 'diploma_2', 'diploma_3'], // l'école ne recommence pas
+  also: { volcan: ['game_finished'] }, // la fête de la fin, à revoir
+  gates: ['world_open'],
+  lasting: ['royal_map', 'treasure_map', 'fire_staff', 'bow', 'boomerang', 'shovel', 'trident', 'diving_suit', 'iris_heart', ...STONES.map((k) => `stone_${k}`)],
+  stay: ['bomb', 'iris_armor', 'iris_helmet', 'iris_plate', 'iris_shield'],
+  text: (n) => ({
+    back: [
+      { icon: 'scroll', text: 'Les quêtes et les énigmes' },
+      { icon: 'chest', text: 'Les coffres et les portes fermées' },
+      { icon: 'sword', text: `Les monstres et ${BOSS[n.id]}` },
+    ],
+    keep: [
+      { icon: 'star', text: LAST[n.id] },
+      { icon: 'heart', text: 'Tes cœurs, tes euros et ton sac' },
+      { icon: 'castle', text: 'Tous les autres mondes' },
+    ],
+    note: n.id === 'volcan' ? 'Alia sera de nouveau prisonnière.' : null,
+  }),
 };
 
 /** Un monde par son nom : { name, open… } (les mondes du royaume, et Sylvelune). */

@@ -111,7 +111,10 @@ export class QuestSystem {
     const { ctx } = this;
     const said = [];
     const quiet = Object.create(ctx, { toast: { value: (t) => said.push(t) } }); // garde les accès directs du contexte (state, quests)
-    runActions(d.rewards, ctx.questDone ? quiet : ctx);
+    const life = this.state.maxHp;
+    runActions(d.rewards, quiet);
+    // monde recommencé : ce cœur avait déjà été gagné
+    if (this.state.maxHp === life) said.forEach((t, i) => (said[i] = t.replace(/Ta vie maximale augmente ?[.!]/, 'Ta vie est remplie !')));
     if (ctx.questDone?.({ id: d.id, title: d.title, reward: said.join(' ') })) return;
     ctx.toast?.(`Quête terminée : ${d.title}`);
     ctx.game?.audio.play('quest_done');

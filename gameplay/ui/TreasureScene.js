@@ -25,7 +25,7 @@ export class TreasureScene extends Scene {
 
   /** Un monde pas encore ouvert garde ses indices. */
   open(world) {
-    return this.adv.cfg.hidden.isOpen?.(world, this.adv.state) ?? true;
+    return this.adv.cfg.hidden.isOpen?.(world, this.adv.means) ?? true;
   }
 
   update() {
