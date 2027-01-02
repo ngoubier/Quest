@@ -1,9 +1,10 @@
 // DÉCOUVRIR LE MONDE, dans le mode Apprendre : le corps humain, l'espace, les animaux, la rue à cinq époques.
 // Textes : content/apprendre/decouvrir.js. `decouvrir` renvoie { PAGES, quitte } ; les pages s'ajoutent à celles de vue.js.
-import { ANIMAUX, ASTRES, CHOSES, EPOQUES, GROUPES, INTRUS, MUSCLES, ORGANES, PHOTOS_ANIMAUX, PLANETES, QUESTIONS, SQUELETTE, TAILLE, TARTINE } from '../../content/apprendre/decouvrir.js';
+import { ANIMAUX, ASTRES, CHOSES, EPOQUES, GROUPES, INTRUS, MUSCLES, ORGANES, OXYGENE, OXYGENE_COURSE, PHOTOS_ANIMAUX, PLANETES, QUESTIONS, SQUELETTE, TAILLE, TARTINE } from '../../content/apprendre/decouvrir.js';
 import { RUE } from '../../content/apprendre/rue.js';
 import { COUCHES, mannequin } from './corps.js';
 import { planete } from './planete.js';
+import { tableau } from './sang.js';
 
 const IMG = new URL('../img/apprendre/decouvrir/', import.meta.url).href;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), maj = (s) => s[0].toUpperCase() + s.slice(1);
@@ -20,7 +21,7 @@ export function decouvrir({ racine, vue, etat, vu, juge }) {
   // ---------------------------------------------------------------- écrans de choix
   const tuile = (href, art, nom, txt = '', cl = '') => `<button class="tuile ${cl}" data-va="${href}"><span class="art ${art[2] ?? ''}" ${art[1]}>${art[0]}</span><b>${nom}</b>${txt ? `<small>${txt}</small>` : ''}</button>`;
   const NUIT = 'style="background:radial-gradient(120% 120% at 30% 20%,#27498a,#0c1c3c)"', im = (s, h = '') => `<img src="${IMG}${s}" alt="" ${h}>`;
-  const corpsArt = (c, y, z) => [`<svg viewBox="${c === 'org' ? '230 330 430 300' : `140 ${y} 600 ${z}`}" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">${c === 'org' ? ['poumons', 'coeur', 'foie', 'estomac'].map((k) => `<image href="${IMG}corps/o_${k}.webp" x="${ORGANES[k].b[0]}" y="${ORGANES[k].b[1]}"/>`).join('') : `<image href="${IMG}corps/${c}0.webp"/>`}</svg>`, 'style="background:#dbe8fb"'];
+  const corpsArt = (c, boite, organes) => [`<svg viewBox="${boite}" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">${organes ? organes.map((k) => `<image href="${IMG}corps/o_${k}.webp" x="${ORGANES[k].b[0]}" y="${ORGANES[k].b[1]}"/>`).join('') : `<image href="${IMG}corps/${c}0.webp"/>`}</svg>`, 'style="background:#dbe8fb"'];
   const ART = {
     corps: () => [`<svg viewBox="150 20 1310 560" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><image href="${IMG}corps/mus0.webp" x="-60"/><image href="${IMG}corps/os0.webp" x="560"/></svg>`, 'style="background:#dbe8fb"'],
     espace: () => [im('espace/s_saturne.webp') + im('espace/s_terre.webp', 'style="height:48px"'), NUIT],
@@ -28,7 +29,7 @@ export function decouvrir({ racine, vue, etat, vu, juge }) {
     rue: () => [`<svg viewBox="20 30 360 270" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">${RUE.defs}${RUE.E[1]}</svg>`, ''],
   };
   const MENUS = {
-    corps: ['Le corps humain', [['corps:explorer', ART.corps, 'Explorer', 'De la peau jusqu’aux os.', 'grande'], ['corps:tartine', () => corpsArt('org'), 'Le voyage d’une tartine'], ['corps:trouve', () => corpsArt('os', 20, 420), 'Où est-ce ?']]],
+    corps: ['Le corps humain', [['corps:explorer', ART.corps, 'Explorer', 'De la peau jusqu’aux os.', 'grande'], ['corps:oxygene', () => corpsArt('org', '262 290 354 300', ['poumons', 'trachee', 'coeur']), 'Le voyage de l’oxygène'], ['corps:tartine', () => corpsArt('org', '240 575 390 330', ['foie', 'estomac', 'grele', 'colon']), 'Le voyage d’une tartine'], ['corps:trouve', () => corpsArt('os', '140 20 600 420'), 'Où est-ce ?', 'Trouve les os, les muscles et les organes.', 'grande']]],
     espace: ['L’espace', [['espace:voyage', ART.espace, 'Le voyage', 'De planète en planète.', 'grande'], ['espace:tailles', () => [im('espace/s_jupiter.webp') + im('espace/s_terre.webp', 'style="height:12px"'), NUIT], 'Les tailles'], ['espace:ordre', () => [['mercure', 'venus', 'terre'].map((k) => im(`espace/s_${k}.webp`, 'style="height:38px"')).join(''), NUIT], 'Dans l’ordre']]],
     animaux: ['Les animaux', [['animaux:arbre', () => [im('animaux/rainette.webp'), '', 'large'], 'L’arbre des animaux', 'Des poils, des plumes, six pattes…', 'grande'], ['animaux:ranger', () => [im('animaux/ornithorynque.webp'), '', 'large'], 'À ranger'], ['animaux:qui', () => [im('animaux/lion.webp', 'style="object-position:50% 25%"'), '', 'large'], 'Qui est-ce ?']]],
     rue: ['La rue à travers le temps', [['rue:promenade', ART.rue, 'La promenade', 'La même rue, à cinq époques.', 'grande'], ['rue:intrus', () => [`<svg viewBox="-40 -40 80 50">${RUE.I.velo[3]}</svg>`, 'style="background:#f3dfb4"'], 'L’intrus', 'Un objet s’est trompé d’époque.', 'grande']]],
@@ -87,6 +88,19 @@ export function decouvrir({ racine, vue, etat, vu, juge }) {
       pose(N, `${note(nom, '', txt)}<div class="rangee">${bouton('suite', i ? der ? 'Recommencer' : 'La suite' : 'Avaler !')}</div>`);
       $('#suite').onclick = () => { i = der ? 0 : i + 1; etape(); };
       t0 = performance.now(); const moi = i, duree = 500 + pts.length * 480, va_ = (t) => { if (stop || moi !== i) return; const k = Math.max(0, Math.min(1, (t - t0) / duree)); m.trajet(org, pts, k, i < 2 ? PAIN : i === 4 && k > .7 ? '💩' : i === 2 ? '🥣' : '✨'); if (k < 1) requestAnimationFrame(va_); }; requestAnimationFrame(va_);
+    }
+    etape();
+  }
+
+  function oxygene() {
+    pageCorps(''); $('.outils').outerHTML = '<p class="legende"><span><i></i>oxygène</span><span><i class="gris"></i>gaz carbonique</span></p>';
+    const N = $('.note'), m = mannequin($('.scene'), () => {}, sansImage), calme = matchMedia('(prefers-reduced-motion:reduce)').matches; m.place('org'); let i = 0;
+    const MONTRE = { 0: 'trachee', 1: 'poumons', 2: 'coeur', 3: 'cerveau' };
+    function etape() {
+      const d = tableau(i, calme), der = i === OXYGENE.length - 1; m.calque(d); if (MONTRE[i]) vu('corps:org' + MONTRE[i]);
+      const ecrit = ([nom, txt]) => { pose(N, `${note(nom, '', txt)}<div class="rangee">${der ? bouton('cours', d.vite > 1 ? 'Repose-toi' : 'Cours !') + bouton('suite', 'Recommencer', '') : bouton('suite', 'La suite')}</div>`);
+        $('#suite').onclick = () => { i = der ? 0 : i + 1; etape(); }; if (der) $('#cours').onclick = () => { d.vite = d.vite > 1 ? 1 : 2.2; ecrit(d.vite > 1 ? OXYGENE_COURSE : OXYGENE[i]); }; };
+      ecrit(OXYGENE[i]);
     }
     etape();
   }
@@ -184,7 +198,7 @@ export function decouvrir({ racine, vue, etat, vu, juge }) {
 
   // ---------------------------------------------------------------- pages : [titre, dessiner]
   const PAGES = { ...Object.fromEntries(Object.entries(MENUS).map(([k, m]) => [k, [m[0], menu(k)]])),
-    'corps:explorer': ['Le corps humain', () => explorer()], 'corps:trouve': ['Où est-ce ?', trouve], 'corps:tartine': ['Le voyage d’une tartine', tartine],
+    'corps:explorer': ['Le corps humain', () => explorer()], 'corps:trouve': ['Où est-ce ?', trouve], 'corps:oxygene': ['Le voyage de l’oxygène', oxygene], 'corps:tartine': ['Le voyage d’une tartine', tartine],
     'espace:voyage': ['Le voyage', voyage], 'espace:tailles': ['Les tailles', tailles], 'espace:ordre': ['Dans l’ordre', ordre],
     'animaux:arbre': ['L’arbre des animaux', arbre], 'animaux:ranger': ['À ranger', ranger], 'animaux:qui': ['Qui est-ce ?', qui], ...Object.fromEntries(Object.keys(GROUPES).map((k) => ['animaux:' + k, [GROUPES[k].nom, groupe(k)]])),
     'rue:promenade': ['La rue', promenade], 'rue:intrus': ['L’intrus', intrus] };

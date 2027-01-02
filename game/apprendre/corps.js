@@ -10,10 +10,10 @@ export const COUCHES = { peau: ['Peau', PEAU], mus: ['Muscles', MUSCLES], org: [
 /** Le mannequin dans une scène. Renvoie de quoi le commander. */
 export function mannequin(scene, touche, absent = () => {}) {
   const cv = document.createElement('canvas'); scene.prepend(cv); const x = cv.getContext('2d');
-  let w = 1, h = 1, dpr = 1, couche = 'peau', dos = 0, v = { s: .2, x: 0, y: 0 }, but = null, choix = null, teinte = '#ffc53d', ote = new Set(), I = {}, R = null, avant = null, wipe = 1, surim = {}, mie = null, mort = false, aide = null;
+  let w = 1, h = 1, dpr = 1, couche = 'peau', dos = 0, v = { s: .2, x: 0, y: 0 }, but = null, choix = null, teinte = '#ffc53d', ote = new Set(), I = {}, R = null, avant = null, wipe = 1, surim = {}, mie = null, mort = false, aide = null, calque = null;
   const W = 878, H = 2100;
   const cadre = (x0, y0, x1, y1) => { const s = Math.min(w / (x1 - x0), h / (y1 - y0)); return { s, x: w / 2 - (x0 + x1) / 2 * s, y: h / 2 - (y0 + y1) / 2 * s }; };
-  const entier = () => couche === 'org' ? cadre(190, 0, 690, 1075) : cadre(20, -10, 858, 2090);
+  const entier = () => calque ? cadre(...calque.boite) : couche === 'org' ? cadre(190, 0, 690, 1075) : cadre(20, -10, 858, 2090);
   const borne = (q) => { const m = entier().s; q.s = Math.max(m, Math.min(q.s, m * 9)); q.x = Math.min(w * .5 - 60 * q.s, Math.max(w * .5 - (W - 60) * q.s, q.x)); q.y = Math.min(h * .5 - 20 * q.s, Math.max(h * .5 - (H - 20) * q.s, q.y)); return q; };
   const nomR = (px, py, val) => couche === 'peau' && val === 2 ? (!dos && px > 417 && px < 462 && py > 158 && py < 206 ? 20 : py > 985 && py < 1230 && (px < 205 || px > 672) ? 21 : 2) : couche === 'os' && val === 16 ? 2 : val;
   // la région choisie est peinte en jaune par-dessus
@@ -22,6 +22,7 @@ export function mannequin(scene, touche, absent = () => {}) {
   function corps(c) {
     if (c === 'org') {
       if (!I.peau0 || !I.os0) return; x.globalAlpha = .2; x.drawImage(I.peau0, 0, 0); x.globalAlpha = .16; x.drawImage(I.os0, 0, 0); x.globalAlpha = 1;
+      if (calque) { if (I.o_cerveau) calque.dessine(x, performance.now(), I, 1 / v.s); return; }
       for (const k of ordre) { if (ote.has(k) || !I['o_' + k]) continue; const b = ORGANES[k].b; x.globalAlpha = choix && mie && choix !== k ? .3 : 1; if (choix === k || aide === k) { x.shadowColor = teinte; x.shadowBlur = 22 * dpr; } x.drawImage(I['o_' + k], b[0], b[1]); if (choix === k || aide === k) { x.drawImage(I['o_' + k], b[0], b[1]); x.shadowBlur = 0; } x.globalAlpha = 1; }
       if (mie) { const [a, b] = mie; x.strokeStyle = '#ffd65a'; x.lineWidth = 9; x.setLineDash([2, 16]); x.lineCap = 'round'; x.beginPath(); mie[2].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p)); x.stroke(); x.setLineDash([]); x.fillStyle = '#fff'; x.beginPath(); x.arc(a, b, 27, 0, 7); x.fill(); x.font = '36px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000'; x.fillText(mie[3], a, b + 2); }
     } else { const i = I[c + dos]; if (i) x.drawImage(i, 0, 0); if (c === couche && R) { if (choix) x.drawImage(peint(choix, teinte), 0, 0, W, H); if (aide) x.drawImage(peint(aide, '#ffc53d'), 0, 0, W, H); } }
@@ -37,6 +38,7 @@ export function mannequin(scene, touche, absent = () => {}) {
     if (mort || !cv.isConnected) { mort = true; return; } const dt = Math.min(50, t - tps); tps = t; let encore = false;
     if (but) { const k = 1 - Math.pow(.004, dt / 350); for (const c of ['s', 'x', 'y']) v[c] += (but[c] - v[c]) * k; if (Math.abs(but.s - v.s) < .002 * but.s && Math.abs(but.x - v.x) + Math.abs(but.y - v.y) < .6) { v = but; but = null; } else encore = true; }
     if (wipe < 1) { wipe = Math.min(1, wipe + dt / 750); encore = true; }
+    if (calque) encore = true;
     dessine(); if (encore) requestAnimationFrame(pas); else anime = false;
   }
   const bouge = () => { if (!anime) { anime = true; tps = performance.now(); requestAnimationFrame(pas); } };
@@ -80,6 +82,8 @@ export function mannequin(scene, touche, absent = () => {}) {
     ote(k) { ote.add(k); choix = null; bouge(); }, remet() { ote.clear(); bouge(); }, get otes() { return ote.size; },
     zoom(f) { but = zoomA(f, w / 2, h / 2); bouge(); }, entier() { but = entier(); bouge(); },
     trajet(org, l, t, dessin = '🍞') { choix = org || null; teinte = '#ffc53d'; const n = l.length - 1, q = Math.min(n, t * n), i = Math.min(n ? n - 1 : 0, Math.floor(q)), a = l[i], b = l[i + 1] ?? a; mie = [a[0] + (b[0] - a[0]) * (q - i), a[1] + (b[1] - a[1]) * (q - i), l, dessin]; bouge(); },
+    /** Remplace les organes par un dessin animé : { boite: la partie montrée, dessine(x, t, images, u) }. */
+    calque(c) { calque = c; c.place = Object.fromEntries(ordre.map((k) => [k, ORGANES[k].b])); cv.style.pointerEvents = 'none'; but = entier(); bouge(); },
     // pour les essais : le point de l'écran où se trouve une région
     ou(n) { const r = cv.getBoundingClientRect(); for (let y = 6; y < h; y += 3) for (let a = 6; a < w; a += 3) if (lit((a - v.x) / v.s, (y - v.y) / v.s) == n) return [r.left + a, r.top + y]; return null; }, pret: () => couche === 'org' ? !!I.o_cerveau && !but : !!R && !but,
   });

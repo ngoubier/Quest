@@ -186,6 +186,12 @@ test('Apprendre : une partie d’avant les maths reçoit leurs niveaux, d’apr�
 
 const grande = (f) => existsSync(new URL(`../game/img/apprendre/decouvrir/${f}`, import.meta.url));
 
+test('Le voyage de l’oxygène : un texte court et un dessin pour chaque étape', async () => {
+  const { tableau } = await import('../game/apprendre/sang.js');
+  assert.equal(M.OXYGENE.length, 8);
+  M.OXYGENE.forEach(([titre, texte], i) => { assert.ok(titre && texte.length < 135, titre); assert.equal(tableau(i).boite.length, 4, titre); });
+  assert.equal(tableau(8).boite, undefined, 'pas de dessin sans texte');
+});
 test('Découvrir : chaque partie du corps a son nom, son rôle, son texte, et chaque image existe', () => {
   for (const c of [M.PEAU, M.MUSCLES, M.SQUELETTE, Object.fromEntries(Object.entries(M.ORGANES).map(([k, o]) => [k, o.t]))]) for (const [k, t] of Object.entries(c)) assert.ok(t[0] && t[1] && t[2].length <= 135 && t[3] >= 0 && t[3] <= 4, k);
   for (const k of Object.keys(M.ORGANES)) assert.ok(grande(`corps/o_${k}.webp`), k);
