@@ -512,7 +512,7 @@ aussi en haute définition sur PC).
   regardent le soleil (vers le haut). Les 4 ouvrent la grille du **temple enfoui**.
 - **Temple** (2 salles) : chasser les momies ouvre la seconde, où sont la **pelle** et un trésor enterré.
 - **Pelle** (`hero.dig()`) : creuse la case devant (propriété de tuile `diggable`) ; les objets enterrés réagissent
-  avec `onDig()` : trésors (`buried`, un petit reflet brille de temps en temps), **tambours** (`drum` avec `buried`).
+  avec `onDig()` : trésors (`buried`, une croix tracée dans le sable dit où creuser), **tambours** (`drum` avec `buried`).
   Ailleurs, on trouve parfois une pièce.
 - **Sables mouvants** (propriété `quicksand`) : on avance lentement et on s'enfonce ; au bout de 1,6 s, on est
   ramené au dernier endroit sûr avec un demi-cœur en moins.

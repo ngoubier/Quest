@@ -44,21 +44,18 @@ const ART = {
   tr_casque: '......rr....|....rrrrr...|...rrsssrr..|..rssssssS..|..swssssssS.|..swssssssS.|..sddddddddS|..ssssssssS.|..sdsdsdsdS.|..ssssssssS.|...sssssSS..|....SSSSS...',
 };
 
-const MOUND = { '': ['#8a5a2c', '#a8743c', '#5e3a18'], snow: ['#dcecfa', '#ffffff', '#9ab4d0'], sand: ['#d8a850', '#f2cc7a', '#a87a30'], ash: ['#6a6068', '#8a8088', '#3a3238'] };
+const MOUND = { '': ['#8a5a2c', '#a8743c', '#5e3a18', '#33200e'], snow: ['#c4d6ea', '#ffffff', '#9ab4d0', '#35506e'], sand: ['#d8a850', '#f2cc7a', '#a87a30', '#5c3f14'], ash: ['#6a6068', '#8a8088', '#3a3238', '#1c171b'] };
 const LEAVES = { '': ['#2f8a34', '#5cc04a', '#1c5a24'], dry: ['#a8803a', '#d0a85a', '#6e4e1e'], weed: ['#1f8a6a', '#4ac49a', '#0f5a48'] };
 
 const COVERS = {
   mound: (c, look) => {
-    const [mid, light, dark] = MOUND[look];
-    P(c, 2, 12, 12, 2, dark);
-    P(c, 2, 9, 12, 3, mid);
-    P(c, 4, 7, 8, 2, mid);
-    P(c, 5, 7, 5, 1, light);
-    P(c, 3, 9, 3, 1, light);
-    P(c, 10, 10, 2, 1, dark);
-    P(c, 6, 11, 2, 1, light);
-    // une croix, comme sur une carte au trésor
-    for (const [x, y] of [[6, 8], [7, 9], [8, 10], [8, 8], [6, 10]]) P(c, x, y, 1, 1, '#e03a2a');
+    const [mid, light, dark, hole] = MOUND[look];
+    // à plat, et une croix tracée dedans : « creuse ici »
+    P(c, 3, 3, 10, 11, dark);
+    P(c, 1, 5, 14, 7, dark);
+    P(c, 3, 3, 10, 10, mid);
+    P(c, 1, 5, 14, 6, mid);
+    for (let i = 0; i < 7; i++) for (const x of [4 + i, 10 - i]) P(c, x, 5 + i, 2, 1, light), P(c, x, 4 + i, 2, 1, hole);
   },
   leaves: (c, look) => {
     const [mid, light, dark] = LEAVES[look];

@@ -54,7 +54,7 @@ export const SOLEIL_QUESTS = [
         done: DRUMS,
         hints: [
           'Dans la tempête, suis les poteaux à lanterne : à côté, ce sont des sables mouvants !',
-          'Sur la grande dune, un petit reflet brille parfois sur le sable : creuse là ({b:item}), puis frappe le tambour.',
+          'Sur la grande dune, des croix sont tracées dans le sable : creuse là ({b:item}), puis frappe le tambour.',
         ],
       },
       {
@@ -367,7 +367,7 @@ export const SOLEIL_MAPS = {
       E: on(snake, S),
       X: on(scorpion, S),
       Y: on(vulture, S),
-      // Trésors enterrés : on les voit sur la carte au trésor (et un petit reflet brille parfois).
+      // Trésors enterrés : on les voit sur la carte au trésor et une croix les montre dans le sable.
       b: { type: 'buried', tile: S, item: 'coin', count: 10, onMap: true },
       B: { type: 'buried', tile: S, item: 'heart_container', onMap: true },
       j: { type: 'pickup', tile: S, item: 'heart' },
@@ -431,7 +431,7 @@ export const SOLEIL_MAPS = {
       1: { type: 'drum', tile: S, flag: DRUMS[0], buried: true },
       2: { type: 'drum', tile: S, flag: DRUMS[1], buried: true },
       3: { type: 'drum', tile: S, flag: DRUMS[2], buried: true },
-      I: { type: 'sign', tile: S, text: ['Ici dort le Ver des Dunes. Trois tambours sont enterrés dans le sable.', 'Un reflet brille parfois là où ils sont cachés...'] },
+      I: { type: 'sign', tile: S, text: ['Ici dort le Ver des Dunes. Trois tambours sont enterrés dans le sable.', 'Une croix tracée dans le sable montre où creuser.'] },
       W: {
         type: 'boss',
         name: 'le Ver des Dunes',

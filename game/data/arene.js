@@ -47,7 +47,7 @@ export const ARENA_MAP = {
     E: sign('Atelier du boomerang', 'Lance le boomerang par-dessus le trou : il actionne le levier, et la grille s’ouvre.'),
     F: sign('Atelier du trident', 'Lance le trident : il coupe les algues et passe au-dessus du corail pour toucher les cibles.'),
     G: sign('Grotte noire', 'Avec la Pierre d’Aurore, on y voit clair, et le passage secret s’ouvre. Enlève-la pour comparer !'),
-    H: sign('Atelier de la pelle', 'Prends la pelle et creuse le sable du ring. Des trésors y brillent parfois.'),
+    H: sign('Atelier de la pelle', 'Prends la pelle et creuse le sable du ring. Une croix montre où est un trésor.'),
     I: { type: 'icewall', tile: W },
     f: { type: 'brazier', tile: W },
     t: { type: 'target', tile: W },

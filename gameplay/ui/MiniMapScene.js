@@ -46,7 +46,11 @@ export class MiniMapScene extends Scene {
     for (const e of adv.world.entities) {
       if (e.dead) continue;
       const mark = e.mapMark?.() ?? (e.has('chest') && e.present && !e.opened ? '#ffd35a' : e.has('locked') ? '#8a5a2a' : null);
-      if (mark) r.rect(x0 + Math.floor(e.cx / tm.tileSize) * cell, y0 + Math.floor(e.cy / tm.tileSize) * cell, cell, cell, mark);
+      const cross = e.mapMark?.();
+      if (cross) { // une croix, la même que sur le sol
+        const q = cell * 0.9, a = x0 + Math.floor(e.cx / tm.tileSize) * cell + cell / 2, b = y0 + Math.floor(e.cy / tm.tileSize) * cell + cell / 2, d = Math.max(1, cell * 0.22);
+        for (const [c, g] of [['#fff4dc', d * 0.7], [cross, 0]]) for (let i = -8; i <= 8; i++) for (const s of [-1, 1]) r.rect(a + (i / 8) * q - d / 2 - g, b + (s * i / 8) * q - d / 2 - g, d + g * 2, d + g * 2, c);
+      } else if (mark) r.rect(x0 + Math.floor(e.cx / tm.tileSize) * cell, y0 + Math.floor(e.cy / tm.tileSize) * cell, cell, cell, mark);
     }
     if (Math.floor(this.t * 4) % 2 === 0) {
       const h0 = adv.hero;
