@@ -1,7 +1,7 @@
 // ÉCRAN D'ACCUEIL — l'affiche du jeu et un seul gros bouton : « Jouer » reprend la partie du dernier joueur.
 // Dans la barre du bas : le joueur, Quiz, Arène, Atelier, Parents. À la création : prénom, fille ou garçon, âge.
 import { Scene, MenuScene, clamp, drawButton, drawPic, isTall, roundRect } from '../engine/index.js';
-import { openParentSpace, PromptScene, HeroChoiceScene, MessageScene, StoryScene, keepData, needsBackup, openRestore, formatText, help } from '../gameplay/index.js';
+import { openParentSpace, PromptScene, HeroChoiceScene, MessageScene, StoryScene, keepData, needsBackup, openRestore, formatText, help, drawFace } from '../gameplay/index.js';
 import { INTRO_STORY } from './data/story.js';
 import { MAPS, QUESTS } from './data/index.js';
 import { drawTitleArt } from './art/title.js';
@@ -13,7 +13,7 @@ const GOLD = '#ffc53a';
 const INK = '#35206b';
 
 export class TitleScene extends Scene {
-  /** @param {{ makeAdventure: () => object, makeArena: () => object, makeFree: () => object, makeQuiz: (profile: object, saves: object) => object, makeWorkshop: (profile: object, saves: object, profiles: object) => object, onEnter?: () => void }} o */
+  /** @param {{ makeAdventure: () => object, makeArena: () => object, makeFree: () => object, makeQuiz: (profile: object, saves: object, onPlayer: () => void) => object, makeWorkshop: (profile: object, saves: object, profiles: object) => object, onEnter?: () => void }} o */
   constructor(o) {
     super();
     this.o = o;
@@ -32,9 +32,13 @@ export class TitleScene extends Scene {
     this.hits = []; // boutons à toucher, mis à jour par draw
   }
 
-  /** Le dernier qui a joué ; sinon le dernier profil créé ; null : personne encore. */
+  /** Le dernier qui a joué (aventure ou Quiz) ; sinon le dernier profil créé ; null : personne encore. */
   get last() {
-    const at = (p) => this.adv.saves.load(this.profiles.latest(p.id))?.savedAt ?? '';
+    const quiz = this.adv.saves.load('quiz-joueur'); // { id } : le dernier joueur du Quiz
+    const at = (p) => {
+      const game = this.adv.saves.load(this.profiles.latest(p.id))?.savedAt ?? '';
+      return quiz?.data.id === p.id && quiz.savedAt > game ? quiz.savedAt : game;
+    };
     const list = this.profiles.list();
     return list.reduce((best, p) => (!best || at(p) >= at(best) ? p : best), null);
   }
@@ -47,8 +51,8 @@ export class TitleScene extends Scene {
     return [
       ...(this.backupDue ? [{ id: 'backup', label: 'Copie à faire', go: () => this.parents(true) }] : []),
       { id: 'play', label: 'Jouer', sub: this._place(p), go: () => this.start(p, has) },
-      { id: 'who', label: p.name, icon: `heros/${p.sex === 'f' ? 'f' : 'g'}0`, disc: '#bfe6c4', go: () => this.players() },
-      { id: 'quiz', label: 'Quiz', icon: 'portraits/owl', disc: '#4a74f0', go: () => this.game.scenes.push(this.o.makeQuiz(p, this.adv.saves)) },
+      { id: 'who', label: p.name, disc: '#bfe6c4', go: () => this.players() },
+      { id: 'quiz', label: 'Quiz', icon: 'portraits/owl', disc: '#4a74f0', go: () => this.quiz(p) },
       { id: 'arena', label: 'Arène', icon: 'portraits/minotaure', disc: '#f06a3c', go: () => this.arena(p) },
       { id: 'workshop', label: 'Atelier', icon: 'portraits/carpenter', disc: '#36b38a', go: () => this.workshop(p) },
       { id: 'parents', label: 'Parents', disc: '#e6dcff', go: () => this.parents() },
@@ -70,6 +74,16 @@ export class TitleScene extends Scene {
     const pages = INTRO_STORY.map((x) => ({ ...x, text: formatText(x.text, { state: { profile: p }, word: (k) => k }) }));
     const begin = () => g.scenes.fade(() => g.scenes.replace(this.adv, { profile: { ...p } }));
     g.scenes.fade(() => g.scenes.replace(new StoryScene({ pages, onDone: begin })));
+  }
+
+  /** Le mode Quiz ; toucher le joueur permet d'en changer, sans passer par l'aventure. */
+  quiz(p) {
+    const g = this.game;
+    const { saves } = this.adv;
+    keepData();
+    while (g.scenes.top !== this) g.scenes.pop();
+    saves.save('quiz-joueur', { id: p.id });
+    g.scenes.push(this.o.makeQuiz(this.profiles.get(p.id), saves, () => this.players((x) => this.quiz(x))));
   }
 
   /** L'Arène (game/arene.js) : tout essayer, sans toucher à la partie du joueur. */
@@ -94,11 +108,12 @@ export class TitleScene extends Scene {
   }
 
   parents(backup = false) {
-    openParentSpace({ game: this.game, saves: this.adv.saves, profiles: this.profiles, questDefs: QUESTS, reportWhen: 'always', backup, extra: [{ label: 'Tous les mondes (mode libre)', onSelect: () => this.worlds() }] });
+    openParentSpace({ game: this.game, saves: this.adv.saves, profiles: this.profiles, questDefs: QUESTS, reportWhen: 'always', backup, makePractice: this.adv.cfg.makePractice, extra: [{ label: 'Tous les mondes (mode libre)', onSelect: () => this.worlds() }] });
   }
 
   // ---------------------------------------------------------------- nouveau joueur
-  newPlayer() {
+  /** `then(profil)` : ce qui suit la création ; sans lui, l'aventure commence. */
+  newPlayer(then = (p) => this.start(p, false)) {
     const push = (s) => this.game.scenes.push(s);
     if (this.profiles.isFull) return push(new MessageScene(`${this.profiles.max} joueurs au maximum. Un parent peut supprimer un profil dans l’Espace parents.`));
     const age = (name, sex) =>
@@ -106,7 +121,7 @@ export class TitleScene extends Scene {
         new MenuScene({
           title: `Quel âge as-tu, ${name} ?`,
           width: 170,
-          items: Object.entries(CLASSES).map(([a, cls]) => ({ label: `${a} ans (${cls})`, onSelect: () => this.start(this.profiles.add({ name, age: Number(a), sex }), false) })),
+          items: Object.entries(CLASSES).map(([a, cls]) => ({ label: `${a} ans (${cls})`, onSelect: () => then(this.profiles.add({ name, age: Number(a), sex })) })),
         }),
       );
     push(
@@ -121,18 +136,20 @@ export class TitleScene extends Scene {
   }
 
   // ---------------------------------------------------------------- choisir un joueur
-  players() {
-    this.game.scenes.push(
+  /** `then(profil)` : ce qu'on fait du joueur choisi ; sans lui, son menu s'ouvre. */
+  players(then = null) {
+    const menu = this.game.scenes.push(
       new MenuScene({
         title: 'Qui joue ?',
         width: 180,
         items: [
-          ...this.profiles.list().map((p) => ({ label: `${p.name} (${p.age} ans)`, onSelect: (m) => (m.close(), this.player(p)) })),
-          { label: '+ Nouveau joueur', onSelect: (m) => (m.close(), this.newPlayer()) },
+          ...this.profiles.list().map((p) => ({ label: `${p.name} (${p.age} ans)`, onSelect: (m) => (m.close(), then ? then(p) : this.player(p)) })),
+          { label: '+ Nouveau joueur', onSelect: (m) => (m.close(), this.newPlayer(then ?? undefined)) },
           { label: 'Retour', onSelect: (m) => m.close() },
         ],
       }),
     );
+    menu.index = Math.max(0, this.profiles.list().findIndex((p) => p.id === this.last?.id)); // celui qui joue
   }
 
   player(p) {
@@ -254,22 +271,11 @@ export class TitleScene extends Scene {
     });
   }
 
-  /** Visage du joueur (l'image est cadrée sur la tête, dans le rond) ; le hibou et le Minotaure en entier. */
+  /** Visage du joueur ; le hibou et le Minotaure en entier. */
   _face(r, b, cx, cy, q) {
+    if (b.id === 'who') return drawFace(r, this.game.pictures, this.last, cx, cy, q - 2);
     const img = this.game.pictures.get(b.icon);
-    if (!img) return;
-    if (!b.icon.startsWith('heros/')) return drawPic(r, img, cx - q * 1.06, cy - q * 1.18, q * 2.12);
-    const c = r.ctx;
-    const n = img.width;
-    const k = q - 2;
-    c.save();
-    c.beginPath();
-    c.arc(cx, cy, k, 0, Math.PI * 2);
-    c.clip();
-    c.imageSmoothingEnabled = true;
-    c.imageSmoothingQuality = 'high';
-    c.drawImage(img, n * 0.24, n * 0.03, n * 0.52, n * 0.52, cx - k, cy - k, k * 2, k * 2);
-    c.restore();
+    if (img) drawPic(r, img, cx - q * 1.06, cy - q * 1.18, q * 2.12);
   }
 
   /** Un grand et un petit : l'Espace parents. */

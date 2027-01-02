@@ -1,30 +1,37 @@
-import { Scene, Speech, drawButton, drawNight, isTall, roundRect } from '../../engine/index.js';
+import { Scene, Speech, drawButton, isTall, roundRect } from '../../engine/index.js';
+import { QUIZ, drawQuizBack } from '../quiz/look.js';
 import { SUBJECTS } from '../quiz/QuestionBank.js';
 import { QuizScene } from '../quiz/QuizScene.js';
 import { MessageScene } from './message.js';
 import { onTouch } from '../script/buttons.js';
+import { QuizProgressScene } from './QuizProgressScene.js';
+import { drawFace } from './face.js';
 
 // MODE QUIZ : on choisit sa classe, une matière, puis un thème ; une série de 10 questions à choix multiples commence.
 // Premier écran : les matières. Deuxième : les thèmes d'une matière. Au retour d'une série, les barres ont avancé.
+// En haut : le joueur (le toucher en change). En bas : « Mes progrès » (QuizProgressScene.js).
 // Flèches : choisir · A : ouvrir · B ou la croix : retour. Au doigt : tout se touche.
 
 const EMOJI = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',system-ui,sans-serif";
 export const CLASSES = { 6: 'CP', 7: 'CE1', 8: 'CE2', 9: 'CM1', 10: 'CM2' };
-const LOOK = {
+export const LOOK = {
   maths: ['🧮', '#7c5ae0'], francais: ['📖', '#ef5f7f'], dictee: ['✏️', '#f0913a'], histoire: ['🏰', '#d99a2b'],
   images: ['🗺️', '#3f9be0'], ecoute: ['🎧', '#2aa7a0'],
   geographie: ['🌍', '#3f9be0'], sciences: ['🔬', '#36b35a'], anglais: ['💬', '#2aa7a0'], quotidien: ['🏠', '#e2725b'],
 };
-const SHORT = { maths: 'Maths', quotidien: 'Quotidien', ecoute: 'Écoute' }; // carte étroite (téléphone couché)
+export const SHORT = { maths: 'Maths', quotidien: 'Quotidien', ecoute: 'Écoute' }; // carte étroite (téléphone couché)
 const SMALLEST = 4; // un thème plus petit n'a pas son bouton : ses questions sont dans « Tout mélanger »
 
 export class QuizModeScene extends Scene {
-  /** @param {{ practice: import('../quiz/practice.js').Practice, profile: { age: number }, count?: number }} o */
-  constructor({ practice, profile, count = 10 }) {
+  /** @param {{ practice: import('../quiz/practice.js').Practice, profile: { age: number }, onPlayer?: () => void, count?: number }} o  onPlayer : changer de joueur */
+  constructor({ practice, profile, onPlayer = null, count = 10 }) {
     super();
     this.closable = 'screen';
+    this.margin = QUIZ.margin;
     this.practice = practice;
     this.count = count;
+    this.profile = profile;
+    this.onPlayer = onPlayer;
     this.age = Math.max(6, Math.min(10, profile.age ?? 8));
     this.subject = null; // null : écran des matières
     this.index = 0;
@@ -36,12 +43,12 @@ export class QuizModeScene extends Scene {
   _refresh() {
     const { practice: p, age, subject } = this;
     const wrong = p.review(Infinity, this.age).length;
-    const review = wrong && !subject ? [{ kind: 'gold', label: `Revoir mes erreurs (${wrong})`, go: () => this._play(p.review(this.count, this.age), 'Mes erreurs') }] : [];
+    const review = wrong && !subject ? [{ kind: 'gold', label: `Mes erreurs (${wrong})`, go: () => this._play(p.review(this.count, this.age), 'Mes erreurs') }] : [];
     const rows = subject
       ? p.topics(age, subject).filter((t) => t.endless || t.total >= SMALLEST).map((t) => ({ ...t, go: () => this._series(subject, t.id, t.label) }))
       : [...p.subjects, ...Object.keys(p.modes)].map((s) => ({ id: s, label: this._name(s), look: LOOK[s], ...p.progress(age, s), go: () => this._open(s) }));
     this.cards = subject && rows.length < 2 ? [] : rows;
-    this.wide = [{ kind: 'go', label: subject ? 'Tout mélanger' : 'Toutes les matières', go: () => this._series(subject, null, 'Questions mélangées') }, ...review];
+    this.wide = [{ kind: 'go', label: subject ? 'Tout mélanger' : 'Toutes les matières', go: () => this._series(subject, null, 'Questions mélangées') }, ...review, ...(subject ? [] : [{ kind: 'plain', label: 'Mes progrès', go: () => this._progress() }])];
     this.items = [...this.cards, ...this.wide];
     this.index = Math.min(this.index, this.items.length - 1);
   }
@@ -75,12 +82,14 @@ export class QuizModeScene extends Scene {
       questions,
       speaker: title,
       quittable: true,
-      onDone: ({ results }) => {
-        this.practice.record(results);
-        this._refresh();
-      },
+      onAnswer: (res) => this.practice.record([res]),
+      onDone: () => this._refresh(),
     });
     this.game.scenes.push(scene);
+  }
+
+  _progress() {
+    this.game.scenes.push(new QuizProgressScene({ practice: this.practice, profile: this.profile, age: this.age }));
   }
 
   update() {
@@ -97,6 +106,8 @@ export class QuizModeScene extends Scene {
     if (i.pressed('right')) step(1);
     if (i.pressed('up')) step(-cols);
     if (i.pressed('down')) step(cols);
+    if (this.player && i.takeTap(this.player)) return (this.game.audio.play('menu_ok'), this.onPlayer());
+    if (i.pressed('hint') && this.onPlayer && !this.subject) return this.onPlayer(); // touche H
     if (i.pressed('select')) this._setAge(this.age === 10 ? 6 : this.age + 1); // touche Tab
     const hit = this.hits.find((b) => i.tappedIn(b));
     i.consumeTaps();
@@ -115,11 +126,13 @@ export class QuizModeScene extends Scene {
     const title = s.titleFont ?? s.font;
     const W = r.width;
     const pad = 8;
-    drawNight(r);
+    drawQuizBack(r);
     this.hits = [];
     const look = LOOK[this.subject];
     if (look) r.text(look[0], pad, tall ? 10 : 6, { size: tall ? 17 : 13, font: EMOJI });
     r.fitText(this.subject ? this._name(this.subject) : 'Quiz', pad + (look ? (tall ? 25 : 20) : 0), tall ? 10 : 5, W - 60, { color: '#ffffff', size: tall ? 18 : 14, font: title, bold: true });
+
+    this._drawPlayer(r, s, tall);
 
     // Classes
     let y = tall ? 38 : 25;
@@ -128,18 +141,19 @@ export class QuizModeScene extends Scene {
     Object.entries(CLASSES).forEach(([a, label], k) => {
       const b = { age: Number(a), x: pad + k * (cw + 3), y, w: cw, h: ch };
       this.hits.push(b);
-      drawButton(r, b, label, { kind: b.age === this.age ? 'gold' : 'main', size: tall ? 10 : 8.5, font: s.font });
+      drawButton(r, b, label, { kind: b.age === this.age ? 'gold' : 'blue', size: tall ? 10 : 8.5, font: s.font });
     });
     y += ch + (tall ? 8 : 5);
 
     // En bas : les boutons larges
     const wh = tall ? 30 : 20;
-    const stack = tall ? this.wide.length : 1;
-    const foot = r.height - (tall ? 8 : 4) - stack * wh - (stack - 1) * 5;
+    const lines = tall && this.wide.length > 1 ? [this.wide.slice(0, 1), this.wide.slice(1)] : [this.wide]; // écran droit : le premier bouton a sa ligne
+    const foot = r.height - (tall ? 8 : 4) - lines.length * wh - (lines.length - 1) * 5;
     const first = this.cards.length;
-    const ww = tall ? W - pad * 2 : (W - pad * 2 - 5 * (this.wide.length - 1)) / this.wide.length;
     this.wide.forEach((b, k) => {
-      const box = { index: first + k, x: pad + (tall ? 0 : k * (ww + 5)), y: foot + (tall ? k * (wh + 5) : 0), w: ww, h: wh };
+      const row = lines.findIndex((l) => l.includes(b));
+      const ww = (W - pad * 2 - 5 * (lines[row].length - 1)) / lines[row].length;
+      const box = { index: first + k, x: pad + lines[row].indexOf(b) * (ww + 5), y: foot + row * (wh + 5), w: ww, h: wh };
       this.hits.push(box);
       drawButton(r, box, b.label, { kind: b.kind, size: tall ? 12 : 9.5, font: title, focus: this._focus(box.index) });
     });
@@ -156,6 +170,20 @@ export class QuizModeScene extends Scene {
       drawButton(r, b, '', { kind: 'plain', focus: this._focus(k) });
       this._card(r, s, c, b, c.look?.[1] ?? look[1]);
     });
+  }
+
+  /** Le joueur, à côté de la croix : son visage et son prénom. */
+  _drawPlayer(r, s, tall) {
+    this.player = null;
+    if (!this.onPlayer || this.subject) return;
+    const h = tall ? 22 : 16;
+    const size = tall ? 9.5 : 8;
+    const w = Math.min(r.width - (tall ? 96 : 84), h + 17 + r.measure(this.profile.name, size, s.font, true));
+    const b = (this.player = { x: r.width - 26 - w, y: tall ? 9 : 4, w, h });
+    roundRect(r, b.x, b.y, w, h, h / 2, 'rgba(255,255,255,.22)');
+    drawFace(r, this.game.pictures, this.profile, b.x + h / 2, b.y + h / 2, h / 2 - 1.5);
+    r.fitText(this.profile.name, b.x + h + 2, b.y + h / 2 + 0.5, w - h - 14, { color: '#ffffff', size, font: s.font, bold: true, baseline: 'middle' });
+    r.text('▾', b.x + w - 7, b.y + h / 2 + 0.5, { color: '#ffffff', size: size - 1, font: s.font, align: 'center', baseline: 'middle' });
   }
 
   /** Au doigt, rien ne semble choisi d'avance. */

@@ -9,6 +9,7 @@ import { PromptScene } from './PromptScene.js';
 import { openExport } from './transfer.js';
 import { MessageScene } from './message.js';
 import { backupLabel, openBackup, openRestore } from './backup.js';
+import { QuizProgressScene } from './QuizProgressScene.js';
 import { drawPanel, drawButton } from '../../engine/index.js';
 
 // ESPACE PARENTS : protégé par un code à 4 chiffres choisi par le parent.
@@ -30,9 +31,10 @@ const DELAYS = [1, 2, 5, 10, 15, 30]; // minutes
  * @param {() => void} [o.saveLive]  sauvegarde la partie en cours (avant un export)
  * @param {() => void} [o.autosaveLive]  sauvegarde automatique de la partie en cours (avant une copie de sécurité)
  * @param {{ label: string, onSelect: (m: object) => void }[]} [o.extra]  lignes propres au jeu, après les enfants
+ * @param {(profile: object, saves: object) => import('../quiz/practice.js').Practice} [o.makePractice]  progrès du mode Quiz
  * @param {boolean} [o.backup]  ouvrir tout de suite la copie de sécurité (rappel de l'écran titre)
  */
-export function openParentSpace({ game, saves, profiles, questDefs = [], reportWhen = 'end', live = null, defaultCooldown = 600, saveLive = null, autosaveLive = null, backup = false, extra = [] }) {
+export function openParentSpace({ game, saves, profiles, questDefs = [], reportWhen = 'end', live = null, defaultCooldown = 600, saveLive = null, autosaveLive = null, backup = false, extra = [], makePractice = null }) {
   const settings = () => parentSettings(saves);
 
   // État d'un profil : la partie en cours, ou celle sauvegardée.
@@ -66,6 +68,15 @@ export function openParentSpace({ game, saves, profiles, questDefs = [], reportW
               game.scenes.push(new ReportScene(buildReport(st, { questDefs }), p.name));
             },
           },
+          ...(makePractice
+            ? [{
+                label: 'Progrès du quiz',
+                onSelect: () => {
+                  const cur = profiles.get(p.id) ?? p;
+                  game.scenes.push(new QuizProgressScene({ practice: makePractice(cur, saves), profile: cur, parent: true }));
+                },
+              }]
+            : []),
           {
             label: 'Niveau de difficulté',
             onSelect: () => {
@@ -92,9 +103,10 @@ export function openParentSpace({ game, saves, profiles, questDefs = [], reportW
             onSelect: () => {
               if (live && live.profileId === p.id) saveLive?.();
               const save = saves.load(profiles.latest(p.id))?.data;
-              if (!save) return game.scenes.push(new MessageScene('Aucune partie à exporter pour ce profil.'));
+              const quiz = saves.load(`quiz-${p.id}`)?.data ?? null;
+              if (!save && !quiz) return game.scenes.push(new MessageScene('Aucune partie à exporter pour ce profil.'));
               const cur = profiles.get(p.id) ?? p;
-              openExport(game, { app: 'quest', v: 1, profile: { name: cur.name, age: cur.age, ...(cur.sex && { sex: cur.sex }) }, save, custom: saves.load(`custom-${p.id}`)?.data ?? [], quiz: saves.load(`quiz-${p.id}`)?.data ?? null }, { name: cur.name });
+              openExport(game, { app: 'quest', v: 1, profile: { name: cur.name, age: cur.age, ...(cur.sex && { sex: cur.sex }) }, save: save ?? null, custom: saves.load(`custom-${p.id}`)?.data ?? [], quiz }, { name: cur.name });
             },
           },
           {

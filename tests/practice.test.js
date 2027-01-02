@@ -5,7 +5,7 @@ import { createRng, Input } from '../engine/index.js';
 import { frenchSchoolBank } from '../content/quiz/index.js';
 import { MATHS_KINDS } from '../content/quiz/maths.js';
 import * as QCM from '../content/quiz/qcm.js';
-import { Practice, QuizModeScene, checkAnswer } from '../gameplay/index.js';
+import { Practice, QuizModeScene, QuizProgressScene, quizAnswers, checkAnswer } from '../gameplay/index.js';
 
 const bank = frenchSchoolBank();
 const AGES = [6, 7, 8, 9, 10];
@@ -176,5 +176,71 @@ test('Calculs et images fabriqués : tous deviennent un QCM (téléphone sans cl
     const c = QCM.toChoice(q, { rng, questions: bank.questions });
     assert.ok(c?.choices.includes(q.answer) && new Set(c.choices).size >= 2, `${q.prompt} → ${q.answer}`);
     if (q.type !== 'choice') for (const w of c.choices.filter((x) => x !== q.answer)) assert.ok(!checkAnswer(q, w), `${q.prompt} : « ${w} » est aussi juste`);
+  }
+});
+
+const DAY = 864e5;
+const NOW = new Date(2027, 0, 6, 15).getTime(); // un mercredi
+const answer = (part, ok, age = 8) => ({ id: `t-${Math.random()}`, ok, question: { id: 't', subject: part, part, age } });
+
+test('Progrès du Quiz : jours, semaines et évolution, gardés après chaque réponse', () => {
+  const saves = store();
+  const p = practice(saves);
+  const give = (daysAgo, n, ok, part = 'maths', age = 8) => p.record(Array.from({ length: n }, (_, k) => answer(part, k < ok, age)), NOW - daysAgo * DAY);
+  give(0, 4, 3);
+  give(1, 2, 2, 'images');
+  give(3, 10, 5); // dimanche : la semaine d'avant
+  give(36, 20, 8);
+  const again = practice(saves);
+  assert.deepEqual(again.lastDays(7, NOW).map((d) => d.n), [0, 0, 0, 10, 0, 2, 4]);
+  assert.deepEqual(again.lastWeeks(6, NOW).map((w) => [w.n, w.ok]), [[20, 8], [0, 0], [0, 0], [0, 0], [10, 5], [6, 5]]);
+  assert.equal(again.lastWeeks(6, NOW).at(-1).date.getDay(), 1);
+  const t = again.trend(8, 'maths', NOW);
+  assert.deepEqual([t.n, t.ok, t.before], [34, 16, 0.4]);
+  assert.ok(Math.abs(t.rate - 8 / 14) < 1e-9);
+  assert.equal(again.trend(8, 'images', NOW).rate, null, 'trop peu de réponses');
+  assert.equal(again.trend(9, 'maths', NOW).n, 0, 'une autre classe');
+  assert.equal(quizAnswers(saves.load('quiz-x').data), 36);
+});
+
+test('Progrès du Quiz : après un an, les réponses s’ajoutent en un seul total', () => {
+  const saves = store();
+  const p = practice(saves);
+  p.record([answer('maths', true)], NOW - 500 * DAY);
+  p.record([answer('maths', false)], NOW - 400 * DAY);
+  p.record([answer('maths', true)], NOW);
+  assert.equal(Object.keys(saves.load('quiz-x').data.days).length, 2);
+  assert.deepEqual([p.answers().n, p.answers().ok], [3, 2]);
+});
+
+test('Progrès du Quiz : une ancienne sauvegarde (sans jours) garde ses réussites', () => {
+  const saves = store();
+  saves.save('quiz-x', { ok: [bank.questions[0].id], missed: {} });
+  const p = practice(saves);
+  assert.equal(p.ok.size, 1);
+  assert.equal(p.answers().n, 0);
+});
+
+test('Progrès du Quiz : l’enfant et le parent ; tous les onglets tiennent à l’écran', () => {
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true });
+  const saves = store();
+  const p = practice(saves);
+  for (const age of AGES) for (const q of p.series({ age, count: 12 })) p.record([{ id: q.id, ok: q.id.length % 2 === 0, question: q }], NOW - age * DAY);
+  for (const [width, height] of [[192, 416], [192, 300], [256, 180], [320, 192]]) for (const parent of [false, true]) {
+    const low = (y, size = 8) => assert.ok(y >= 0 && y + size <= height, `${width}x${height} : ${y}`);
+    const r = { width, height, ctx, measure: (t, k) => String(t).length * k * 0.5, withAlpha: (x, f) => f(), rect() {}, strokeRect() {}, text: (t, x, y, o) => low(y, o.size), fitText: (t, x, y, w, o) => low(y, o.size), textBlock: (t, x, y) => (low(y), 10) };
+    const input = new Input({ target: { addEventListener() {} } });
+    const scene = new QuizProgressScene({ practice: p, profile: { name: 'Lou', age: 8 }, parent, now: NOW });
+    scene.game = { input, width, height, time: 0, style: { font: 'x' }, audio: { play() {} } };
+    const tap = (b) => (input.addTap(b.x + b.w / 2, b.y + b.h / 2), input.update(), scene.update(1 / 60), scene.draw(r));
+    scene.draw(r);
+    assert.equal(scene.tabs.length, parent ? 4 : 2);
+    for (let t = 0; t < scene.tabs.length; t++) {
+      tap(scene.hits[t]);
+      assert.equal(scene.tab, t);
+      scene.hits.forEach((b) => assert.ok(b.x >= 0 && b.h >= 11 && b.x + b.w <= width && b.y + b.h <= height));
+      if (scene.kind === 'subjects') (tap(scene.hits.find((b) => b.go.age === 10)), assert.equal(scene.age, 10));
+      if (scene.kind === 'missed' && scene.pages > 1) (tap(scene.hits.at(-1)), assert.equal(scene.page, 1));
+    }
   }
 });
