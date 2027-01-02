@@ -12,6 +12,8 @@ import { STYLES } from './styles.js';
 import { STYLES_DECOUVRIR } from './decouvrir-styles.js';
 import { decouvrir } from './decouvrir.js';
 import { passeport, sceau } from './passeport.js';
+import { STYLES_LANGUES } from './langues-styles.js';
+import { idsMaison, idsTrain, idsVerbes, jeuxDeLangue } from './langues.js';
 import { MATIERES, CLASSES, juger } from './progres.js';
 
 const IMG = new URL('../img/', import.meta.url).href;
@@ -25,7 +27,7 @@ const maj = (s) => s[0].toUpperCase() + s.slice(1);
  *   start : où ouvrir (content/apprendre/liens.js, ou { page: 'parents' }) ; « retour » ferme alors le mode
  */
 export function openView(racine, { nom, etat, garde, hibou, start = null, onPlayer = null, onQuiz = null, onClose }) {
-  racine.innerHTML = `<style>${STYLES}${STYLES_DECOUVRIR}</style><div id="fond"><div id="app"><header><button id="retour" aria-label="Retour">‹</button><h1 id="titre">Apprendre</h1>${onPlayer ? `<button id="joueur" aria-label="Changer de joueur">${esc(nom)} ▾</button>` : ''}</header><main id="vue"></main></div></div>`;
+  racine.innerHTML = `<style>${STYLES}${STYLES_DECOUVRIR}${STYLES_LANGUES}</style><div id="fond"><div id="app"><header><button id="retour" aria-label="Retour">‹</button><h1 id="titre">Apprendre</h1>${onPlayer ? `<button id="joueur" aria-label="Changer de joueur">${esc(nom)} ▾</button>` : ''}</header><main id="vue"></main></div></div>`;
   const $ = (s, d = racine) => d.querySelector(s), vue = $('#vue'), fond = $('#fond');
   const vu = (id) => { if (!etat.vu[id]) { etat.vu[id] = 1; PASSEPORT.verifie(id); garde(); } };
   const nbVu = (ids) => ids.filter((i) => etat.vu[i]).length;
@@ -52,14 +54,14 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
 
   // ---------------------------------------------------------------- accueil
   const idsFrise = () => FRISE.map((x) => 'f:' + x.nom), idsCarte = () => [...Object.keys(TERRES), ...Object.values(MONDE).flat().map((x) => x[4]), ...VISITES.map((x) => x[4]), ...Object.keys(VILLES), ...Object.keys(PAYS), ...Object.keys(DEPTS)].map((n) => 'c:' + n);
-  const idsMots = () => ['fr', 'en'].flatMap((l) => FAMILLES[l].map((x) => `m:${l}:${x.m}`)), idsFiche = () => FICHES.map((x) => 'fiche:' + x.id);
+  const idsMots = () => [...['fr', 'en'].flatMap((l) => FAMILLES[l].map((x) => `m:${l}:${x.m}`)), ...idsVerbes(), ...idsTrain(), ...idsMaison()], idsFiche = () => FICHES.map((x) => 'fiche:' + x.id);
   const compte = (ids) => `<i>${nbVu(ids)} sur ${ids.length} découverts</i>`;
   function accueil() {
     const t = (href, cls, art, nom, txt, plus = '') => `<button class="tuile ${cls}" data-va="${href}"><span class="art" ${art[1]}>${art[0]}</span><b>${nom}</b><small>${txt}${plus}</small></button>`;
     vue.innerHTML = `<div class="defile"><div class="guide"><img src="${hibou}" alt=""><p>Ici, pas de note : on touche, on écoute, on découvre. Où veux-tu aller ?</p></div><div class="tuiles">
   ${t('frise', 'grande', [`<svg viewBox="0 0 360 118" preserveAspectRatio="xMidYMid slice"><path d="M0 0h360v118H0z" fill="#fff4d8"/>${PERIODES.map((p, i) => `<path d="M${i * 72} 78h72v16h-72z" fill="${p.c}"/><text class="e" x="${i * 72 + 36}" y="44" font-size="38">${['🦣', '🏛️', '🏰', '⛵', '🚀'][i]}</text><path d="M${i * 72 + 36} 64v20" stroke="${p.c}" stroke-width="4"/>`).join('')}</svg>`, ''], 'La frise du temps', 'Personnages et inventions, de la Préhistoire à nos jours.', compte(idsFrise()))}
   ${t('cartes', '', [`<svg viewBox="40 0 250 120" preserveAspectRatio="xMidYMid slice"><path d="M0 0h360v165H0z" fill="#7ec4ec"/>${Object.entries(CONTINENTS).map(([id, l]) => l.map((s) => `<path d="M${s.split(' ').map((p) => { const [x, y] = p.split(','); return `${(+x + 169.5).toFixed(1)} ${(84 - y).toFixed(1)}`; }).join('L')}z" fill="${TERRES[id][0]}"/>`).join('')).join('')}</svg>`, ''], 'Les cartes', 'Le monde, l’Europe et la France, à toucher.', compte(idsCarte()))}
-  ${t('mots', '', ['<span>🌳</span><span>🧲</span>', 'style="background:#dff0d4"'], 'Les mots', 'Familles et contraires, en français et en anglais.', compte(idsMots()))}
+  ${t('mots', '', ['<span>🌳</span><span>🧲</span>', 'style="background:#dff0d4"'], 'Mots et phrases', 'En français et en anglais.', compte(idsMots()))}
   ${t('tables', '', [`<svg viewBox="0 0 150 96">${[...Array(28)].map((_, i) => `<path d="M${5 + (i % 7) * 20} ${8 + (i / 7 | 0) * 20}h18v18h-18z" fill="${(i % 7) < 4 && i < 21 ? '#ffc53d' : '#dbe6f8'}"/>`).join('')}</svg>`, 'style="background:#f4f7fd"'], 'Les tables', 'Addition et multiplication à toucher.')}
   ${t('fiches', '', [`<svg viewBox="40 0 320 200" preserveAspectRatio="xMidYMid slice">${SCENES.chateau()}</svg>`, ''], 'Les fiches', 'Des dessins à explorer.', compte(idsFiche()))}
   ${t('decouvrir', '', ['<span>🪐</span><span>🦋</span>', 'style="background:#cfe3f7"'], 'Découvrir', 'Le corps, l’espace, les animaux et la rue.')}
@@ -378,10 +380,13 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
       ['relief', 'Fleuves et monts', 'Fleuves et monts', () => terreFr((P) => Object.values(FLEUVES).map((l) => `<path d="M${l[1].map(P).join('L')}" fill="none" stroke="#2f7fc4" stroke-width="20" stroke-linejoin="round"/>`).join('') + Object.values(MONTS).map((m) => m[1].map((p) => { const [x, y] = P(p).split(' ').map(Number); return `<path d="M${x - 42} ${y + 30}L${x} ${y - 42}L${x + 42} ${y + 30}z" fill="#a9825a" stroke="#fff" stroke-width="6"/>`; }).join('')).join('')), () => C_([...Object.keys(FLEUVES), ...Object.keys(MONTS)])]]]],
     mots: [['🇫🇷 En français', [
       ['fr-familles', 'Familles de mots', 'Familles', () => emo('#dff0d4', '🌳'), () => famDe('fr')],
-      ['fr-contraires', 'Contraires', 'Contraires', () => emo('#ffe0c2', '☀️', '🌙')]]],
+      ['fr-contraires', 'Contraires', 'Contraires', () => emo('#ffe0c2', '☀️', '🌙')],
+      ['verbes', '', 'Conjugaison', () => emo('#cfe3f7', '⚙️', '✏️'), idsVerbes],
+      ['train', '', 'Le train des phrases', () => emo('#e3dcf7', '🚂', '🚃'), idsTrain]]],
     ['🇬🇧 En anglais', [
       ['en-familles', 'Mots anglais', 'Familles', () => emo('#dff0d4', '🌳'), () => famDe('en')],
-      ['en-contraires', 'Contraires anglais', 'Contraires', () => emo('#ffe0c2', '☀️', '🌙')]]]],
+      ['en-contraires', 'Contraires anglais', 'Contraires', () => emo('#ffe0c2', '☀️', '🌙')],
+      ['maison', '', 'La maison', () => emo('#f3dfb4', '🏠', '🐱'), idsMaison]]]],
     tables: [['👀 Explorer la table', [
       ['add', 'Addition', 'Addition', () => emo('#ffe0c2', '➕')],
       ['mul', 'Multiplication', 'Multiplication', () => emo('#cfe3f7', '✖️')]]],
@@ -389,18 +394,19 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
       ['chasse-add', 'La chasse', 'Addition', () => emo('#ffe0c2', '🔎', '➕')],
       ['chasse-mul', 'La chasse', 'Multiplication', () => emo('#cfe3f7', '🔎', '✖️')]]]],
   };
-  const menu = (page) => () => { vue.innerHTML = `<div class="defile">${CHOIX[page].map(([titre, l]) => `${titre ? `<h2 class="groupe">${titre}</h2>` : ''}<div class="tuiles choisir c-${page}">${l.map(([k, , nom, art, ids]) => { const [a, st] = art(); return `<button class="tuile${l.length % 2 ? ' grande' : ''}" data-va="${page}:${k}"><span class="art" ${st}>${a}</span><b>${nom}</b>${ids ? `<small>${compte(ids())}</small>` : ''}</button>`; }).join('')}</div>`).join('')}</div>`; };
+  const menu = (page) => () => { vue.innerHTML = `<div class="defile">${CHOIX[page].map(([titre, l]) => `${titre ? `<h2 class="groupe">${titre}</h2>` : ''}<div class="tuiles choisir c-${page}">${l.map(([k, , nom, art, ids], i) => { const [a, st] = art(); return `<button class="tuile${l.length % 2 && i === l.length - 1 ? ' grande' : ''}" data-va="${page}:${k}"><span class="art" ${st}>${a}</span><b>${nom}</b>${ids ? `<small>${compte(ids())}</small>` : ''}</button>`; }).join('')}</div>`).join('')}</div>`; };
   const PREPARE = {
     frise: (k) => { genre = k === 'tout' ? '' : k; frise(); },
     cartes: (k) => { carte = k; zoom = 1; choisi = defi = null; cartes(); },
     mots: (k) => { [langue, jeuMots] = k.split('-'); rang = 0; mots(); },
     tables: (k) => { op = k.endsWith('mul') ? '×' : '+'; chasse = k.startsWith('chasse') ? cible() : null; tables(); },
   };
+  const deLangue = jeuxDeLangue({ $, vue, etat, vu, niveau, juge, dire, ecoute, esc, melange, va: (h) => va(h), titre: (t) => ($('#titre').textContent = t) });
   /** Une page : « cartes » est l'écran de choix, « cartes:europe » la carte. Renvoie [titre, dessiner]. */
-  const ecran = (h) => { if (PAGES[h]) return PAGES[h]; const F = FICHES.find((f) => 'fiche-' + f.id === h); if (F) return [F.nom, () => fiche(F)]; const [p, k] = h.split(':'); return k ? [CHOIX[p].flatMap((g) => g[1]).find((x) => x[0] === k)[1], () => PREPARE[p](k)] : PAGES[p]; };
+  const ecran = (h) => { if (PAGES[h]) return PAGES[h]; const jeu = deLangue(h); if (jeu) return jeu; const F = FICHES.find((f) => 'fiche-' + f.id === h); if (F) return [F.nom, () => fiche(F)]; const [p, k] = h.split(':'); return k ? [CHOIX[p].flatMap((g) => g[1]).find((x) => x[0] === k)[1], () => PREPARE[p](k)] : PAGES[p]; };
 
   // ---------------------------------------------------------------- navigation
-  const PAGES = { accueil: ['Apprendre', accueil], frise: ['La frise du temps', menu('frise')], cartes: ['Les cartes', menu('cartes')], mots: ['Les mots', menu('mots')], tables: ['Les tables', menu('tables')], fiches: ['Les fiches', fiches], parents: [`Niveaux : ${nom}`, parents], passeport: ['Mon passeport', () => PASSEPORT.page()] };
+  const PAGES = { accueil: ['Apprendre', accueil], frise: ['La frise du temps', menu('frise')], cartes: ['Les cartes', menu('cartes')], mots: ['Mots et phrases', menu('mots')], tables: ['Les tables', menu('tables')], fiches: ['Les fiches', fiches], parents: [`Niveaux : ${nom}`, parents], passeport: ['Mon passeport', () => PASSEPORT.page()] };
   const DEC = decouvrir({ racine, vue, etat, vu, juge }), existe = (h) => { try { return !!ecran(h)?.[1]; } catch { return false; } };
   const PASSEPORT = passeport({ racine, vue, nom, etat, garde, va: (h) => va(h), existe });
   Object.assign(PAGES, DEC.PAGES);
