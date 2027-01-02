@@ -40,7 +40,7 @@ export const PLAN = [
     { id: 'reperer', nom: 'Se repérer', activites: [], questions: [['geographie', 'reperes']], art: '🧭 🗺️' },
   ] },
   { id: 'sciences', nom: 'Sciences', im: '🔬', c: '#0f7588', clair: '#d3eef4', niv: 'Sciences', themes: [
-    { id: 'corps', nom: 'Le corps humain', activites: ['corps:explorer', 'corps:tartine', 'corps:trouve'], questions: [['sciences', 'corps']] },
+    { id: 'corps', nom: 'Le corps humain', activites: ['corps:explorer', 'corps:oxygene', 'corps:tartine', 'corps:trouve'], questions: [['sciences', 'corps']] },
     { id: 'animaux', nom: 'Les animaux', activites: ['animaux:arbre', 'animaux:ranger', 'animaux:qui'], questions: [['sciences', 'animaux']] },
     { id: 'espace', nom: 'L’espace et le ciel', activites: ['espace:voyage', 'espace:tailles', 'espace:ordre'], questions: [['sciences', 'ciel']] },
     { id: 'matiere', nom: 'L’eau et la matière', activites: ['fiche-eau'], questions: [['sciences', 'matiere']] },

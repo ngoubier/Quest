@@ -63,6 +63,20 @@ export const TARTINE = [
   ['Dans le gros intestin', 'Il récupère l’eau. Ce que le corps n’utilise pas sortira aux toilettes. Fin du voyage !', 'colon', [[318, 930], [310, 840], [325, 750], [440, 748], [550, 738], [560, 840], [545, 930], [470, 965], [438, 985]]],
 ];
 
+// Le voyage de l'oxygène, avec le sang : [titre, texte]. Les dessins sont dans game/apprendre/sang.js, dans le même ordre.
+export const OXYGENE = [
+  ['Tu inspires', 'L’air entre par le nez et descend vers les poumons. Il contient un gaz précieux : l’oxygène. Tout ton corps en a besoin.'],
+  ['Dans les poumons', 'Ils ont des millions de minuscules sacs d’air. C’est là que l’oxygène passe dans le sang. Il s’accroche aux globules rouges.'],
+  ['Vers le cœur', 'Avec l’oxygène, le sang est rouge vif. Il arrive au cœur, qui le pousse plus loin à chaque battement.'],
+  ['Dans tout le corps', 'Le sang file dans des tuyaux, les artères. Il apporte l’oxygène partout : au cerveau, aux mains, et jusqu’aux pieds.'],
+  ['Dans un muscle', 'Le muscle prend l’oxygène et s’en sert pour avoir de l’énergie. Il rejette un autre gaz : le gaz carbonique.'],
+  ['Le retour', 'Le sang revient au cœur par les veines. Il est rouge sombre, jamais bleu ! C’est ta peau qui fait paraître les veines bleues.'],
+  ['Tu souffles', 'Le cœur envoie ce sang aux poumons. Il y laisse le gaz carbonique, et tu le souffles. Puis tu inspires, et tout recommence !'],
+  ['La grande boucle', 'Tout cela se passe en même temps. Au repos, le sang fait le tour du corps en une minute environ.'],
+];
+/** La dernière étape, quand on court. */
+export const OXYGENE_COURSE = ['Tu cours !', 'Tes muscles ont besoin de plus d’oxygène. Tu respires plus vite, et ton cœur bat plus vite.'];
+
 // ================= L'ESPACE. an et tour en jours ; d : diamètre en Terres ; pente : inclinaison de l'axe
 export const ASTRES = [
   { id: 'soleil', im: 'sun', nom: 'le Soleil', role: 'Notre étoile', d: 109, pente: 7, f: [['Taille', '109 Terres côte à côte'], ['Chaleur', '5 500 °C en surface']], t: 'Ce n’est pas une planète : c’est une étoile, une énorme boule de gaz brûlante. Toutes les planètes tournent autour de lui.', soleil: 1, r: .66 },

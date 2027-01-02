@@ -7,6 +7,10 @@ export const STYLES_DECOUVRIR = `.dec .fixe{display:none;position:absolute;left:
 .dec .couches button{flex:1 1 auto;padding:6px 8px;font-size:15px}
 .dec .outils{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:8px}
 .dec .outils button{width:46px;padding:0;font-size:22px}
+.dec .legende{position:absolute;left:8px;top:8px;margin:0;display:grid;gap:3px;padding:6px 10px;border-radius:12px;background:rgba(12,28,60,.72);color:#fff;font-size:14px;pointer-events:none}
+.dec .legende span{display:flex;align-items:center;gap:7px}
+.dec .legende i{width:12px;height:12px;border-radius:50%;background:#9fe0ff;border:2px solid #fff;box-sizing:border-box}
+.dec .legende .gris{background:#b9b3c9;border-color:#4b4560}
 .dec .note .haut h2{font-size:22px}
 .dec .note .rangee{justify-content:flex-start}
 .dec .consigne{font:600 21px/1.2 'Iris Fredoka';color:var(--titre)}
