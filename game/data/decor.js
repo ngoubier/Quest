@@ -7,7 +7,7 @@ export const DECOR = {
     place: [
       ['grand_arbre', 19, 20], ['maison_elfe', 8, 22], ['maison_elfe', 33, 21], ['tour_sorcier', 30, 7],
       ['table_potions', 34, 10], ['lampe_elfe', 21, 27], ['lampe_elfe', 24, 25], ['lampe_elfe', 26, 21], ['lampe_elfe', 29, 21], ['lampe_elfe', 26, 16], ['lampe_elfe', 29, 16], ['lampe_elfe', 18, 12], ['lampe_elfe', 14, 23], ['lampe_elfe', 31, 23],
-      ['cristaux_lune', 3, 9], ['cristaux_lune', 13, 8], ['cristaux_lune', 42, 11], ['cristaux_lune', 7, 3], ['cristaux_lune', 15, 3], ['cristaux_lune', 39, 25],
+      ['cristaux_lune', 7, 7], ['cristaux_lune', 13, 8], ['cristaux_lune', 42, 11], ['cristaux_lune', 7, 3], ['cristaux_lune', 15, 3], ['cristaux_lune', 39, 25],
       ['giant_shroom', 15, 27], ['giant_shroom', 34, 28], ['log', 33, 26], ['moss_rock', 24, 16],
       ['shrooms_glow', 10, 4], ['shrooms_glow', 12, 4], ['shrooms_glow', 35, 9], ['shrooms_glow', 37, 26], ['shrooms_glow', 12, 26],
     ],
