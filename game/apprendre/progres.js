@@ -1,5 +1,5 @@
 // PROGRÈS DU MODE APPRENDRE : ce que l'enfant a découvert, et un niveau par matière qu'il ne voit jamais.
-// Sauvegarde à part, `apprendre-<profil>` : { age, vu: { id: 1 }, niv: { Histoire: 0 à 4 }, serie: { Histoire: -2 à 2 }, suite: { Histoire: [1, 0, …] } }.
+// Sauvegarde à part, `apprendre-<profil>` : { age, vu: { id: 1 }, niv: { Histoire: 0 à 4 }, serie: { Histoire: -2 à 2 }, suite: { Histoire: [1, 0, …] }, tampon, jours } (les deux derniers : passeport.js).
 // Le niveau part de l'âge du profil. SERIE bonnes réponses de suite : il monte ; SERIE mauvaises de suite : il redescend.
 
 export const MATIERES = { Histoire: '🏰', Géographie: '🌍', Français: '📖', Anglais: '🇬🇧', Calcul: '🔢', Fractions: '🍕', Heure: '🕒', Monnaie: '🪙', Sciences: '🔬' };
@@ -16,7 +16,7 @@ export function lireProgres(saves, profile) {
   const saved = saves.load(slotOf(profile.id))?.data;
   const ecart = age - (saved?.age ?? age);
   const niv = Object.fromEntries(Object.keys(MATIERES).map((m) => [m, borne((saved?.niv?.[m] ?? age - 6) + ecart)]));
-  return { age, vu: { ...saved?.vu }, niv, serie: ecart ? {} : { ...saved?.serie }, suite: structuredClone(saved?.suite ?? {}) };
+  return { age, vu: { ...saved?.vu }, niv, serie: ecart ? {} : { ...saved?.serie }, suite: structuredClone(saved?.suite ?? {}), tampon: { ...saved?.tampon }, jours: { ...saved?.jours } };
 }
 
 /** Une réponse : elle fait avancer la série de sa matière, et parfois son niveau. */

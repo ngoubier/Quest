@@ -9,8 +9,8 @@ const files = readdirSync(root, { recursive: true, withFileTypes: true })
   .map((d) => relative(root, join(d.parentPath, d.name)).split(sep).join('/'))
   .filter((f) => f !== 'sw.js' && !/(^|\/)\./.test(f) && /\.(js|html|png|webp|mp3|woff2|webmanifest)$/.test(f) && !f.startsWith('tools/'))
   .sort();
-// Les photos du mode Apprendre sont lourdes : chacune est gardée la première fois qu'on la voit.
-const later = (f) => f.startsWith('game/img/apprendre/photos/');
+// Les photos et les grandes images du mode Apprendre sont lourdes : chacune est gardée la première fois qu'on la voit.
+const later = (f) => f.startsWith('game/img/apprendre/photos/') || (f.startsWith('game/img/apprendre/decouvrir/') && !f.includes('/espace/s_'));
 const h = createHash('sha256');
 for (const f of files) h.update(f).update(readFileSync(join(root, f)));
 writeFileSync(join(root, 'sw.js'), `// Généré par tools/build-sw.mjs : ne pas modifier à la main.
@@ -27,7 +27,7 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
-  const keep = e.request.url.includes('/img/apprendre/photos/');
+  const keep = /\\/img\\/apprendre\\/(photos|decouvrir)\\//.test(e.request.url);
   e.respondWith(caches.open(CACHE).then((c) => c.match(e.request, { ignoreSearch: true }).then((r) => r || fetch(e.request).then((n) => {
     if (keep && n.ok) e.waitUntil(c.put(e.request, n.clone()));
     return n;
