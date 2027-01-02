@@ -36,7 +36,10 @@ svg text{font-family:'Iris Nunito',sans-serif;font-weight:800;paint-order:stroke
 /* frise */
 .frise{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;display:flex}
 .ere{flex:none;position:relative;height:100%;background:linear-gradient(#fff8e8a8,#fff8e8a8),var(--c)}.ere h3{position:sticky;left:10px;display:inline-block;margin:6px 0 0 10px;font:600 17px/1.1 'Iris Fredoka';color:#1d2540}.ere h3 small{display:block;font:600 13px 'Iris Nunito'}
-.ligne{position:absolute;left:0;right:0;top:calc(50% + 15px);height:14px;background:var(--c)}
+/* la barre du temps : chaque période est une flèche qui pointe vers la suivante ; --b : sa hauteur */
+.ligne{position:absolute;z-index:1;pointer-events:none;left:0;right:calc(3px - var(--b)*.45);top:calc(50% + 4px);height:var(--b);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Cpath d='M22 9l11 11-11 11' fill='none' stroke='%23fff' stroke-opacity='.5' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0/auto 100%,var(--c);clip-path:polygon(0 0,calc(100% - var(--b)*.45) 0,100% 50%,calc(100% - var(--b)*.45) 100%,0 100%,calc(var(--b)*.45) 50%)}
+.ere:first-child .ligne{clip-path:polygon(0 0,calc(100% - var(--b)*.45) 0,100% 50%,calc(100% - var(--b)*.45) 100%,0 100%)}.ere:last-child .ligne{right:3px}
+.ligne b{position:absolute;top:50%;transform:translate(-50%,-50%);background:#fffdf5;color:#1d2540;border-radius:99px;box-shadow:0 0 0 7px var(--c);padding:2px 8px;font:800 15px/1.25 'Iris Nunito';white-space:nowrap}.ligne .debut{left:calc(var(--b)*.45 + 5px);transform:translateY(-50%);background:#1d2540;color:#fff}.ligne .auj{left:auto;right:calc(var(--b)*.45 + 3px)}
 
 .carte span{font-size:30px;line-height:1.1}.carte em{font-style:normal;font-size:13px;color:#8a5a00}
 .carte.vu{box-shadow:0 4px 0 #c98f10,inset 0 0 0 2px var(--or)}.carte[aria-pressed=true]{background:var(--or)}
@@ -73,18 +76,17 @@ svg text{font-family:'Iris Nunito',sans-serif;font-weight:800;paint-order:stroke
 
 /* frise : deux cartes par colonne, jamais coupées, et un trait qui montre l'ordre */
 .genres button{flex:1 0 auto;padding:6px 8px;font-size:15px}.epoques button{--f:linear-gradient(#fff9,#fff9),var(--c);background:var(--f);font-size:15px;min-height:40px}.epoques button[aria-current=true]{background:var(--or);outline:3px solid #fff;outline-offset:-3px}
-.frise{container-type:inline-size;scroll-snap-type:x proximity}.cols{display:flex;height:100%;position:absolute;inset:0}.ere{display:block}.ere::before{content:"";display:block}
+.frise{--b:40px;container-type:inline-size;scroll-snap-type:x proximity}.cols{display:flex;height:100%;position:absolute;inset:0}.ere{display:block}.ere::before{content:"";display:block}
 .ere{width:calc(var(--n,1)*var(--w))}.col{flex:none;width:var(--w);height:100%;position:relative;scroll-snap-align:start}.frise>*{--w:50cqw}
 .ere h3{z-index:1;pointer-events:none}.ere h3 small{font-size:14px}
-.carte{position:absolute;left:5px;right:5px;height:calc(50% - 42px);max-height:150px;padding:4px 7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:16px;line-height:1.1;text-align:center}
+.carte{position:absolute;left:5px;right:5px;height:calc(50% - 57px);max-height:150px;padding:4px 7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:16px;line-height:1.1;text-align:center}
 .carte span{font-size:32px}.carte em{font-size:15px;color:#6b4300;font-weight:800}.carte[aria-pressed=true] em{color:#22304f}
-.carte.h{bottom:calc(50% - 8px)}.carte.b{top:calc(50% + 34px)}.carte::after{content:"";position:absolute;width:4px;height:14px;background:var(--c)}.carte.h::after{left:28%;top:100%}.carte.b::after{left:72%;bottom:100%}
-.ligne{top:calc(50% + 16px)!important}
+.carte.h{bottom:calc(50% + 4px)}.carte.b{top:calc(50% + 12px + var(--b))}.carte::after{content:"";position:absolute;width:4px;height:14px;background:var(--c)}.carte.h::after{left:28%;top:100%}.carte.b::after{left:72%;bottom:100%}
 .note .role{display:block;font-weight:800;color:#1b4a96;line-height:1.2}.note .vie{line-height:1.2}.note .rangee{margin-top:auto;gap:9px;padding:2px 0 4px;justify-content:flex-start}.note .rangee button{min-height:42px;flex:none}
 @container (min-width:430px){.ere{--w:33.34cqw}}@container (min-width:640px){.ere{--w:25cqw}}@container (min-width:860px){.ere{--w:20cqw}}
 @media(orientation:portrait) and (min-height:641px){.frise-note{height:252px}}
-@media(max-height:640px) and (orientation:portrait){.epoques{display:none}.ere h3 small{display:none}.frise-note{height:214px}.frise-note .vie{display:none!important}.carte{height:calc(50% - 32px)}.carte.h{bottom:calc(50% - 2px)}.carte.b{top:calc(50% + 26px)}.ligne{top:calc(50% + 8px)!important}.ere h3{font-size:15px}.zoom button{min-height:40px}.carte{font-size:14.5px}.carte em{font-size:14px}.carte span{font-size:24px}}
-@media(max-height:480px) and (orientation:landscape){.epoques{display:none}.ere h3 small{display:none}.ere,.frise>*{--w:50cqw!important}.carte{display:grid;grid-template-columns:34px minmax(0,1fr);align-content:center;column-gap:6px;text-align:left;font-size:15px}.carte span{grid-row:1/3;align-self:center;font-size:26px}.frise-note{font-size:15px;line-height:1.25;padding:9px 12px;gap:4px}}
+@media(max-height:640px) and (orientation:portrait){.epoques{display:none}.ere h3 small{display:none}.frise-note{height:214px}.frise-note .vie{display:none!important}.frise{--b:26px}.ligne b{font-size:14px;line-height:1.15;padding:1px 7px}.ligne{top:50%}.carte{height:calc(50% - 35px)}.carte.h{bottom:calc(50% + 4px)}.carte.b{top:calc(50% + 4px + var(--b))}.ere h3{font-size:15px}.zoom button{min-height:40px}.carte{font-size:14.5px}.carte em{font-size:14px}.carte span{font-size:24px}}
+@media(max-height:480px) and (orientation:landscape){.frise{--b:32px}.carte{height:calc(50% - 50px)}.carte.b{top:calc(50% + 10px + var(--b))}.epoques{display:none}.ere h3 small{display:none}.ere,.frise>*{--w:50cqw!important}.carte{display:grid;grid-template-columns:34px minmax(0,1fr);align-content:center;column-gap:6px;text-align:left;font-size:15px}.carte span{grid-row:1/3;align-self:center;font-size:26px}.frise-note{font-size:15px;line-height:1.25;padding:9px 12px;gap:4px}}
 /* cartes */
 .vues{position:absolute;left:8px;top:8px;display:flex;gap:5px}.vues button{font-size:14px;padding:5px 8px;min-height:42px}.drapeau{display:block;border:1px solid #22304f;border-radius:4px;height:auto}
 .note .drapeau{max-width:none}
