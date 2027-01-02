@@ -35,7 +35,7 @@ new AdventureScene({ maps, legend, items, quests, startMap: 'overworld', hud: { 
 ## 2. Héros et combat
 
 - **Action** : parle / ouvre / actionne si quelque chose est juste devant, **sinon coup d'arme**.
-- L'arme touche une zone devant le héros, blesse les monstres, coupe les **tuiles coupables** (buissons) et actionne les leviers.
+- L'arme touche une zone devant le héros, blesse les monstres, coupe les **tuiles coupables** (buissons, pots, algues) et actionne les leviers. Une flèche du héros les casse aussi, de loin (`hero.shoot(..., { breaks: true })`).
 - **Vie** en demi-cœurs (6 = 3 cœurs). Touché : recul, clignotement, 1 s d'invulnérabilité.
 - **Pousser** : marcher contre un bloc pendant 0,3 s le fait glisser d'une case (si la case est libre).
 - **Porte verrouillée** : la toucher consomme une clé.
