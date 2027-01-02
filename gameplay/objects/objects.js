@@ -101,7 +101,7 @@ export class Pickup extends WorldObject {
 
 // ------------------------------------------------------------------ coffre
 export class Chest extends WorldObject {
-  /** props : { item, count?, appearWhen?: condition, code?: '42' (coffre à code), codeTitle? } */
+  /** props : { item, count?, appearWhen?: condition, code?: '42' (coffre à code), codeTitle?, codeLook?: 'fernand' | 'bleu', codeHint? } */
   constructor({ x, y, uid, props }) {
     super({ x: x + 1, y: y + 4, w: 14, h: 11, uid, props, solid: true, tags: ['chest'] });
     this.shadow = 8;
@@ -141,30 +141,32 @@ export class Chest extends WorldObject {
   }
 
   talk() {
+    if (!this.adv.canStore(this.props.item)) {
+      return runActions([{ say: 'Ton sac est plein ! Mange ou jette quelque chose, puis reviens ouvrir ce coffre.' }], this.adv.actionContext());
+    }
     // Coffre à code : il faut trouver les bons chiffres (props.code : '42').
     const code = this.props.code;
     if (code && !this.state.flag(`coded:${this.uid}`)) {
       return this.world.game.scenes.push(
         new DigitLockScene({
           digits: String(code).length,
-          title: this.props.codeTitle ?? 'Coffre à code',
-          onOk: (v) => {
-            if (v !== String(code)) {
-              this.world.game.audio.play('menu_no');
-              return this.adv.toast('Ce n’est pas le bon code...');
-            }
+          title: this.props.codeTitle,
+          look: this.props.codeLook,
+          hint: this.props.codeHint,
+          check: (v) => v === String(code),
+          onOk: () => {
             this.state.setFlag(`coded:${this.uid}`);
-            this.world.game.audio.play('unlock');
-            this.talk();
+            this._give();
           },
         }),
       );
     }
-    if (!this.adv.canStore(this.props.item)) {
-      return runActions([{ say: 'Ton sac est plein ! Mange ou jette quelque chose, puis reviens ouvrir ce coffre.' }], this.adv.actionContext());
-    }
-    this.state.setFlag(`opened:${this.uid}`);
     this.world.game.audio.play('chest');
+    this._give();
+  }
+
+  _give() {
+    this.state.setFlag(`opened:${this.uid}`);
     runActions([{ give: this.props.item, count: this.props.count ?? 1, announce: true }, { call: () => this.props.after && runActions(this.props.after(), this.adv.actionContext()) }], this._showing(this.adv.actionContext()));
   }
 

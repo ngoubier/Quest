@@ -454,7 +454,8 @@ portes, beffroi et son horloge, lanternes, habitants humains : aussi en haute d�
 - **Clés de couleur** : une sortie peut être fermée à clé (`warp` avec `key: 'key_red'`, `lockedText`) ;
   la clé l’ouvre pour toujours (drapeau `unlocked:carte:x,y`). La clé rouge ouvre le beffroi (seul toit rouge),
   la clé bleue (trouvée dans les égouts) la maison au toit bleu.
-- **Coffres à code** (`chest` avec `code: '42'`) : un cadenas à roues (`gameplay/ui/DigitLockScene.js`, tactile).
+- **Coffres à code** (`chest` avec `code: '42'`) : le coffre en gros plan, avec des roues à tourner
+  (`gameplay/ui/DigitLockScene.js` ; images `img/coffre/`, choisies par `codeLook`). Mauvais code : il tremble, et `codeHint` rappelle où chercher.
   Le code est écrit dans un livre d’une autre maison sous forme de **calcul adapté à l’âge**
   (`sign` avec `byAge` : `20 + 20 + 2` à 6 ans, `50 − 8` à 8 ans, `6 × 7` dès 9 ans ; vérifié par un test).
 - **8 maisons à visiter** (mairie, bibliothèque, Fernand, maison bleue, auberge, boulangerie, Mme Pélagie, bazar)

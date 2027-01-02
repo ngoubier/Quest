@@ -4,7 +4,7 @@ import { Projectile } from './Projectile.js';
 //  - il rapporte les objets qu'il touche (une clé sur un îlot, une lettre derrière des caisses...) ;
 //  - il étourdit les monstres (ils s'arrêtent quelques secondes) ;
 //  - il actionne les leviers et les cibles à distance (objets avec onProjectile).
-// Un seul boomerang à la fois. Images (planche 'objects') : boomerang_0, boomerang_1.
+// Un seul boomerang à la fois. Image (planche 'objects') : boomerang_0, qui tourne sur elle-même.
 
 export class Boomerang extends Projectile {
   constructor({ x, y, dir, owner, speed = 150, range = 100 }) {
@@ -62,6 +62,6 @@ export class Boomerang extends Projectile {
   }
 
   draw(r) {
-    this.world.game.themes.current.sprites.objects.draw(r, `boomerang_${Math.floor(this.t * 12) % 2}`, this.x - 5, this.y - 5);
+    this.world.game.themes.current.sprites.objects.draw(r, 'boomerang_0', this.x - 5, this.y - 5, { angle: (Math.floor(this.t * 20) % 8) * (Math.PI / 4) });
   }
 }

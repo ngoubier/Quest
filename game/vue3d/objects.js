@@ -2,6 +2,7 @@
 // Unité : la case ; y = 0 au sol, z vers la caméra. Options : `obj` (posé tel quel, ne regarde pas le héros),
 // `aim` (projectile : dessiné pointe vers +z, tourné dans le sens du vol), `spin` (tournoie), `lean` (couché vers l'arrière).
 import * as THREE from './three.js';
+import { COLORS, DOTS, PAINT, blade } from '../art/boomerang.js';
 import { MODELS } from './models.js';
 import { tint } from './kit.js';
 import { HIDDEN_MODELS } from './tresors.js';
@@ -9,6 +10,19 @@ import { SYLVE_OBJECTS } from './sylve.js';
 
 const { sin, cos, abs, PI } = Math;
 const still = () => {};
+/** La lame plate de game/art/boomerang.js, en volume : couchée à mi-hauteur, bords arrondis. */
+export function boomerang(p, { size = 0.86, y = 0.45, rot = [PI / 2, 0, 0], thick = 0.05 } = {}) {
+  const slab = (pts, color, d, bevel) => {
+    const shape = new THREE.Shape();
+    pts.forEach(([x, v], i) => (i ? shape.lineTo(x, v) : shape.moveTo(x, v)));
+    const g = new THREE.ExtrudeGeometry(shape, { depth: d, steps: 1, curveSegments: 1, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2 });
+    g.translate(0, 0, -d / 2);
+    p.put(g, color, [0, y, 0], [size, size, size], rot);
+  };
+  slab(blade(), '#dd8f3e', thick, 0.013);
+  for (const [a, b, col] of PAINT) slab(blade(a, b, 0.004), col, thick + 0.032, 0);
+  DOTS.forEach(([x, v, r, col], i) => slab(range(20).map((n) => [x + cos(n * 0.314) * r, v + sin(n * 0.314) * r]), col, thick + 0.036 + i * 0.01, 0));
+}
 const GOLD = '#f2c02e';
 const WOOD = '#8a5a2c';
 const IRON = '#4a4656';
@@ -223,7 +237,7 @@ const OBJECTS = {
   thorn: [(k) => k.part('a').cyl('#5a3468', 0, 0.45, 0.1, 0.004, 0.09, 0.3, upright).cyl('#3a1c44', 0, 0.45, -0.12, 0.09, 0.02, 0.16, upright), { aim: true }],
   trident_fly: [(k) => { const p = k.part('a').cyl('#c89a2a', 0, 0.45, -0.12, 0.035, 0.04, 0.62, upright).tube(GOLD, [[-0.2, 0.45, 0.42], [-0.19, 0.45, 0.24], [0, 0.45, 0.18], [0.19, 0.45, 0.24], [0.2, 0.45, 0.42]], 0.04, 0.04).cyl(GOLD, 0, 0.45, 0.3, 0.04, 0.04, 0.26, upright); for (const x of [-0.2, 0, 0.2]) p.cyl('#fff0a0', x, 0.45, 0.49, 0.004, 0.06, 0.13, upright); }, { aim: true }],
   iris: [(k) => { const p = k.part('a'); RAINBOW.forEach((c, i) => p.ball(c, (i - 2.5) * 0.07, 0.45, -abs(i - 2.5) * 0.06, 0.05, 0.05, 0.32, undefined, true)); p.ball('#ffffff', 0, 0.45, 0.2, 0.12, 0.09, 0.12, undefined, true); }, { aim: true }],
-  boomerang: [(k) => k.part('a').tube('#f0a838', [[-0.3, 0.45, 0.2], [-0.03, 0.45, -0.14], [0.03, 0.45, -0.14], [0.3, 0.45, 0.2]], 0.065, 0.065).ball('#e8404a', -0.3, 0.45, 0.2, 0.08).ball('#e8404a', 0.3, 0.45, 0.2, 0.08), { spin: true }],
+  boomerang: [(k) => boomerang(k.part('a')), { spin: true }],
 };
 ['givre', 'seve', 'aurore', 'temps', 'soleil', 'marees'].forEach((n, i) => { OBJECTS[`stone_${n}`] = stone(['#18c4ea', '#12b04a', '#f4b800', '#8a30e0', '#f46a08', '#1a58f0'][i]); });
 

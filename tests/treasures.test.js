@@ -86,6 +86,7 @@ function adventure({ mapId = 'overworld', hidden = HIDDEN } = {}) {
   const world = {
     adv, game: adv.game, tilemap: tm, entities: [], camera: { view: { x: 0, y: 0, w: 640, h: 384 } },
     add(e) { e.world = this; e.dead = false; this.entities.push(e); e.added?.(this); return e; },
+    solidsOver: () => [],
     moveEntity: (e, dx, dy) => ((e.x += dx), (e.y += dy), { hitX: false, hitY: false }),
     query(r, f) { return this.entities.filter((e) => !e.dead && r.x < e.x + e.w && e.x < r.x + r.w && r.y < e.y + e.h && e.y < r.y + r.h && f(e)); },
   };

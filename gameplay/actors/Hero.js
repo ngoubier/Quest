@@ -3,6 +3,7 @@ import { Actor } from './Actor.js';
 import { Effect } from './Effect.js';
 import { Burst, juiceOn } from './juice.js';
 import { SHOW, SHOW_END, Slash, raised, swingAngle, withPose, Whirl, ChargeGlow, IceMark } from './pose.js';
+import { cutTile } from './cut.js';
 import { Projectile } from './Projectile.js';
 import { Boomerang } from './Boomerang.js';
 import { Bomb } from './Bomb.js';
@@ -42,6 +43,7 @@ const TOOL_HOLD = 0.28; // secondes d'appui avant d'ouvrir le choix des outils
 export class Hero extends Actor {
   constructor(x, y, facing = 'down') {
     super({ x, y, w: 10, h: 8, tags: ['hero', 'player'], solid: true, facing, invulnTime: 1 });
+    this.yields = true;
     this.shadow = 6;
     this.speed = 72;
     this.attack = null;
@@ -242,6 +244,7 @@ export class Hero extends Actor {
         } else this.pushTimer = 0;
       } else this.pushTimer = 0;
     } else {
+      this._stepAside(dt);
       this.anim.play(`idle_${animDir(this.facing)}`);
       this.pushTimer = 0;
     }
@@ -347,6 +350,17 @@ export class Hero extends Actor {
     this.world.add(new Effect(tx * ts + 8, ty * ts + 8, { duration: 0.3 }));
   }
 
+  /** Un objet est apparu sur le héros : sans rien faire, il glisse juste à côté (en marchant, il en sort librement). */
+  _stepAside(dt) {
+    const [over] = this.world.solidsOver(this);
+    const spot = over && this.world.spotBeside(this, over);
+    if (!spot) return;
+    const [dx, dy] = [spot.x - this.x, spot.y - this.y];
+    const k = Math.min(1, (this.speed * dt) / (Math.abs(dx) + Math.abs(dy)));
+    if (k === 1) Object.assign(this, spot);
+    else this.move(dx * k, dy * k);
+  }
+
   /** Courants marins : la tuile pousse le héros dans sa direction. */
   _current(dt) {
     const tm = this.world.tilemap;
@@ -395,12 +409,12 @@ export class Hero extends Actor {
   }
 
   /** Lance un projectile devant soi (bâton de feu, arc...). Renvoie false si l'objet recharge. */
-  shoot(kind = 'fire', { cooldown = 0.45, speed = 150, range = 150, sound = 'fire', cuts = false, damage = 1 } = {}) {
+  shoot(kind = 'fire', { cooldown = 0.45, speed = 150, range = 150, sound = 'fire', cuts = false, breaks = false, damage = 1 } = {}) {
     if (this.toolCooldown > 0) return false;
     this.toolCooldown = cooldown;
     const d = this.aim;
     const k = d.x && d.y ? 6.5 : 9;
-    this.world.add(new Projectile({ x: this.cx + d.x * k, y: this.cy - 3 + d.y * k, dir: d, kind, speed, range, owner: this, cuts, damage }));
+    this.world.add(new Projectile({ x: this.cx + d.x * k, y: this.cy - 3 + d.y * k, dir: d, kind, speed, range, owner: this, cuts, breaks, damage }));
     this.game.audio.play(sound);
     return true;
   }
@@ -515,13 +529,7 @@ export class Hero extends Actor {
   }
 
   _cut(tx, ty) {
-    const tm = this.world.tilemap;
-    const ts = tm.tileSize;
-    if (!tm.propAt(tx, ty, 'cuttable')) return;
-    tm.set('ground', tx, ty, tm.propAt(tx, ty, 'cutTo') || 'floor');
-    this.world.add(new Effect(tx * ts + 8, ty * ts + 8));
-    this.game.audio.play('cut');
-    this.adv.onTileCut?.(tx, ty);
+    cutTile(this.world, tx, ty);
   }
 
   startAttack() {
