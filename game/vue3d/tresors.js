@@ -1,5 +1,6 @@
 // Les trésors cachés et leurs cachettes, en vrai volume (liste : data/treasures.js ; dessins 2D : art/tresors.js).
 // Ajoutés à OBJECTS par objects.js. Unité : la case ; y = 0 au sol, z vers la caméra.
+import * as THREE from './three.js';
 import { tint } from './kit.js';
 
 const { sin, cos, PI } = Math;
@@ -11,10 +12,35 @@ const range = (n) => Array.from({ length: n }, (_, i) => i);
 const around = (n, put, turn = 0) => { for (const i of range(n)) { const a = turn + (i / n) * PI * 2; put(sin(a), cos(a), i, a); } };
 const model = (build, opt) => [(k) => void build(k.part('a')), opt];
 
-const mound = (mid, light, dark) => model((p) => {
-  p.ball(dark, 0, 0.0, 0, 0.44, 0.1, 0.4).ball(mid, 0, 0.09, 0, 0.36, 0.14, 0.32);
-  around(7, (s, c, i) => p.ball(i % 2 ? light : dark, s * 0.36, 0.05, c * 0.32, 0.07 + (i % 3) * 0.02, 0.06, 0.07));
-  for (const s of [-1, 1]) p.box('#e03a2a', 0, 0.225, 0.05, 0.34, 0.035, 0.07, [0.2, s * 0.8, 0], 0.3);
+// « Creuse ici » : un peu de sol remué, à plat (surtout pas une boule : on la prend pour une pierre), et une croix tracée dedans.
+const wob = (a, k) => 1 + 0.07 * sin(a * 3 + k) + 0.05 * sin(a * 5 + k * 2.3) + 0.03 * sin(a * 9 + k);
+const blob = (rx, rz, k, n = 40) => range(n).map((i) => { const a = (i / n) * PI * 2; return [cos(a) * rx * wob(a, k), sin(a) * rz * wob(a, k)]; });
+/** Une forme vue d'en haut (contour [x, z]) posée à plat : dessus à `y`, bord jusqu'à `base`. */
+const flat = (p, color, pts, y, base = 0) => {
+  const P = [], I = [], n = pts.length, cx = pts.reduce((t, q) => t + q[0], 0) / n, cz = pts.reduce((t, q) => t + q[1], 0) / n;
+  P.push(cx, y, cz);
+  for (const [x, z] of pts) P.push(x, y, z);
+  for (const i of range(n)) I.push(0, 1 + ((i + 1) % n), 1 + i);
+  const o = P.length / 3;
+  for (const [x, z] of pts) P.push(x, y, z, x + (x - cx) * 0.05, base, z + (z - cz) * 0.05);
+  for (const i of range(n)) { const a = o + i * 2, b = o + ((i + 1) % n) * 2; I.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  p.put(g, color, [0, 0, 0]);
+};
+/** Un trait de la croix (side : -1 ou 1), un peu irrégulier. */
+const stroke = (p, color, side, len, w, y, base) => {
+  const edge = [], m = 10, c = cos(side * 0.74), q = sin(side * 0.74);
+  for (const s of [1, -1]) for (const i of range(m + 1)) { const u = s * ((i / m) * 2 - 1); edge.push([u * len, s * w * (1 - 0.18 * u * u + 0.07 * sin(u * 7 + side))]); }
+  flat(p, color, edge.map(([x, z]) => [x * c - z * q, x * q + z * c]), y, base);
+};
+const mound = (mid, light, dark, hole = tint(dark, -0.45)) => model((p) => {
+  flat(p, mid, blob(0.47, 0.44, 1), 0.045);
+  flat(p, light, blob(0.43, 0.4, 2), 0.052, 0.045);
+  for (const s of [-1, 1]) stroke(p, tint(light, 0.25), s, 0.42, 0.12, 0.066, 0.05);
+  for (const s of [-1, 1]) stroke(p, hole, s, 0.37, 0.07, 0.07 + s * 0.001, 0.066);
 });
 const bush = (mid, light, dark) => model((p) => {
   p.ball(dark, 0, 0.26, 0, 0.42, 0.28, 0.36);
@@ -24,8 +50,8 @@ const bush = (mid, light, dark) => model((p) => {
 
 export const HIDDEN_MODELS = {
   hide_mound: mound('#8a5a2c', '#a8743c', '#6a4420'),
-  hide_mound_snow: mound('#e4f0fc', '#ffffff', '#b4cce4'),
-  hide_mound_sand: mound('#dcae58', '#f2cc7a', '#b88a3c'),
+  hide_mound_snow: mound('#c4d6ea', '#dce8f6', '#8aa4c0', '#35506e'),
+  hide_mound_sand: mound('#cda263', '#e0bd84', '#a67c42'),
   hide_mound_ash: mound('#746a72', '#968c94', '#4a4048'),
   hide_leaves: bush('#38963a', '#62c050', '#1f6428'),
   hide_leaves_dry: bush('#b08a42', '#d4ae62', '#7a5824'),

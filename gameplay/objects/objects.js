@@ -1005,13 +1005,25 @@ export class Crumble extends WorldObject {
 }
 
 // ------------------------------------------------------------------ objet enterré (pelle)
+/** La marque « creuse ici », sur le sable. */
+const DIG_HERE = 'hide_mound_sand';
+/** Coup d'épée sur la marque sans avoir la pelle : on dit quel outil il faudrait. */
+const needShovel = (o) => {
+  if (o.hint > 0 || o.state.count('shovel')) return;
+  o.hint = 2.5;
+  o.adv.toast('Quelque chose est enterré ici. Il faudrait une pelle !');
+};
+
 export class Buried extends WorldObject {
-  /** props : { item?, count?, flag?, onMap?: bool (marqué d'une croix sur la carte au trésor) }
-   *  Invisible ; un petit reflet brille de temps en temps. Creusé : l'objet sort du sable (une seule fois). */
+  /** props : { item?, count?, flag?, onMap?: bool, plain?: bool (onMap : marqué d'une croix sur la carte au trésor) }
+   *  Une croix tracée dans le sable dit où creuser (la même que pour les trésors cachés, voir Hideout.js).
+   *  plain : pas de croix, seulement un reflet de temps en temps (les tas de cendre du volcan, où l'on cherche).
+   *  Creusé : l'objet sort du sable (une seule fois). */
   constructor({ x, y, uid, props }) {
     super({ x, y, w: 16, h: 16, uid, props, tags: ['buried'] });
     this.z = -800;
     this.t = Math.random() * 4;
+    this.hint = 0;
   }
 
   added() {
@@ -1020,6 +1032,11 @@ export class Buried extends WorldObject {
 
   update(dt) {
     this.t += dt;
+    this.hint -= dt;
+  }
+
+  onSwordHit() {
+    if (!this.props.plain) needShovel(this);
   }
 
   onDig() {
@@ -1037,8 +1054,8 @@ export class Buried extends WorldObject {
   }
 
   draw(r) {
-    // un reflet toutes les 4 secondes : l'enfant attentif devine le trésor
-    const k = this.t % 4;
+    if (!this.props.plain) return void objSheet(this).draw(r, DIG_HERE, this.x, this.y);
+    const k = this.t % 4; // un reflet toutes les 4 secondes
     if (k < 0.3) objSheet(this).draw(r, 'glint', this.x, this.y);
   }
 }
@@ -1085,8 +1102,12 @@ export class Drum extends WorldObject {
    *  ensuite un coup d'épée le fait résonner (drapeau levé). */
   constructor({ x, y, uid, props }) {
     super({ x: x + 2, y: y + 4, w: 12, h: 11, uid, props, tags: ['drum'] });
-    this.shadow = 6;
     this.bounce = 0;
+    this.hint = 0;
+  }
+
+  added() {
+    this._lay();
   }
 
   get out() {
@@ -1097,8 +1118,16 @@ export class Drum extends WorldObject {
     return this.state.flag(this.props.flag);
   }
 
+  /** Sous le sable : une marque à plat, sous les pieds du héros. Sorti : un objet debout, avec son ombre. */
+  _lay() {
+    this.shadow = this.out ? 6 : 0;
+    this.z = this.out ? 0 : -800;
+  }
+
   update(dt) {
     this.solid = this.out;
+    this._lay();
+    this.hint -= dt;
     this.bounce = Math.max(0, this.bounce - dt);
   }
 
@@ -1111,14 +1140,14 @@ export class Drum extends WorldObject {
   }
 
   onSwordHit() {
-    if (!this.out) return;
+    if (!this.out) return needShovel(this);
     this.bounce = 0.3;
     this.world.game.audio.play('drum');
     if (!this.hit) this.state.setFlag(this.props.flag);
   }
 
   draw(r) {
-    if (!this.out) return void (Math.floor(this.world.game.time * 0.5) % 4 === 0 && objSheet(this).draw(r, 'glint', this.x - 2, this.y - 4));
+    if (!this.out) return void objSheet(this).draw(r, DIG_HERE, this.x - 2, this.y - 4);
     objSheet(this).draw(r, this.hit ? 'drum_hit' : 'drum', this.x - 2, this.y - 4 - (this.bounce > 0 ? 1 : 0));
   }
 }

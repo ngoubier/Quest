@@ -341,7 +341,7 @@ export const VOLCAN_MAPS = {
       D: { type: 'chest', tile: A, item: 'coin', count: 40 },
       E: { type: 'chest', tile: A, item: 'coin', count: 30 },
       c: { type: 'chest', tile: A, item: 'coin', count: 20 },
-      u: { type: 'buried', tile: 'ash_soft', item: 'nugget' },
+      u: { type: 'buried', tile: 'ash_soft', plain: true, item: 'nugget' },
       n: { type: 'pickup', tile: A, item: 'nugget' },
       h: { type: 'pickup', tile: A, item: 'heart' },
       v: { type: 'geyser', tile: A },
@@ -406,7 +406,7 @@ export const VOLCAN_MAPS = {
       D: { type: 'locked', key: 'key', tile: F },
       S: { type: 'target', tile: F, flag: SEALS[0], hitBy: 'any', sword: true, sprite: 'seal', hint: 'Un sceau de Morgor ! Frappe-le.' },
       // aile est : dans le noir, une clé sous les cendres ; en haut, un faux mur et le second sceau
-      u: { type: 'buried', tile: 'ash_pile', item: 'key' },
+      u: { type: 'buried', tile: 'ash_pile', plain: true, item: 'key' },
       T: { type: 'target', tile: F, flag: SEALS[1], hitBy: 'trident', sprite: 'seal', hint: 'Un sceau de Morgor, au milieu de la lave. Seul le trident va assez loin et frappe assez fort !' },
       // la salle du trône
       Z: {

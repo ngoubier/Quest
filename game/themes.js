@@ -166,6 +166,7 @@ export const THEME = {
     objects: {
       ...objects,
       frames: [...objects.frames, ...NEW_FRAMES, ...objectLevel.keys()],
+      outline: (name) => (name.startsWith('hide_mound') ? null : objects.outline), // une marque à plat sur le sol n'a pas de contour
       paint: (c, name, i) => (GAME_FRAMES.has(name) ? paintNew(c, name) : objectLevel.has(name) ? objectLevel.get(name).paintObject(c, name) : objects.paint(c, name, i)),
       // PC : dessins haute définition du thème de base, et monstres des niveaux en dessins lisses (game/art/monsters.js) ;
       // les autres nouvelles images sont agrandies automatiquement.
