@@ -48,7 +48,7 @@ svg text{font-family:'Iris Nunito',sans-serif;font-weight:800;paint-order:stroke
 /* jeux */
 .jeu{flex:1;min-height:0;overflow-y:auto;background:var(--papier);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .choix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}.choix button{min-height:64px;background:#e9f0fc;box-shadow:0 4px 0 #b9c9e6}
-.place{min-height:64px;border:3px dashed #b9c9e6;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 8px;text-align:center;font-weight:800;line-height:1.15}.place.ok{border-style:solid}
+
 .bon{background:#bfe9c5!important;box-shadow:0 4px 0 #55a863!important}.non{background:#ffd0cb!important;box-shadow:0 4px 0 #d4675c!important;animation:non .3s}@keyframes non{30%{transform:translateX(-6px)}70%{transform:translateX(6px)}}
 .choix button.pris{background:#1b4a96;color:#fff;box-shadow:0 4px 0 #0b1d3b}.mot{font-size:18px}.mot small{display:block;font:600 14px/1.2 'Iris Nunito'}
 .arbre{position:relative;flex:1;min-height:250px;max-height:380px;border-radius:16px;overflow:hidden;background:linear-gradient(#bfe3f5,#eef8e6)}.arbre svg{position:absolute;inset:0;width:100%;height:100%}
@@ -63,7 +63,7 @@ svg text{font-family:'Iris Nunito',sans-serif;font-weight:800;paint-order:stroke
 .liste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
 .dessin{position:absolute;inset:0;width:100%;height:100%}
 .pastille circle{fill:#1b4a96;stroke:#fff;stroke-width:3}.pastille text{stroke:none;fill:#fff;font-size:15px}.pastille.vu circle{fill:#ffc53d}.pastille.vu text{fill:#22304f}.pastille.la circle{stroke:#22304f}
-.temps{position:relative;height:34px;border-radius:10px;background:#b9855a;overflow:hidden}.temps::after{content:"";position:absolute;right:0;top:0;bottom:0;width:2px;background:var(--or)}
+
 @media(orientation:portrait){.dessinee .scene{flex:0 1 auto;aspect-ratio:400/260}.dessinee .note{flex:1;height:auto;min-height:190px}}
 @media(max-height:640px) and (orientation:portrait){.note{height:172px}.arbre{min-height:190px!important}.choix button{min-height:50px}.jeu{padding:10px;gap:9px}.choix{gap:9px}.grille{max-width:calc(100dvh - 348px)!important}}
 @media(min-width:700px){.tuiles,.liste{grid-template-columns:repeat(3,minmax(0,1fr))}.tuile.grande{grid-column:span 2}}
@@ -75,7 +75,7 @@ svg text{font-family:'Iris Nunito',sans-serif;font-weight:800;paint-order:stroke
 @media(max-height:640px) and (orientation:portrait){.frise-note{height:206px}}
 
 /* frise : deux cartes par colonne, jamais coupées, et un trait qui montre l'ordre */
-.genres button{flex:1 0 auto;padding:6px 8px;font-size:15px}.epoques button{--f:linear-gradient(#fff9,#fff9),var(--c);background:var(--f);font-size:15px;min-height:40px}.epoques button[aria-current=true]{background:var(--or);outline:3px solid #fff;outline-offset:-3px}
+.epoques button{--f:linear-gradient(#fff9,#fff9),var(--c);background:var(--f);font-size:15px;min-height:40px}.epoques button[aria-current=true]{background:var(--or);outline:3px solid #fff;outline-offset:-3px}
 .frise{--b:40px;container-type:inline-size;scroll-snap-type:x proximity}.cols{display:flex;height:100%;position:absolute;inset:0}.ere{display:block}.ere::before{content:"";display:block}
 .ere{width:calc(var(--n,1)*var(--w))}.col{flex:none;width:var(--w);height:100%;position:relative;scroll-snap-align:start}.frise>*{--w:50cqw}
 .ere h3{z-index:1;pointer-events:none}.ere h3 small{font-size:14px}
@@ -102,10 +102,8 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}d
 @media(orientation:landscape) and (min-width:600px){.grande-fiche{flex-direction:row;overflow:hidden}.gauche{width:44%;overflow-y:auto}.droite{flex:1;overflow-y:auto}.photos img{height:min(58vh,520px)}.embleme{height:100%}}
 /* côté parents */
 .niveaux{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}.niveaux article{background:var(--papier);border-radius:16px;box-shadow:0 4px 0 var(--bord);padding:10px 12px;display:flex;gap:12px;align-items:center}.niveaux article>span{font-size:32px}.niveaux article>div:nth-child(2){flex:1}.niveaux h2{font-size:19px}.marches{display:flex;gap:4px;margin:4px 0}.marches i{height:10px;flex:1;border-radius:5px;background:#d9e3f4}.marches i.plein{background:#2f66c2}.regle{display:flex;flex-direction:column;gap:8px}.regle button{width:44px;font-size:22px;padding:0;min-height:40px}.regle button:disabled{opacity:.35}.aide{color:#fff;margin-top:14px}
-.vues{top:auto;bottom:8px}.zoom [data-jeu]{width:auto;font-size:16px;padding:6px 12px}.zoom [data-vrai]{font-size:20px}
-.genres{gap:6px}.genres button{font-size:14.5px;padding:6px}
+.vues{top:auto;bottom:8px}
 #vue>[inert]{visibility:hidden}
-@media(max-width:380px){.genres button{font-size:14px;padding:5px}}
 @media(max-height:640px) and (orientation:portrait){.zf{top:3px;right:4px;gap:5px}.zf button{min-height:30px!important;height:30px;font-size:14px!important;padding:0 8px!important;width:auto;box-shadow:0 2px 0 var(--bord)}.carte{display:grid;grid-template-columns:28px minmax(0,1fr);align-content:center;column-gap:4px;text-align:left;font-size:14px;line-height:1.06;padding:2px 5px}.carte span{grid-row:1/3;align-self:center;font-size:23px}}
 @media(max-height:480px) and (orientation:landscape){.zf{top:4px}.zf button{min-height:36px!important;height:36px}}
 /* les boutons d'une note restent toujours visibles */
@@ -117,4 +115,14 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}d
 @media(orientation:portrait) and (min-height:641px){.vues{top:auto;bottom:8px;flex-direction:row;gap:5px}.vues button{min-height:38px}}
 
 /* un portrait se voit en entier, de la tête aux pieds */
-.photos img.haute{object-fit:contain;background:#0b1d3b}`;
+.photos img.haute{object-fit:contain;background:#0b1d3b}
+
+/* frise : une ligne, le tri dans un menu et les périodes */
+.tri{position:relative;display:flex;gap:8px;flex:none}.tri #choix{flex:none;align-self:flex-start}.tri .epoques{flex:1;display:flex}
+.menu{position:absolute;z-index:6;left:0;top:52px;display:flex;flex-direction:column;gap:8px;background:#16305f;border:2px solid #fff;border-radius:16px;padding:10px;width:210px}.menu[hidden]{display:none}.menu button{text-align:left;box-shadow:none}
+.ere h3 small{display:none}
+@media(orientation:portrait) and (min-height:641px){.frise-note{height:262px}}
+/* départements */
+.plaque{display:inline-block;font:800 24px/1 'Iris Nunito';background:#1b4a96;color:#fff;border-radius:8px;padding:8px 9px;min-width:46px;text-align:center}
+@media(max-height:640px) and (orientation:portrait){.departements .zoom{right:auto;left:8px;gap:6px}.departements .vues{top:60px}}
+@media(orientation:portrait) and (min-height:641px){.departements+.note{height:232px}}`;

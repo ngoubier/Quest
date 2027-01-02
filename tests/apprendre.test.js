@@ -9,6 +9,7 @@ import * as D from '../content/apprendre/donnees.js';
 import { DETAILS, PAYS } from '../content/apprendre/details.js';
 import { PHOTOS } from '../content/apprendre/photos.js';
 import { EUROPE, EUROPE_NOMS } from '../content/apprendre/europe.js';
+import { DEPTS, DEPTS_NOMS, DEPTS_FORMES, DEPTS_LOUPE, DEPTS_CADRES } from '../content/apprendre/departements.js';
 import { SCENES } from '../content/apprendre/scenes.js';
 import { lessonOf } from '../content/apprendre/liens.js';
 import { MATIERES, juger, lireProgres, slotOf } from '../game/apprendre/progres.js';
@@ -52,6 +53,21 @@ test('Apprendre : les animaux ont chacun leur nom, leur texte et une pastille à
     assert.ok(a[3] && a[5].length <= 125, a[4]);
     for (const b of A.slice(0, i)) assert.ok(Math.hypot(a[1] - b[1], a[2] - b[2]) >= 11, `${a[4]} et ${b[4]} se touchent`);
   }
+});
+
+test('Apprendre : 101 départements, avec leur forme, leur chef-lieu et leur texte ; l’ancienne Aquitaine en premier', () => {
+  const ids = Object.keys(DEPTS);
+  assert.equal(ids.length, 101);
+  assert.equal(new Set(ids.map((i) => DEPTS[i][1])).size, 101);
+  for (const i of ids) {
+    const [p, nom, chef, region, txt, c] = DEPTS[i];
+    assert.ok(p >= 0 && p <= 4 && nom && chef && region && txt.length <= 110 && c >= 0 && c < 4, i);
+    assert.ok(DEPTS_FORMES[i].length && DEPTS_NOMS[i].length === 6, i);
+  }
+  for (const i of ['24', '33', '40', '47', '64', '75']) assert.equal(DEPTS[i][0], 0, i);
+  for (const i of ids) if (DEPTS[i][3] === 'Nouvelle-Aquitaine') assert.ok(DEPTS[i][0] <= 1, i);
+  assert.deepEqual(Object.keys(DEPTS_LOUPE).sort(), ['75', '92', '93', '94']);
+  assert.deepEqual(DEPTS_CADRES.map((c) => c[4]).filter((i) => DEPTS[i]), ['971', '972', '973', '974', '976']);
 });
 
 /** Une cible de « Revoir la fiche » existe-t-elle ? */
