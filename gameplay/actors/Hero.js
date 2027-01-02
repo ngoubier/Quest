@@ -42,6 +42,7 @@ const TOOL_HOLD = 0.28; // secondes d'appui avant d'ouvrir le choix des outils
 export class Hero extends Actor {
   constructor(x, y, facing = 'down') {
     super({ x, y, w: 10, h: 8, tags: ['hero', 'player'], solid: true, facing, invulnTime: 1 });
+    this.yields = true;
     this.shadow = 6;
     this.speed = 72;
     this.attack = null;
@@ -242,6 +243,7 @@ export class Hero extends Actor {
         } else this.pushTimer = 0;
       } else this.pushTimer = 0;
     } else {
+      this._stepAside(dt);
       this.anim.play(`idle_${animDir(this.facing)}`);
       this.pushTimer = 0;
     }
@@ -345,6 +347,17 @@ export class Hero extends Actor {
     this.adv.freezeTile(tx, ty, to);
     this.game.audio.play('crack');
     this.world.add(new Effect(tx * ts + 8, ty * ts + 8, { duration: 0.3 }));
+  }
+
+  /** Un objet est apparu sur le héros : sans rien faire, il glisse juste à côté (en marchant, il en sort librement). */
+  _stepAside(dt) {
+    const [over] = this.world.solidsOver(this);
+    const spot = over && this.world.spotBeside(this, over);
+    if (!spot) return;
+    const [dx, dy] = [spot.x - this.x, spot.y - this.y];
+    const k = Math.min(1, (this.speed * dt) / (Math.abs(dx) + Math.abs(dy)));
+    if (k === 1) Object.assign(this, spot);
+    else this.move(dx * k, dy * k);
   }
 
   /** Courants marins : la tuile pousse le héros dans sa direction. */

@@ -1,4 +1,4 @@
-import { Entity } from '../../engine/index.js';
+import { Entity, rectsOverlap } from '../../engine/index.js';
 import { check } from '../script/conditions.js';
 import { runActions } from '../script/actions.js';
 import { Effect } from '../actors/Effect.js';
@@ -197,11 +197,10 @@ export class LampTree extends WorldObject {
     return true;
   }
 
-  /** Il vient de grandir : si le héros est dessus, on le pousse juste devant. */
+  /** Il vient de grandir : si le héros est dessus, on le pousse juste à côté. */
   push() {
     const { hero } = this.adv;
-    if (!hero || hero.x >= this.x + this.w || hero.x + hero.w <= this.x || hero.y >= this.y + this.h || hero.y + hero.h <= this.y) return;
-    hero.y = this.y + this.h + 1;
+    if (hero && rectsOverlap(this, hero)) Object.assign(hero, this.world.spotBeside(hero, this));
   }
 
   draw(r) {

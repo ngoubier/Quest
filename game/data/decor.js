@@ -96,8 +96,8 @@ export const DECOR = {
   aurore: {
     place: [
       ['flowerpots', 12, 3], ['flowerpots', 29, 3], ['flowerpots', 36, 3], ['barrel', 13, 3], ['barrels', 37, 1], ['statue', 15, 3], ['statue', 23, 3],
-      ['bench', 3, 11], ['bench', 10, 11], ['bench', 34, 11], ['bench', 16, 7], ['topiary', 18, 11], ['topiary', 22, 11], ['topiary', 13, 14], ['topiary', 27, 18], ['topiary', 13, 18], ['bench', 17, 13], ['bench', 22, 13], ['cart', 25, 13],
-      ['barrels', 5, 17], ['laundry', 10, 21], ['bench', 32, 22], ['flowerpots', 7, 20], ['crates', 13, 21], ['barrel', 38, 15], ['fence', 34, 7, 2], ['garden', 11, 16], ['apple_tree', 4, 22], ['apple_tree', 27, 22], ['apple_tree', 35, 22], ['apple_tree', 24, 11],
+      ['bench', 3, 11], ['bench', 10, 11], ['bench', 32, 7], ['bench', 16, 7], ['topiary', 18, 11], ['topiary', 22, 11], ['topiary', 14, 13], ['topiary', 27, 18], ['topiary', 13, 18], ['bench', 17, 13], ['bench', 22, 13], ['cart', 25, 13],
+      ['barrels', 5, 17], ['laundry', 10, 21], ['bench', 32, 22], ['flowerpots', 7, 20], ['crates', 16, 21], ['barrel', 29, 16], ['fence', 34, 7, 2], ['garden', 11, 16], ['apple_tree', 4, 22], ['apple_tree', 27, 22], ['apple_tree', 35, 22], ['apple_tree', 24, 11],
     ],
     scatter: [['flowers', 0.18], ['flowers_blue', 0.18], ['tuft', 0.16], ['pebbles', 0.05], ['topiary', 0.01]],
   },

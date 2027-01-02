@@ -1,4 +1,5 @@
 import { Sprout, Sparks } from './magic.js';
+import { rectsOverlap } from '../../engine/index.js';
 import { runActions } from '../script/actions.js';
 
 // ÉCHO — le sort qui fait comprendre les animaux.
@@ -77,7 +78,7 @@ export class CloudSheep extends Sprout {
     this.world.add(new Sparks(rest[0] * 16 + 8, rest[1] * 16 + 8, 'echo', { n: 40, r: 12, h: 22, life: 1.4 }));
     this.settle();
     const { hero } = this.adv;
-    if (hero && hero.x < this.x + this.w && hero.x + hero.w > this.x && hero.y < this.y + this.h && hero.y + hero.h > this.y) hero.y = this.y + this.h + 1;
+    if (hero && rectsOverlap(this, hero)) Object.assign(hero, this.world.spotBeside(hero, this));
   }
 
   draw(r) {

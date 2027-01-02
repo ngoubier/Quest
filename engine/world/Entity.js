@@ -14,6 +14,7 @@ export class Entity {
     this.h = h;
     this.tags = new Set(tags);
     this.solid = solid; // bloque les autres entités
+    this.yields = false; // solide, mais s'écarte tout seul de ce qui le chevauche (le héros)
     this.dead = false;
     this.visible = true;
     this.world = null;
