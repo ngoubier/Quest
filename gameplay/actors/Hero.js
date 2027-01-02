@@ -3,6 +3,7 @@ import { Actor } from './Actor.js';
 import { Effect } from './Effect.js';
 import { Burst, juiceOn } from './juice.js';
 import { SHOW, SHOW_END, Slash, raised, swingAngle, withPose, Whirl, ChargeGlow, IceMark } from './pose.js';
+import { cutTile } from './cut.js';
 import { Projectile } from './Projectile.js';
 import { Boomerang } from './Boomerang.js';
 import { Bomb } from './Bomb.js';
@@ -395,12 +396,12 @@ export class Hero extends Actor {
   }
 
   /** Lance un projectile devant soi (bâton de feu, arc...). Renvoie false si l'objet recharge. */
-  shoot(kind = 'fire', { cooldown = 0.45, speed = 150, range = 150, sound = 'fire', cuts = false, damage = 1 } = {}) {
+  shoot(kind = 'fire', { cooldown = 0.45, speed = 150, range = 150, sound = 'fire', cuts = false, breaks = false, damage = 1 } = {}) {
     if (this.toolCooldown > 0) return false;
     this.toolCooldown = cooldown;
     const d = this.aim;
     const k = d.x && d.y ? 6.5 : 9;
-    this.world.add(new Projectile({ x: this.cx + d.x * k, y: this.cy - 3 + d.y * k, dir: d, kind, speed, range, owner: this, cuts, damage }));
+    this.world.add(new Projectile({ x: this.cx + d.x * k, y: this.cy - 3 + d.y * k, dir: d, kind, speed, range, owner: this, cuts, breaks, damage }));
     this.game.audio.play(sound);
     return true;
   }
@@ -515,13 +516,7 @@ export class Hero extends Actor {
   }
 
   _cut(tx, ty) {
-    const tm = this.world.tilemap;
-    const ts = tm.tileSize;
-    if (!tm.propAt(tx, ty, 'cuttable')) return;
-    tm.set('ground', tx, ty, tm.propAt(tx, ty, 'cutTo') || 'floor');
-    this.world.add(new Effect(tx * ts + 8, ty * ts + 8));
-    this.game.audio.play('cut');
-    this.adv.onTileCut?.(tx, ty);
+    cutTile(this.world, tx, ty);
   }
 
   startAttack() {

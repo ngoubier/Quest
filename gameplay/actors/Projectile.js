@@ -1,5 +1,6 @@
 import { Entity } from '../../engine/index.js';
 import { Effect } from './Effect.js';
+import { cutTile } from './cut.js';
 
 // PROJECTILE : flammèche du bâton de feu, boule de neige d'un monstre, flèche...
 //  - vole en ligne droite, disparaît contre un mur ou au bout de sa portée ;
@@ -11,7 +12,7 @@ import { Effect } from './Effect.js';
 // {kind}_side (vers la droite, tournée pour une diagonale), {kind}_up, {kind}_down
 
 export class Projectile extends Entity {
-  constructor({ x, y, dir, kind = 'fire', speed = 150, hostile = false, damage = 1, range = 150, owner = null, cuts = false }) {
+  constructor({ x, y, dir, kind = 'fire', speed = 150, hostile = false, damage = 1, range = 150, owner = null, cuts = false, breaks = false }) {
     super({ x: x - 3, y: y - 3, w: 6, h: 6, tags: ['projectile'] });
     this.shadow = 3;
     this.shadowY = 6; // l'objet vole : son ombre est au sol, plus bas
@@ -25,6 +26,7 @@ export class Projectile extends Entity {
     this.left = range;
     this.owner = owner;
     this.cuts = cuts; // coupe les tuiles « coupables » qu'il traverse (trident dans les algues)
+    this.breaks = breaks; // casse la première tuile « coupable » qu'il touche, et s'y arrête (flèche du héros)
     this.t = 0;
     this.z = 50;
   }
@@ -64,6 +66,10 @@ export class Projectile extends Entity {
         this.world.add(new Effect(tx * tm.tileSize + 8, ty * tm.tileSize + 8));
         this.world.game.audio.play('cut');
       }
+    }
+    if (this.breaks && this.left > 0) {
+      const ts = this.world.tilemap.tileSize;
+      if (cutTile(this.world, Math.floor(this.cx / ts), Math.floor(this.cy / ts))) return this.stop();
     }
     if (this.left <= 0 || this._hitsWall()) return this.stop();
     for (const e of this.world.query(this, (o) => o !== this && o !== this.owner && !o.has('projectile'))) {
