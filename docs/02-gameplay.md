@@ -254,6 +254,8 @@ Les enregistrements sont dans `game/sons/`, tous libres de droits (CC0, origine 
 
 Bouton « Quiz » de l'accueil : toutes les questions, par classe, matière et thème, en choix multiples, par séries de 10. Pas de pièces ; les progrès (`quiz-<profil>`) sont à part de la partie. `gameplay/ui/QuizModeScene.js` (écrans), `gameplay/quiz/practice.js` (séries, progrès), `content/quiz/qcm.js` (mauvaises réponses, thèmes).
 
+**Couleurs.** Fond bleu profond, boutons bleus, or pour ce qui est choisi ou gagné (`gameplay/quiz/look.js`) ; le rouge et le vert sont réservés aux réponses. Les questions de l'aventure ont le même fond.
+
 **Joueur et progrès.** En haut du Quiz, le joueur : le toucher permet d'en changer ou d'en créer un, sans passer par l'aventure. Chaque réponse est gardée aussitôt (`Practice.record`), avec le jour, la classe et la matière (`days`). `gameplay/ui/QuizProgressScene.js` les montre : à l'enfant (« Mes progrès » : sa semaine, ses matières) et aux parents (Espace parents, un enfant, « Progrès du quiz » : en plus, l'évolution sur six semaines, les pourcentages et les erreurs à revoir). Un pourcentage par matière n'est comparé à « avant » qu'à partir de 10 réponses de chaque côté. La copie de sécurité prend aussi un enfant qui n'a joué qu'au Quiz.
 
 - Sur téléphone et tablette, l'aventure pose aussi ses questions à écrire et ses dictées en choix multiples (`toChoice` dans la configuration) ; sur ordinateur, on écrit. Seules les questions des parents dont la réponse n'est pas un nombre gardent le clavier : l'écran remonte alors au-dessus de lui (`keyboardShift`, `engine/ui/TextField.js`).

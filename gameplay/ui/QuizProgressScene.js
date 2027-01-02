@@ -1,4 +1,5 @@
-import { Scene, drawButton, drawNight, drawPanel, isTall, roundRect } from '../../engine/index.js';
+import { Scene, drawButton, drawPanel, isTall, roundRect } from '../../engine/index.js';
+import { QUIZ, drawQuizBack } from '../quiz/look.js';
 import { SUBJECTS } from '../quiz/QuestionBank.js';
 import { describe } from '../quiz/QuizScene.js';
 import { drawFace } from './face.js';
@@ -8,8 +9,6 @@ import { CLASSES, LOOK, SHORT } from './QuizModeScene.js';
 // Les parents, depuis leur espace : en plus, l'évolution sur six semaines, les pourcentages et les erreurs à revoir.
 // Onglets en haut ; gauche et droite : changer d'onglet ; haut et bas : classe (matières) ou page (erreurs).
 
-const GOOD = '#7c5ae0'; // réponses justes
-const REST = '#d5c8ee'; // les autres
 const DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const pct = (x) => `${Math.round(x * 100)} %`;
 const many = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
@@ -19,6 +18,7 @@ export class QuizProgressScene extends Scene {
   constructor({ practice, profile, age = profile.age ?? 8, parent = false, now = Date.now() }) {
     super();
     this.closable = 'screen';
+    this.margin = QUIZ.margin;
     Object.assign(this, { practice, profile, parent, now });
     this.age = Math.max(6, Math.min(10, age));
     this.tabs = parent ? ['Semaine', 'Évolution', 'Matières', 'Erreurs'] : ['Ma semaine', 'Mes matières'];
@@ -71,7 +71,7 @@ export class QuizProgressScene extends Scene {
     const tall = (this.tall = isTall(r));
     const W = r.width;
     this.hits = [];
-    drawNight(r);
+    drawQuizBack(r);
     const rad = tall ? 12 : 8;
     drawFace(r, this.game.pictures, this.profile, 8 + rad, (tall ? 7 : 3) + rad, rad);
     const title = this.parent ? `Quiz de ${this.profile.name}` : 'Mes progrès';
@@ -93,7 +93,7 @@ export class QuizProgressScene extends Scene {
     list.forEach((b, k) => {
       const box = { x: x + k * (bw + 3), y, w: bw, h, go: b.go };
       this.hits.push(box);
-      drawButton(r, box, b.label, { kind: b.on ? 'gold' : 'main', size, font: this.game.style.font, pad: 2 });
+      drawButton(r, box, b.label, { kind: b.on ? 'gold' : 'blue', size, font: this.game.style.font, pad: 2 });
     });
   }
 
@@ -110,7 +110,7 @@ export class QuizProgressScene extends Scene {
 
   /** La légende : ce que veulent dire les deux couleurs. */
   _legend(r, s, x, y) {
-    for (const [color, label] of [[GOOD, 'Justes'], [REST, 'À revoir']]) {
+    for (const [color, label] of [[QUIZ.good, 'Justes'], [QUIZ.rest, 'À revoir']]) {
       roundRect(r, x, y + 1, 6, 6, 2, color);
       r.text(label, x + 9, y, { color: s.text, size: 7, font: s.font });
       x += 15 + r.measure(label, 7, s.font);
@@ -128,8 +128,8 @@ export class QuizProgressScene extends Scene {
       const cx = x + cw * (k + 0.5);
       const [all, ok] = [v.n, v.ok].map((n) => (n ? Math.max(2, (room * n) / top) : 0));
       const last = k === list.length - 1;
-      if (v.n > v.ok) roundRect(r, cx - bw / 2, base - all, bw, v.ok ? all - ok - 1 : all, 3, REST);
-      if (v.ok) roundRect(r, cx - bw / 2, base - ok, bw, ok, 3, GOOD);
+      if (v.n > v.ok) roundRect(r, cx - bw / 2, base - all, bw, v.ok ? all - ok - 1 : all, 3, QUIZ.rest);
+      if (v.ok) roundRect(r, cx - bw / 2, base - ok, bw, ok, 3, QUIZ.good);
       if (v.n) r.fitText(tip(v), cx, base - all - 9.5, cw - 1, { color: s.text, size: 7, font: s.font, bold: true, align: 'center' });
       r.fitText(name(v), cx, base + 3.5, cw - 1, { color: last ? s.text : s.dim, size: 7, font: s.font, bold: last, align: 'center' });
     });
@@ -147,7 +147,7 @@ export class QuizProgressScene extends Scene {
     const end = box.y + box.h;
     const since = many(this.practice.ok.size, 'question');
     r.fitText(`${since} réussie${this.practice.ok.size > 1 ? 's' : ''} depuis le début`, x + w / 2, end - 9, w, { color: s.text, size: 8, font: s.font, bold: true, align: 'center' });
-    r.fitText('Les 7 derniers jours', x, box.y, w, { color: s.accent, size: 9, font: s.font, bold: true });
+    r.fitText('Les 7 derniers jours', x, box.y, w, { color: QUIZ.title, size: 9, font: s.font, bold: true });
     const room = { x, y: box.y + 15, w, h: end - 15 - box.y - 15 };
     if (!sum.n) return this._empty(r, s, room, this.practice.answers().n ? 'Pas de quiz ces 7 derniers jours.' : 'Le suivi jour par jour commence à la prochaine réponse.');
     let y = this._facts(r, s, { x, y: box.y + 15, w }, [[sum.n, sum.n > 1 ? 'réponses' : 'réponse'], [this.parent ? pct(sum.ok / sum.n) : sum.ok, sum.ok > 1 || this.parent ? 'justes' : 'juste'], [sum.days, sum.days > 1 ? 'jours de quiz' : 'jour de quiz']]);
@@ -159,7 +159,7 @@ export class QuizProgressScene extends Scene {
   _weeks(r, s, box) {
     const { x, w } = box;
     const end = box.y + box.h;
-    r.fitText('Six dernières semaines', x, box.y, w, { color: s.accent, size: 9, font: s.font, bold: true });
+    r.fitText('Six dernières semaines', x, box.y, w, { color: QUIZ.title, size: 9, font: s.font, bold: true });
     if (!this.weeks.some((v) => v.n)) return this._empty(r, s, box, 'Pas de quiz ces six dernières semaines.');
     this._legend(r, s, x, box.y + 15);
     const y = box.y + 28;
@@ -212,11 +212,11 @@ export class QuizProgressScene extends Scene {
     const per = Math.max(1, Math.floor((box.h - 14 - foot) / step));
     this.pages = Math.ceil(this.missed.length / per);
     this.page = Math.min(this.page, this.pages - 1);
-    r.fitText(`${many(this.missed.length, 'question')} à revoir`, x, box.y, w, { color: s.accent, size: 9, font: s.font, bold: true });
+    r.fitText(`${many(this.missed.length, 'question')} à revoir`, x, box.y, w, { color: QUIZ.title, size: 9, font: s.font, bold: true });
     this.missed.slice(this.page * per, (this.page + 1) * per).forEach((q, k) => {
       const y = box.y + 15 + k * step;
       const used = r.textBlock(describe(q), x, y, w, { color: s.text, size: 7.5, font: s.font, lineHeight: 9.5, maxLines: 2 });
-      r.fitText(`Réponse : ${q.answer}`, x, y + used + 0.5, w, { color: s.accent, size: 7.5, font: s.font, bold: true });
+      r.fitText(`Réponse : ${q.answer}`, x, y + used + 0.5, w, { color: QUIZ.title, size: 7.5, font: s.font, bold: true });
     });
     if (this.pages < 2) return;
     const y = box.y + box.h - foot + 3;
@@ -225,7 +225,7 @@ export class QuizProgressScene extends Scene {
       const box2 = { ...b, x: bx, go: { page: this.page + d } };
       this.hits.push(box2);
       const off = this.page + d < 0 || this.page + d >= this.pages;
-      drawButton(r, box2, label, { kind: off ? 'off' : 'main', size: 13, font: s.font });
+      drawButton(r, box2, label, { kind: off ? 'off' : 'blue', size: 13, font: s.font });
     }
     r.text(`${this.page + 1} / ${this.pages}`, x + w / 2, y + (foot - 3) / 2, { color: s.text, size: 8, font: s.font, align: 'center', baseline: 'middle' });
   }

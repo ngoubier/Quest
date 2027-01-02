@@ -107,6 +107,11 @@ if (touch) {
 }
 relayout();
 addEventListener('resize', relayout);
+// Autour de l'image (téléphone couché, ordinateur) : la couleur de l'écran affiché, s'il en a une (le Quiz est bleu).
+game.events.on('scene', () => {
+  const shown = game.scenes.stack.findLast((s) => s.margin || !s.transparent);
+  root.style.background = shown?.margin ?? '';
+});
 
 /** Le grand bouton montre l'action qui va se passer ; `changed` : elle vient de changer, le bouton le signale (sauf retour à l'épée). */
 function showAction(id, word, changed = false) {

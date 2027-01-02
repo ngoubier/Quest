@@ -33,6 +33,7 @@ export function roundStroke(r, x, y, w, h, rad, color, t = 1) {
 export const BUTTONS = {
   go: ['#36b35a', '#1f8541', '#ffffff'],
   main: ['#7c5ae0', '#4c2fa6', '#ffffff'],
+  blue: ['#3a74d4', '#1b4a96', '#ffffff'],
   plain: ['#ffffff', '#d9c9a6', '#35206b'],
   gold: ['#ffc53a', '#cf8f12', '#4a2a00'],
   stop: ['#ef3f5b', '#b3223c', '#ffffff'],
@@ -121,10 +122,10 @@ export function drawStar(r, x, y, rad, color, edge = null) {
   c.fill();
 }
 
-/** Fond violet des grands écrans (menu, questions). */
-export function drawNight(r, alpha = 1) {
+/** Fond violet des grands écrans (menu). `colors` : haut et bas. */
+export function drawNight(r, alpha = 1, colors = ['#7c5ae0', '#3f2794']) {
   const g = r.ctx.createLinearGradient(0, 0, 0, r.height);
-  g?.addColorStop?.(0, '#7c5ae0');
-  g?.addColorStop?.(1, '#3f2794');
-  r.withAlpha(alpha, () => r.rect(0, 0, r.width, r.height, g ?? '#5a3fc0'));
+  g?.addColorStop?.(0, colors[0]);
+  g?.addColorStop?.(1, colors[1]);
+  r.withAlpha(alpha, () => r.rect(0, 0, r.width, r.height, g ?? colors[1]));
 }

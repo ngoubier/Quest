@@ -1,5 +1,6 @@
 import { onTouch } from '../script/buttons.js';
-import { Scene, TextField, wrapText, isTall, createRng, Speech, roundRect, drawButton, drawNight, drawPic, drawStar } from '../../engine/index.js';
+import { Scene, TextField, wrapText, isTall, createRng, Speech, roundRect, drawButton, drawPic, drawStar } from '../../engine/index.js';
+import { QUIZ, drawQuizBack } from './look.js';
 import { checkAnswer } from './answers.js';
 import { englishOf } from './english.js';
 import { SUBJECTS } from './QuestionBank.js';
@@ -31,6 +32,7 @@ export class QuizScene extends Scene {
   constructor({ questions, speaker = null, portrait = null, onDone = null, onAnswer = null, hints = null, quittable = false }) {
     super();
     this.hints = hints;
+    this.margin = QUIZ.margin;
     this.transparent = true;
     this.questions = questions;
     this.speaker = speaker;
@@ -382,10 +384,10 @@ export class QuizScene extends Scene {
     const b = this.sayButton;
     if (b && this.ear) {
       const size = this.tall ? 11 : 9;
-      drawButton(r, b, '🔊 Écouter', { kind: 'main', size, font: s.font });
+      drawButton(r, b, '🔊 Écouter', { kind: 'blue', size, font: s.font });
       return drawButton(r, this.slowButton, '🐢 Lentement', { kind: 'plain', size: size - 1.5, font: s.font });
     }
-    if (b) drawButton(r, b, `🔊 Écouter « ${this.english} »`, { kind: 'main', size: 8, font: s.font });
+    if (b) drawButton(r, b, `🔊 Écouter « ${this.english} »`, { kind: 'blue', size: 8, font: s.font });
   }
 
   get hintButton() {
@@ -397,7 +399,7 @@ export class QuizScene extends Scene {
     const size = this.tall ? 8.5 : 7;
     const keys = !onTouch();
     const big = { kind: 'go', size: size + 2, font: s.titleFont ?? s.font };
-    for (const b of this.arrows) drawButton(r, b, b.d < 0 ? '‹' : '›', { kind: 'main', size: size + 7, font: s.font });
+    for (const b of this.arrows) drawButton(r, b, b.d < 0 ? '‹' : '›', { kind: 'blue', size: size + 7, font: s.font });
     if (this.free && this.phase === 'summary') {
       drawButton(r, this._foot('left'), 'Revoir', { ...big, kind: 'plain' });
       return drawButton(r, this._foot('right'), 'Terminer', big);
@@ -525,7 +527,7 @@ export class QuizScene extends Scene {
       const x = right - rad - (n - 1 - k) * step;
       const now = k === this.i && !res;
       if (this.free && k === this.i) roundRect(r, x - rad * 0.8, y + rad + 1.5, rad * 1.6, 1.8, 0.9, '#ffffff');
-      drawStar(r, x, y, now ? rad * 1.05 : rad, res?.ok ? '#ffc53a' : res ? (this.free ? '#ff8a6a' : '#a899c8') : now ? '#ffffff' : 'rgba(255,255,255,.28)', res?.ok ? '#cf8f12' : null);
+      drawStar(r, x, y, now ? rad * 1.05 : rad, res?.ok ? '#ffc53a' : res ? (this.free ? '#ff8a6a' : '#8fa6d0') : now ? '#ffffff' : 'rgba(255,255,255,.28)', res?.ok ? '#cf8f12' : null);
     }
   }
 
@@ -545,7 +547,7 @@ export class QuizScene extends Scene {
     const sub = `${SUBJECTS[this.q.subject] ?? this.q.subject}`;
     if (tall) {
       r.fitText(this.speaker ?? '', x, 13, r.width - x - 6 - cross, { color: '#ffffff', size: 10, font, bold: true });
-      r.fitText(sub, x, 28, r.width - x - 6, { color: '#d6caf2', size: 8, font: s.font });
+      r.fitText(sub, x, 28, r.width - x - 6, { color: QUIZ.soft, size: 8, font: s.font });
       this._drawStars(r, r.width - 10, 47, rad);
     } else {
       r.fitText(`${this.speaker ? `${this.speaker} · ` : ''}${sub}`, x, 7, r.width - x - starsW - 14, { color: '#ffffff', size: 9, font, bold: true });
@@ -578,7 +580,7 @@ export class QuizScene extends Scene {
     size = { ...size, solved: this.phase === 'feedback' };
     if (img.map === 'france') size.w = Math.min(size.w, size.h * 1.6); // pas de bandes vides autour de la carte
     const used = drawPicture(r, img, cx, r.height + 999, size);
-    roundRect(r, cx - size.w / 2 - 3, y - 3, size.w + 6, used + 6, 6, '#3b2768');
+    roundRect(r, cx - size.w / 2 - 3, y - 3, size.w + 6, used + 6, 6, img.flag ? QUIZ.flag : QUIZ.board);
     drawPicture(r, img, cx, y, size);
     return used;
   }
@@ -586,7 +588,7 @@ export class QuizScene extends Scene {
   draw(r) {
     const s = this.game.style;
     const W = r.width;
-    drawNight(r);
+    drawQuizBack(r);
     const p = this.panelBox;
     this._drawHead(r, s);
     const sheet = () => {
@@ -621,7 +623,7 @@ export class QuizScene extends Scene {
     const mid = x + w / 2;
     const top = y + Math.max(8, (h - 110) / 2.4);
     const font = s.titleFont ?? s.font;
-    r.fitText(k === n ? 'Sans faute !' : k >= n / 2 ? 'Bien joué !' : 'C’est fini !', mid, top, w - 16, { color: s.accent, size: 18, font, bold: true, align: 'center' });
+    r.fitText(k === n ? 'Sans faute !' : k >= n / 2 ? 'Bien joué !' : 'C’est fini !', mid, top, w - 16, { color: QUIZ.title, size: 18, font, bold: true, align: 'center' });
     if (n <= 8) {
       const rad = Math.min(15, (w - 20) / n / 2.3);
       for (let i = 0; i < n; i++) drawStar(r, mid + (i - (n - 1) / 2) * rad * 2.3, top + 46, rad, i < k ? '#ffc53a' : '#e6dac0', i < k ? '#cf8f12' : null);
@@ -660,7 +662,7 @@ export class QuizScene extends Scene {
       const b = this.listenButton;
       if (b) {
         const pulse = this.phase === 'ask' && !this.spoke && Math.floor(this.game.time * 2) % 2 === 0;
-        drawButton(r, b, mode === 'voice' ? '🔊 Écouter l’énigme' : '👁 Voir le mot (3 s)', { kind: 'main', focus: pulse, size: 9, font: s.font });
+        drawButton(r, b, mode === 'voice' ? '🔊 Écouter l’énigme' : '👁 Voir le mot (3 s)', { kind: 'blue', focus: pulse, size: 9, font: s.font });
         ty = b.y + b.h + 4;
       }
       const fb = this.fallbackButton;
@@ -683,7 +685,7 @@ export class QuizScene extends Scene {
       ty += 12;
       // Indices
       if (this.hintLevel > 0 && this.phase === 'ask') {
-        r.fitText(this.hintPattern(), W / 2, ty, w - 16, { color: s.accent, size: 10, font: s.font, bold: true, align: 'center' });
+        r.fitText(this.hintPattern(), W / 2, ty, w - 16, { color: QUIZ.title, size: 10, font: s.font, bold: true, align: 'center' });
         ty += 14;
       }
     }
@@ -767,7 +769,7 @@ export class QuizScene extends Scene {
     }
     if (q.type === 'text' && this.hintLevel > 0 && this.phase === 'ask') {
       ty += 2;
-      r.fitText(this.hintPattern(), mid, ty, w - 16, { color: s.accent, size: 10, font: s.font, bold: true, align: 'center' });
+      r.fitText(this.hintPattern(), mid, ty, w - 16, { color: QUIZ.title, size: 10, font: s.font, bold: true, align: 'center' });
       ty += 12;
     }
     this._drawSayButton(r, s);
@@ -791,7 +793,7 @@ export class QuizScene extends Scene {
           const sel = i === this.sel;
           const b = this.optionHits[i];
           // au doigt, aucune réponse ne semble déjà choisie ; au clavier, la réponse visée est pleine
-          this._drawOption(r, { x: b.x + 1, y: b.y, w: bw - 2, h: barH }, o, { kind: sel && !onTouch() ? 'main' : 'plain', focus: sel && !onTouch(), size, font: s.font });
+          this._drawOption(r, { x: b.x + 1, y: b.y, w: bw - 2, h: barH }, o, { kind: sel && !onTouch() ? 'blue' : 'plain', focus: sel && !onTouch(), size, font: s.font });
         });
       } else {
         this.askY = ty; // bas de la question
@@ -817,7 +819,7 @@ export class QuizScene extends Scene {
       fy += lead;
     }
     for (const l of answer) {
-      r.fitText(l, mid, fy, w - 16, { color: res.ok ? s.text : s.accent, size: as, font: s.font, bold: true, align: 'center' });
+      r.fitText(l, mid, fy, w - 16, { color: res.ok ? s.text : QUIZ.title, size: as, font: s.font, bold: true, align: 'center' });
       fy += as + 3;
     }
     fy += 6;
@@ -835,7 +837,7 @@ export class QuizScene extends Scene {
     while (split().length > 2 && size > 4.5) size -= 0.25;
     const lines = split();
     drawButton(r, b, '', o);
-    const color = { go: '#ffffff', stop: '#ffffff', main: '#ffffff', off: '#8d8098' }[o.kind] ?? this.game.style.text;
+    const color = { go: '#ffffff', stop: '#ffffff', blue: '#ffffff', off: '#8d8098' }[o.kind] ?? this.game.style.text;
     lines.forEach((l, i) => r.fitText(l, b.x + b.w / 2, b.y + b.h * 0.46 + (i - lines.length / 2) * (size + 0.4), b.w - 4, { color, size, font: o.font, bold: true, align: 'center' }));
   }
 

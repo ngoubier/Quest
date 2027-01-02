@@ -1,4 +1,5 @@
-import { Scene, Speech, drawButton, drawNight, isTall, roundRect } from '../../engine/index.js';
+import { Scene, Speech, drawButton, isTall, roundRect } from '../../engine/index.js';
+import { QUIZ, drawQuizBack } from '../quiz/look.js';
 import { SUBJECTS } from '../quiz/QuestionBank.js';
 import { QuizScene } from '../quiz/QuizScene.js';
 import { MessageScene } from './message.js';
@@ -26,6 +27,7 @@ export class QuizModeScene extends Scene {
   constructor({ practice, profile, onPlayer = null, count = 10 }) {
     super();
     this.closable = 'screen';
+    this.margin = QUIZ.margin;
     this.practice = practice;
     this.count = count;
     this.profile = profile;
@@ -124,7 +126,7 @@ export class QuizModeScene extends Scene {
     const title = s.titleFont ?? s.font;
     const W = r.width;
     const pad = 8;
-    drawNight(r);
+    drawQuizBack(r);
     this.hits = [];
     const look = LOOK[this.subject];
     if (look) r.text(look[0], pad, tall ? 10 : 6, { size: tall ? 17 : 13, font: EMOJI });
@@ -139,7 +141,7 @@ export class QuizModeScene extends Scene {
     Object.entries(CLASSES).forEach(([a, label], k) => {
       const b = { age: Number(a), x: pad + k * (cw + 3), y, w: cw, h: ch };
       this.hits.push(b);
-      drawButton(r, b, label, { kind: b.age === this.age ? 'gold' : 'main', size: tall ? 10 : 8.5, font: s.font });
+      drawButton(r, b, label, { kind: b.age === this.age ? 'gold' : 'blue', size: tall ? 10 : 8.5, font: s.font });
     });
     y += ch + (tall ? 8 : 5);
 
