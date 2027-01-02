@@ -112,10 +112,10 @@ test('Un monstre ne traverse pas le héros', () => {
   assert.equal(foe.x, x, 'le héros posé sur lui l’arrête toujours');
 });
 
-test('Bourg-Lanterne : aucun décor ne bouche un pont ni une ruelle', () => {
-  const def = MAPS.aurore;
-  const bare = place('aurore', new GameState(), false).tilemap;
-  const { tilemap } = place('aurore');
+for (const mapId of ['aurore', 'sylve']) test(`${MAPS[mapId].name} : aucun décor ne bouche un pont ni un passage`, () => {
+  const def = MAPS[mapId];
+  const bare = place(mapId, new GameState(), false).tilemap;
+  const { tilemap } = place(mapId);
   const open = (tm, x, y) => !tm.isSolidTile(x, y);
   const shut = [];
   for (let y = 1; y < tilemap.height - 1; y++) for (let x = 1; x < tilemap.width - 1; x++) for (const [a, b] of [[1, 0], [0, 1]]) {
