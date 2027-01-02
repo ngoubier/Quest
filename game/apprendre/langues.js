@@ -7,7 +7,7 @@ const un = (l) => l[Math.random() * l.length | 0], maj = (s) => s[0].toUpperCase
 const DOIGT = 52; // largeur d'un doigt, en pixels
 
 /** Ce que chaque jeu fait découvrir (progrès de l'enfant). */
-export const idsVerbes = () => VERBES.map((v) => 'v:' + v.id), idsTrain = () => PHRASES.map((p) => 't:' + p.id), idsMaison = () => Object.entries(PIECES).flatMap(([p, { o }]) => Object.keys(o).map((k) => `e:${p}:${k}`));
+export const idsVerbes = () => VERBES.map((v) => 'conj:' + v.id), idsTrain = () => PHRASES.map((p) => 'train:' + p.id), idsMaison = () => Object.entries(PIECES).flatMap(([p, { o }]) => Object.keys(o).map((k) => `maison:${p}:${k}`));
 
 /**
  * Les pages de ces jeux. Renvoie ecran(page) : [titre, dessiner], ou undefined si la page est à un autre.
@@ -34,7 +34,7 @@ export function jeuxDeLangue({ $, vue, etat, vu, niveau, juge, dire, ecoute, esc
     const T4 = ['imp', 'pc', 'pr', 'fut'], m = laisse?.de === idv ? laisse.m : { p: 0, v: VERBES.findIndex((x) => x.id === idv), t: 2 }; laisse = null;
     vue.innerHTML = `<div class="duo cote2"><div class="scene" id="dessin"></div><div class="panneau"><div class="phrase" id="phrase"></div><p class="astuce" id="astuce"></p><div class="roues">${roue('p', PRONOMS, 'Qui ?')}${roue('v', VERBES.map((v) => v.inf), 'Quel verbe ?')}${roue('t', T4.map((t) => TEMPS[t][0]), 'Quand ?')}</div><div class="bas"><button id="hasard">🎲 Au hasard</button><button class="or" id="jouer">🎯 Jouer</button></div></div></div>`;
     const montre = () => {
-      const v = VERBES[m.v], t = T4[m.t], p = PRONOMS[m.p], [a, b] = conjugue(v, t, p), s = sujet(p, a + b); vu('v:' + v.id); titre(maj(v.inf));
+      const v = VERBES[m.v], t = T4[m.t], p = PRONOMS[m.p], [a, b] = conjugue(v, t, p), s = sujet(p, a + b); vu('conj:' + v.id); titre(maj(v.inf));
       $('#dessin').innerHTML = `<svg viewBox="0 0 400 230" role="img" aria-label="${esc(dit(v, t, p))}">${tableau(v, t, p)}</svg>`; $('#dessin').style.background = CIEL[t];
       $('#phrase').innerHTML = `<p>${TEMPS[t][0]}, ${s}${a}${b ? `<mark>${b}</mark>` : ''} ${v.suite}.</p>${ecoute(dit(v, t, p))}`;
       $('#astuce').innerHTML = `<b>${maj(TEMPS[t][1])}.</b> ${astuce(v, t, p)}`;
@@ -129,7 +129,7 @@ export function jeuxDeLangue({ $, vue, etat, vu, niveau, juge, dire, ecoute, esc
           $('.pied').innerHTML = `<p>${!w && ph.w[n].r === 'v' ? `Accorde le verbe avec « ${s} »${pluriel(s) ? ' : c’est le pluriel' : /^(nous|tu)$/.test(s) ? '' : ' : c’est le singulier'}.` : `Ce wagon attend la réponse à la question « ${ROLES[ph.w[n].r][0]} »`}</p>`; return; }
         b.classList.add('parti'); b.disabled = true; n++; montre(); $(`.train > :nth-child(${n + 1}) .caisse`).classList.add('saute');
         if (n < ph.w.length) { $('.pied').innerHTML = `<p>Bien ! Et maintenant : <b>${ROLES[ph.w[n].r][0]}</b></p>`; return; }
-        vu('t:' + ph.id); if (premier) juge('Français', true); $('.gare').classList.add('roule'); $('.quai').innerHTML = `<div class="phrase"><p>${texte(ph)}</p>${ecoute(texte(ph))}</div>`;
+        vu('train:' + ph.id); if (premier) juge('Français', true); $('.gare').classList.add('roule'); $('.quai').innerHTML = `<div class="phrase"><p>${texte(ph)}</p>${ecoute(texte(ph))}</div>`;
         $('.pied').innerHTML = `<p><b>Oui !</b> Le train est prêt.</p>${suivant('En route !')}`; $('#suite').onclick = (e) => { e.currentTarget.disabled = true; partir(() => { k++; pose(); }); };
       };
     };
@@ -147,7 +147,7 @@ export function jeuxDeLangue({ $, vue, etat, vu, niveau, juge, dire, ecoute, esc
         const b = e.target.closest('[data-w]'); if (!b || n >= ordre.length) return; const w = ph.w[b.dataset.w]; if (su[w.r]) return;
         if (w.r !== ordre[n]) { if (premier) { juge('Français', false); premier = false; } b.classList.remove('non'); void b.offsetWidth; b.classList.add('non'); setTimeout(() => b.classList.remove('non'), 900); $('.pied').innerHTML = `<p>« ${w.t.replace(',', '')} » répond à une autre question : ${ROLES[w.r][0]}</p>`; return; }
         su[w.r] = 1; n++; montre(); $(`[data-w="${b.dataset.w}"] .caisse`).classList.add('saute'); $('.pied').innerHTML = `<p><b>Oui !</b> « ${w.t.replace(',', '')} », c’est ${Q[w.r][1]}.</p>`;
-        if (n === ordre.length) { vu('t:' + ph.id); if (premier) juge('Français', true); $('.gare').classList.add('roule'); $('.pied').innerHTML += suivant('En route !'); $('#suite').onclick = (e) => { e.currentTarget.disabled = true; partir(() => { k++; pose(); }); }; }
+        if (n === ordre.length) { vu('train:' + ph.id); if (premier) juge('Français', true); $('.gare').classList.add('roule'); $('.pied').innerHTML += suivant('En route !'); $('#suite').onclick = (e) => { e.currentTarget.disabled = true; partir(() => { k++; pose(); }); }; }
       };
     };
     pose();
@@ -173,8 +173,8 @@ export function jeuxDeLangue({ $, vue, etat, vu, niveau, juge, dire, ecoute, esc
     const X = PIECES[id], O = X.o, ids = Object.keys(O);
     vue.innerHTML = `<div class="duo cote2 piecebox"><div class="scene" style="${murs(id)}">${decor(id)}</div><div class="panneau anglais"><div id="mot" aria-live="polite"></div><p class="compte"></p><div class="jeux2"><button class="or" id="trouve">🔍 Trouve l’objet</button><button class="or" id="cache">🐱 Cherche le chat</button></div></div></div>`;
     $('#mot').innerHTML = `<h2 lang="en">${maj(X.en)}</h2><p class="fr">${X.fr}</p><p>Touche un objet pour entendre son nom en anglais.</p>`;
-    const compte = () => { $('.compte').textContent = `${ids.filter((o) => etat.vu[`e:${id}:${o}`]).length} sur ${ids.length} découverts`; }; compte();
-    $('.piece').onclick = (e) => { const g = vise(e); if (!g) return; const x = O[g.dataset.o]; vu(`e:${id}:${g.dataset.o}`); compte(); saute(g); const s = phraseEn(x, the(x)); dire(`${the(x)}. ${s}`, 'en');
+    const compte = () => { $('.compte').textContent = `${ids.filter((o) => etat.vu[`maison:${id}:${o}`]).length} sur ${ids.length} découverts`; }; compte();
+    $('.piece').onclick = (e) => { const g = vise(e); if (!g) return; const x = O[g.dataset.o]; vu(`maison:${id}:${g.dataset.o}`); compte(); saute(g); const s = phraseEn(x, the(x)); dire(`${the(x)}. ${s}`, 'en');
       $('#mot').innerHTML = `<div class="haut rangee"><div style="flex:1"><h2 lang="en">${the(x)}</h2><p class="fr">${x[1]}</p></div>${ecoute(`${the(x)}. ${s}`, 'en')}</div><p class="en" lang="en" style="margin-top:6px">${s}</p><p>${x[3]}</p>`; };
     $('#trouve').onclick = () => va('trouve:' + id); $('#cache').onclick = () => va('chat:' + id);
   }
@@ -189,7 +189,7 @@ export function jeuxDeLangue({ $, vue, etat, vu, niveau, juge, dire, ecoute, esc
       const x = O[l[k]]; let premier = true, fini = false; salle(id, k, TOTAL, null, niveau('Anglais') >= 2 ? phraseEn(x, 'it') + '<br>What is it?' : `Where is ${the(x)}?`); $('.pied').innerHTML = `<p>Touche le bon objet dans le dessin.</p>`;
       $('.piece').onclick = (e) => { const g = vise(e); if (!g || fini) return; const bon = g.dataset.o === l[k], y = O[g.dataset.o]; if (premier) { juge('Anglais', bon); premier = false; } saute(g);
         if (!bon) { $('.pied').innerHTML = `<p><span lang="en"><b>No, that is ${the(y)}.</b></span><br>${maj(y[1])}. Cherche encore.</p>`; return; }
-        fini = true; vu(`e:${id}:${l[k]}`); const s = `Yes! ${phraseEn(x, the(x))}`; dire(s, 'en'); $('.pied').innerHTML = `<p><b lang="en">${s}</b><br>${x[3]}</p>${suivant()}`; $('#suite').onclick = () => { k++; pose(); }; };
+        fini = true; vu(`maison:${id}:${l[k]}`); const s = `Yes! ${phraseEn(x, the(x))}`; dire(s, 'en'); $('.pied').innerHTML = `<p><b lang="en">${s}</b><br>${x[3]}</p>${suivant()}`; $('#suite').onclick = () => { k++; pose(); }; };
     };
     pose();
   }
