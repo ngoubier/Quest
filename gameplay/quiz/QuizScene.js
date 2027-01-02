@@ -28,7 +28,7 @@ export class QuizScene extends Scene {
    *   indices du jeu (compteur) : 2 au plus par question, chacun coûte 1 indice
    * @param {(res: object) => void} [o.onAnswer]  après chaque réponse (mode Quiz : rien n'est perdu si on ferme le jeu)
    * @param {(q: object) => (() => void) | null} [o.lesson]  mode Quiz, après une erreur : de quoi ouvrir la fiche qui donne la réponse
-   * @param {boolean} [o.quittable]  mode Quiz : une croix arrête la série avant la fin, et les questions se feuillettent
+   * @param {boolean} [o.quittable]  mode Quiz : une flèche « retour » arrête la série avant la fin, et les questions se feuillettent
    */
   constructor({ questions, speaker = null, portrait = null, onDone = null, onAnswer = null, hints = null, lesson = null, quittable = false }) {
     super();
@@ -48,7 +48,7 @@ export class QuizScene extends Scene {
     this.tight = false; // correction serrée (petit écran)
     this.slide = 0; // décalage de la question pendant un glissement
     Object.defineProperty(this, 'swipes', { get: () => this.free && this.questions.length > 1 && this.phase !== 'summary' });
-    if (quittable) (this.closable = 'screen'), (this.onCross = () => this._finish());
+    if (quittable) (this.closable = 'screen'), (this.back = true), (this.onCross = () => this._finish());
     this.optionHits = []; // zones des réponses à toucher, mises à jour par draw
   }
 
@@ -558,19 +558,19 @@ export class QuizScene extends Scene {
     const pic = this.portrait ? this.game.pictures?.get(`portraits/${this.portrait}`) : null;
     const ps = tall ? 54 : 30;
     if (pic) drawPic(r, pic, 6, p.y - ps + (tall ? 2 : 5), ps);
-    const x = pic ? ps + 10 : 10;
+    const x = this.back ? 32 : pic ? ps + 10 : 10;
     const font = s.titleFont ?? s.font;
     const n = Math.min(this.questions.length, this.free ? 10 : 8);
     const rad = tall ? 6 : 5;
-    const cross = this.closable ? 22 : 0; // place de la croix
+    const cross = this.closable && !this.back ? 22 : 0; // place de la croix
     const starsW = n * rad * 2.3 + 4 + cross;
-    const sub = `${SUBJECTS[this.q.subject] ?? this.q.subject}`;
+    const sub = `${this.q.rubrique ?? SUBJECTS[this.q.subject] ?? this.q.subject}`; // rubrique : la matière des modes Apprendre et Quiz
     if (tall) {
       r.fitText(this.speaker ?? '', x, 13, r.width - x - 6 - cross, { color: '#ffffff', size: 10, font, bold: true });
-      r.fitText(sub, x, 28, r.width - x - 6, { color: QUIZ.soft, size: 8, font: s.font });
+      if (sub !== this.speaker) r.fitText(sub, x, 28, r.width - x - 6, { color: QUIZ.soft, size: 8, font: s.font });
       this._drawStars(r, r.width - 10, 47, rad);
     } else {
-      r.fitText(`${this.speaker ? `${this.speaker} · ` : ''}${sub}`, x, 7, r.width - x - starsW - 14, { color: '#ffffff', size: 9, font, bold: true });
+      r.fitText(`${this.back && this.speaker ? this.speaker : this.speaker && this.speaker !== sub ? `${this.speaker} · ${sub}` : sub}`, x, 7, r.width - x - starsW - 14, { color: '#ffffff', size: 9, font, bold: true });
       this._drawStars(r, r.width - 10 - cross, 12, rad);
     }
   }

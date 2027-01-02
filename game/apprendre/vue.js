@@ -1,4 +1,4 @@
-// ÉCRANS DU MODE APPRENDRE, en HTML : accueil, frise, cartes, mots, maths (tables ici, le reste dans maths.js), fiches, et les niveaux pour les parents.
+// ÉCRANS DU MODE APPRENDRE, en HTML : matières et thèmes (menus.js, communs avec le Quiz), frise, cartes, mots, maths (tables ici, le reste dans maths.js), fiches, et les niveaux pour les parents.
 // Chargés seulement quand on ouvre le mode (apprendre.js). Contenu : content/apprendre/. Niveaux et progrès : progres.js.
 import { Speech } from '../../engine/index.js';
 import { CONTINENTS, FRANCE, VOISINS } from '../../content/quiz/cartes.js';
@@ -16,6 +16,9 @@ import { STYLES_LANGUES } from './langues-styles.js';
 import { idsMaison, idsTrain, idsVerbes, jeuxDeLangue } from './langues.js';
 import { MATIERES, CLASSES, juger } from './progres.js';
 import { maths } from './maths.js';
+import { menus } from './menus.js';
+import { deNom, remise } from './remise.js';
+import { STYLES_MENUS } from './menus-styles.js';
 
 const IMG = new URL('../img/', import.meta.url).href;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -24,11 +27,11 @@ const maj = (s) => s[0].toUpperCase() + s.slice(1);
 
 /**
  * Ouvre le mode dans `racine` (un shadow root). Renvoie { retour, ouvre, juge, ferme }.
- * @param {{ nom: string, etat: object, garde: () => void, hibou: string, start?: object, onPlayer?: () => void, onQuiz?: (F: object) => void, onClose: () => void }} o
- *   start : où ouvrir (content/apprendre/liens.js, ou { page: 'parents' }) ; « retour » ferme alors le mode
+ * @param {{ nom: string, etat: object, garde: () => void, hibou: string, start?: object, mode?: 'apprendre' | 'quiz', practice: object, quiz: object, onPlayer?: (mode: string) => void, onQuiz?: (F: object) => void, onClose: () => void }} o
+ *   start : où ouvrir (content/apprendre/liens.js, ou { page: 'parents' } et { page: 'remise' }) ; « retour » ferme alors le mode
  */
-export function openView(racine, { nom, etat, garde, hibou, start = null, onPlayer = null, onQuiz = null, onClose }) {
-  racine.innerHTML = `<style>${STYLES}${STYLES_DECOUVRIR}${STYLES_LANGUES}</style><div id="fond"><div id="app"><header><button id="retour" aria-label="Retour">‹</button><h1 id="titre">Apprendre</h1>${onPlayer ? `<button id="joueur" aria-label="Changer de joueur">${esc(nom)} ▾</button>` : ''}</header><main id="vue"></main></div></div>`;
+export function openView(racine, { nom, etat, garde, hibou, start = null, mode = 'apprendre', practice, quiz, onPlayer = null, onQuiz = null, onClose }) {
+  racine.innerHTML = `<style>${STYLES}${STYLES_DECOUVRIR}${STYLES_LANGUES}${STYLES_MENUS}</style><div id="fond"><div id="app"><header><button id="retour" aria-label="Retour">‹</button><h1 id="titre">Apprendre</h1>${onPlayer ? `<button id="joueur" aria-label="Changer de joueur">${esc(nom)} ▾</button>` : ''}</header><main id="vue"></main></div></div>`;
   const $ = (s, d = racine) => d.querySelector(s), vue = $('#vue'), fond = $('#fond');
   const vu = (id) => { if (!etat.vu[id]) { etat.vu[id] = 1; PASSEPORT.verifie(id); garde(); } };
   const nbVu = (ids) => ids.filter((i) => etat.vu[i]).length;
@@ -53,22 +56,7 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   const note = (im, nom, date, txt, plus = '', role = '') => `<div class="haut"><span class="im">${im}</span><div><h2>${maj(nom)}</h2>${role ? `<span class="role">${role}</span>` : ''}${date ? `<span class="date">${date}</span>` : ''}</div>${ecoute(`${nom}. ${txt}`)}</div><p>${txt}</p>${plus}`;
   const pose = (el, html) => { el.innerHTML = html; el.scrollTop = 0; };
 
-  // ---------------------------------------------------------------- accueil
-  const idsFrise = () => FRISE.map((x) => 'f:' + x.nom), idsCarte = () => [...Object.keys(TERRES), ...Object.values(MONDE).flat().map((x) => x[4]), ...VISITES.map((x) => x[4]), ...Object.keys(VILLES), ...Object.keys(PAYS), ...Object.keys(DEPTS)].map((n) => 'c:' + n);
-  const idsMots = () => [...['fr', 'en'].flatMap((l) => FAMILLES[l].map((x) => `m:${l}:${x.m}`)), ...idsVerbes(), ...idsTrain(), ...idsMaison()], idsFiche = () => FICHES.map((x) => 'fiche:' + x.id);
   const compte = (ids) => `<i>${nbVu(ids)} sur ${ids.length} découverts</i>`;
-  function accueil() {
-    const t = (href, cls, art, nom, txt, plus = '') => `<button class="tuile ${cls}" data-va="${href}"><span class="art" ${art[1]}>${art[0]}</span><b>${nom}</b><small>${txt}${plus}</small></button>`;
-    vue.innerHTML = `<div class="defile"><div class="guide"><img src="${hibou}" alt=""><p>Ici, pas de note : on touche, on écoute, on découvre. Où veux-tu aller ?</p></div><div class="tuiles">
-  ${t('frise', 'grande', [`<svg viewBox="0 0 360 118" preserveAspectRatio="xMidYMid slice"><path d="M0 0h360v118H0z" fill="#fff4d8"/>${PERIODES.map((p, i) => `<path d="M${i * 72} 78h72v16h-72z" fill="${p.c}"/><text class="e" x="${i * 72 + 36}" y="44" font-size="38">${['🦣', '🏛️', '🏰', '⛵', '🚀'][i]}</text><path d="M${i * 72 + 36} 64v20" stroke="${p.c}" stroke-width="4"/>`).join('')}</svg>`, ''], 'La frise du temps', 'Personnages et inventions, de la Préhistoire à nos jours.', compte(idsFrise()))}
-  ${t('cartes', '', [`<svg viewBox="40 0 250 120" preserveAspectRatio="xMidYMid slice"><path d="M0 0h360v165H0z" fill="#7ec4ec"/>${Object.entries(CONTINENTS).map(([id, l]) => l.map((s) => `<path d="M${s.split(' ').map((p) => { const [x, y] = p.split(','); return `${(+x + 169.5).toFixed(1)} ${(84 - y).toFixed(1)}`; }).join('L')}z" fill="${TERRES[id][0]}"/>`).join('')).join('')}</svg>`, ''], 'Les cartes', 'Le monde, l’Europe et la France, à toucher.', compte(idsCarte()))}
-  ${t('mots', '', ['<span>🌳</span><span>🧲</span>', 'style="background:#dff0d4"'], 'Mots et phrases', 'En français et en anglais.', compte(idsMots()))}
-  ${t('maths', '', [`<svg viewBox="0 0 150 96">${[...Array(28)].map((_, i) => `<path d="M${5 + (i % 7) * 20} ${8 + (i / 7 | 0) * 20}h18v18h-18z" fill="${(i % 7) < 4 && i < 21 ? '#ffc53d' : '#dbe6f8'}"/>`).join('')}</svg>`, 'style="background:#f4f7fd"'], 'Les maths', 'Tables, fractions, heure et marché.')}
-  ${t('fiches', '', [`<svg viewBox="40 0 320 200" preserveAspectRatio="xMidYMid slice">${SCENES.chateau()}</svg>`, ''], 'Les fiches', 'Des dessins à explorer.', compte(idsFiche()))}
-  ${t('decouvrir', '', ['<span>🪐</span><span>🦋</span>', 'style="background:#cfe3f7"'], 'Découvrir', 'Le corps, l’espace, les animaux et la rue.')}
-  ${t('passeport', '', [`<span class="mini">${sceau('espace')}</span><span class="mini">${sceau('animaux')}</span>`, 'style="background:#f6efdc"'], 'Mon passeport', 'Un tampon par thème.', `<i>${PASSEPORT.bilan()}</i>`)}
-  </div></div>`;
-  }
 
   // ---------------------------------------------------------------- frise du temps
   const an = (a) => (a < 0 ? (a <= -5000 ? `il y a ${Math.abs(a) >= 1e6 ? '3,3 millions d’années' : `environ ${({ 400000: '400 000', 18000: '20 000', 9000: '11 000' })[-a]} ans`}` : `vers −${-a}`) : a === 50 || a === 105 || a === 500 || a === 1100 || a === 1290 || a === 1450 || a === 1503 || a === 1827 ? `vers ${a}` : String(a)).replace('vers −776', '−776').replace('vers −52', '−52').replace('vers −51', '−51');
@@ -350,7 +338,7 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
 
   // ---------------------------------------------------------------- côté parents (proposition)
   function parents() {
-    vue.innerHTML = `<div class="defile"><div class="guide"><img src="${hibou}" alt=""><p>${esc(nom)} ne voit jamais ces niveaux. Ils servent aux jeux du mode Apprendre ; tout le reste y est visible à tout âge.</p></div><div class="niveaux">${Object.entries(MATIERES).map(([m, i]) => `<article><span>${i}</span><div><h2>${m}</h2><p>Niveau <b>${CLASSES[niveau(m)]}</b></p><div class="marches">${CLASSES.map((c, k) => `<i class="${k <= niveau(m) ? 'plein' : ''}"></i>`).join('')}</div><small>${etat.suite[m]?.length ? `${etat.suite[m].filter(Boolean).length} bonnes réponses sur les ${etat.suite[m].length} dernières` : 'Pas encore de réponse'}</small></div><div class="regle"><button data-n="1" data-m="${m}" aria-label="Monter ${m}" ${niveau(m) > 3 ? 'disabled' : ''}>+</button><button data-n="-1" data-m="${m}" aria-label="Baisser ${m}" ${niveau(m) < 1 ? 'disabled' : ''}>−</button></div></article>`).join('')}</div><p class="aide">Le niveau de départ vient de l’âge du profil. Trois bonnes réponses de suite dans une matière : il monte. Trois mauvaises de suite : il redescend.</p></div>`;
+    vue.innerHTML = `<div class="defile"><div class="guide"><img src="${hibou}" alt=""><p>${esc(nom)} ne voit jamais ces niveaux. Ils servent aux jeux d’Apprendre et aux questions du Quiz ; tout le reste est visible à tout âge.</p></div><div class="niveaux">${Object.entries(MATIERES).map(([m, i]) => `<article><span>${i}</span><div><h2>${m}</h2><p>Niveau <b>${CLASSES[niveau(m)]}</b></p><div class="marches">${CLASSES.map((c, k) => `<i class="${k <= niveau(m) ? 'plein' : ''}"></i>`).join('')}</div><small>${etat.suite[m]?.length ? `${etat.suite[m].filter(Boolean).length} bonnes réponses sur les ${etat.suite[m].length} dernières` : 'Pas encore de réponse'}</small></div><div class="regle"><button data-n="1" data-m="${m}" aria-label="Monter ${m}" ${niveau(m) > 3 ? 'disabled' : ''}>+</button><button data-n="-1" data-m="${m}" aria-label="Baisser ${m}" ${niveau(m) < 1 ? 'disabled' : ''}>−</button></div></article>`).join('')}</div><p class="aide">Le niveau de départ vient de l’âge du profil. Trois bonnes réponses de suite dans une matière : il monte. Trois mauvaises de suite : il redescend.</p></div>`;
     vue.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { const m = b.dataset.m, y = $('.defile').scrollTop; etat.niv[m] = Math.max(0, Math.min(4, etat.niv[m] + +b.dataset.n)); etat.serie[m] = 0; garde(); parents(); $('.defile').scrollTop = y; }));
   }
 
@@ -409,18 +397,28 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   };
   const deLangue = jeuxDeLangue({ $, vue, etat, vu, niveau, juge, dire, ecoute, esc, melange, va: (h) => va(h), titre: (t) => ($('#titre').textContent = t) });
   /** Une page : « cartes » est l'écran de choix, « cartes:europe » la carte. Renvoie [titre, dessiner]. */
-  const ecran = (h) => { if (PAGES[h]) return PAGES[h]; const jeu = deLangue(h); if (jeu) return jeu; const F = FICHES.find((f) => 'fiche-' + f.id === h); if (F) return [F.nom, () => fiche(F)]; const [p, k] = h.split(':'); return k ? [CHOIX[p].flatMap((g) => g[1]).find((x) => x[0] === k)[1], () => PREPARE[p](k)] : PAGES[p]; };
+  const ecran = (h) => { const M = MENUS.page(h); if (M) return M; if (PAGES[h]) return PAGES[h]; const jeu = deLangue(h); if (jeu) return jeu; const F = FICHES.find((f) => 'fiche-' + f.id === h); if (F) return [F.nom, () => fiche(F)]; const [p, k] = h.split(':'); return k ? [CHOIX[p].flatMap((g) => g[1]).find((x) => x[0] === k)[1], () => PREPARE[p](k)] : PAGES[p]; };
 
   // ---------------------------------------------------------------- navigation
-  const PAGES = { accueil: ['Apprendre', accueil], frise: ['La frise du temps', menu('frise')], cartes: ['Les cartes', menu('cartes')], mots: ['Mots et phrases', menu('mots')], maths: ['Les maths', menu('maths')], tables: ['Les tables', menu('tables')], ...Object.fromEntries(Object.entries(THEMES).map(([k, x]) => [k, [x[0], menu(k)]])), fiches: ['Les fiches', fiches], parents: [`Niveaux : ${nom}`, parents], passeport: ['Mon passeport', () => PASSEPORT.page()] };
+  const PAGES = { frise: ['La frise du temps', menu('frise')], cartes: ['Les cartes', menu('cartes')], mots: ['Mots et phrases', menu('mots')], maths: ['Les maths', menu('maths')], tables: ['Les tables', menu('tables')], ...Object.fromEntries(Object.entries(THEMES).map(([k, x]) => [k, [x[0], menu(k)]])), fiches: ['Les fiches', fiches], parents: [`Niveaux : ${nom}`, parents], remise: [`Quiz ${deNom(nom)}`, remise({ vue, nom, etat, garde, practice, esc })], passeport: ['Mon passeport', () => PASSEPORT.page()] };
   const DEC = decouvrir({ racine, vue, etat, vu, juge }), existe = (h) => { try { return !!ecran(h)?.[1]; } catch { return false; } };
   const PASSEPORT = passeport({ racine, vue, nom, etat, garde, va: (h) => va(h), existe });
   Object.assign(PAGES, DEC.PAGES);
+  /** Une activité, d'après son adresse : son nom, son dessin et ce qui s'y découvre. */
+  const act = (a) => {
+    const F = FICHES.find((f) => 'fiche-' + f.id === a), d = DEC.activite(a) ?? trainArt[a];
+    if (F) return { nom: F.nom, art: () => [`<svg viewBox="0 20 400 220" preserveAspectRatio="xMidYMid slice">${SCENES[F.id]()}</svg>`, ''], ids: () => ['fiche:' + F.id] };
+    if (d) return { nom: d[0], art: d[1] };
+    const [p, k] = (a ?? '').split(':'), x = CHOIX[p]?.flatMap((g) => g[1]).find((y) => y[0] === k);
+    return x && { nom: x[2], art: x[3], ids: x[4] };
+  };
+  const trainArt = { 'train:folle': ['La phrase folle', () => emo('#ffe08a', '🐉', '😋', '🧦')], 'train:atteler': ['Accrocher les wagons', () => emo('#a6dcf7', '🚂', '🚃')], 'train:controle': ['Le contrôleur', () => emo('#dcd0f5', '🎫', '🔍')] };
+  const MENUS = menus({ vue, etat, practice, mode, quiz, act, actsDe: (g) => CHOIX[g][0][1].map((x) => `${g}:${x[0]}`), idsEre: (n) => FRISE.filter((x) => x.per === n).map((x) => 'f:' + x.nom), va: (h) => va(h), ouvre: (c) => ouvre(c), affiche: () => affiche(), bilan: () => PASSEPORT.bilan(), credits: DEC.credits });
   const hauts = {}; let avant = null; // où chaque liste était descendue
   const pile = []; // pages ouvertes : « retour » revient à la précédente
   function affiche() {
-    const h = pile.at(-1), [titre, dessine] = ecran(h);
-    Speech.stop(); DEC.quitte(); PASSEPORT.quitte(); hauts[avant] = $('.defile,.cle')?.scrollTop; $('#titre').textContent = titre;
+    const h = pile.at(-1), [titre, dessine, m] = ecran(h);
+    Speech.stop(); DEC.quitte(); PASSEPORT.quitte(); hauts[avant] = $('.defile,.cle')?.scrollTop; $('#titre').innerHTML = `${m ? `<span class="rond" style="--clair:${m.clair}">${m.im}</span>` : ''}${esc(titre)}`;
     vue.classList.toggle('dec', !!DEC.PAGES[h] || h === 'passeport'); dessine();
     if ($('.defile,.cle')) $('.defile,.cle').scrollTop = hauts[h] ?? 0; avant = h;
   }
@@ -431,17 +429,18 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   }
   /** Ouvre ce que montre une cible de content/apprendre/liens.js. */
   function ouvre(c) {
+    if (c.va) return va(c.va);
     if (c.page === 'fiche') return va('fiche-' + c.id);
     if (c.page === 'cartes') vueE = c.vue ?? 'pays';
     if (c.page === 'mots') voulu = c.mot;
-    va(c.page + { cartes: ':' + c.couche, mots: `:${c.langue}-${c.jeu}`, tables: c.op === '×' ? ':mul' : ':add', frise: ':tout', parents: '' }[c.page]);
+    va(c.page + ({ cartes: ':' + c.couche, mots: `:${c.langue}-${c.jeu}`, tables: c.op === '×' ? ':mul' : ':add', frise: ':tout', parents: '' }[c.page] ?? ''));
     if (c.page === 'cartes' && c.id) touche(c.id);
     if (c.page === 'tables') montre(c.a, c.b);
     if (c.page === 'frise') { const f = $('.frise'), el = c.nom ? f.querySelector(`[data-f="${FRISE.findIndex((x) => x.nom === c.nom)}"]`) : null; f.scrollLeft = el ? el.parentNode.offsetLeft + el.closest('.ere').offsetLeft - (f.clientWidth - el.parentNode.offsetWidth) / 2 : f.children[c.ere].offsetLeft; el?.click(); }
   }
-  fond.addEventListener('click', (e) => { const b = e.target.closest('[data-va]'); if (b) va(b.dataset.va); });
-  $('#retour').onclick = retour; if (onPlayer) $('#joueur').onclick = onPlayer;
+  fond.addEventListener('click', (e) => { const b = e.target.closest('[data-va]'); if (b) return va(b.dataset.va); const c = e.target.closest('[data-mode],[data-do]'); if (c) MENUS.touche(c, pile.at(-1)); });
+  $('#retour').onclick = retour; if (onPlayer) $('#joueur').onclick = () => onPlayer(MENUS.mode);
   let large = innerWidth; const ro = new ResizeObserver(() => { if (pile.at(-1).startsWith('cartes:') && fond.clientWidth && innerWidth !== large) { trace(true); large = innerWidth; } }); ro.observe(fond);
   start ? ouvre(start) : va('accueil');
-  return { retour, juge, ferme: () => { DEC.quitte(); PASSEPORT.quitte(); ro.disconnect(); Speech.stop(); } };
+  return { retour, juge, rafraichit: () => MENUS.page(pile.at(-1)) && affiche(), ferme: () => { DEC.quitte(); PASSEPORT.quitte(); ro.disconnect(); Speech.stop(); } };
 }

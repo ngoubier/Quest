@@ -5,7 +5,7 @@ import { createRng, Input } from '../engine/index.js';
 import { frenchSchoolBank } from '../content/quiz/index.js';
 import { MATHS_KINDS } from '../content/quiz/maths.js';
 import * as QCM from '../content/quiz/qcm.js';
-import { Practice, QuizModeScene, QuizProgressScene, quizAnswers, checkAnswer } from '../gameplay/index.js';
+import { Practice, QuizProgressScene, quizAnswers, checkAnswer } from '../gameplay/index.js';
 
 const bank = frenchSchoolBank();
 const AGES = [6, 7, 8, 9, 10];
@@ -59,40 +59,6 @@ test('Mode Quiz : les progrès sont gardés ; une erreur se revoit jusqu’à ê
   assert.deepEqual(again.review().map((q) => q.id), [b.id]);
   again.record([{ id: b.id, ok: true, question: b }]);
   assert.equal(practice(saves).review().length, 0);
-});
-
-test('Mode Quiz : classe, matière, thème, série, puis retour ; tout tient à l’écran', () => {
-  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true });
-  for (const [width, height] of [[192, 416], [192, 300], [256, 180], [320, 192]]) {
-    const r = { width, height, ctx, measure: (t, k) => String(t).length * k * 0.5, withAlpha: (x, f) => f(), rect() {}, strokeRect() {}, text() {}, fitText() {}, textBlock: () => 10 };
-    const input = new Input({ target: { addEventListener() {} } });
-    const pushed = [];
-    const p = practice();
-    const scene = new QuizModeScene({ practice: p, profile: { age: 8 } });
-    scene.game = { input, width, height, time: 0, style: { font: 'x' }, audio: { play() {} }, scenes: { push: (s) => pushed.push(s) } };
-    const step = () => (input.update(), scene.update(1 / 60), scene.draw(r));
-    const tap = (b) => (input.addTap(b.x + b.w / 2, b.y + b.h / 2), step());
-    const fits = () => scene.hits.forEach((b) => assert.ok(b.x >= 0 && b.y >= 0 && b.h >= 14 && b.x + b.w <= width && b.y + b.h <= height, `${width}x${height} ${JSON.stringify(b)}`));
-    p.record([{ id: 'x', ok: false, question: { id: 'x' } }]); // le bouton « Revoir mes erreurs » prend sa place
-    scene._refresh();
-    step();
-    fits();
-    tap(scene.hits.find((b) => b.age === 10));
-    assert.equal(scene.age, 10);
-    for (const s of [...p.subjects, 'images']) {
-      scene._open(s);
-      step();
-      fits();
-      scene._open(null);
-    }
-    step();
-    tap(scene.hits.find((b) => scene.items[b.index]?.id === 'maths'));
-    assert.equal(scene.subject, 'maths');
-    tap(scene.hits.find((b) => scene.items[b.index]?.id === 'tables'));
-    assert.equal(pushed.length, 1);
-    assert.equal(pushed[0].questions.length, 10);
-    assert.equal(pushed[0].closable, 'screen');
-  }
 });
 
 test('Mode Quiz : les questions des parents passent en premier, et s’oublient si elles sont supprimées', () => {
@@ -234,9 +200,9 @@ test('Progrès du Quiz : l’enfant et le parent ; tous les onglets tiennent à 
     scene.game = { input, width, height, time: 0, style: { font: 'x' }, audio: { play() {} } };
     const tap = (b) => (input.addTap(b.x + b.w / 2, b.y + b.h / 2), input.update(), scene.update(1 / 60), scene.draw(r));
     scene.draw(r);
-    assert.equal(scene.tabs.length, parent ? 4 : 2);
+    assert.equal(scene.tabs.length, parent ? 4 : 1);
     for (let t = 0; t < scene.tabs.length; t++) {
-      tap(scene.hits[t]);
+      if (scene.tabs.length > 1) tap(scene.hits[t]);
       assert.equal(scene.tab, t);
       scene.hits.forEach((b) => assert.ok(b.x >= 0 && b.h >= 11 && b.x + b.w <= width && b.y + b.h <= height));
       if (scene.kind === 'subjects') (tap(scene.hits.find((b) => b.go.age === 10)), assert.equal(scene.age, 10));

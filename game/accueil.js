@@ -13,7 +13,7 @@ const GOLD = '#ffc53a';
 const INK = '#35206b';
 
 export class TitleScene extends Scene {
-  /** @param {{ makeAdventure: () => object, makeArena: () => object, makeFree: () => object, makeQuiz: (profile: object, saves: object, onPlayer: () => void) => object, makeLearn: (profile: object, saves: object, more?: object) => object, makeWorkshop: (profile: object, saves: object, profiles: object) => object, onEnter?: () => void }} o */
+  /** @param {{ makeAdventure: () => object, makeArena: () => object, makeFree: () => object, makeLearn: (profile: object, saves: object, more?: object) => object, makeWorkshop: (profile: object, saves: object, profiles: object) => object, onEnter?: () => void }} o */
   constructor(o) {
     super();
     this.o = o;
@@ -52,8 +52,8 @@ export class TitleScene extends Scene {
       ...(this.backupDue ? [{ id: 'backup', label: 'Copie à faire', go: () => this.parents(true) }] : []),
       { id: 'play', label: 'Jouer', sub: this._place(p), go: () => this.start(p, has) },
       { id: 'who', label: p.name, disc: '#bfe6c4', go: () => this.players() },
-      { id: 'quiz', label: 'Quiz', icon: 'portraits/owl', disc: '#4a74f0', go: () => this.quiz(p) },
       { id: 'learn', label: 'Apprendre', icon: 'portraits/teacher', disc: '#ffc53a', go: () => this.learn(p) },
+      { id: 'quiz', label: 'Quiz', icon: 'portraits/owl', disc: '#4a74f0', go: () => this.learn(p, 'quiz') },
       { id: 'arena', label: 'Arène', icon: 'portraits/minotaure', disc: '#f06a3c', go: () => this.arena(p) },
       { id: 'workshop', label: 'Atelier', icon: 'portraits/carpenter', disc: '#36b38a', go: () => this.workshop(p) },
       { id: 'parents', label: 'Parents', disc: '#e6dcff', go: () => this.parents() },
@@ -77,24 +77,14 @@ export class TitleScene extends Scene {
     g.scenes.fade(() => g.scenes.replace(new StoryScene({ pages, onDone: begin })));
   }
 
-  /** Le mode Quiz ; toucher le joueur permet d'en changer, sans passer par l'aventure. */
-  quiz(p) {
+  /** Apprendre et le Quiz (game/apprendre/) : mêmes écrans, un interrupteur ; toucher le joueur permet d'en changer, sans passer par l'aventure. */
+  learn(p, mode = 'apprendre') {
     const g = this.game;
     const { saves } = this.adv;
     keepData();
     while (g.scenes.top !== this) g.scenes.pop();
     saves.save('quiz-joueur', { id: p.id });
-    g.scenes.push(this.o.makeQuiz(this.profiles.get(p.id), saves, () => this.players((x) => this.quiz(x))));
-  }
-
-  /** Le mode Apprendre (game/apprendre/) : même joueur que le Quiz. */
-  learn(p) {
-    const g = this.game;
-    const { saves } = this.adv;
-    keepData();
-    while (g.scenes.top !== this) g.scenes.pop();
-    saves.save('quiz-joueur', { id: p.id });
-    g.scenes.push(this.o.makeLearn(this.profiles.get(p.id), saves, { onPlayer: () => this.players((x) => this.learn(x)) }));
+    g.scenes.push(this.o.makeLearn(this.profiles.get(p.id), saves, { mode, onPlayer: (m) => this.players((x) => this.learn(x, m)) }));
   }
 
   /** L'Arène (game/arene.js) : tout essayer, sans toucher à la partie du joueur. */
@@ -119,7 +109,7 @@ export class TitleScene extends Scene {
   }
 
   parents(backup = false) {
-    openParentSpace({ game: this.game, saves: this.adv.saves, profiles: this.profiles, questDefs: QUESTS, reportWhen: 'always', backup, makePractice: this.adv.cfg.makePractice, makeLevels: (p) => this.o.makeLearn(p, this.adv.saves, { start: { page: 'parents' } }), extra: [{ label: 'Tous les mondes (mode libre)', onSelect: () => this.worlds() }] });
+    openParentSpace({ game: this.game, saves: this.adv.saves, profiles: this.profiles, questDefs: QUESTS, reportWhen: 'always', backup, makePractice: this.adv.cfg.makePractice, makeLevels: (p, page = 'parents') => this.o.makeLearn(p, this.adv.saves, { start: { page } }), extra: [{ label: 'Tous les mondes (mode libre)', onSelect: () => this.worlds() }] });
   }
 
   // ---------------------------------------------------------------- nouveau joueur

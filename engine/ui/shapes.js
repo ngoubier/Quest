@@ -74,6 +74,22 @@ export function drawClose(r, x, y, rad = 9) {
   c.stroke();
 }
 
+/** La flèche « retour » des modes Apprendre et Quiz : un bouton clair, comme dans leurs pages. */
+export function drawBack(r, x, y, rad = 10) {
+  const c = r.ctx;
+  roundRect(r, x - rad, y - rad + 1.8, rad * 2, rad * 2, 6, '#dcd0b4');
+  roundRect(r, x - rad, y - rad, rad * 2, rad * 2, 6, '#fffdf6');
+  c.beginPath();
+  c.moveTo(x + 1.8, y - 3.8);
+  c.lineTo(x - 2, y);
+  c.lineTo(x + 1.8, y + 3.8);
+  c.strokeStyle = '#22304f';
+  c.lineWidth = 2;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.stroke();
+}
+
 /** Cœur de `size` pixels de large ; `fill` : 1 plein, 0.5 à moitié, 0 vide. */
 export function drawHeart(r, x, y, size, fill = 1) {
   const c = r.ctx;

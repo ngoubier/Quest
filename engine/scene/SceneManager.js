@@ -1,6 +1,6 @@
 // Pile de scènes + transitions (fondu au noir).
 // Une scène `closable` a une croix rouge dans le coin de sa fenêtre.
-import { drawClose } from '../ui/shapes.js';
+import { drawBack, drawClose } from '../ui/shapes.js';
 
 export class SceneManager {
   constructor(game) {
@@ -102,6 +102,11 @@ export class SceneManager {
     const scene = this.top;
     this.cross = null;
     if (!scene?.closable) return;
+    if (scene.back) {
+      const [x, y, rad] = r.height > r.width ? [16, 16, 10] : [15, 11, 8]; // plus petite quand l'écran est bas
+      this.cross = { scene, x, y };
+      return drawBack(r, x, y, rad);
+    }
     const p = (scene.closable !== 'screen' && r.biggest) || { x: 0, y: 0, w: r.width };
     const x = Math.min(r.width - 11, p.x + p.w - 3);
     const y = Math.max(11, p.y + 3);

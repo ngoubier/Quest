@@ -138,6 +138,24 @@ export class Practice {
     }
     while (this.missed.size > MAX_MISSED) this.missed.delete(this.missed.keys().next().value);
     this._fold(now);
+    this._save();
+  }
+
+  /** Efface des réponses : ces questions réussies, ces erreurs, et les parties du suivi par jour que `part` retient. Sans rien : tout. */
+  reset({ ok = null, missed = null, part = () => true }) {
+    for (const id of ok ?? [...this.ok]) this.ok.delete(id);
+    for (const id of missed ?? [...this.missed.keys()]) this.missed.delete(id);
+    this.days = Object.fromEntries(Object.entries(this.days).map(([d, parts]) => [d, Object.fromEntries(Object.entries(parts).filter(([k]) => !part(k.split(':')[1])))]).filter(([, parts]) => Object.keys(parts).length));
+    this._save();
+  }
+
+  /** Remet ce que `reset` vient d'effacer. */
+  restore({ ok, missed, days }) {
+    Object.assign(this, { ok: new Set(ok), missed: new Map(missed), days });
+    this._save();
+  }
+
+  _save() {
     this.saves?.save(this.slot, { ok: [...this.ok], missed: Object.fromEntries(this.missed), days: this.days });
   }
 

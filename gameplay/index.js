@@ -72,7 +72,6 @@ export { MastermindScene } from './minigames/MastermindScene.js';
 export * as mastermind from './minigames/mastermind.js';
 export { MiniMapScene } from './ui/MiniMapScene.js';
 export { Practice, quizAnswers } from './quiz/practice.js';
-export { QuizModeScene } from './ui/QuizModeScene.js';
 export { QuizProgressScene } from './ui/QuizProgressScene.js';
 export { drawFace } from './ui/face.js';
 export { AlbumScene } from './ui/AlbumScene.js';
