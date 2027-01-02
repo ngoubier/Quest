@@ -96,6 +96,8 @@
   repartir à pied. Elle s'écrit dans la carte : `lightDoor: { tile, when, to, at }` (`LightDoor`, `gameplay/objects/objects.js`).
 - **Faire revenir les monstres** : quand le boss d'un monde est vaincu, la carte du royaume montre pour ce monde un bouton « Monstres ».
   Boss, coffres, quêtes et portes ouvertes ne changent pas (`gameplay/respawn.js`, `boss` dans `game/data/worldmap.js`).
+- **Recommencer un monde** : sur la carte du royaume, le bouton « Recommencer » remet à neuf un seul monde déjà commencé (quêtes, coffres, portes, monstres, boss),
+ ou seulement ses monstres. Armes, pierres, cœurs, euros, sac et trésors sont gardés (`gameplay/restart.js`, `RESTART` dans `game/data/worldmap.js`).
 - **« La dernière fois… »** : après trois heures d'absence ou plus, une page dit ce qu'on a réussi, quoi faire et où aller
   (`gameplay/ui/RecapScene.js`, texte de réussite d'une quête principale : `won`).
 - **Armure d'Iris en trois morceaux** : casque, plastron, bouclier, 100 pièces chacun (voir `07-projet-final.md`).
