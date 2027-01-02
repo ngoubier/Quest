@@ -2,7 +2,7 @@
 // Sauvegarde à part, `apprendre-<profil>` : { age, vu: { id: 1 }, niv: { Histoire: 0 à 4 }, serie: { Histoire: -2 à 2 }, suite: { Histoire: [1, 0, …] }, tampon, jours } (les deux derniers : passeport.js).
 // Le niveau part de l'âge du profil. SERIE bonnes réponses de suite : il monte ; SERIE mauvaises de suite : il redescend.
 
-export const MATIERES = { Histoire: '🏰', Géographie: '🌍', Français: '📖', Anglais: '🇬🇧', Calcul: '🔢', Sciences: '🔬' };
+export const MATIERES = { Histoire: '🏰', Géographie: '🌍', Français: '📖', Anglais: '🇬🇧', Calcul: '🔢', Fractions: '🍕', Heure: '🕒', Monnaie: '🪙', Sciences: '🔬' };
 export const CLASSES = ['CP', 'CE1', 'CE2', 'CM1', 'CM2'];
 const SERIE = 3;
 const GARDEES = 12; // dernières réponses de chaque matière, pour les parents

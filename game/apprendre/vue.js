@@ -1,4 +1,4 @@
-// ÉCRANS DU MODE APPRENDRE, en HTML : accueil, frise, cartes, mots, tables, fiches, et les niveaux pour les parents.
+// ÉCRANS DU MODE APPRENDRE, en HTML : accueil, frise, cartes, mots, maths (tables ici, le reste dans maths.js), fiches, et les niveaux pour les parents.
 // Chargés seulement quand on ouvre le mode (apprendre.js). Contenu : content/apprendre/. Niveaux et progrès : progres.js.
 import { Speech } from '../../engine/index.js';
 import { CONTINENTS, FRANCE, VOISINS } from '../../content/quiz/cartes.js';
@@ -15,6 +15,7 @@ import { passeport, sceau } from './passeport.js';
 import { STYLES_LANGUES } from './langues-styles.js';
 import { idsMaison, idsTrain, idsVerbes, jeuxDeLangue } from './langues.js';
 import { MATIERES, CLASSES, juger } from './progres.js';
+import { maths } from './maths.js';
 
 const IMG = new URL('../img/', import.meta.url).href;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -62,7 +63,7 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   ${t('frise', 'grande', [`<svg viewBox="0 0 360 118" preserveAspectRatio="xMidYMid slice"><path d="M0 0h360v118H0z" fill="#fff4d8"/>${PERIODES.map((p, i) => `<path d="M${i * 72} 78h72v16h-72z" fill="${p.c}"/><text class="e" x="${i * 72 + 36}" y="44" font-size="38">${['🦣', '🏛️', '🏰', '⛵', '🚀'][i]}</text><path d="M${i * 72 + 36} 64v20" stroke="${p.c}" stroke-width="4"/>`).join('')}</svg>`, ''], 'La frise du temps', 'Personnages et inventions, de la Préhistoire à nos jours.', compte(idsFrise()))}
   ${t('cartes', '', [`<svg viewBox="40 0 250 120" preserveAspectRatio="xMidYMid slice"><path d="M0 0h360v165H0z" fill="#7ec4ec"/>${Object.entries(CONTINENTS).map(([id, l]) => l.map((s) => `<path d="M${s.split(' ').map((p) => { const [x, y] = p.split(','); return `${(+x + 169.5).toFixed(1)} ${(84 - y).toFixed(1)}`; }).join('L')}z" fill="${TERRES[id][0]}"/>`).join('')).join('')}</svg>`, ''], 'Les cartes', 'Le monde, l’Europe et la France, à toucher.', compte(idsCarte()))}
   ${t('mots', '', ['<span>🌳</span><span>🧲</span>', 'style="background:#dff0d4"'], 'Mots et phrases', 'En français et en anglais.', compte(idsMots()))}
-  ${t('tables', '', [`<svg viewBox="0 0 150 96">${[...Array(28)].map((_, i) => `<path d="M${5 + (i % 7) * 20} ${8 + (i / 7 | 0) * 20}h18v18h-18z" fill="${(i % 7) < 4 && i < 21 ? '#ffc53d' : '#dbe6f8'}"/>`).join('')}</svg>`, 'style="background:#f4f7fd"'], 'Les tables', 'Addition et multiplication à toucher.')}
+  ${t('maths', '', [`<svg viewBox="0 0 150 96">${[...Array(28)].map((_, i) => `<path d="M${5 + (i % 7) * 20} ${8 + (i / 7 | 0) * 20}h18v18h-18z" fill="${(i % 7) < 4 && i < 21 ? '#ffc53d' : '#dbe6f8'}"/>`).join('')}</svg>`, 'style="background:#f4f7fd"'], 'Les maths', 'Tables, fractions, heure et marché.')}
   ${t('fiches', '', [`<svg viewBox="40 0 320 200" preserveAspectRatio="xMidYMid slice">${SCENES.chateau()}</svg>`, ''], 'Les fiches', 'Des dessins à explorer.', compte(idsFiche()))}
   ${t('decouvrir', '', ['<span>🪐</span><span>🦋</span>', 'style="background:#cfe3f7"'], 'Découvrir', 'Le corps, l’espace, les animaux et la rue.')}
   ${t('passeport', '', [`<span class="mini">${sceau('espace')}</span><span class="mini">${sceau('animaux')}</span>`, 'style="background:#f6efdc"'], 'Mon passeport', 'Un tampon par thème.', `<i>${PASSEPORT.bilan()}</i>`)}
@@ -394,19 +395,24 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
       ['chasse-add', 'La chasse', 'Addition', () => emo('#ffe0c2', '🔎', '➕')],
       ['chasse-mul', 'La chasse', 'Multiplication', () => emo('#cfe3f7', '🔎', '✖️')]]]],
   };
-  const menu = (page) => () => { vue.innerHTML = `<div class="defile">${CHOIX[page].map(([titre, l]) => `${titre ? `<h2 class="groupe">${titre}</h2>` : ''}<div class="tuiles choisir c-${page}">${l.map(([k, , nom, art, ids], i) => { const [a, st] = art(); return `<button class="tuile${l.length % 2 && i === l.length - 1 ? ' grande' : ''}" data-va="${page}:${k}"><span class="art" ${st}>${a}</span><b>${nom}</b>${ids ? `<small>${compte(ids())}</small>` : ''}</button>`; }).join('')}</div>`).join('')}</div>`; };
+  // les maths : les tables, puis les trois thèmes de maths.js, chacun avec son écran de choix
+  const THEMES = maths({ vue, juge, niveau, dire, vu }), dans = (fond, d) => () => [`<span class="md">${d()}</span>`, `style="background:${fond}"`];
+  CHOIX.maths = [['', [['tables', 'Les tables', 'Les tables', () => emo('#dfe6fb', '➕', '✖️')], ...Object.entries(THEMES).map(([k, [titre, fond, d]]) => [k, titre, titre, dans(fond, d)])]]];
+  for (const [k, [titre, fond, , l]] of Object.entries(THEMES)) CHOIX[k] = [['', l.map(([c, n, d]) => [c, titre, n, dans(fond, d)])]];
+  const menu = (page) => () => { vue.innerHTML = `<div class="defile">${CHOIX[page].map(([titre, l]) => `${titre ? `<h2 class="groupe">${titre}</h2>` : ''}<div class="tuiles choisir c-${page}">${l.map(([k, , nom, art, ids], i) => { const [a, st] = art(); return `<button class="tuile${l.length % 2 && i === l.length - 1 ? ' grande' : ''}" data-va="${page === 'maths' ? k : `${page}:${k}`}"><span class="art" ${st}>${a}</span><b>${nom}</b>${ids ? `<small>${compte(ids())}</small>` : ''}</button>`; }).join('')}</div>`).join('')}</div>`; };
   const PREPARE = {
     frise: (k) => { genre = k === 'tout' ? '' : k; frise(); },
     cartes: (k) => { carte = k; zoom = 1; choisi = defi = null; cartes(); },
     mots: (k) => { [langue, jeuMots] = k.split('-'); rang = 0; mots(); },
     tables: (k) => { op = k.endsWith('mul') ? '×' : '+'; chasse = k.startsWith('chasse') ? cible() : null; tables(); },
+    ...Object.fromEntries(Object.entries(THEMES).map(([t, x]) => [t, (k) => x[3].find((y) => y[0] === k)[3]()])),
   };
   const deLangue = jeuxDeLangue({ $, vue, etat, vu, niveau, juge, dire, ecoute, esc, melange, va: (h) => va(h), titre: (t) => ($('#titre').textContent = t) });
   /** Une page : « cartes » est l'écran de choix, « cartes:europe » la carte. Renvoie [titre, dessiner]. */
   const ecran = (h) => { if (PAGES[h]) return PAGES[h]; const jeu = deLangue(h); if (jeu) return jeu; const F = FICHES.find((f) => 'fiche-' + f.id === h); if (F) return [F.nom, () => fiche(F)]; const [p, k] = h.split(':'); return k ? [CHOIX[p].flatMap((g) => g[1]).find((x) => x[0] === k)[1], () => PREPARE[p](k)] : PAGES[p]; };
 
   // ---------------------------------------------------------------- navigation
-  const PAGES = { accueil: ['Apprendre', accueil], frise: ['La frise du temps', menu('frise')], cartes: ['Les cartes', menu('cartes')], mots: ['Mots et phrases', menu('mots')], tables: ['Les tables', menu('tables')], fiches: ['Les fiches', fiches], parents: [`Niveaux : ${nom}`, parents], passeport: ['Mon passeport', () => PASSEPORT.page()] };
+  const PAGES = { accueil: ['Apprendre', accueil], frise: ['La frise du temps', menu('frise')], cartes: ['Les cartes', menu('cartes')], mots: ['Mots et phrases', menu('mots')], maths: ['Les maths', menu('maths')], tables: ['Les tables', menu('tables')], ...Object.fromEntries(Object.entries(THEMES).map(([k, x]) => [k, [x[0], menu(k)]])), fiches: ['Les fiches', fiches], parents: [`Niveaux : ${nom}`, parents], passeport: ['Mon passeport', () => PASSEPORT.page()] };
   const DEC = decouvrir({ racine, vue, etat, vu, juge }), existe = (h) => { try { return !!ecran(h)?.[1]; } catch { return false; } };
   const PASSEPORT = passeport({ racine, vue, nom, etat, garde, va: (h) => va(h), existe });
   Object.assign(PAGES, DEC.PAGES);

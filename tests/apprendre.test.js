@@ -16,6 +16,8 @@ import { RUE } from '../content/apprendre/rue.js';
 import { TAMPONS, passeport } from '../game/apprendre/passeport.js';
 import { lessonOf } from '../content/apprendre/liens.js';
 import { MATIERES, juger, lireProgres, slotOf } from '../game/apprendre/progres.js';
+import { maths } from '../game/apprendre/maths.js';
+import { BILLETS, PIECES, argent, ciel, droite, horloge, pizza, tablette } from '../game/apprendre/maths-dessins.js';
 
 const store = () => {
   const m = new Map();
@@ -145,6 +147,41 @@ test('Apprendre : les progrès suivent la copie de sécurité et le transfert, e
 
 test('Apprendre : les photos ne sont pas dans la première installation', () => {
   assert.match(readFileSync(new URL('../tools/build-sw.mjs', import.meta.url), 'utf8'), /img\/apprendre\/photos\//);
+});
+
+test('Apprendre : fractions, heure et marché ont chacun quatre activités, toutes dessinées', () => {
+  const T = maths({ vue: null, juge() {}, niveau: () => 2, dire() {}, vu() {} });
+  assert.deepEqual(Object.keys(T), ['fractions', 'heure', 'marche']);
+  for (const [titre, fond, dessin, l] of Object.values(T)) {
+    assert.ok(titre && fond);
+    assert.equal(l.length, 4);
+    for (const d of [dessin, ...l.map((x) => x[2])]) assert.doesNotMatch(d(), /NaN|undefined/);
+    for (const [cle, nom, , ouvrir] of l) assert.ok(cle && nom && typeof ouvrir === 'function');
+  }
+});
+
+test('Apprendre : les pièces ont leurs vraies tailles et couleurs (1 € : centre argenté ; 2 € : centre doré)', () => {
+  assert.deepEqual(Object.values(PIECES).map((p) => p[0]), [16.25, 18.75, 21.25, 19.75, 22.25, 24.25, 23.25, 25.75]);
+  const teintes = (v) => [...argent(v).matchAll(/fill="(#\w+)"/g)].slice(0, 2).map((m) => m[1]);
+  const [OR, ARGENT] = ['#e6bb4b', '#d3d8dd'];
+  assert.deepEqual(teintes(100), [OR, ARGENT]);
+  assert.deepEqual(teintes(200), [ARGENT, OR]);
+  for (const v of [...Object.keys(PIECES), ...Object.keys(BILLETS)]) assert.doesNotMatch(argent(+v), /NaN|undefined/);
+});
+
+test('Apprendre : les dessins de maths tiennent à toutes les valeurs, et la petite aiguille avance avec la grande', () => {
+  for (const n of [2, 3, 4, 5, 6, 8, 12]) assert.equal(pizza(n, [0]).match(/class="part"/g).length, n);
+  for (const d of [2, 3, 8]) assert.doesNotMatch(tablette(1, d) + droite(2, d, 1, { n: 1, pas: 1 }), /NaN|undefined/);
+  for (let t = 0; t < 1440; t += 5) assert.doesNotMatch(ciel(t), /NaN|undefined/, String(t));
+  assert.match(horloge(8 * 60 + 30), /class="ph" transform="rotate\(255\)"/);
+  assert.match(horloge(8 * 60 + 30), /class="gm" transform="rotate\(180\)"/);
+});
+
+test('Apprendre : une partie d’avant les maths reçoit leurs niveaux, d’après l’âge', () => {
+  const saves = store();
+  saves.save(slotOf('v'), { age: 9, vu: {}, niv: { Calcul: 1 }, serie: {}, suite: {} });
+  const { niv } = lireProgres(saves, { id: 'v', age: 9 });
+  assert.deepEqual([niv.Calcul, niv.Fractions, niv.Heure, niv.Monnaie], [1, 3, 3, 3]);
 });
 
 const grande = (f) => existsSync(new URL(`../game/img/apprendre/decouvrir/${f}`, import.meta.url));
