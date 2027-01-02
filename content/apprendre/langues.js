@@ -118,7 +118,7 @@ export const PIECES = {
     soap: ['soap', 'le savon', '{} makes bubbles.', 'Le savon fait des bulles.'],
     toilet: ['toilet', 'les toilettes', 'You flush {}.', 'On tire la chasse d’eau des toilettes.'],
     basin: ['washbasin', 'le lavabo', 'You wash your hands in {}.', 'On se lave les mains dans le lavabo.'],
-    duck: ['rubber duck', 'le canard de bain', '{} is yellow and can swim.', 'Le canard de bain est jaune et sait nager.'],
+    duck: ['rubber duck', 'le canard de bain', '{} is yellow and it floats.', 'Le canard de bain est jaune et il flotte.'],
     bath: ['bath', 'la baignoire', 'You lie down in {} to wash.', 'On s’allonge dans la baignoire pour se laver.'],
     basket: ['basket', 'le panier', 'You put dirty clothes in {}.', 'On met les vêtements sales dans le panier.'] } },
   garden: { en: 'the garden', fr: 'le jardin', o: {

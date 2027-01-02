@@ -260,3 +260,7 @@ test('Apprendre : le bouton dit l’heure comme on la dit vraiment, toutes les c
   assert.equal(new Set(Array.from({ length: 288 }, (_, i) => mots(i * 5, true))).size, 288);
   assert.deepEqual([lire12(0), lire12(h(0, 30)), lire12(h(11, 45)), lire12(h(1, 15))], ['midi', 'midi et demi', 'midi moins le quart', 'une heure et quart']);
 });
+
+test('Rue : l’intrus n’est jamais caché sous le titre, en haut à gauche', () => {
+  for (const [k, [, des, places, , parEpoque]] of Object.entries(RUE.I)) for (let e = 0; e < des; e++) for (const [x, y] of parEpoque?.[e] ?? places) assert.ok(x > 240 || y > 95, `${k}, époque ${e}`);
+});

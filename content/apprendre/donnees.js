@@ -5,6 +5,12 @@ export const ROUE = '<svg viewBox="0 0 24 24" width="1em" height="1em"><circle c
 export const EIFFEL = '<svg viewBox="0 0 24 24" width="1em" height="1em"><path fill="#8b5e34" d="M11.700 .3h.6v2h.5v1.300h-.3c.1 4.600.7 8 1.700 11h-4.400c1-3 1.600-6.400 1.700-11h-.3V2.300h.5z"/><path fill="#8b5e34" fill-rule="evenodd" d="M9.700 14.400h4.600c.9 3.500 2.700 6.700 5.400 9.300h-4.200c-.3-2.300-1.600-3.700-3.500-3.700s-3.200 1.400-3.500 3.700H4.300c2.700-2.600 4.500-5.800 5.400-9.300zM11.200 15.600c-.3 1.200-.6 2-1 2.800h3.600c-.4-.8-.7-1.600-1-2.800z"/><path fill="#5f3d1e" d="M9 13.600h6v1.200H9zM7 18.400h10v1.300H7zM11 3h2v.8h-2z"/><path d="M11.600 7.500l1.100 2.200-1.700 2 2.300 1.900M12.400 7.500l-1.100 2.200 1.700 2-2.300 1.900M6.800 23l2.300-2.600M17.200 23l-2.300-2.600" stroke="#d9b184" stroke-width=".45" fill="none"/></svg>';
 export const PYRAMIDE = '<svg viewBox="0 0 24 24" width="1em" height="1em"><path d="M1 21L12 3l11 18z" fill="#efc466"/><path d="M12 3l11 18h-7z" fill="#c8953f"/><path d="M8 10h7M5 15h11" stroke="#a87c38" stroke-width=".8"/></svg>';
 export const PONT = '<svg viewBox="0 0 24 24" width="1em" height="1em"><path fill="#d9b27a" fill-rule="evenodd" d="M0 3h24v18H0zM1.5 21v-4a2.5 2.5 0 0 1 5 0v4zM8.5 21v-5a3.5 3.5 0 0 1 7 0v5zM17.500 21v-4a2.500 2.500 0 0 1 5 0v4zM1.500 12v-2a2.500 2.500 0 0 1 5 0v2zM8.500 11.500v-1a3.500 3.500 0 0 1 7 0v1zM17.500 12v-2a2.500 2.500 0 0 1 5 0v2z"/><path d="M0 3h24M0 13.200h24" stroke="#8a6432"/></svg>'; // des arches, comme le vrai pont romain
+// le chapeau de Napoléon, porté en travers, avec sa cocarde
+export const BICORNE = '<svg viewBox="0 0 24 24" width="1em" height="1em"><path d="M1 17.500Q2 14 5 11.500Q8 4.500 12 4.500T19 11.500Q22 14 23 17.500Q18 15.500 12 15.500T1 17.500z" fill="#2b2b33" stroke="#15151b"/><path d="M1 17.500Q12 11 23 17.500Q18 15.500 12 15.500T1 17.500z" fill="#4a4a57"/><circle cx="15.500" cy="10" r="2.600" fill="#d8362f"/><circle cx="15.500" cy="10" r="1.800" fill="#fff"/><circle cx="15.500" cy="10" r="1" fill="#2a5ba6"/></svg>';
+// dessins des contraires : un verre (plein ou vide), un crayon (raccourci de n), une file qui va vers le drapeau (qui est en jaune ?)
+const VERRE = (plein) => `<svg viewBox="0 0 24 24" width="1em" height="1em">${plein ? '<path d="M5.700 6h12.600l-1.200 15H6.900z" fill="#4aa3e0"/>' : ''}<path d="M5 2h14l-1.700 20H6.700z" fill="${plein ? 'none' : '#eef5fb'}" stroke="#22304f" stroke-width="1.500" stroke-linejoin="round"/></svg>`;
+const CRAYON = (n) => `<svg viewBox="${n / 2} 0 24 24" width="1em" height="1em"><path d="M${1 + n} 9h3v6h-3z" fill="#e58aa8"/><path d="M${4 + n} 9H18v6H${4 + n}z" fill="#f0a92e"/><path d="M18 9l5 3-5 3z" fill="#f3ddb8"/><path d="M21 10.800l2 1.200-2 1.200z" fill="#22304f"/><path d="M${1 + n} 9H18l5 3-5 3H${1 + n}z" fill="none" stroke="#22304f" stroke-linejoin="round"/></svg>`;
+const FILE = (q) => `<svg viewBox="0 0 24 24" width="1em" height="1em">${[0, 1, 2].map((i) => `<g fill="${i === q ? '#ffc53d' : '#b9c9e6'}" stroke="#22304f" stroke-width=".9"><path d="M${.8 + i * 6.100} 20v-4a2.400 2.400 0 0 1 4.800 0v4z"/><circle cx="${3.200 + i * 6.100}" cy="11" r="2.200"/></g>`).join('')}<path d="M20 21V4" stroke="#22304f" stroke-width="1.400"/><path d="M20.500 4l3.300 2.300-3.300 2.300z" fill="#6d35e0"/></svg>`;
 export const PERIODES = [
   { nom: 'Préhistoire', c: '#b9855a', de: 'des premiers outils à l’écriture' },
   { nom: 'Antiquité', c: '#e2b02f', de: 'vers −3300 à 476' },
@@ -42,9 +48,9 @@ export const FRISE = [
   [0, 3, 'p', 1682, '☀️', 'Roi de France', 'Louis XIV', 'il s’installe à Versailles', 'On le surnomme le « Roi-Soleil ». Il décide seul, et toute sa cour vit autour de lui dans son grand château.', 'règne de 1643 à 1715'],
   [4, 3, 'p', 1759, '⚗️', 'Mathématicienne', 'Émilie du Châtelet', 'son grand livre paraît', 'Elle a traduit en français le livre du savant Newton. Il paraît dix ans après sa mort, et on le lit encore.', '1706 à 1749'],
   [3, 3, 'p', 1762, '🎼', 'Compositeur', 'Mozart', 'il joue devant l’impératrice', 'À six ans, il joue déjà du clavecin et du violon devant l’impératrice d’Autriche. Il écrira plus de 600 œuvres.', '1756 à 1791'],
-  [1, 3, 'i', 1783, '🎈', 'Ballon à air chaud', 'La montgolfière', 'le premier vol avec passagers', 'Le ballon des frères Montgolfier emporte les deux premiers voyageurs dans le ciel de Paris.'],
+  [1, 3, 'i', 1783, '🎈', 'Ballon à air chaud', 'La montgolfière', 'le premier vol avec des humains', 'Le ballon des frères Montgolfier emporte deux hommes dans le ciel de Paris. Avant eux, un mouton, un canard et un coq avaient volé.'],
   [1, 4, 'e', 1789, '🇫🇷', 'Changement de pouvoir', 'La Révolution française', 'la prise de la Bastille', 'Le 14 juillet, des Parisiens prennent la prison de la Bastille. Le roi va perdre son pouvoir.'],
-  [2, 4, 'p', 1804, '🎩', 'Empereur des Français', 'Napoléon Ier', 'il devient empereur', 'Ce général prend le pouvoir, puis il se fait couronner empereur à Notre-Dame de Paris.', 'de 1804 à 1814, et en 1815'],
+  [2, 4, 'p', 1804, BICORNE, 'Empereur des Français', 'Napoléon Ier', 'il devient empereur', 'Ce général prend le pouvoir, puis il se fait couronner empereur à Notre-Dame de Paris.', 'de 1804 à 1814, et en 1815'],
   [1, 4, 'p', 1825, '⠿', 'Inventeur et professeur', 'Louis Braille', 'il invente son écriture', 'Aveugle depuis l’enfance, il invente à 16 ans une écriture en points, qui se lit avec les doigts.', '1809 à 1852'],
   [2, 4, 'i', 1827, '📷', 'Technique d’image', 'La photographie', 'la plus ancienne conservée', 'En Bourgogne, Nicéphore Niépce garde l’image de ce qu’il voit par sa fenêtre.'],
   [2, 4, 'i', 1829, '🚂', 'Moyen de transport', 'La locomotive', 'la victoire de la « Fusée »', 'En Angleterre, la « Fusée » de Stephenson gagne un concours. Elle peut atteindre 48 km/h.'],
@@ -109,14 +115,14 @@ export const MONDE = {
     [1, -91, -1, '🐢', 'la tortue des Galápagos', 'C’est une tortue géante : un mâle peut peser 250 kilos.'],
     [2, -82, 35, '🦝', 'le raton laveur', 'Il sort surtout la nuit. Avec ses pattes habiles, il sait ouvrir des bocaux !'],
     [2, -75, 52, '🦫', 'le castor', 'Il coupe des arbres avec ses dents et construit des barrages. C’est l’emblème du Canada.'],
-    [2, -82, 12, '🦥', 'le paresseux', 'Il vit suspendu dans les arbres, la tête en bas, et se déplace très lentement.'],
+    [2, -84.5, 12.5, '🦥', 'le paresseux', 'Il vit suspendu dans les arbres, la tête en bas, et se déplace très lentement.'],
     [2, 81, 7, '🦚', 'le paon bleu', 'Le mâle fait la roue avec ses longues plumes pour plaire aux femelles.'],
     [2, 138, 37, '🐒', 'le macaque japonais', 'On l’appelle « singe des neiges ». L’hiver, certains se baignent dans des sources chaudes.'],
     [3, 47, -19, '🦎', 'le caméléon', 'Ses deux yeux bougent chacun de leur côté, et sa longue langue attrape les insectes. Il y en a beaucoup à Madagascar.'],
     [3, 165, -76, '🦭', 'le phoque de Weddell', 'Il vit en Antarctique. Il peut plonger à 600 mètres, pendant près d’une heure.'],
   ],
   monuments: [
-    [0, 2.3, 48.9, EIFFEL, 'la tour Eiffel', 'À Paris, en France. Construite en 1889, elle mesure 330 mètres.'],
+    [0, 2.3, 48.9, EIFFEL, 'la tour Eiffel', 'À Paris, en France. Terminée en 1889, elle mesure 330 mètres.'],
     [0, 31, 30, PYRAMIDE, 'les pyramides de Gizeh', 'En Égypte. La plus grande a environ 4 600 ans.'],
     [1, -74, 40.7, '🗽', 'la statue de la Liberté', 'À New York. C’est un cadeau de la France aux États-Unis, installé en 1886.'],
     [1, 116.6, 40.4, '🧱', 'la Grande Muraille', 'En Chine. Ses murs, construits pendant des siècles, font des milliers de kilomètres.'],
@@ -150,10 +156,10 @@ export const VISITES = [
   [1, -1.21, 44.59, '🏖️', 'la dune du Pilat', 'La plus haute dune d’Europe : environ 100 mètres de sable.'],
   [2, 1.17, 45.05, '🐂', 'la grotte de Lascaux', 'Quatre adolescents l’ont découverte en 1940. On visite maintenant sa copie.'],
   [2, 4.54, 43.95, PONT, 'le pont du Gard', 'Ce pont romain portait l’eau jusqu’à Nîmes.'],
-  [2, 2.96, 45.77, '🌋', 'le puy de Dôme', 'Un volcan endormi. Sa dernière éruption date d’environ 11 000 ans.'],
+  [2, 2.96, 45.77, '🌋', 'le puy de Dôme', 'Un volcan éteint. Sa seule éruption date d’environ 11 000 ans.'],
   [3, 2.36, 43.21, '🏰', 'la cité de Carcassonne', 'Une ville fortifiée, avec 52 tours et deux enceintes.'],
 ];
-export const MERS = [['la Manche', -1.6, 50], ['océan Atlantique', -4.3, 45.7], ['mer Méditerranée', 6.5, 42.5]];
+export const MERS = [['la Manche', -2.2, 50], ['océan Atlantique', -3.45, 45.9], ['mer Méditerranée', 6.4, 42.15]];
 
 // Familles : mot de départ, [mot, sens], intrus et pourquoi. t : mots groupés par thème.
 export const FAMILLES = {
@@ -182,9 +188,9 @@ export const CONTRAIRES = {
     [1, '👶', 'jeune', '👵', 'vieux'], [1, '🎈', 'léger', '🧱', 'lourd'], [1, '🛁', 'propre', '🗑️', 'sale'], [1, '🥁', 'bruyant', '🤫', 'silencieux'],
     [2, '🧗', 'monter', '🪂', 'descendre'], [2, '🧶', 'faire', '✂️', 'défaire'], [2, '👀', 'visible', '👻', 'invisible'], [2, '🍀', 'heureux', '🌧️', 'malheureux'],
     [3, '✅', 'possible', '⛔', 'impossible'], [3, '📖', 'lisible', '✍️', 'illisible'], [3, '🤝', 'accepter', '🙅', 'refuser'], [4, '🎁', 'généreux', '💰', 'avare'], [4, '📏', 'régulier', '〰️', 'irrégulier'], [4, '🏆', 'la victoire', '🏳️', 'la défaite'],
-    [0, '⬆️', 'haut', '⬇️', 'bas'], [0, '👍', 'oui', '👎', 'non'], [1, '🥛', 'plein', '🥣', 'vide'], [1, '🏠', 'dedans', '🌳', 'dehors'], [1, '⏪', 'avant', '⏩', 'après'], [1, '😇', 'gentil', '😈', 'méchant'],
-    [1, '🧸', 'facile', '🤯', 'difficile'], [2, '🦒', 'long', '🐹', 'court'], [2, '🚦', 'commencer', '🏁', 'finir'], [2, '🛒', 'acheter', '🏷️', 'vendre'], [2, '🚪', 'entrer', '🏃', 'sortir'],
-    [3, '🥇', 'premier', '🔚', 'dernier'], [3, '🏺', 'ancien', '✨', 'nouveau'], [3, '🎉', 'gagner', '😞', 'perdre'], [4, '📈', 'augmenter', '📉', 'diminuer'], [4, '🦁', 'courageux', '🐰', 'peureux']],
+    [0, '⬆️', 'haut', '⬇️', 'bas'], [0, '👍', 'oui', '👎', 'non'], [1, VERRE(1), 'plein', VERRE(0), 'vide'], [1, '🏠', 'dedans', '🌳', 'dehors'], [1, '⏪', 'avant', '⏩', 'après'], [1, '😇', 'gentil', '😈', 'méchant'],
+    [1, '🧸', 'facile', '🤯', 'difficile'], [2, CRAYON(0), 'long', CRAYON(11), 'court'], [2, '🚦', 'commencer', '🏁', 'finir'], [2, '🛒', 'acheter', '🏷️', 'vendre'], [2, '🚪', 'entrer', '🏃', 'sortir'],
+    [3, FILE(2), 'premier', FILE(0), 'dernier'], [3, '🏺', 'ancien', '✨', 'nouveau'], [3, '🎉', 'gagner', '😞', 'perdre'], [4, '📈', 'augmenter', '📉', 'diminuer'], [4, '🦁', 'courageux', '🐰', 'peureux']],
   en: [[0, '🐘', 'big', '🐭', 'small', 'grand, petit'], [0, '🔥', 'hot', '❄️', 'cold', 'chaud, froid'], [0, '☀️', 'day', '🌙', 'night', 'le jour, la nuit'], [0, '😀', 'happy', '😢', 'sad', 'content, triste'], [0, '👍', 'yes', '👎', 'no', 'oui, non'],
     [1, '🐇', 'fast', '🐢', 'slow', 'rapide, lent'], [1, '🔓', 'open', '🔒', 'closed', 'ouvert, fermé'], [1, '👶', 'young', '👵', 'old', 'jeune, vieux'], [1, '⬆️', 'up', '⬇️', 'down', 'en haut, en bas'],
     [2, '🎈', 'light', '🧱', 'heavy', 'léger, lourd'], [2, '🛁', 'clean', '🗑️', 'dirty', 'propre, sale'], [2, '🥁', 'noisy', '🤫', 'quiet', 'bruyant, silencieux'],
@@ -198,7 +204,7 @@ export const FICHES = [
   { id: 'paysage', quiz: { subject: 'geographie', topic: 'climats', ids: /^geo-(fleuve|littoral|montagne-haut|mer-eau|classe-climats-(une-plaine|l-embouchure|baisse)|prog-(source|affluent))/ }, cl: 0, mat: 'Géographie', im: '🏞️', nom: 'De la montagne à la mer', intro: 'Suis l’eau depuis la montagne. Touche les ronds.', points: [
     [84, 60, 'la montagne', 'Un endroit très haut. En haut, il fait plus froid et la neige reste longtemps.'], [150, 128, 'la colline', 'Plus petite que la montagne, avec un sommet arrondi.'], [212, 196, 'le fleuve', 'Un grand cours d’eau qui se jette dans la mer.'], [250, 140, 'la plaine', 'Une grande étendue plate. On y cultive souvent du blé.'], [352, 204, 'le littoral', 'L’endroit où la terre rencontre la mer. On dit aussi la côte.']],
     q: ['Où se jette un fleuve ?', ['dans la mer', 'dans la montagne', 'dans la plaine']] },
-  { id: 'eau', quiz: { subject: 'sciences', topic: 'matiere', ids: /^(sci-(vapeur|etats|glacon|glace|ebullition|prog-(congelateur|pluviometre))|geo-(prog26-climats|prog-(eau-douce|epuration)))/ }, cl: 2, mat: 'Sciences', im: '💧', nom: 'Le voyage de l’eau', intro: 'L’eau fait toujours le même tour. Suis les numéros.', points: [
+  { id: 'eau', quiz: { subject: 'sciences', topic: 'matiere', ids: /^(sci-(vapeur|etats|glacon|glace|ebullition|prog-(congelateur|pluviometre))|geo-(prog26-climats|prog-(eau-douce|epuration)))/ }, cl: 2, mat: 'Sciences', im: '💧', nom: 'Le voyage de l’eau', intro: 'L’eau voyage sans jamais s’arrêter. Suis les numéros.', points: [
     [330, 196, 'l’évaporation', 'Le Soleil chauffe la mer. Un peu d’eau devient de la vapeur, invisible, et monte.'], [268, 62, 'la condensation', 'En haut, il fait froid. La vapeur redevient de minuscules gouttes : voilà un nuage.'], [112, 92, 'les précipitations', 'Les gouttes grossissent et tombent : pluie, neige ou grêle.'], [180, 186, 'le ruissellement', 'L’eau coule dans les rivières, puis retourne à la mer.'], [70, 226, 'l’infiltration', 'Une partie entre dans le sol. Elle forme des réserves : les nappes souterraines.']],
     q: ['Qu’y a-t-il dans un nuage ?', ['de minuscules gouttes d’eau', 'du coton', 'de la fumée']] },
   { id: 'pyramide', quiz: { subject: 'histoire', topic: 'antiquite', ids: /^(hist-(pyramides|pharaon|momie|hieroglyphes)|lieu-antiquite-(bandelettes|chat|papyrus))/ }, cl: 1, mat: 'Histoire', im: PYRAMIDE, nom: 'La pyramide de Khéops', intro: 'Entre dans le tombeau du pharaon. Touche les ronds.', points: [

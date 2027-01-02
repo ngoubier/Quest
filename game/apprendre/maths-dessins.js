@@ -26,7 +26,7 @@ export function droite(u, grad, la, sauts) {
   return `<svg viewBox="0 0 360 170" class="droite"><path d="M22 110H338" stroke="#22304f" stroke-width="5" stroke-linecap="round"/>
 ${[...Array(N + 1)].map((_, i) => { const e = i % grad === 0; return `<path d="M${x(i).toFixed(1)} ${e ? 94 : 100}v${e ? 32 : 20}" stroke="#22304f" stroke-width="${e ? 5 : 3}" stroke-linecap="round"/>${e ? `<text x="${x(i).toFixed(1)}" y="146" font-size="24">${i / grad}</text>` : ''}`; }).join('')}
 ${sauts ? [...Array(sauts.n)].map((_, i) => { const a = x(i * sauts.pas), b = x((i + 1) * sauts.pas), h = Math.min(46, 18 + (b - a) * .4); return `<path d="M${a.toFixed(1)} 90Q${((a + b) / 2).toFixed(1)} ${90 - h * 1.3} ${b.toFixed(1)} 90" fill="none" stroke="#3a8a4a" stroke-width="4" stroke-linecap="round"/>`; }).join('') + `<circle cx="${x(sauts.n * sauts.pas).toFixed(1)}" cy="110" r="9" fill="#55a863" stroke="#fff" stroke-width="3"/>` : ''}
-${la == null ? '' : `<text x="${x(la).toFixed(1)}" y="${sauts ? 30 : 72}" font-size="38" ${sauts ? 'opacity="0"' : ''}>🐇</text>`}
+${la == null ? '' : `<text transform="translate(${x(la).toFixed(1)} ${sauts ? 30 : 72}) scale(-1 1)" font-size="38" ${sauts ? 'opacity="0"' : ''}>🐇</text>`}
 <path d="M0 20H360V170H0z" fill="transparent" class="zone"/></svg>`;
 }
 

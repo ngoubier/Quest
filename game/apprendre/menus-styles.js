@@ -1,5 +1,5 @@
 // Styles des écrans communs d'Apprendre et du Quiz (menus.js). --c : la couleur de la matière ; --clair : son fond.
-export const STYLES_MENUS = `h1 .rond{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--clair);font-size:21px;margin-right:8px;vertical-align:middle}
+export const STYLES_MENUS = `h1:has(.rond){display:flex;align-items:center;font-size:clamp(19px,5.4vw,28px);line-height:1.05}h1 .rond{flex:none;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--clair);font-size:21px;margin-right:8px;vertical-align:middle}
 .inter{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:none;background:#0b1d3b;border-radius:16px;padding:4px}
 .inter button{background:none;box-shadow:none;color:#dbe6fb;min-height:44px;border-radius:12px;font-size:17px}.inter button[aria-pressed=true]{background:var(--or);color:#22304f}
 .mats{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(84px,1fr);gap:10px;overflow-y:auto;padding-bottom:5px}
