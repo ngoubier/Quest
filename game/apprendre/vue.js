@@ -19,6 +19,7 @@ import { maths } from './maths.js';
 import { menus } from './menus.js';
 import { deNom, remise } from './remise.js';
 import { STYLES_MENUS } from './menus-styles.js';
+import { STYLES_BRAVO, fete, finFete } from './bravo.js';
 
 const IMG = new URL('../img/', import.meta.url).href;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -27,11 +28,11 @@ const maj = (s) => s[0].toUpperCase() + s.slice(1);
 
 /**
  * Ouvre le mode dans `racine` (un shadow root). Renvoie { retour, ouvre, juge, ferme }.
- * @param {{ nom: string, etat: object, garde: () => void, hibou: string, start?: object, mode?: 'apprendre' | 'quiz', practice: object, quiz: object, onPlayer?: (mode: string) => void, onQuiz?: (F: object) => void, onClose: () => void }} o
+ * @param {{ nom: string, etat: object, garde: () => void, hibou: string, start?: object, mode?: 'apprendre' | 'quiz', practice: object, quiz: object, onPlayer?: (mode: string) => void, onQuiz?: (F: object) => void, son?: (nom: string) => void, onClose: () => void }} o
  *   start : où ouvrir (content/apprendre/liens.js, ou { page: 'parents' } et { page: 'remise' }) ; « retour » ferme alors le mode
  */
-export function openView(racine, { nom, etat, garde, hibou, start = null, mode = 'apprendre', practice, quiz, onPlayer = null, onQuiz = null, onClose }) {
-  racine.innerHTML = `<style>${STYLES}${STYLES_DECOUVRIR}${STYLES_LANGUES}${STYLES_MENUS}</style><div id="fond"><div id="app"><header><button id="retour" aria-label="Retour">‹</button><h1 id="titre">Apprendre</h1>${onPlayer ? `<button id="joueur" aria-label="Changer de joueur">${esc(nom)} ▾</button>` : ''}</header><main id="vue"></main></div></div>`;
+export function openView(racine, { nom, etat, garde, hibou, start = null, mode = 'apprendre', practice, quiz, onPlayer = null, onQuiz = null, son = () => {}, onClose }) {
+  racine.innerHTML = `<style>${STYLES}${STYLES_DECOUVRIR}${STYLES_LANGUES}${STYLES_MENUS}${STYLES_BRAVO}</style><div id="fond"><div id="app"><header><button id="retour" aria-label="Retour">‹</button><h1 id="titre">Apprendre</h1>${onPlayer ? `<button id="joueur" aria-label="Changer de joueur">${esc(nom)} ▾</button>` : ''}</header><main id="vue"></main></div></div>`;
   const $ = (s, d = racine) => d.querySelector(s), vue = $('#vue'), fond = $('#fond');
   const vu = (id) => { if (!etat.vu[id]) { etat.vu[id] = 1; PASSEPORT.verifie(id); garde(); } };
   const nbVu = (ids) => ids.filter((i) => etat.vu[i]).length;
@@ -54,7 +55,8 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, mode =
   // Une photo absente (sans Internet) laisse la place au dessin.
   fond.addEventListener('error', (e) => { const f = e.target.closest?.('.photos figure'); if (f) { const e0 = f.closest('.gauche'); f.remove(); e0.querySelector('.suite')?.remove(); if (!e0.querySelector('figure')) e0.innerHTML = `<div class="embleme">${e0.dataset.im}</div>`; } }, true);
   const note = (im, nom, date, txt, plus = '', role = '') => `<div class="haut"><span class="im">${im}</span><div><h2>${maj(nom)}</h2>${role ? `<span class="role">${role}</span>` : ''}${date ? `<span class="date">${date}</span>` : ''}</div>${ecoute(`${nom}. ${txt}`)}</div><p>${txt}</p>${plus}`;
-  const pose = (el, html) => { el.innerHTML = html; el.scrollTop = 0; };
+  const pose = (el, html) => { finFete(el); el.innerHTML = html; el.scrollTop = 0; };
+  const gagne = fete({ fond: () => fond, son: () => son('quiz_ok') });
 
   const compte = (ids) => `<i>${nbVu(ids)} sur ${ids.length} découverts</i>`;
 
@@ -227,7 +229,7 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, mode =
   function repond(id) {
     const m = lieux().find((x) => x.id === id);
     const dept = carte === 'departements', voir = () => { const d = $('.defil-carte'), a = d.getBoundingClientRect(), r = [...d.querySelectorAll('[data-id]')].findLast((g) => g.dataset.id === defi.c.id).getBoundingClientRect(); d.scrollLeft += r.x + r.width / 2 - a.x - a.width / 2; d.scrollTop += r.y + r.height / 2 - a.y - a.height / 2; };
-    if (id === defi.c.id) { if (!defi.rate) { if (dept) vu(cleD() + id); else juge('Géographie', true); } defi.fini = true; choisi = id; vu('c:' + id); trace(); const cap = m.p && vueE === 'capitales'; pose($('.note'), note(m.p ? m.im : '✅', cap ? `Oui, c’est ${m.p[3]} !` : dept && vueD === 'chefs' ? `Oui, c’est ${m.chef} !` : `Oui, c’est ${m.nom} !`.replace('c’est les', 'ce sont les'), '', dept ? `${m.court} <b>Trouvés : ${trouves()} sur 101.</b>` : m.txt, `<div class="rangee"><button class="or" id="defi">Encore un</button>${aFiche(m)}<button id="stop">Explorer</button></div>`, cap ? `Capitale de ${m.nom}`.replace('de le ', 'du ').replace('de les ', 'des ') : dept && vueD === 'chefs' ? maj(m.nom) : m.role)); $('#defi').onclick = nouveauDefi; $('#stop').onclick = () => { defi = choisi = null; trace(); accueilCarte(); }; return; }
+    if (id === defi.c.id) { if (!defi.rate) { if (dept) vu(cleD() + id); else juge('Géographie', true); } defi.fini = true; choisi = id; vu('c:' + id); trace(); const cap = m.p && vueE === 'capitales'; gagne($('.note'), { sous: cap ? `C’est ${m.p[3]}.` : dept && vueD === 'chefs' ? `C’est ${m.chef}.` : `C’est ${m.nom}.`.replace('C’est les', 'Ce sont les'), ecoute: m.p ? m.im : '', texte: dept ? `${m.court} <b>Trouvés : ${trouves()} sur 101.</b>` : m.txt, boutons: `<button class="or" id="defi">Encore un</button>${aFiche(m)}<button id="stop">Explorer</button>`, role: cap ? `Capitale de ${m.nom}`.replace('de le ', 'du ').replace('de les ', 'des ') : dept && vueD === 'chefs' ? maj(m.nom) : m.role ?? '' }); $('#defi').onclick = nouveauDefi; $('#stop').onclick = () => { defi = choisi = null; trace(); accueilCarte(); }; return; }
     if (!defi.rate++ && !dept) juge('Géographie', false); if (pastilles() || dept) { trace(); if (defi.rate > 1) voir(); }
     defi.msg = dept ? `${vueD === 'chefs' ? `Ici, c’est ${m.chef}.` : vueD === 'numeros' ? `Ici, c’est ${m.nom}, numéro ${m.id}.` : `Ici, c’est ${m.nom}.`} ${defi.rate > 1 ? 'Essaie celui qui est entouré de jaune.' : 'Cherche encore.'}`.replace('c’est les', 'ce sont les') : carte === 'europe' && vueE === 'capitales' ? `Ici, c’est ${m.p[3]}, en ${m.nom}.`.replace(/, en (le |les |la |l’|)/, ' (').replace(/\.$/, '). Cherche encore.') : `Ici, c’est ${m.nom}. ${carte === 'europe' && vueE === 'drapeaux' ? 'Cherche encore.' : pastilles() && defi.rate > 1 ? 'Essaie le rond entouré de jaune.' : `Cherche encore ${defi.c.nom}.`}`.replace('c’est les', 'ce sont les'); pose($('.note'), question());
   }
@@ -262,17 +264,18 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, mode =
   <div class="cote" style="flex:1;display:${matchMedia('(orientation:landscape) and (min-width:600px)').matches ? 'grid' : 'flex'};flex-direction:column;gap:12px"><div class="arbre"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 90q50-10 100 0v10H0z" fill="#9ccf7e"/><path d="M44 96q4-20 3-50h6q-1 30 3 50z" fill="#8a5c33"/><path d="M49 64Q40 54 24 42M51 64Q60 54 76 42M49 80Q40 74 26 67M51 80Q60 74 74 67" stroke="#8a5c33" stroke-width="2.2" fill="none"/><ellipse cx="50" cy="40" rx="47" ry="36" fill="#6cb562" opacity=".45"/></svg><span class="feuille" style="left:50%;top:18%;border:0;background:none;font-size:46px">${F.im}</span>${pos.map(([x, y]) => `<span class="feuille vide" style="left:${x}%;top:${y}%">?</span>`).join('')}<span class="feuille tronc" style="left:50%;top:88%">${F.m}</span></div>
   <div class="choix">${melange([...F.mots.map((m) => [...m, 1]), [...F.non, 0]]).map(([m, s, b]) => `<button class="mot" data-m="${esc(m)}" data-s="${esc(s)}" data-b="${b}">${m}</button>`).join('')}</div></div>
   <div class="rangee"><button id="suite" class="or">Autre famille</button></div></div>`;
-    const msg = $('.message');
+    const msg = $('.message'), suite = () => { rang++; mots(); };
     vue.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => {
       const { m, s } = b.dataset; dire(m, langue);
       if (b.dataset.b === '0') { if (!faux++) juge(mat, false); b.classList.add('non'); msg.innerHTML = `<b>C’est l’intrus !</b> ${s}`; return; }
       if (b.disabled) return; b.disabled = true; b.classList.add('bon'); b.innerHTML = `${m}<small>${s}</small>`;
       const f = vue.querySelectorAll('.feuille.vide')[0]; f.textContent = m; f.classList.remove('vide'); fait++;
-      msg.innerHTML = fait === n ? `<b>Bravo, l’arbre est complet !</b> L’intrus était « ${F.non[0]} ». ${F.non[1]}` : `<b>${maj(m)}</b> : ${s}.`;
+      if (fait < n) msg.innerHTML = `<b>${maj(m)}</b> : ${s}.`;
+      else { msg.innerHTML = `<b>${F.t ? `Le thème : ${F.m}, ${F.f}.` : en ? `La famille de « ${F.m} », ${F.f}.` : `La famille de « ${F.m} ».`}</b>`; vue.querySelector('.jeu>.rangee:last-child').remove(); gagne($('.choix'), { sous: 'L’arbre est complet.', texte: `<b>${maj(m)}</b> : ${s}.<br>L’intrus était « ${F.non[0]} ». ${F.non[1]}`, boutons: '<button class="or" id="suite">Autre famille</button>' }); $('#suite').onclick = suite; }
       if (fait === n && !faux) juge(mat, true);
       if (fait === n) vu(`m:${langue}:${F.m}`);
     }));
-    $('#suite').onclick = () => { rang++; mots(); };
+    $('#suite').onclick = suite;
   }
   const choisis = (l) => { const x = voulu && CONTRAIRES[langue].find((c) => c[2] === voulu || c[4] === voulu || sansArticle(c[2]) === voulu || sansArticle(c[4]) === voulu); voulu = null; return [...(x ? [x] : []), ...melange(l.filter((c) => c !== x))].slice(0, 4); };
   const sansArticle = (m) => m.replace(/^(la |le |les |l’)/, '');
@@ -285,7 +288,7 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, mode =
       dire(b.dataset.m, langue); if (b.classList.contains('bon')) return;
       if (!main || main === b) { b.classList.toggle('pris'); main = main ? null : b; return; }
       const a = main; main = null; a.classList.remove('pris');
-      if (a.dataset.p === b.dataset.p) { a.classList.add('bon'); b.classList.add('bon'); fait++; if (fait === 4 && faux < 2) juge(mat, true); const x = p[b.dataset.p]; msg.innerHTML = `<b>${maj(x[2])} et ${x[4]}</b> : ce sont des contraires.${en ? ` En français : ${x[5]}.` : ''}${fait === 4 ? ' <b>Tout est trouvé, bravo !</b>' : ''}`; }
+      if (a.dataset.p === b.dataset.p) { a.classList.add('bon'); b.classList.add('bon'); fait++; if (fait === 4 && faux < 2) juge(mat, true); const x = p[b.dataset.p]; msg.innerHTML = `<b>${maj(x[2])} et ${x[4]}</b> : ce sont des contraires.${en ? ` En français : ${x[5]}.` : ''}`; if (fait === 4) { vue.querySelectorAll('.jeu>.rangee').forEach((x) => x.remove()); gagne($('.choix'), { sous: 'Tout est trouvé.', texte: `<ul class="paires">${p.map((x) => `<li>${x[1]} ${x[2]} <b>↔</b> ${x[4]} ${x[3]}${en ? `<small>${x[5]}</small>` : ''}</li>`).join('')}</ul>`, boutons: '<button class="or" id="suite">D’autres mots</button>' }); $('#suite').onclick = mots; } }
       else { if (++faux === 3) juge(mat, false); for (const c of [a, b]) { c.classList.add('non'); setTimeout(() => c.classList.remove('non'), 700); } msg.innerHTML = `« ${a.dataset.m} » et « ${b.dataset.m} » ne sont pas des contraires. Essaie encore.`; }
     }));
     $('#suite').onclick = mots;
@@ -310,9 +313,9 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, mode =
     if (chasse) {
       const reste = cases.filter((c) => +c.textContent === chasse), total = reste.length; let n = 0, faux = 0;
       cases.forEach((c) => (c.textContent = '')); // on cherche le calcul, pas le nombre écrit
-      const dis = (t) => pose(N, `<div class="haut"><span class="im">🔎</span><div><h2>Trouve ${chasse}</h2><span class="date">${n} sur ${total}</span></div></div><p>${t}</p>${n === total ? '<div class="rangee"><button class="or" id="autre">Un autre nombre</button></div>' : ''}`);
+      const dis = (t) => n === total ? gagne(N, { sous: `Tu as trouvé tous les ${chasse}.`, texte: t.replace('Oui, ', ''), boutons: '<button class="or" id="autre">Un autre nombre</button>' }) : pose(N, `<div class="haut"><span class="im">🔎</span><div><h2>Trouve ${chasse}</h2><span class="date">${n} sur ${total}</span></div></div><p>${t}</p>`);
       dis(`Touche toutes les cases dont le résultat est ${chasse}. Regarde les nombres bleus en haut et à gauche.`);
-      cases.forEach((c) => (c.onclick = () => { if (c.classList.contains('trouve')) return; const a = +c.dataset.a, b = +c.dataset.b, r = f(a, b); c.textContent = r; if (r === chasse) { c.classList.add('trouve'); n++; dis(n === total ? `Oui, ${a} ${op} ${b} = ${r}. Tu les as toutes trouvées !` : `Oui, ${a} ${op} ${b} = ${r}. Il en reste ${total - n}.`); if (n === total && faux < 2) juge('Calcul', true); if (n === total) $('#autre').onclick = () => { chasse = cible(); tables(); }; } else { if (++faux === 3) juge('Calcul', false); c.classList.add('rate'); dis(`${a} ${op} ${b} = ${r}. ${r < chasse ? 'C’est trop petit.' : 'C’est trop grand.'} Cherche encore.`); setTimeout(() => { c.classList.remove('rate'); c.textContent = ''; }, 1400); } }));
+      cases.forEach((c) => (c.onclick = () => { if (c.classList.contains('trouve')) return; const a = +c.dataset.a, b = +c.dataset.b, r = f(a, b); c.textContent = r; if (r === chasse) { c.classList.add('trouve'); n++; dis(n === total ? `Oui, ${a} ${op} ${b} = ${r}.` : `Oui, ${a} ${op} ${b} = ${r}. Il en reste ${total - n}.`); if (n === total && faux < 2) juge('Calcul', true); if (n === total) $('#autre').onclick = () => { chasse = cible(); tables(); }; } else { if (++faux === 3) juge('Calcul', false); c.classList.add('rate'); dis(`${a} ${op} ${b} = ${r}. ${r < chasse ? 'C’est trop petit.' : 'C’est trop grand.'} Cherche encore.`); setTimeout(() => { c.classList.remove('rate'); c.textContent = ''; }, 1400); } }));
       vue.querySelectorAll('[data-t]').forEach((b) => (b.disabled = true));
       return;
     }
@@ -333,7 +336,7 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, mode =
     const ronds = () => (R.innerHTML = F.points.map(([x, y, n], i) => `<g class="cible pastille ${faits.has(i) ? 'vu' : ''} ${la === i ? 'la' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${n}"><circle cx="${x}" cy="${y}" r="24" style="fill:#fff0;stroke:none"/><circle class="halo" cx="${x}" cy="${y}" r="14"/><text x="${x}" y="${y + 1}">${i + 1}</text></g>`).join(''));
     ronds();
     R.onclick = (e) => { const g = e.target.closest('[data-i]'); if (!g) return; la = +g.dataset.i; faits.add(la); ronds(); const [, , n, t] = F.points[la], tout = faits.size === F.points.length; pose(N, note(F.im, n, '', t, tout ? '<div class="rangee"><button class="or" id="q">🎲 La petite question</button></div>' : `<p class="date">${faits.size} sur ${F.points.length}</p>`)); if (tout) $('#q').onclick = pose1; };
-    const pose1 = () => { let faux = 0; const [q, c] = F.q; pose(N, `<h2 style="font-size:19px">${q}</h2><div class="rangee" style="gap:9px">${melange(c).map((x) => `<button data-r="${esc(x)}">${x}</button>`).join('')}</div>`); N.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { if (b.dataset.r !== c[0]) { if (!faux++) juge(F.mat, false); return b.classList.add('non'); } if (!faux) juge(F.mat, true); vu('fiche:' + F.id); pose(N, `<div class="haut"><span class="im">⭐</span><div><h2>Bravo !</h2><p>C’était bien « ${c[0]} ». Tu gagnes l’étoile de la fiche.</p></div></div><div class="rangee"><button class="or" data-va="fiches">Une autre fiche</button>${onQuiz ? '<button id="trois">🦉 Trois questions du Quiz</button>' : ''}</div>`); if (onQuiz) $('#trois').onclick = () => onQuiz(F); })); };
+    const pose1 = () => { let faux = 0; const [q, c] = F.q; pose(N, `<h2 style="font-size:19px">${q}</h2><div class="rangee" style="gap:9px">${melange(c).map((x) => `<button data-r="${esc(x)}">${x}</button>`).join('')}</div>`); N.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { if (b.dataset.r !== c[0]) { if (!faux++) juge(F.mat, false); return b.classList.add('non'); } if (!faux) juge(F.mat, true); vu('fiche:' + F.id); gagne(N, { sous: 'Tu gagnes l’étoile de la fiche ⭐', texte: `C’était bien « ${c[0]} ».`, boutons: `<button class="or" data-va="fiches">Une autre fiche</button>${onQuiz ? '<button id="trois">🦉 Trois questions du Quiz</button>' : ''}` }); if (onQuiz) $('#trois').onclick = () => onQuiz(F); })); };
   }
 
   // ---------------------------------------------------------------- côté parents (proposition)
@@ -384,7 +387,7 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, mode =
       ['chasse-mul', 'La chasse', 'Multiplication', () => emo('#cfe3f7', '🔎', '✖️')]]]],
   };
   // les maths : les tables, puis les trois thèmes de maths.js, chacun avec son écran de choix
-  const THEMES = maths({ vue, juge, niveau, dire, vu }), dans = (fond, d) => () => [`<span class="md">${d()}</span>`, `style="background:${fond}"`];
+  const THEMES = maths({ vue, juge, niveau, dire, vu, gagne }), dans = (fond, d) => () => [`<span class="md">${d()}</span>`, `style="background:${fond}"`];
   CHOIX.maths = [['', [['tables', 'Les tables', 'Les tables', () => emo('#dfe6fb', '➕', '✖️')], ...Object.entries(THEMES).map(([k, [titre, fond, d]]) => [k, titre, titre, dans(fond, d)])]]];
   for (const [k, [titre, fond, , l]] of Object.entries(THEMES)) CHOIX[k] = [['', l.map(([c, n, d]) => [c, titre, n, dans(fond, d)])]];
   const menu = (page) => () => { vue.innerHTML = `<div class="defile">${CHOIX[page].map(([titre, l]) => `${titre ? `<h2 class="groupe">${titre}</h2>` : ''}<div class="tuiles choisir c-${page}">${l.map(([k, , nom, art, ids], i) => { const [a, st] = art(); return `<button class="tuile${l.length % 2 && i === l.length - 1 ? ' grande' : ''}" data-va="${page === 'maths' ? k : `${page}:${k}`}"><span class="art" ${st}>${a}</span><b>${nom}</b>${ids ? `<small>${compte(ids())}</small>` : ''}</button>`; }).join('')}</div>`).join('')}</div>`; };
@@ -395,13 +398,13 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, mode =
     tables: (k) => { op = k.endsWith('mul') ? '×' : '+'; chasse = k.startsWith('chasse') ? cible() : null; tables(); },
     ...Object.fromEntries(Object.entries(THEMES).map(([t, x]) => [t, (k) => x[3].find((y) => y[0] === k)[3]()])),
   };
-  const deLangue = jeuxDeLangue({ $, vue, etat, vu, niveau, juge, dire, ecoute, esc, melange, va: (h) => va(h), titre: (t) => ($('#titre').textContent = t) });
+  const deLangue = jeuxDeLangue({ $, vue, etat, vu, niveau, juge, dire, ecoute, esc, melange, va: (h) => va(h), titre: (t) => ($('#titre').textContent = t), gagne });
   /** Une page : « cartes » est l'écran de choix, « cartes:europe » la carte. Renvoie [titre, dessiner]. */
   const ecran = (h) => { const M = MENUS.page(h); if (M) return M; if (PAGES[h]) return PAGES[h]; const jeu = deLangue(h); if (jeu) return jeu; const F = FICHES.find((f) => 'fiche-' + f.id === h); if (F) return [F.nom, () => fiche(F)]; const [p, k] = h.split(':'); return k ? [CHOIX[p].flatMap((g) => g[1]).find((x) => x[0] === k)[1], () => PREPARE[p](k)] : PAGES[p]; };
 
   // ---------------------------------------------------------------- navigation
   const PAGES = { frise: ['La frise du temps', menu('frise')], cartes: ['Les cartes', menu('cartes')], mots: ['Mots et phrases', menu('mots')], maths: ['Les maths', menu('maths')], tables: ['Les tables', menu('tables')], ...Object.fromEntries(Object.entries(THEMES).map(([k, x]) => [k, [x[0], menu(k)]])), fiches: ['Les fiches', fiches], parents: [`Niveaux : ${nom}`, parents], remise: [`Quiz ${deNom(nom)}`, remise({ vue, nom, etat, garde, practice, esc })], passeport: ['Mon passeport', () => PASSEPORT.page()] };
-  const DEC = decouvrir({ racine, vue, etat, vu, juge }), existe = (h) => { try { return !!ecran(h)?.[1]; } catch { return false; } };
+  const DEC = decouvrir({ racine, vue, etat, vu, juge, gagne }), existe = (h) => { try { return !!ecran(h)?.[1]; } catch { return false; } };
   const PASSEPORT = passeport({ racine, vue, nom, etat, garde, va: (h) => va(h), existe });
   Object.assign(PAGES, DEC.PAGES);
   /** Une activité, d'après son adresse : son nom, son dessin et ce qui s'y découvre. */

@@ -6,10 +6,10 @@ const SAIT = { fractions: 'Fractions', heure: 'Heure', marche: 'Monnaie' };
 
 /**
  * Les trois thèmes, pour les écrans de choix de vue.js : { fractions: [titre, fond, dessin, [[clé, nom, dessin, ouvrir], …]], … }.
- * @param {{ vue: HTMLElement, juge: (matiere: string, bon: boolean) => void, niveau: (matiere: string) => number, dire: (texte: string) => void, vu: (id: string) => void }} o
+ * @param {{ vue: HTMLElement, juge: (matiere: string, bon: boolean) => void, niveau: (matiere: string) => number, dire: (texte: string) => void, vu: (id: string) => void, gagne: (zone: HTMLElement, o: object) => void }} o
  *   vu : ce qui est découvert ou réussi, « fraction:3/4 », « heure:7h30 », « marche:200 » (une pièce, en centimes) ou « marche:payer »
  */
-export function maths({ vue, juge: note, niveau, dire, vu }) {
+export function maths({ vue, juge: note, niveau, dire, vu, gagne }) {
   let sujet = ''; // ce que la question en cours fait découvrir
   const juge = (m, ok) => { note(m, ok); if (ok) vu(sujet); }, sur = (id) => { sujet = id; };
   const cleH = (t) => `heure:${Math.floor(t / 60) % 12 || 12}h${String(t % 60).padStart(2, '0')}`;
@@ -27,7 +27,9 @@ export function maths({ vue, juge: note, niveau, dire, vu }) {
   }
   const msg = (t) => { $('.fin').innerHTML = `<p>${typo(t)}</p>`; };
   function termine(bon, texte, suite) {
-    $('.fin').innerHTML = `<p><b>${bon ? 'Bravo\u00a0!' : 'Regarde la réponse\u00a0!'}</b> ${typo(texte)}</p><button class="or" id="suite">Suivant</button>`; $('#suite').onclick = suite;
+    const bouton = '<button class="or" id="suite">Suivant</button>';
+    if (bon) gagne($('.b'), { texte: typo(texte), boutons: bouton }); else $('.fin').innerHTML = `<p><b class="rate">Regarde la réponse\u00a0!</b> ${typo(texte)}</p>${bouton}`;
+    $('#suite').onclick = suite;
   }
   const valider = (nom) => `<div class="rang"><button class="or" id="ok">${nom}</button></div>`;
   /** Une question à choix : [texte, bon]. */

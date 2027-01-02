@@ -37,7 +37,7 @@ export function horloge(t, { minutes = false, mobile = false, r = 116 } = {}) {
   for (let i = 0; i < 60; i++) { const [a, b] = pol(97, (i * TAU) / 60), [c, d] = pol(i % 5 ? 92 : 86, (i * TAU) / 60); h += `<path d="M${a} ${b}L${c} ${d}" stroke="#22304f" stroke-width="${i % 5 ? 1.5 : 4}" stroke-linecap="round"/>`; }
   for (let i = 1; i <= 12; i++) { const [x, y] = pol(71, (i * TAU) / 12); c12 += `<text x="${x}" y="${y + 1}" font-size="22" class="ch">${i}</text>`; if (minutes) { const [u, v] = pol(112, (i * TAU) / 12); h += `<text x="${u}" y="${v + .5}" font-size="12.5" style="fill:#fff">${i === 12 ? 0 : i * 5}</text>`; } }
   const R = minutes ? 123 : 110;
-  return `<svg viewBox="${-R} ${-R} ${2 * R} ${2 * R}" class="${mobile ? 'cadran' : ''}" role="img" aria-label="Horloge"><circle r="${minutes ? 121 : 107}" fill="#2a5ba6"/><circle r="101" fill="#fff"/>${h}
+  return `<svg viewBox="${-R} ${-R} ${2 * R} ${2 * R}" class="${mobile ? 'cadran' : ''}" role="img" aria-label="Horloge"><circle class="tour" r="${minutes ? 121 : 107}" fill="#2a5ba6"/><circle r="101" fill="#fff"/>${h}
 <g class="ph" transform="rotate(${(t / 2) % 360})"><path d="M0 12V-44" stroke="#1b4a96" stroke-width="11" stroke-linecap="round"/><path d="M-10-40L0-58L10-40z" fill="#1b4a96"/></g>
 <g class="gm" transform="rotate(${(t % 60) * 6})"><path d="M0 16V-78" stroke="#e08a00" stroke-width="6.5" stroke-linecap="round"/><path d="M-7-74L0-91L7-74z" fill="#e08a00"/></g>${c12}<circle r="8.5" fill="#22304f"/></svg>`;
 }
