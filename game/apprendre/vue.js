@@ -1,0 +1,355 @@
+// ÉCRANS DU MODE APPRENDRE, en HTML : accueil, frise, cartes, mots, tables, fiches, et les niveaux pour les parents.
+// Chargés seulement quand on ouvre le mode (apprendre.js). Contenu : content/apprendre/. Niveaux et progrès : progres.js.
+import { Speech } from '../../engine/index.js';
+import { CONTINENTS, FRANCE, VOISINS } from '../../content/quiz/cartes.js';
+import { CONTRAIRES, FAMILLES, FICHES, FLEUVES, FRISE, MERS, MONDE, MONTS, PERIODES, PONT, PYRAMIDE, ROUE, TERRES, VILLES, VISITES } from '../../content/apprendre/donnees.js';
+import { DETAILS, PAYS } from '../../content/apprendre/details.js';
+import { PHOTOS } from '../../content/apprendre/photos.js';
+import { EUROPE, EUROPE_NOMS } from '../../content/apprendre/europe.js';
+import { SCENES } from '../../content/apprendre/scenes.js';
+import { STYLES } from './styles.js';
+import { MATIERES, CLASSES, juger } from './progres.js';
+
+const IMG = new URL('../img/', import.meta.url).href;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const melange = (l) => l.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+const maj = (s) => s[0].toUpperCase() + s.slice(1);
+
+/**
+ * Ouvre le mode dans `racine` (un shadow root). Renvoie { retour, ouvre, juge, ferme }.
+ * @param {{ nom: string, etat: object, garde: () => void, hibou: string, start?: object, onPlayer?: () => void, onQuiz?: (F: object) => void, onClose: () => void }} o
+ *   start : où ouvrir (content/apprendre/liens.js, ou { page: 'parents' }) ; « retour » ferme alors le mode
+ */
+export function openView(racine, { nom, etat, garde, hibou, start = null, onPlayer = null, onQuiz = null, onClose }) {
+  racine.innerHTML = `<style>${STYLES}</style><div id="fond"><div id="app"><header><button id="retour" aria-label="Retour">‹</button><h1 id="titre">Apprendre</h1>${onPlayer ? `<button id="joueur" aria-label="Changer de joueur">${esc(nom)} ▾</button>` : ''}</header><main id="vue"></main></div></div>`;
+  const $ = (s, d = racine) => d.querySelector(s), vue = $('#vue'), fond = $('#fond');
+  const vu = (id) => { if (!etat.vu[id]) { etat.vu[id] = 1; garde(); } };
+  const nbVu = (ids) => ids.filter((i) => etat.vu[i]).length;
+  const cl = (x) => x.cl ?? x[0], niveau = (m) => etat.niv[m];
+  let dedans = false, voulu = null, montre = null; // dans un jeu d'une page ; mot à montrer d'abord ; montrer un calcul
+  const juge = (m, bon) => { juger(etat, m, bon); garde(); };
+  // ce qui peut être demandé à ce niveau (au moins quatre choses, les plus simples d'abord)
+  const pourJeu = (l, m) => { const p = l.filter((x) => cl(x) <= niveau(m)); return p.length >= 4 ? p : [...l].sort((a, b) => cl(a) - cl(b)).slice(0, 4); };
+  // le plus souvent, on demande ce qui correspond au niveau, et parfois une révision
+  const tire = (l, m, sauf) => { const p = pourJeu(l, m).filter((x) => x.id !== sauf), h = Math.max(...p.map(cl)), pres = p.filter((x) => cl(x) >= h - 1); return melange(Math.random() < .75 ? pres : p)[0]; };
+  const dire = (texte, lang = 'fr') => Speech.speak(texte, { lang: lang === 'en' ? 'en-GB' : 'fr-FR', rate: 0.9 });
+  const ecoute = (t, lang = 'fr') => `<button class="ecoute" data-dire="${esc(t)}" data-lang="${lang}" aria-label="Écouter">🔊</button>`;
+  fond.addEventListener('click', (e) => { const b = e.target.closest('[data-dire]'); if (b) dire(b.dataset.dire, b.dataset.lang); });
+  // Le jeu n'entend pas le clavier. Échap : retour ; les dessins SVG se touchent aussi avec Entrée ou Espace.
+  fond.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Escape') retour();
+    else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('g[tabindex]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+  });
+  // Une photo absente (sans Internet) laisse la place au dessin.
+  fond.addEventListener('error', (e) => { const f = e.target.closest?.('.photos figure'); if (f) { const e0 = f.closest('.gauche'); f.remove(); e0.querySelector('.suite')?.remove(); if (!e0.querySelector('figure')) e0.innerHTML = `<div class="embleme">${e0.dataset.im}</div>`; } }, true);
+  const note = (im, nom, date, txt, plus = '', role = '') => `<div class="haut"><span class="im">${im}</span><div><h2>${maj(nom)}</h2>${role ? `<span class="role">${role}</span>` : ''}${date ? `<span class="date">${date}</span>` : ''}</div>${ecoute(`${nom}. ${txt}`)}</div><p>${txt}</p>${plus}`;
+  const pose = (el, html) => { el.innerHTML = html; el.scrollTop = 0; };
+
+  // ---------------------------------------------------------------- accueil
+  const idsFrise = () => FRISE.map((x) => 'f:' + x.nom), idsCarte = () => [...Object.keys(TERRES), ...Object.values(MONDE).flat().map((x) => x[4]), ...VISITES.map((x) => x[4]), ...Object.keys(VILLES), ...Object.keys(PAYS)].map((n) => 'c:' + n);
+  const idsMots = () => ['fr', 'en'].flatMap((l) => FAMILLES[l].map((x) => `m:${l}:${x.m}`)), idsFiche = () => FICHES.map((x) => 'fiche:' + x.id);
+  const compte = (ids) => `<i>${nbVu(ids)} sur ${ids.length} découverts</i>`;
+  function accueil() {
+    const t = (href, cls, art, nom, txt, plus = '') => `<button class="tuile ${cls}" data-va="${href}"><span class="art" ${art[1]}>${art[0]}</span><b>${nom}</b><small>${txt}${plus}</small></button>`;
+    vue.innerHTML = `<div class="defile"><div class="guide"><img src="${hibou}" alt=""><p>Ici, pas de note : on touche, on écoute, on découvre. Où veux-tu aller ?</p></div><div class="tuiles">
+  ${t('frise', 'grande', [`<svg viewBox="0 0 360 118" preserveAspectRatio="xMidYMid slice"><path d="M0 0h360v118H0z" fill="#fff4d8"/>${PERIODES.map((p, i) => `<path d="M${i * 72} 78h72v16h-72z" fill="${p.c}"/><text class="e" x="${i * 72 + 36}" y="44" font-size="38">${['🦣', '🏛️', '🏰', '⛵', '🚀'][i]}</text><path d="M${i * 72 + 36} 64v20" stroke="${p.c}" stroke-width="4"/>`).join('')}</svg>`, ''], 'La frise du temps', 'Personnages et inventions, de la Préhistoire à nos jours.', compte(idsFrise()))}
+  ${t('cartes', '', [`<svg viewBox="40 0 250 120" preserveAspectRatio="xMidYMid slice"><path d="M0 0h360v165H0z" fill="#7ec4ec"/>${Object.entries(CONTINENTS).map(([id, l]) => l.map((s) => `<path d="M${s.split(' ').map((p) => { const [x, y] = p.split(','); return `${(+x + 169.5).toFixed(1)} ${(84 - y).toFixed(1)}`; }).join('L')}z" fill="${TERRES[id][0]}"/>`).join('')).join('')}</svg>`, ''], 'Les cartes', 'Le monde, l’Europe et la France, à toucher.', compte(idsCarte()))}
+  ${t('mots', '', ['<span>🌳</span><span>🧲</span>', 'style="background:#dff0d4"'], 'Les mots', 'Familles et contraires, en français et en anglais.', compte(idsMots()))}
+  ${t('tables', '', [`<svg viewBox="0 0 150 96">${[...Array(28)].map((_, i) => `<path d="M${5 + (i % 7) * 20} ${8 + (i / 7 | 0) * 20}h18v18h-18z" fill="${(i % 7) < 4 && i < 21 ? '#ffc53d' : '#dbe6f8'}"/>`).join('')}</svg>`, 'style="background:#f4f7fd"'], 'Les tables', 'Addition et multiplication à toucher.')}
+  ${t('fiches', '', [`<svg viewBox="40 0 320 200" preserveAspectRatio="xMidYMid slice">${SCENES.chateau()}</svg>`, ''], 'Les fiches', 'Des dessins à explorer.', compte(idsFiche()))}
+  </div></div>`;
+  }
+
+  // ---------------------------------------------------------------- frise du temps
+  const an = (a) => (a < 0 ? (a <= -5000 ? `il y a ${Math.abs(a) >= 1e6 ? '3,3 millions d’années' : `environ ${({ 400000: '400 000', 18000: '20 000', 9000: '11 000' })[-a]} ans`}` : `vers −${-a}`) : a === 50 || a === 105 || a === 500 || a === 1100 || a === 1290 || a === 1450 || a === 1503 || a === 1827 ? `vers ${a}` : String(a)).replace('vers −776', '−776').replace('vers −52', '−52').replace('vers −51', '−51');
+  const ilya = (a) => { const n = new Date().getFullYear() - a - (a < 0 ? 1 : 0); return a <= -5000 ? '' : n > 1000 ? `il y a environ ${(Math.round(n / 100) * 100).toLocaleString('fr-FR')} ans` : `il y a ${n} ans`; };
+  const noteFrise = (x) => `<div class="haut"><span class="im">${x.im}</span><div><h2>${x.nom}</h2><span class="role">${x.role}</span>${x.vie ? `<span class="vie">${maj(x.vie)}</span>` : ''}</div>${ecoute(`${x.nom}, ${x.role}. ${maj(an(x.an))} : ${x.fait}. ${x.txt}`)}</div><p class="fait"><b>${maj(an(x.an))}${x.an > -5000 ? `, ${ilya(x.an)}` : ''} :</b> ${x.fait}.</p><p>${x.txt}</p><div class="rangee"><button class="or" data-fiche="${esc(x.nom)}">📖 La fiche</button><button data-jeu="frise">🎲 Jouer</button></div>`;
+  let genre = '';
+  function frise() {
+    const l = FRISE.filter((x) => !genre || x.g === genre), carteFrise = (x, c) => x ? `<button class="carte ${c} ${etat.vu['f:' + x.nom] ? 'vu' : ''}" data-f="${FRISE.indexOf(x)}"><span>${x.im}</span><b>${x.nom}</b><em>${an(x.an)}</em></button>` : '';
+    vue.innerHTML = `<div class="barre genres">${[['', 'Tout'], ['p', 'Personnages'], ['i', 'Inventions'], ['e', 'Événements']].map(([k, n]) => `<button data-genre="${k}" aria-pressed="${genre === k}">${n}</button>`).join('')}</div>
+  <div class="barre epoques">${PERIODES.map((p, i) => `<button style="--c:${p.c}" data-ere="${i}">${p.nom}</button>`).join('')}</div>
+  <div class="duo"><div class="scene"><div class="frise" tabindex="0" aria-label="Frise du temps, à faire glisser">${PERIODES.map((p, i) => { const m = l.filter((x) => x.per === i); return `<section class="ere" style="--c:${p.c};--n:${Math.max(1, Math.ceil(m.length / 2))}"><h3>${p.nom}<small>${p.de}</small></h3><div class="ligne"></div><div class="cols">${[...Array(Math.max(1, Math.ceil(m.length / 2)))].map((_, k) => `<div class="col">${carteFrise(m[2 * k], 'h')}${carteFrise(m[2 * k + 1], 'b')}</div>`).join('')}</div></section>`; }).join('')}</div></div>
+  <div class="note frise-note" aria-live="polite">${note('👆', 'Fais glisser la frise', '', 'À gauche, le plus ancien. À droite, aujourd’hui. Touche une carte pour savoir qui c’est, ou à quoi ça sert.', '<div class="rangee"><button class="or" data-jeu="frise">🎲 Jouer</button><button data-vrai>⏱️ En vraie taille</button></div>')}</div></div>`;
+    const f = $('.frise'), eres = [...f.children], bt = [...vue.querySelectorAll('[data-ere]')];
+    const suit = () => { const x = f.scrollLeft + f.clientWidth / 2; let n = 0; eres.forEach((e, i) => { if (e.offsetLeft <= x) n = i; }); if (suit.n !== n) { suit.n = n; bt.forEach((b, i) => b.setAttribute('aria-current', i === n)); const q = bt[n].parentNode; q.scrollTo({ left: bt[n].offsetLeft - (q.clientWidth - bt[n].offsetWidth) / 2, behavior: 'smooth' }); } };
+    f.onscroll = suit; suit();
+    bt.forEach((b, i) => (b.onclick = () => f.scrollTo({ left: eres[i].offsetLeft, behavior: 'smooth' })));
+    f.onwheel = (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); if (!f.pas) { f.pas = 1; setTimeout(() => (f.pas = 0), 180); f.scrollBy({ left: Math.sign(e.deltaY) * $('.col').offsetWidth, behavior: 'smooth' }); } } };
+    vue.querySelectorAll('[data-genre]').forEach((b) => (b.onclick = () => { genre = b.dataset.genre; frise(); }));
+    $('.note').onclick = (e) => { if (e.target.closest('[data-jeu]')) jeuFrise(); else if (e.target.closest('[data-vrai]')) vraieTaille(); };
+    f.onclick = (e) => { const b = e.target.closest('.carte'); if (!b) return; const x = FRISE[b.dataset.f]; vu('f:' + x.nom); b.classList.add('vu'); f.querySelectorAll('.carte').forEach((c) => c.setAttribute('aria-pressed', c === b)); pose($('.note'), noteFrise(x)); };
+  }
+  function jeuFrise() {
+    dedans = true;
+    // quatre cartes bien séparées dans le temps
+    const l = pourJeu(FRISE.filter((x) => !genre || x.g === genre), 'Histoire'), pris = [];
+    for (const x of melange(l)) if (pris.length < 4 && pris.every((y) => Math.abs(x.an - y.an) > (niveau('Histoire') < 2 ? 60 : 20))) pris.push(x);
+    const ordre = [...pris].sort((a, b) => a.an - b.an); let n = 0, faux = 0;
+    vue.innerHTML = `<div class="jeu"><div class="rangee"><p class="message"><b>Range la frise.</b> Touche d’abord le plus ancien, puis le suivant.</p></div><div class="choix large">${ordre.map((_, i) => `<div class="place">${i === 0 ? 'le plus ancien' : i === ordre.length - 1 ? 'le plus récent' : '…'}</div>`).join('')}</div><div class="choix large">${melange(pris).map((x) => `<button data-i="${ordre.indexOf(x)}"><span style="font-size:34px">${x.im}</span><br>${x.nom}</button>`).join('')}</div><div class="rangee"><button id="encore" class="or" hidden>Encore une</button><button id="fini">Retour à la frise</button></div></div>`;
+    const msg = $('.message');
+    vue.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => {
+      if (+b.dataset.i !== n) { if (++faux === 2) juge('Histoire', false); b.classList.add('non'); setTimeout(() => b.classList.remove('non'), 700); msg.textContent = `${ordre[b.dataset.i].nom} : pas encore. Il reste quelque chose de plus ancien.`; return; }
+      const x = ordre[n], p = vue.querySelectorAll('.place')[n]; p.classList.add('ok', 'bon'); p.innerHTML = `<span style="font-size:26px">${x.im}</span><span>${x.nom}<br><small>${an(x.an)}</small></span>`; b.style.visibility = 'hidden'; n++;
+      msg.textContent = n === ordre.length ? 'Bravo ! Ta frise est dans le bon ordre.' : 'Oui ! Et ensuite ?'; if (n === ordre.length) { $('#encore').hidden = false; if (!faux) juge('Histoire', true); }
+    }));
+    $('#encore').onclick = jeuFrise; $('#fini').onclick = affiche;
+  }
+  function vraieTaille() {
+    dedans = true;
+    const s = (ans) => { const t = Math.round(86400 - ans / 3.3e6 * 86400); return `${t / 3600 | 0} h ${String((t % 3600) / 60 | 0).padStart(2, '0')} min ${String(t % 60).padStart(2, '0')} s`; }, y = new Date().getFullYear();
+    vue.innerHTML = `<div class="jeu"><h2>Et si tout tenait en une journée ?</h2><p>La frise est rétrécie, sinon elle serait bien trop longue. Imagine que l’histoire commence à minuit avec les premiers outils, et que maintenant, il est minuit le lendemain.</p><div class="temps" role="img" aria-label="La Préhistoire prend presque toute la barre"></div><p>En brun, la Préhistoire. Tout le reste tient dans le mince trait jaune, à droite !</p>${[['🔨', 'Les premiers outils', 3.3e6], ['🔥', 'Le feu apprivoisé', 4e5], ['🐂', 'La grotte de Lascaux', 2e4], ['✍️', 'L’écriture', y + 3299], ['🇫🇷', 'La Révolution française', y - 1789], ['👨‍🚀', 'Le premier pas sur la Lune', y - 1969]].map(([i, n, a]) => `<div class="rangee"><span style="font-size:28px">${i}</span><b style="flex:1">${n}</b><b>${a === 3.3e6 ? 'minuit' : s(a)}</b></div>`).join('')}<div class="rangee"><button id="fini" class="or">Retour à la frise</button></div></div>`;
+    $('#fini').onclick = affiche;
+  }
+
+  // ---------------------------------------------------------------- cartes
+  let carte = 'continents', zoom = 1, choisi = null, defi = null;
+  let vueE = 'pays';
+  const COUCHES = [['continents', '🌍 Continents'], ['animaux', '🦒 Animaux'], ['monuments', '🗽 Monuments'], ['capitales', '🏙️ Capitales'], ['europe', '🇪🇺 Europe'], ['visites', '🏰 France à visiter'], ['villes', '📍 Villes de France'], ['relief', '🏔️ Fleuves et montagnes']];
+  const FR = ['visites', 'villes', 'relief'];
+  const AIDE = { continents: 'Touche un continent pour voir son nom.', animaux: 'Chaque animal est posé là où il vit. Touche-le !', monuments: 'Touche un monument pour le visiter.', europe: 'Touche un pays pour voir son drapeau et sa capitale.', capitales: 'Touche une ville : c’est la capitale de son pays.', visites: 'Touche un lieu de France pour le découvrir.', villes: 'Touche un point pour voir le nom de la ville.', relief: 'Touche un fleuve en bleu ou un triangle de montagne.' };
+  function cartes() {
+    const france = FR.includes(carte);
+    vue.innerHTML = `<div class="barre">${COUCHES.map(([k, n]) => `<button data-c="${k}" aria-pressed="${k === carte}">${n}</button>`).join('')}</div>
+  <div class="duo"><div class="scene"><div class="defil-carte"></div>${carte === 'europe' ? `<div class="vues">${[['pays', 'Pays'], ['capitales', 'Capitales'], ['drapeaux', 'Drapeaux']].map(([k, n]) => `<button data-e="${k}" aria-pressed="${k === vueE}">${n}</button>`).join('')}</div>` : ''}<div class="zoom"><button data-z="-1" aria-label="Réduire la carte">−</button><button data-z="1" aria-label="Agrandir la carte">+</button></div></div><div class="note" aria-live="polite"></div></div>`;
+    $('[data-c][aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest' });
+    vue.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => { carte = b.dataset.c; zoom = 1; choisi = defi = null; cartes(); }));
+    vue.querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => { vueE = b.dataset.e; if (defi) { defi = choisi = null; accueilCarte(); } vue.querySelectorAll('[data-e]').forEach((x) => x.setAttribute('aria-pressed', x === b)); trace(); }));
+    vue.querySelectorAll('[data-z]').forEach((b) => (b.onclick = () => { zoom = Math.max(mini(), Math.min(carte === 'europe' ? 7 : 4, zoom * (b.dataset.z > 0 ? 1.5 : 1 / 1.5))); trace(); }));
+    const d = $('.defil-carte');
+    d.onclick = (e) => { const c = e.target.closest('[data-id]'); if (c) touche(c.dataset.id); };
+    trace(true); if (defi) pose($('.note'), question()); else accueilCarte();
+  }
+  const mini = () => { const d = $('.defil-carte'); return FR.includes(carte) || carte === 'europe' ? 1 : Math.min(1, d.clientWidth / (359.5 / 165 * d.clientHeight)); };
+  const image = (im, a, b, t) => (im[0] === '<' ? im.replace('<svg', `<svg x="${a - t / 2}" y="${b - t / 2}"`).replace(/"1em"/g, `"${t}"`) : `<text class="e" x="${a}" y="${b + 1}" font-size="${t}">${im}</text>`);
+  const jouable = () => carte !== 'relief';
+  const accueilCarte = () => { pose($('.note'), note(carte === 'europe' ? '🇪🇺' : FR.includes(carte) ? '🇫🇷' : '🧭', carte === 'europe' ? 'L’Europe' : FR.includes(carte) ? 'La France' : 'Le monde', '', AIDE[carte], jouable() ? '<div class="rangee"><button class="or" id="defi">🎲 Où est… ?</button></div>' : '')); if (jouable()) $('#defi').onclick = nouveauDefi; };
+  const drapeau = (c, t = 54) => `<img class="drapeau" src="${IMG}apprendre/drapeaux/${c}.webp" alt="" style="width:${t}px">`;
+  const lieux = () => (carte === 'continents' ? Object.entries(TERRES).map(([id, t]) => ({ id, cl: 0, nom: t[3], txt: t[4], im: '🌍' })) : carte === 'europe' ? Object.entries(PAYS).map(([id, p]) => ({ id, cl: p[0], nom: p[1], im: drapeau(p[2]), role: `Capitale : ${p[3]}`, txt: p[8], p })) : carte === 'villes' ? Object.entries(VILLES).map(([n, v]) => ({ id: n, cl: v[0], nom: n, x: v[1], y: v[2], txt: v[3], im: '📍' })) : (carte === 'visites' ? VISITES : MONDE[carte] ?? []).map((m) => ({ id: m[4], cl: m[0], nom: m[4], x: m[1], y: m[2], im: m[3], txt: m[5], role: DETAILS[m[4]]?.role })));
+  const aFiche = (m) => (m.p || DETAILS[m.id] ? `<button class="${defi ? '' : 'or'}" data-fiche="${esc(m.id)}">📖 La fiche</button>` : '');
+  // Europe : chaque pays est une forme ; les noms, points ou drapeaux s'affichent quand ils ont la place
+  const TEINTES = ['#cdbcf0', '#f2c3da', '#e3c79f', '#fbeec6'], COULEUR = {};
+  function teintes() { // deux voisins n'ont jamais la même couleur
+    const pts = {}; for (const [k, l] of Object.entries(EUROPE)) if (k !== 'X') for (const r of l) for (const p of r.split(/[ |]/)) (pts[p] ??= new Set()).add(k);
+    const V = {}; for (const e of Object.values(pts)) for (const a of e) for (const b of e) if (a !== b) (V[a] ??= new Set()).add(b);
+    const ordre = Object.keys(PAYS).sort((a, b) => (V[b]?.size ?? 0) - (V[a]?.size ?? 0)), pose = (i) => { if (i === ordre.length) return true; const k = ordre[i]; for (let n = 0; n < 4; n++) { const c = (n + i) % 4; if ([...(V[k] ?? [])].every((v) => COULEUR[v] !== c)) { COULEUR[k] = c; if (pose(i + 1)) return true; } } delete COULEUR[k]; return false; };
+    pose(0);
+  }
+  function traceEurope(w, h) {
+    if (!Object.keys(COULEUR).length) teintes();
+    const B = [-2110, 2060, -2110, 2250], juste = Math.min(w / (B[1] - B[0]), h / (B[3] - B[2])), k = juste * zoom, W = Math.max(w, (B[1] - B[0]) * k), H = Math.max(h, (B[3] - B[2]) * k), dx = (W - (B[1] - B[0]) * k) / 2, dy = (H - (B[3] - B[2]) * k) / 2;
+    const at = (x, y) => [dx + (x - B[0]) * k, dy + (B[3] - y) * k], ch = (r) => 'M' + r.split(' ').map((p) => at(...p.split(',').map(Number)).map((n) => n.toFixed(1)).join(' ')).join('L') + 'z', forme = (l) => l.map((r) => r.split('|').map(ch).join('')).join('');
+    const cache = !!defi && !defi.fini; let s = `<path d="${forme(EUROPE.X)}" fill="#d9d6ce" stroke="#aba595" stroke-width=".8"/>`, haut = '', pris = [];
+    const libre = (x, y, a, b) => { const r = [x - a / 2, y - b / 2, x + a / 2, y + b / 2]; if (pris.some((q) => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1])) return false; pris.push(r); return true; };
+    const ids = Object.keys(PAYS).sort((a, b) => (b === choisi) - (a === choisi) || EUROPE_NOMS[b][2] * EUROPE_NOMS[b][3] - EUROPE_NOMS[a][2] * EUROPE_NOMS[a][3]), G = {};
+    for (const id of ids) {
+      const p = PAYS[id], n = EUROPE_NOMS[id], on = choisi === id, cap = vueE === 'capitales', [x, y] = at(...(cap ? [n[4], n[5]] : [n[0], n[1]])), petit = Math.min(n[2], n[3] * 2) * k < 20;
+      const d = forme(EUROPE[id]); let t = '', f = '';
+      if (petit && !cap) f = `<circle cx="${x}" cy="${y}" r="13" fill="#fff0"/><circle class="halo" cx="${x}" cy="${y}" r="${on ? 6 : 3.6}" fill="${on ? '#ffc53d' : TEINTES[COULEUR[id]]}" stroke="#22304f" stroke-width="1.5"/>`;
+      if (cap) f = `<circle cx="${x}" cy="${y}" r="13" fill="#fff0"/><circle class="halo" cx="${x}" cy="${y}" r="${on ? 7 : 4.2}" fill="#6d35e0" stroke="#fff" stroke-width="1.5"/>`;
+      if (!cache) {
+        if (vueE === 'drapeaux') { const l = Math.max(17, Math.min(44, n[2] * k * .6)) * (on ? 1.3 : 1); if ((on || !petit || zoom > 2) && (libre(x, y, l + 2, l * .75 + 2) || on)) t = `<image href="${IMG}apprendre/drapeaux/${p[2]}.webp" x="${x - l / 2}" y="${y - l * .375}" width="${l}" height="${l * .75}"/><rect x="${x - l / 2}" y="${y - l * .375}" width="${l}" height="${l * .75}" fill="none" stroke="#22304f" stroke-width="${on ? 2 : .8}"/>`; }
+        else { const nom = cap ? p[3] : p[1].replace(/^(la |le |les |l’)/, ''), place = n[2] * k, max = on ? 16 : 14.5; let T = cap ? 12 : Math.min(max, place * 1.7 / (nom.length * .56)); if (on) T = Math.max(T, 15); const a = nom.length * T * .58, yy = cap || petit ? y + T * .5 + 7 : y; if ((on || T >= 10.5) && (libre(x, yy, a, T + 2) || on)) t = `<text x="${Math.max(a / 2 + 3, Math.min(W - a / 2 - 3, x))}" y="${yy}" font-size="${T.toFixed(1)}" style="stroke-width:3px" pointer-events="none">${nom}</text>`; }
+      }
+      G[id] = `<g class="cible" data-id="${id}" tabindex="0" role="button" aria-label="${cache ? 'un pays' : esc(p[1])}"><path class="halo" fill-rule="evenodd" d="${d}" fill="${on ? '#ffc53d' : TEINTES[COULEUR[id]]}" stroke="${on ? '#22304f' : '#6a5a3a'}" stroke-width="${on ? 2 : .8}" stroke-linejoin="round"/>${f}</g>`; haut += t;
+    }
+    const grands = ids.filter((i) => EUROPE_NOMS[i][2] > 90), petits = ids.filter((i) => EUROPE_NOMS[i][2] <= 90); // les très petits pays passent devant
+    return [W, H, s + [...grands, ...petits].filter((i) => i !== choisi).map((i) => G[i]).join('') + (choisi && grands.includes(choisi) ? G[choisi] + petits.map((i) => G[i]).join('') : choisi ? G[choisi] : '') + haut];
+  }
+  function trace(debut) {
+    const d = $('.defil-carte'); if (!d) return;
+    const france = FR.includes(carte), w = d.clientWidth, h = d.clientHeight;
+    const centre = (W, H, s, x0) => { const cx = debut ? null : (d.scrollLeft + w / 2) / d.scrollWidth, cy = debut ? null : (d.scrollTop + h / 2) / d.scrollHeight; d.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${s}</svg>`; if (debut) d.scrollLeft = x0 - w / 2; else { d.scrollLeft = cx * d.scrollWidth - w / 2; d.scrollTop = cy * d.scrollHeight - h / 2; } };
+    if (carte === 'europe') { const [W, H, s] = traceEurope(w, h); return centre(W, H, s, W / 2); }
+    let [x0, x1, y0, y1, kx] = france ? [-9, 14.5, 41, 51.6, .69] : [-169.5, 190, -81, 84, 1];
+    const juste = france ? Math.min(h / 10.6, w / (13.6 * .69)) : h / 165; if (france) { const m = (h / juste - 10.6) / 2; y0 -= m; y1 += m; } // toute la France est visible, de Brest à Strasbourg
+    const k = juste * zoom, W = (x1 - x0) * kx * k, H = (y1 - y0) * k;
+    const at = (x, y) => [(x - x0) * kx * k, (y1 - y) * k], P = (l) => l.map((p) => at(...p).map((n) => n.toFixed(1)).join(' ')).join('L');
+    const terre = (s, f, st, lw = 1) => `<path d="M${P(s.split(' ').map((p) => p.split(',').map(Number)))}z" fill="${f}" stroke="${st}" stroke-width="${lw}"/>`;
+    const g = (id, nom, html) => `<g class="cible" data-id="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nom)}">${html}</g>`;
+    const cache = !!defi && !defi.fini; let s = '';
+    if (france) {
+      s += VOISINS.map((p) => terre(p, '#d8cfb8', '#b0a488')).join('') + FRANCE.map((p) => terre(p, '#fbf0c8', '#6a5a3a', 1.6)).join('');
+      const relief = carte === 'relief';
+      for (const [n, [, pts, lab]] of Object.entries(FLEUVES)) { const on = choisi === n, l = `<path d="M${P(pts)}" fill="none" stroke="${on ? '#1b4a96' : '#4a9ad4'}" stroke-width="${relief ? on ? 7 : 4 : 2}" stroke-linejoin="round" stroke-linecap="round"/>`; s += relief ? g(n, n, `<path d="M${P(pts)}" fill="none" stroke="#fff0" stroke-width="30"/>${l}<text x="${at(...lab)[0]}" y="${at(...lab)[1]}" font-size="14" style="fill:#1b4a96">${n}</text>`) : l; }
+      for (const [n, [, pts]] of Object.entries(MONTS)) { const t = (q) => pts.map(([x, y]) => { const [a, b] = at(x, y); return `<path d="M${a - q} ${b + q * .7}L${a} ${b - q}L${a + q} ${b + q * .7}z" fill="${choisi === n ? '#5a3518' : '#a9825a'}" stroke="#fff"/>`; }).join(''); if (!relief) { s += t(5); continue; } const [mx, my] = n === 'les Alpes' ? at(8.05, 45.2) : at(pts.reduce((a, p) => a + p[0], 0) / pts.length, Math.min(...pts.map((p) => p[1]))); s += g(n, n, pts.map(([x, y]) => { const [a, b] = at(x, y); return `<circle cx="${a}" cy="${b}" r="17" fill="#fff0"/>`; }).join('') + t(11) + `<text x="${mx}" y="${my + 20}" font-size="14">${n.replace(/^les? /, '')}</text>`); }
+      for (const [n, x, y] of MERS) { const [a, b] = at(x, y); s += `<text class="n" x="${a}" y="${b}" font-size="14" style="fill:#16427c;font-style:italic">${n.split(' ').map((m, i, t) => n.startsWith('la') ? (i ? '' : n) : `<tspan x="${a}" dy="${i ? 16 : 0}">${m}</tspan>`).join('')}</text>`; }
+    } else {
+      for (const [id, l] of Object.entries(CONTINENTS)) { const on = choisi === id, f = TERRES[id][0], f2 = on ? l.map((p) => terre(p, f, '#fff', 7)).join('') : ''; s += (carte === 'continents' ? g(id, cache ? 'un continent' : TERRES[id][3], f2 + l.map((p) => terre(p, f, '#5a4030', on ? 2 : .8)).join('') + (id === 'oceanie' || id === 'europe' ? `<circle cx="${at(...TERRES[id][1])[0]}" cy="${at(...TERRES[id][1])[1]}" r="28" fill="#fff0"/>` : '')) : l.map((p) => terre(p, f, '#5a4030', .8)).join('')); }
+      if (carte === 'continents' && !cache) for (const t of Object.values(TERRES)) { const [a, b] = at(...t[1]), m = t[2].replace('Amérique du', 'Amérique|du').split('|'); s += `<text font-size="15" pointer-events="none">${m.map((x, i) => `<tspan x="${a}" y="${b + (i - (m.length - 1) / 2) * 16}">${x}</tspan>`).join('')}</text>`; }
+      for (const [n, x, y] of [['Atlantique', -38, 28], ['Pacifique', -140, -8], ['Indien', 78, -27]]) { const [a, b] = at(x, y); s += `<text class="n" font-size="13" style="fill:#16427c;font-style:italic"><tspan x="${a}" y="${b}">océan</tspan><tspan x="${a}" y="${b + 14}">${n}</tspan></text>`; }
+    }
+    if (carte !== 'continents' && carte !== 'relief') for (const m of lieux()) {
+      const [a, b] = at(m.x, m.y), on = choisi === m.id, nom = cache ? 'un lieu de la carte' : m.nom;
+      s += carte === 'villes' || carte === 'capitales' ? g(m.id, nom, `<circle cx="${a}" cy="${b}" r="20" fill="#fff0"/><circle class="halo" cx="${a}" cy="${b}" r="${on ? 9 : 6.5}" fill="${on ? '#ffc53d' : '#6d35e0'}" stroke="#fff" stroke-width="2"/>${cache ? '' : `<text x="${a}" y="${b + 17}" font-size="13.5">${m.nom}</text>`}`)
+        : g(m.id, nom, `<circle class="halo" cx="${a}" cy="${b}" r="${on ? 22 : 18}" fill="${on ? '#ffc53d' : '#fffd'}" stroke="#16305f" stroke-width="1.5"/>${image(m.im, a, b, on ? 27 : 22)}`);
+    }
+    centre(W, H, s, at(france ? 2.2 : 25, 0)[0]);
+  }
+  function touche(id) {
+    if (defi && !defi.fini) return repond(id);
+    choisi = id; defi = null; trace();
+    const f = carte === 'relief' && (FLEUVES[id] ?? MONTS[id]), m = f ? { im: FLEUVES[id] ? '🏞️' : '🏔️', nom: id, txt: f[0] } : lieux().find((x) => x.id === id);
+    vu('c:' + id); pose($('.note'), note(m.im, m.nom, '', m.txt, jouable() ? `<div class="rangee">${aFiche(m)}<button class="${m.p || DETAILS[m.id] ? '' : 'or'}" id="defi">🎲 Où est… ?</button></div>` : '', m.role)); if (jouable()) $('#defi').onclick = nouveauDefi;
+  }
+  function nouveauDefi() { const c = tire(lieux(), 'Géographie', defi?.c.id); defi = { c, rate: 0 }; choisi = null; trace(); pose($('.note'), question()); }
+  const question = () => {
+    const c = defi.c, aide = defi.msg ?? 'Touche le bon endroit sur la carte. Tu peux la faire glisser.';
+    if (carte === 'europe' && vueE === 'drapeaux') return note(drapeau(c.p[2], 84), 'À quel pays est ce drapeau ?', '', defi.msg ?? 'Touche le pays sur la carte.');
+    if (carte === 'europe' && vueE === 'capitales') return note('🔎', `Où est ${c.p[3]} ?`, '', defi.msg ?? 'Touche le point de cette capitale.');
+    return note(['continents', 'villes', 'capitales', 'europe'].includes(carte) ? '🔎' : c.im, `Où est ${c.nom} ?`.replace('Où est les', 'Où sont les'), '', aide);
+  };
+  function repond(id) {
+    const m = lieux().find((x) => x.id === id);
+    if (id === defi.c.id) { if (!defi.rate) juge('Géographie', true); defi.fini = true; choisi = id; vu('c:' + id); trace(); const cap = m.p && vueE === 'capitales'; pose($('.note'), note(m.p ? m.im : '✅', cap ? `Oui, c’est ${m.p[3]} !` : `Oui, c’est ${m.nom} !`.replace('c’est les', 'ce sont les'), '', m.txt, `<div class="rangee"><button class="or" id="defi">Encore un</button>${aFiche(m)}<button id="stop">Explorer</button></div>`, cap ? `Capitale de ${m.nom}`.replace('de le ', 'du ').replace('de les ', 'des ') : m.role)); $('#defi').onclick = nouveauDefi; $('#stop').onclick = () => { defi = choisi = null; trace(); accueilCarte(); }; return; }
+    if (!defi.rate++) juge('Géographie', false);
+    defi.msg = carte === 'europe' && vueE === 'capitales' ? `Ici, c’est ${m.p[3]}, en ${m.nom}.`.replace(/, en (le |les |la |l’|)/, ' (').replace(/\.$/, '). Cherche encore.') : `Ici, c’est ${m.nom}. ${carte === 'europe' && vueE === 'drapeaux' ? 'Cherche encore.' : `Cherche encore ${defi.c.nom}.`}`.replace('c’est les', 'ce sont les'); pose($('.note'), question());
+  }
+
+  // ---------------------------------------------------------------- fiche détaillée (monument, pays, élément de la frise)
+  function fermeFiche() { const g = $('.grande-fiche'); if (!g) return false; g.remove(); [...vue.children].forEach((e) => (e.inert = false)); Speech.stop(); return true; }
+  function ouvreFiche(id) {
+    const pays = PAYS[id], x = FRISE.find((f) => f.nom === id); let D = DETAILS[id] ?? {}; if (D.de) D = DETAILS[D.de];
+    const lieu = [...MONDE.monuments, ...VISITES].find((m) => m[4] === id), nom = maj(pays ? pays[1] : id), role = pays ? 'Pays d’Europe' : x?.role ?? D.role;
+    const faits = pays ? [['Capitale', pays[3]], ['Habitants', pays[5]], ['Langue', pays[6]], ['Monnaie', pays[7]], ['Union européenne', pays[4] ? 'oui' : 'non']] : D.t ?? [];
+    const intro = pays ? '' : x ? `${x.txt}` : lieu?.[5] ?? '', wiki = (D.w ?? pays?.[9] ?? nom.replace(/^(La |Le |Les |L’)/, '')).replace(/’/g, "'");
+    const url = (b, t) => `https://fr.${b}.org/wiki/${encodeURIComponent(t.replace(/ /g, '_'))}`, P = pays ? null : PHOTOS[D.p] ?? PHOTOS[id];
+    const art = P ? `<div class="photos">${P.map(([f, leg, qui, lic, licu, page, pw, ph]) => `<figure><img src="${IMG}apprendre/photos/${f}.webp" width="${pw}" height="${ph}" alt="${esc(leg)}" loading="lazy"${pw < ph * 1.15 ? ' class="haute"' : ''}><figcaption><b>${leg}</b><small>Image : <a href="${page}" target="_blank" rel="noopener">${esc(qui)}</a>, <a href="${licu}" target="_blank" rel="noopener">${lic}</a></small></figcaption></figure>`).join('')}</div>${P.length > 1 ? `<p class="suite">${P.map((_, i) => `<button data-photo="${i}" aria-label="Image ${i + 1}" aria-current="${!i}"></button>`).join('')}</p>` : ''}` : pays ? `<div class="embleme">${drapeau(pays[2], 240)}</div>` : `<div class="embleme">${x?.im ?? lieu?.[3] ?? ''}</div>`;
+    const g = document.createElement('article'); g.className = 'grande-fiche'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', nom);
+    g.innerHTML = `<div class="gauche" data-im="${esc(x?.im ?? lieu?.[3] ?? '🖼️')}">${art}</div><div class="droite"><div class="haut"><div><h2>${nom}</h2><span class="role">${role ?? ''}</span></div>${ecoute([nom, role, intro, D.h, D.s ?? pays?.[8]].filter(Boolean).join('. ').replace(/\.\./g, '.'))}</div>${x ? `<p class="fait"><b>${maj(an(x.an))}${x.an > -5000 ? `, ${ilya(x.an)}` : ''} :</b> ${x.fait}.</p>` : ''}${intro ? `<p>${intro}</p>` : ''}<dl>${faits.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>${D.h ? `<p>${D.h}</p>` : ''}${D.s || pays ? `<p class="sais"><b>💡 Le savais-tu ?</b> ${D.s ?? pays[8]}</p>` : ''}<div class="liens"><b>Pour en lire plus</b><div class="rangee"><a href="${url('vikidia', (D.v ?? pays?.[10] ?? wiki).replace(/’/g, "'"))}" target="_blank" rel="noopener">Vikidia, pour les 8 à 13 ans</a><a href="${url('wikipedia', wiki)}" target="_blank" rel="noopener">Wikipédia</a></div></div><div class="rangee"><button class="or" data-ferme>‹ Retour</button></div></div>`;
+    [...vue.children].forEach((e) => (e.inert = true)); vue.append(g); const ph = g.querySelector('.photos');
+    if (ph) { const bt = [...g.querySelectorAll('[data-photo]')]; bt.forEach((b, i) => (b.onclick = () => ph.scrollTo({ left: i * ph.clientWidth, behavior: 'smooth' }))); ph.onscroll = () => bt.forEach((b, i) => b.setAttribute('aria-current', i === Math.round(ph.scrollLeft / ph.clientWidth))); }
+    g.querySelector('[data-ferme]').focus({ preventScroll: true });
+  }
+  fond.addEventListener('click', (e) => { const b = e.target.closest('[data-fiche]'); if (b) ouvreFiche(b.dataset.fiche); else if (e.target.closest('[data-ferme]')) fermeFiche(); });
+
+  // ---------------------------------------------------------------- mots
+  let langue = 'fr', jeuMots = 'familles', rang = 0;
+  function mots() {
+    const mat = langue === 'en' ? 'Anglais' : 'Français', n0 = niveau(mat), rg = (x) => (x.cl <= n0 ? n0 - x.cl : 10 + x.cl); if (!rang || !mots.l) mots.l = [...FAMILLES[langue]].sort((a, b) => rg(a) - rg(b));
+    if (voulu) mots.l.sort((a, b) => (b.m === voulu) - (a.m === voulu));
+    const L = mots.l, en = langue === 'en';
+    const barre = `<div class="barre"><button data-j="familles" aria-pressed="${jeuMots === 'familles'}">🌳 Familles</button><button data-j="contraires" aria-pressed="${jeuMots === 'contraires'}">🧲 Contraires</button><button data-l="fr" aria-pressed="${!en}" aria-label="En français">🇫🇷</button><button data-l="en" aria-pressed="${en}" aria-label="En anglais">🇬🇧</button></div>`;
+    const lie = () => { vue.querySelectorAll('[data-j]').forEach((b) => (b.onclick = () => { jeuMots = b.dataset.j; rang = 0; mots(); })); vue.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => { langue = b.dataset.l; rang = 0; mots(); })); };
+    if (jeuMots === 'contraires') return contraires(barre, lie);
+    voulu = null;
+    const F = L[rang % L.length], n = F.mots.length, pos = [[22, 40], [78, 40], [25, 66], [75, 66], [50, 53]].slice(0, n); let fait = 0, faux = 0;
+    vue.innerHTML = `${barre}<div class="jeu"><div class="rangee"><p class="message"><b>${F.t ? `Le thème : ${F.m}, ${F.f}.` : en ? `La famille de « ${F.m} », ${F.f}.` : `La famille de « ${F.m} ».`}</b> Touche les mots qui vont dans l’arbre. Attention, il y a un intrus.</p>${ecoute(F.m, langue)}</div>
+  <div class="cote" style="flex:1;display:${matchMedia('(orientation:landscape) and (min-width:600px)').matches ? 'grid' : 'flex'};flex-direction:column;gap:12px"><div class="arbre"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 90q50-10 100 0v10H0z" fill="#9ccf7e"/><path d="M44 96q4-20 3-50h6q-1 30 3 50z" fill="#8a5c33"/><path d="M49 64Q40 54 24 42M51 64Q60 54 76 42M49 80Q40 74 26 67M51 80Q60 74 74 67" stroke="#8a5c33" stroke-width="2.2" fill="none"/><ellipse cx="50" cy="40" rx="47" ry="36" fill="#6cb562" opacity=".45"/></svg><span class="feuille" style="left:50%;top:18%;border:0;background:none;font-size:46px">${F.im}</span>${pos.map(([x, y]) => `<span class="feuille vide" style="left:${x}%;top:${y}%">?</span>`).join('')}<span class="feuille tronc" style="left:50%;top:88%">${F.m}</span></div>
+  <div class="choix">${melange([...F.mots.map((m) => [...m, 1]), [...F.non, 0]]).map(([m, s, b]) => `<button class="mot" data-m="${esc(m)}" data-s="${esc(s)}" data-b="${b}">${m}</button>`).join('')}</div></div>
+  <div class="rangee"><button id="suite" class="or">Autre famille</button></div></div>`;
+    lie(); const msg = $('.message');
+    vue.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => {
+      const { m, s } = b.dataset; dire(m, langue);
+      if (b.dataset.b === '0') { if (!faux++) juge(mat, false); b.classList.add('non'); msg.innerHTML = `<b>C’est l’intrus !</b> ${s}`; return; }
+      if (b.disabled) return; b.disabled = true; b.classList.add('bon'); b.innerHTML = `${m}<small>${s}</small>`;
+      const f = vue.querySelectorAll('.feuille.vide')[0]; f.textContent = m; f.classList.remove('vide'); fait++;
+      msg.innerHTML = fait === n ? `<b>Bravo, l’arbre est complet !</b> L’intrus était « ${F.non[0]} ». ${F.non[1]}` : `<b>${maj(m)}</b> : ${s}.`;
+      if (fait === n && !faux) juge(mat, true);
+      if (fait === n) vu(`m:${langue}:${F.m}`);
+    }));
+    $('#suite').onclick = () => { rang++; mots(); };
+  }
+  const choisis = (l) => { const x = voulu && CONTRAIRES[langue].find((c) => c[2] === voulu || c[4] === voulu || sansArticle(c[2]) === voulu || sansArticle(c[4]) === voulu); voulu = null; return [...(x ? [x] : []), ...melange(l.filter((c) => c !== x))].slice(0, 4); };
+  const sansArticle = (m) => m.replace(/^(la |le |les |l’)/, '');
+  function contraires(barre, lie) {
+    const en = langue === 'en', mat = en ? 'Anglais' : 'Français', l = pourJeu(CONTRAIRES[langue], mat), recents = l.slice(-8), p = choisis(recents.length >= 4 ? recents : l); let main = null, fait = 0, faux = 0;
+    const cartes = melange(p.flatMap((x, i) => [[i, x[1], x[2]], [i, x[3], x[4]]]));
+    vue.innerHTML = `${barre}<div class="jeu"><div class="rangee"><p class="message"><b>Chaque mot a son contraire.</b> Touche un mot, puis son contraire${en ? '. Chaque mot se prononce' : ''}.</p></div><div class="choix large">${cartes.map(([i, im, m]) => `<button class="mot" data-p="${i}" data-m="${esc(m)}"><span style="font-size:34px">${im}</span><br>${m}</button>`).join('')}</div><div class="rangee"><button id="suite" class="or">D’autres mots</button></div></div>`;
+    lie(); const msg = $('.message');
+    vue.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => {
+      dire(b.dataset.m, langue); if (b.classList.contains('bon')) return;
+      if (!main || main === b) { b.classList.toggle('pris'); main = main ? null : b; return; }
+      const a = main; main = null; a.classList.remove('pris');
+      if (a.dataset.p === b.dataset.p) { a.classList.add('bon'); b.classList.add('bon'); fait++; if (fait === 4 && faux < 2) juge(mat, true); const x = p[b.dataset.p]; msg.innerHTML = `<b>${maj(x[2])} et ${x[4]}</b> : ce sont des contraires.${en ? ` En français : ${x[5]}.` : ''}${fait === 4 ? ' <b>Tout est trouvé, bravo !</b>' : ''}`; }
+      else { if (++faux === 3) juge(mat, false); for (const c of [a, b]) { c.classList.add('non'); setTimeout(() => c.classList.remove('non'), 700); } msg.innerHTML = `« ${a.dataset.m} » et « ${b.dataset.m} » ne sont pas des contraires. Essaie encore.`; }
+    }));
+    $('#suite').onclick = mots;
+  }
+
+  // ---------------------------------------------------------------- tables
+  let op = null, chasse = null;
+  function tables() {
+    op ??= niveau('Calcul') ? '×' : '+'; const f = (a, b) => (op === '×' ? a * b : a + b);
+    vue.innerHTML = `<div class="barre"><button data-op="+" aria-pressed="${op === '+'}">+ Addition</button><button data-op="×" aria-pressed="${op === '×'}">× Multiplication</button><button class="or" id="chasse">${chasse ? 'Explorer' : '🎲 La chasse'}</button></div><div class="duo"><div class="scene plein"><div class="grille"><button class="tete" disabled>${op}</button>${[...Array(10)].map((_, i) => `<button class="tete" data-t="${i + 1}" aria-label="table de ${i + 1}">${i + 1}</button>`).join('')}${[...Array(10)].map((_, a) => `<button class="tete" data-t="${a + 1}" aria-label="table de ${a + 1}">${a + 1}</button>` + [...Array(10)].map((_, b) => `<button data-a="${a + 1}" data-b="${b + 1}" aria-label="${a + 1} ${op} ${b + 1}">${f(a + 1, b + 1)}</button>`).join('')).join('')}</div></div><div class="note" aria-live="polite"></div></div>`;
+    const cases = [...vue.querySelectorAll('[data-a]')], N = $('.note');
+    vue.querySelectorAll('[data-op]').forEach((b) => (b.onclick = () => { op = b.dataset.op; if (chasse) chasse = cible(); tables(); }));
+    $('#chasse').onclick = () => { chasse = chasse ? null : cible(); tables(); };
+    montre = (a, b) => {
+      cases.forEach((c) => { const x = +c.dataset.a, y = +c.dataset.b; c.classList.toggle('voie', (x === a && y <= b) || (y === b && x <= a)); c.classList.toggle('ici', x === a && y === b); });
+      const r = f(a, b); let d = '';
+      // des points à compter : a lignes de b pour la multiplication, deux paquets pour l'addition
+      if (op === '×') for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) d += `<circle cx="${j * 11 + 6}" cy="${i * 11 + 6}" r="4.4" fill="${i % 2 ? '#2f66c2' : '#ee8a3c'}"/>`;
+      else for (let i = 0; i < r; i++) d += `<circle cx="${(i % 10) * 11 + 6}" cy="${(i / 10 | 0) * 11 + 6}" r="4.4" fill="${i < a ? '#ee8a3c' : '#2f66c2'}"/>`;
+      const w = (op === '×' ? b : Math.min(10, r)) * 11 + 1, h = (op === '×' ? a : Math.ceil(r / 10)) * 11 + 1;
+      const lu = op === '×' ? `${a} fois ${b}, ${r}` : `${a} plus ${b}, ${r}`;
+      pose(N, `<div class="haut"><div><h2>${a} ${op} ${b} = ${r}</h2><p>${op === '×' ? `${a} ligne${a > 1 ? 's' : ''} de ${b}.` : `${a} et encore ${b}.`}${a !== b ? ` ${b} ${op} ${a}, c’est pareil : ${r}.` : op === '×' ? ' C’est un carré !' : ` C’est le double de ${a}.`}</p></div>${ecoute(lu)}</div><div class="points"><svg viewBox="0 0 ${w} ${h}" height="${Math.min(112, h * 2)}" role="img" aria-label="${r} points">${d}</svg></div>`);
+    };
+    if (chasse) {
+      const reste = cases.filter((c) => +c.textContent === chasse), total = reste.length; let n = 0, faux = 0;
+      cases.forEach((c) => (c.textContent = '')); // on cherche le calcul, pas le nombre écrit
+      const dis = (t) => pose(N, `<div class="haut"><span class="im">🔎</span><div><h2>Trouve ${chasse}</h2><span class="date">${n} sur ${total}</span></div></div><p>${t}</p>${n === total ? '<div class="rangee"><button class="or" id="autre">Un autre nombre</button></div>' : ''}`);
+      dis(`Touche toutes les cases dont le résultat est ${chasse}. Regarde les nombres bleus en haut et à gauche.`);
+      cases.forEach((c) => (c.onclick = () => { if (c.classList.contains('trouve')) return; const a = +c.dataset.a, b = +c.dataset.b, r = f(a, b); c.textContent = r; if (r === chasse) { c.classList.add('trouve'); n++; dis(n === total ? `Oui, ${a} ${op} ${b} = ${r}. Tu les as toutes trouvées !` : `Oui, ${a} ${op} ${b} = ${r}. Il en reste ${total - n}.`); if (n === total && faux < 2) juge('Calcul', true); if (n === total) $('#autre').onclick = () => { chasse = cible(); tables(); }; } else { if (++faux === 3) juge('Calcul', false); c.classList.add('rate'); dis(`${a} ${op} ${b} = ${r}. ${r < chasse ? 'C’est trop petit.' : 'C’est trop grand.'} Cherche encore.`); setTimeout(() => { c.classList.remove('rate'); c.textContent = ''; }, 1400); } }));
+      vue.querySelectorAll('[data-t]').forEach((b) => (b.disabled = true));
+      return;
+    }
+    cases.forEach((c) => (c.onclick = () => montre(+c.dataset.a, +c.dataset.b)));
+    vue.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { const t = +b.dataset.t; cases.forEach((c) => { c.classList.remove('ici'); c.classList.toggle('voie', +c.dataset.a === t); }); const s = [...Array(10)].map((_, i) => f(t, i + 1)); pose(N, `<div class="haut"><div><h2>La table de ${t}</h2><p>${op === '×' ? `On avance de ${t} en ${t} :` : 'On avance de 1 en 1 :'} ${s.join(', ')}.</p></div>${ecoute(`La table de ${t}. ${s.map((r, i) => `${t} ${op === '×' ? 'fois' : 'plus'} ${i + 1}, ${r}`).join('. ')}`)}</div>`); }));
+    montre(3, 4);
+  }
+  const cible = () => { const l = op === '×' ? [[6, 8, 10, 12], [6, 8, 10, 12, 16, 20], [12, 18, 20, 24, 30, 36], [18, 24, 36, 40, 56, 63, 72], [24, 36, 40, 42, 48, 54, 56, 63, 72]][niveau('Calcul')] : [[5, 6, 7, 8, 9], [8, 9, 10, 11, 12], [11, 12, 13, 14, 15], [13, 14, 15, 16], [14, 15, 16, 17]][niveau('Calcul')]; return melange(l.filter((x) => x !== chasse))[0]; };
+
+  // ---------------------------------------------------------------- fiches
+  function fiches() {
+    vue.innerHTML = `<div class="defile"><div class="liste">${FICHES.map((f) => `<button class="tuile" data-va="fiche-${f.id}"><span class="art"><svg viewBox="0 20 400 220" preserveAspectRatio="xMidYMid slice">${SCENES[f.id]()}</svg></span><b>${f.nom}</b><small>${f.mat}${etat.vu['fiche:' + f.id] ? '<i>Terminée ⭐</i>' : ''}</small></button>`).join('')}</div></div>`;
+  }
+  function fiche(F) {
+    const faits = new Set(); let la = -1;
+    vue.innerHTML = `<div class="duo dessinee"><div class="scene" style="background:#0b1d3b"><svg class="dessin" viewBox="0 0 400 260"><svg width="400" height="260">${SCENES[F.id]()}</svg><g id="ronds"></g></svg></div><div class="note" aria-live="polite">${note(F.im, F.nom, '', F.intro)}</div></div>`;
+    const R = $('#ronds'), N = $('.note');
+    const ronds = () => (R.innerHTML = F.points.map(([x, y, n], i) => `<g class="cible pastille ${faits.has(i) ? 'vu' : ''} ${la === i ? 'la' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${n}"><circle cx="${x}" cy="${y}" r="24" style="fill:#fff0;stroke:none"/><circle class="halo" cx="${x}" cy="${y}" r="14"/><text x="${x}" y="${y + 1}">${i + 1}</text></g>`).join(''));
+    ronds();
+    R.onclick = (e) => { const g = e.target.closest('[data-i]'); if (!g) return; la = +g.dataset.i; faits.add(la); ronds(); const [, , n, t] = F.points[la], tout = faits.size === F.points.length; pose(N, note(F.im, n, '', t, tout ? '<div class="rangee"><button class="or" id="q">🎲 La petite question</button></div>' : `<p class="date">${faits.size} sur ${F.points.length}</p>`)); if (tout) $('#q').onclick = pose1; };
+    const pose1 = () => { let faux = 0; const [q, c] = F.q; pose(N, `<h2 style="font-size:19px">${q}</h2><div class="rangee" style="gap:9px">${melange(c).map((x) => `<button data-r="${esc(x)}">${x}</button>`).join('')}</div>`); N.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { if (b.dataset.r !== c[0]) { if (!faux++) juge(F.mat, false); return b.classList.add('non'); } if (!faux) juge(F.mat, true); vu('fiche:' + F.id); pose(N, `<div class="haut"><span class="im">⭐</span><div><h2>Bravo !</h2><p>C’était bien « ${c[0]} ». Tu gagnes l’étoile de la fiche.</p></div></div><div class="rangee"><button class="or" data-va="fiches">Une autre fiche</button>${onQuiz ? '<button id="trois">🦉 Trois questions du Quiz</button>' : ''}</div>`); if (onQuiz) $('#trois').onclick = () => onQuiz(F); })); };
+  }
+
+  // ---------------------------------------------------------------- côté parents (proposition)
+  function parents() {
+    vue.innerHTML = `<div class="defile"><div class="guide"><img src="${hibou}" alt=""><p>${esc(nom)} ne voit jamais ces niveaux. Ils servent aux jeux du mode Apprendre ; tout le reste y est visible à tout âge.</p></div><div class="niveaux">${Object.entries(MATIERES).map(([m, i]) => `<article><span>${i}</span><div><h2>${m}</h2><p>Niveau <b>${CLASSES[niveau(m)]}</b></p><div class="marches">${CLASSES.map((c, k) => `<i class="${k <= niveau(m) ? 'plein' : ''}"></i>`).join('')}</div><small>${etat.suite[m]?.length ? `${etat.suite[m].filter(Boolean).length} bonnes réponses sur les ${etat.suite[m].length} dernières` : 'Pas encore de réponse'}</small></div><div class="regle"><button data-n="1" data-m="${m}" aria-label="Monter ${m}" ${niveau(m) > 3 ? 'disabled' : ''}>+</button><button data-n="-1" data-m="${m}" aria-label="Baisser ${m}" ${niveau(m) < 1 ? 'disabled' : ''}>−</button></div></article>`).join('')}</div><p class="aide">Le niveau de départ vient de l’âge du profil. Trois bonnes réponses de suite dans une matière : il monte. Trois mauvaises de suite : il redescend.</p></div>`;
+    vue.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { const m = b.dataset.m, y = $('.defile').scrollTop; etat.niv[m] = Math.max(0, Math.min(4, etat.niv[m] + +b.dataset.n)); etat.serie[m] = 0; garde(); parents(); $('.defile').scrollTop = y; }));
+  }
+
+  // ---------------------------------------------------------------- navigation
+  const PAGES = { accueil: ['Apprendre', accueil], frise: ['La frise du temps', frise], cartes: ['Les cartes', cartes], mots: ['Les mots', mots], tables: ['Les tables', tables], fiches: ['Les fiches', fiches], parents: [`Niveaux : ${nom}`, parents] };
+  const pile = []; // pages ouvertes : « retour » revient à la précédente
+  function affiche() {
+    const h = pile.at(-1), F = FICHES.find((f) => 'fiche-' + f.id === h);
+    Speech.stop(); dedans = false; $('#titre').textContent = F ? F.nom : PAGES[h][0];
+    F ? fiche(F) : PAGES[h][1]();
+  }
+  const va = (h) => { const i = pile.indexOf(h); if (i >= 0) pile.length = i; pile.push(h); affiche(); };
+  function retour() {
+    if (fermeFiche()) return;
+    if (dedans) return affiche(); // un jeu ouvert depuis une page
+    pile.pop(); if (!pile.length) return onClose(); affiche();
+  }
+  /** Ouvre ce que montre une cible de content/apprendre/liens.js. */
+  function ouvre(c) {
+    if (c.page === 'fiche') return va('fiche-' + c.id);
+    if (c.page === 'cartes') { carte = c.couche; zoom = 1; choisi = defi = null; vueE = c.vue ?? 'pays'; }
+    if (c.page === 'mots') { langue = c.langue; jeuMots = c.jeu; rang = 0; mots.l = null; voulu = c.mot; }
+    if (c.page === 'tables') { op = c.op; chasse = null; }
+    if (c.page === 'frise') genre = '';
+    va(c.page);
+    if (c.page === 'cartes' && c.id) touche(c.id);
+    if (c.page === 'tables') montre(c.a, c.b);
+    if (c.page === 'frise') { const f = $('.frise'), el = c.nom ? f.querySelector(`[data-f="${FRISE.findIndex((x) => x.nom === c.nom)}"]`) : null; f.scrollLeft = el ? el.parentNode.offsetLeft + el.closest('.ere').offsetLeft - (f.clientWidth - el.parentNode.offsetWidth) / 2 : f.children[c.ere].offsetLeft; el?.click(); }
+  }
+  fond.addEventListener('click', (e) => { const b = e.target.closest('[data-va]'); if (b) va(b.dataset.va); });
+  $('#retour').onclick = retour; if (onPlayer) $('#joueur').onclick = onPlayer;
+  let large = innerWidth; const ro = new ResizeObserver(() => { if (pile.at(-1) === 'cartes' && fond.clientWidth && innerWidth !== large) { trace(true); large = innerWidth; } }); ro.observe(fond);
+  start ? ouvre(start) : va('accueil');
+  return { retour, juge, ferme: () => { ro.disconnect(); Speech.stop(); } };
+}

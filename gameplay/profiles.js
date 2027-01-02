@@ -87,6 +87,7 @@ export class ProfileStore {
     this.clear(id);
     this.saves.remove(`custom-${id}`);
     this.saves.remove(`quiz-${id}`);
+    this.saves.remove(`apprendre-${id}`);
     this.saves.remove(`${this.slot(id)}-abimee`);
   }
 }

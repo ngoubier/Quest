@@ -38,6 +38,9 @@ const LIST = {
     ['republique', [8, 10], 'Quelle est la devise de la République française ?', ['Liberté, Égalité, Fraternité', 'Un pour tous, tous pour un', 'Travail, Jeux, Repos'], 'On la lit sur les mairies et les écoles.'],
   ],
   geographie: [
+    ['climats', [8, 10], 'Comment s’appelle la roche fondue qui sort d’un volcan ?', ['la lave', 'le cratère', 'la cendre'], 'Sous la terre, on l’appelle le magma. Dehors, c’est la lave.'],
+    ['climats', [8, 10], 'Comment s’appelle l’ouverture en haut d’un volcan ?', ['le cratère', 'la cheminée', 'la caverne'], 'Le magma monte par la cheminée et sort par le cratère.'],
+    ['climats', [8, 10], 'Comment s’appelle la roche fondue, tant qu’elle est sous la terre ?', ['le magma', 'la lave', 'le granit'], 'Il attend dans un réservoir, la chambre magmatique, à plusieurs kilomètres sous nos pieds.'],
     ['climats', [9, 10], 'Comment appelle-t-on l’endroit où un fleuve se jette dans la mer ?', ['l’embouchure', 'la source', 'la rive'], 'Le fleuve naît à la source et finit à l’embouchure.'],
     ['climats', [9, 10], 'Quel climat a des hivers froids et des étés chauds, comme à Strasbourg ?', ['le climat semi-continental', 'le climat océanique', 'le climat tropical'], 'Loin de la mer, les hivers sont plus froids et les étés plus chauds.'],
     ['climats', [9, 10], 'En montagne, quand on monte, la température…', ['baisse', 'augmente', 'ne change pas'], 'On perd environ 6 degrés tous les 1 000 mètres.'],

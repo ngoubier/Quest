@@ -1,0 +1,119 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { SaveStore } from '../engine/index.js';
+import { ProfileStore, backupData, restore, encodeTransfer, decodeTransfer, Practice } from '../gameplay/index.js';
+import { frenchSchoolBank } from '../content/quiz/index.js';
+import * as QCM from '../content/quiz/qcm.js';
+import * as D from '../content/apprendre/donnees.js';
+import { DETAILS, PAYS } from '../content/apprendre/details.js';
+import { PHOTOS } from '../content/apprendre/photos.js';
+import { EUROPE, EUROPE_NOMS } from '../content/apprendre/europe.js';
+import { SCENES } from '../content/apprendre/scenes.js';
+import { lessonOf } from '../content/apprendre/liens.js';
+import { MATIERES, juger, lireProgres, slotOf } from '../game/apprendre/progres.js';
+
+const store = () => {
+  const m = new Map();
+  return new SaveStore('t', { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) });
+};
+const img = (f) => existsSync(new URL(`../game/img/apprendre/${f}.webp`, import.meta.url));
+
+test('Apprendre : chaque carte de la frise dit qui c’est, ce que marque la date, et a sa fiche', () => {
+  for (const x of D.FRISE) {
+    for (const k of ['nom', 'im', 'role', 'fait', 'txt']) assert.ok(x[k], `${x.nom} : ${k}`);
+    const d = DETAILS[x.nom];
+    assert.ok(d, x.nom);
+    const f = d.de ? DETAILS[d.de] : d;
+    assert.ok(f.t.length >= 3 && f.w && f.h && f.s, x.nom);
+  }
+  for (const m of [...D.MONDE.monuments, ...D.VISITES]) assert.ok(DETAILS[m[4]]?.role && PHOTOS[DETAILS[m[4]].p], m[4]);
+});
+
+test('Apprendre : chaque photo existe, avec une licence libre, son auteur et sa page', () => {
+  for (const [k, list] of Object.entries(PHOTOS)) for (const [f, leg, qui, lic, licu, page, w, h] of list) {
+    assert.ok(img(`photos/${f}`), `${k} ${f}`);
+    assert.ok(leg && qui && w > 0 && h > 0, f);
+    assert.match(lic, /^(CC BY(-SA)? \d\.\d|CC0|Domaine public)/, f);
+    for (const u of [licu, page]) assert.match(u, /^https:\/\//, f);
+  }
+});
+
+test('Apprendre : 47 pays d’Europe, avec leur forme, leur capitale et leur drapeau', () => {
+  assert.equal(Object.keys(PAYS).length, 47);
+  for (const [id, p] of Object.entries(PAYS)) assert.ok(EUROPE[id] && EUROPE_NOMS[id]?.length === 6 && p[3] && img(`drapeaux/${p[2]}`), id);
+});
+
+/** Une cible de « Revoir la fiche » existe-t-elle ? */
+const PLACES = { continents: Object.keys(D.TERRES), villes: Object.keys(D.VILLES), europe: Object.keys(PAYS), relief: [...Object.keys(D.FLEUVES), ...Object.keys(D.MONTS)], visites: D.VISITES.map((m) => m[4]), ...Object.fromEntries(Object.entries(D.MONDE).map(([k, l]) => [k, l.map((m) => m[4])])) };
+const nu = (s) => s.replace(/^(la |le |les |l’)/, '');
+function exists(c) {
+  if (c.page === 'frise') return c.nom ? D.FRISE.some((x) => x.nom === c.nom) : !!D.PERIODES[c.ere];
+  if (c.page === 'cartes') return !!PLACES[c.couche] && (!c.id || PLACES[c.couche].includes(c.id));
+  if (c.page === 'fiche') return D.FICHES.some((f) => f.id === c.id) && !!SCENES[c.id];
+  if (c.page === 'tables') return '+×'.includes(c.op) && [c.a, c.b].every((n) => n >= 1 && n <= 10);
+  return c.jeu === 'familles' ? D.FAMILLES[c.langue].some((f) => f.m === c.mot) : D.CONTRAIRES[c.langue].some((x) => [x[2], x[4]].some((m) => m === c.mot || nu(m) === c.mot));
+}
+
+test('Apprendre : « Revoir la fiche » mène toujours quelque part, et le calcul montré est le bon', () => {
+  const bank = frenchSchoolBank();
+  const found = bank.questions.map((q) => [q, lessonOf(q)]).filter(([, c]) => c);
+  for (const [q, c] of found) assert.ok(exists(c), `${q.id} ${JSON.stringify(c)}`);
+  assert.ok(found.length > 150, String(found.length));
+  assert.deepEqual(lessonOf(bank.questions.find((q) => q.id === 'geo-capitale-it')), { page: 'cartes', couche: 'europe', id: 'ITA', vue: 'capitales' });
+  assert.deepEqual(lessonOf({ id: 'gen:1', subject: 'maths', prompt: '56 ÷ 8 = ?', answer: '7' }), { page: 'tables', op: '×', a: 8, b: 7 });
+  assert.deepEqual(lessonOf({ id: 'gen:2', subject: 'maths', prompt: '8 × ? = 56', answer: '7' }), { page: 'tables', op: '×', a: 8, b: 7 });
+  assert.equal(lessonOf({ id: 'gen:3', subject: 'maths', prompt: '12 × 3 = ?', answer: '36' }), null);
+  assert.equal(lessonOf({ id: 'c-1', custom: true, subject: 'maths', prompt: '2 + 2 = ?', answer: '4' }), null);
+});
+
+test('Apprendre : une fiche propose trois questions sur son sujet, à chaque âge', () => {
+  const bank = frenchSchoolBank();
+  for (let age = 6; age <= 10; age++) for (const f of D.FICHES) {
+    const p = new Practice({ bank, content: { ...QCM, topics: QCM.TOPICS }, saves: store(), profile: { id: 'x', age } });
+    const qs = p.about(f.quiz);
+    assert.equal(qs.length, 3, `${f.id} ${age}`);
+    assert.equal(new Set(qs.map((q) => q.id)).size, 3);
+    for (const q of qs) assert.ok(q.choices.includes(q.answer) && q.age === age && q.part, q.id);
+  }
+});
+
+test('Apprendre : le niveau part de l’âge, monte après trois bonnes réponses, baisse après trois mauvaises', () => {
+  const saves = store();
+  const e = lireProgres(saves, { id: 'a', age: 8 });
+  assert.ok(Object.keys(MATIERES).every((m) => e.niv[m] === 2));
+  const suite = (...l) => l.forEach((b) => juger(e, 'Calcul', b));
+  suite(true, true);
+  assert.equal(e.niv.Calcul, 2);
+  suite(true);
+  assert.equal(e.niv.Calcul, 3);
+  suite(false, false, true, false, false);
+  assert.equal(e.niv.Calcul, 3, 'une bonne réponse coupe la série');
+  suite(false);
+  assert.equal(e.niv.Calcul, 2);
+  assert.equal(e.niv.Histoire, 2, 'les autres matières ne bougent pas');
+  for (let i = 0; i < 30; i++) suite(true);
+  assert.equal(e.niv.Calcul, 4);
+  saves.save(slotOf('a'), e);
+  assert.equal(lireProgres(saves, { id: 'a', age: 8 }).niv.Calcul, 4);
+  assert.equal(lireProgres(saves, { id: 'a', age: 7 }).niv.Calcul, 3, 'un parent a changé l’âge');
+});
+
+test('Apprendre : les progrès suivent la copie de sécurité et le transfert, et partent avec le profil', async () => {
+  const saves = store();
+  const profiles = new ProfileStore(saves);
+  const p = profiles.add({ name: 'Zoé', age: 6, sex: 'f' });
+  saves.save(slotOf(p.id), { ...lireProgres(saves, p), vu: { 'f:Clovis': 1 } });
+  const copy = await decodeTransfer(await encodeTransfer(backupData(saves, profiles)));
+  const other = store();
+  const there = new ProfileStore(other);
+  assert.deepEqual(restore(copy, other, there).added, ['Zoé']);
+  assert.deepEqual(other.load(slotOf(there.list()[0].id)).data.vu, { 'f:Clovis': 1 });
+  assert.equal(restore(copy, saves, profiles).skipped, 1, 'déjà là');
+  profiles.remove(p.id);
+  assert.equal(saves.load(slotOf(p.id)), null);
+});
+
+test('Apprendre : les photos ne sont pas dans la première installation', () => {
+  assert.match(readFileSync(new URL('../tools/build-sw.mjs', import.meta.url), 'utf8'), /img\/apprendre\/photos\//);
+});
