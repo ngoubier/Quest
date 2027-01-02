@@ -130,4 +130,9 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}d
 /* départements */
 .plaque{display:inline-block;font:800 24px/1 'Iris Nunito';background:#1b4a96;color:#fff;border-radius:8px;padding:8px 9px;min-width:46px;text-align:center}
 @media(max-height:640px) and (orientation:portrait){.departements .zoom{right:auto;left:8px;gap:6px}.departements .vues{top:60px}}
-@media(orientation:portrait) and (min-height:641px){.departements+.note{height:232px}}`;
+@media(orientation:portrait) and (min-height:641px){.departements+.note{height:232px}}
+/* frise : la note est plus courte, et les cartes basses mettent le dessin à côté du nom */
+.frise{container-type:size}
+@media(orientation:portrait) and (min-height:641px){.frise-note{height:246px}}
+.carte span svg{width:1.2em;height:1.2em}
+@container (max-height:334px){.carte{display:grid;grid-template-columns:32px minmax(0,1fr);align-content:center;column-gap:6px;text-align:left;font-size:15px}.carte span{grid-row:1/3;align-self:center;font-size:27px}}`;

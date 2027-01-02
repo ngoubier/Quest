@@ -42,7 +42,7 @@ test('Apprendre : chaque photo existe, avec une licence libre, son auteur et sa 
 
 test('Apprendre : 42 pays d’Europe, avec leur forme, leur capitale et leur drapeau', () => {
   assert.equal(Object.keys(PAYS).length, 42);
-  for (const [id, p] of Object.entries(PAYS)) assert.ok(EUROPE[id] && EUROPE_NOMS[id]?.length === 6 && p[3] && img(`drapeaux/${p[2]}`), id);
+  for (const [id, p] of Object.entries(PAYS)) assert.ok(EUROPE[id] && EUROPE_NOMS[id]?.length === 9 && p[3] && img(`drapeaux/${p[2]}`), id);
 });
 
 test('Apprendre : les animaux ont chacun leur nom, leur texte et une pastille à part sur la carte', () => {
