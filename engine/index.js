@@ -31,6 +31,6 @@ export { MenuScene } from './ui/MenuScene.js';
 export { TextField, keyboardShift } from './ui/TextField.js';
 export { wrapText, isTall } from './ui/text.js';
 export { drawPanel } from './ui/panel.js';
-export { roundRect, roundStroke, drawButton, drawClose, drawStar, drawHeart, drawNight, BUTTONS } from './ui/shapes.js';
+export { roundRect, roundStroke, drawButton, drawBack, drawClose, drawStar, drawHeart, drawNight, BUTTONS } from './ui/shapes.js';
 export { Pictures, drawPic } from './ui/Pictures.js';
 export { Debug } from './debug/Debug.js';

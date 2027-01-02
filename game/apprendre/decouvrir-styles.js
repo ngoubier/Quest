@@ -162,10 +162,10 @@ export const STYLES_DECOUVRIR = `.dec .fixe{display:none;position:absolute;left:
 .dec .couches button{min-height:36px}
 .dec .lot{grid-template-columns:repeat(8,minmax(0,1fr))}
 }
-.dec .sources{color:#fff;font-size:14px;margin-top:18px}
-.dec .sources a{color:#ffe08a}
-.dec .sources summary{cursor:pointer;padding:8px 0}
-.dec .sources p{margin:0 0 7px}
+.sources{color:#fff;font-size:14px;margin-top:18px}
+.sources a{color:#ffe08a}
+.sources summary{cursor:pointer;padding:8px 0}
+.sources p{margin:0 0 7px}
 @media(orientation:portrait) and (min-height:641px){
 .dec .corps .note{height:196px}
 .dec .tuiles.choisir .tuile:not(.grande) .art{height:106px}

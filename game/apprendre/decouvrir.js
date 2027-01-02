@@ -34,14 +34,13 @@ export function decouvrir({ racine, vue, etat, vu, juge }) {
     rue: ['La rue à travers le temps', [['rue:promenade', ART.rue, 'La promenade', 'La même rue, à cinq époques.', 'grande'], ['rue:intrus', () => [`<svg viewBox="-40 -40 80 50">${RUE.I.velo[3]}</svg>`, 'style="background:#f3dfb4"'], 'L’intrus', 'Un objet s’est trompé d’époque.', 'grande']]],
   };
   const menu = (m) => () => { vue.innerHTML = `<div class="defile"><div class="tuiles choisir">${MENUS[m][1].map(([h, a, n, t, c]) => tuile(h, a(), n, t, c)).join('')}</div></div>`; };
-  const nb = (t) => Object.keys(etat.vu).filter((k) => k.startsWith(t + ':')).length, compte = (t) => `<i>${nb(t)} découverte${nb(t) > 1 ? 's' : ''}</i>`;
-  function choix() {
-    vue.innerHTML = `<div class="defile"><div class="tuiles choisir">${[['corps', 'Le corps'], ['espace', 'L’espace'], ['animaux', 'Les animaux'], ['rue', 'La rue']].map(([k, n]) => tuile(k, ART[k](), n, compte(k))).join('')}</div>
-  <details class="sources"><summary>Pour les parents : d’où viennent les images ?</summary>
+  /** D'où viennent les images : les licences demandent de le dire. */
+  const credits = `<details class="sources"><summary>Pour les parents : d’où viennent les images ?</summary>
   <p>Corps : <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, licence CC BY 4.0, allégé par <a href="https://github.com/ashemag/human-atlas" target="_blank" rel="noopener">Human Atlas</a>, puis recoloré ici. C’est le corps d’un homme adulte. Les vêtements et le contour des poumons ont été ajoutés ; les muscles du visage et le grand dorsal manquent dans ce modèle.</p>
   <p>Planètes : <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>, licence CC BY 4.0, d’après les images de la NASA. Le bleu de Neptune a été éclairci.</p>
-  <p>Animaux : photos de Wikimedia Commons. L’auteur est écrit sur chaque photo. La rue est dessinée pour le jeu.</p></details></div>`;
-  }
+  <p>Animaux : photos de Wikimedia Commons. L’auteur est écrit sur chaque photo. La rue est dessinée pour le jeu.</p></details>`;
+  /** [nom, dessin] d'une activité, d'après son adresse. */
+  const activite = (a) => { const x = Object.values(MENUS).flatMap((m) => m[1]).find((y) => y[0] === a); return x && [x[2], x[1]]; };
 
   // ---------------------------------------------------------------- le corps
   const pageCorps = (aide, barre = '') => { vue.innerHTML = `${barre}<div class="duo corps"><div class="scene nuit"><div class="outils"><button id="plus" aria-label="Agrandir">+</button><button id="moins" aria-label="Voir en entier">−</button><button id="dos" aria-label="Voir l’autre côté">🔄</button></div></div><div class="note" aria-live="polite">${aide}</div></div>`; };
@@ -184,10 +183,10 @@ export function decouvrir({ racine, vue, etat, vu, juge }) {
   }
 
   // ---------------------------------------------------------------- pages : [titre, dessiner]
-  const PAGES = { decouvrir: ['Découvrir', choix], ...Object.fromEntries(Object.entries(MENUS).map(([k, m]) => [k, [m[0], menu(k)]])),
+  const PAGES = { ...Object.fromEntries(Object.entries(MENUS).map(([k, m]) => [k, [m[0], menu(k)]])),
     'corps:explorer': ['Le corps humain', () => explorer()], 'corps:trouve': ['Où est-ce ?', trouve], 'corps:tartine': ['Le voyage d’une tartine', tartine],
     'espace:voyage': ['Le voyage', voyage], 'espace:tailles': ['Les tailles', tailles], 'espace:ordre': ['Dans l’ordre', ordre],
     'animaux:arbre': ['L’arbre des animaux', arbre], 'animaux:ranger': ['À ranger', ranger], 'animaux:qui': ['Qui est-ce ?', qui], ...Object.fromEntries(Object.keys(GROUPES).map((k) => ['animaux:' + k, [GROUPES[k].nom, groupe(k)]])),
     'rue:promenade': ['La rue', promenade], 'rue:intrus': ['L’intrus', intrus] };
-  return { PAGES, quitte() { fin?.(); fin = null; } };
+  return { PAGES, activite, credits, quitte() { fin?.(); fin = null; } };
 }

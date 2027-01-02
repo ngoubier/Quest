@@ -252,13 +252,20 @@ Les enregistrements sont dans `game/sons/`, tous libres de droits (CC0, origine 
 
 ## Le mode Quiz
 
-Bouton « Quiz » de l'accueil : toutes les questions, par classe, matière et thème, en choix multiples, par séries de 10. Pas de pièces ; les progrès (`quiz-<profil>`) sont à part de la partie. `gameplay/ui/QuizModeScene.js` (écrans), `gameplay/quiz/practice.js` (séries, progrès), `content/quiz/qcm.js` (mauvaises réponses, thèmes).
+Bouton « Quiz » de l'accueil : toutes les questions, par matière et thème, en choix multiples, par séries de 10. Pas de classe affichée : le niveau caché du mode Apprendre choisit les questions, et les réponses le font bouger. Pas de pièces ; les progrès (`quiz-<profil>`) sont à part de la partie. Écrans communs avec Apprendre : voir « Un seul plan » plus bas. `game/apprendre/series.js` (choix des questions), `gameplay/quiz/practice.js` (séries, progrès), `content/quiz/qcm.js` (mauvaises réponses, thèmes).
 
 **Couleurs.** Fond bleu profond, boutons bleus, or pour ce qui est choisi ou gagné (`gameplay/quiz/look.js`) ; le rouge et le vert sont réservés aux réponses. Les questions de l'aventure ont le même fond.
 
-**Joueur et progrès.** En haut du Quiz, le joueur : le toucher permet d'en changer ou d'en créer un, sans passer par l'aventure. Chaque réponse est gardée aussitôt (`Practice.record`), avec le jour, la classe et la matière (`days`). `gameplay/ui/QuizProgressScene.js` les montre : à l'enfant (« Mes progrès » : sa semaine, ses matières) et aux parents (Espace parents, un enfant, « Progrès du quiz » : en plus, l'évolution sur six semaines, les pourcentages et les erreurs à revoir). Un pourcentage par matière n'est comparé à « avant » qu'à partir de 10 réponses de chaque côté. La copie de sécurité prend aussi un enfant qui n'a joué qu'au Quiz.
+**Joueur et progrès.** En haut du Quiz, le joueur : le toucher permet d'en changer ou d'en créer un, sans passer par l'aventure. Chaque réponse est gardée aussitôt (`Practice.record`), avec le jour, la classe et la matière (`days`). `gameplay/ui/QuizProgressScene.js` les montre : à l'enfant (« Mes progrès », « Ma semaine de quiz ») et aux parents (Espace parents, un enfant, « Progrès du quiz » : en plus, l'évolution sur six semaines, les pourcentages et les erreurs à revoir). Un pourcentage par matière n'est comparé à « avant » qu'à partir de 10 réponses de chaque côté. La copie de sécurité prend aussi un enfant qui n'a joué qu'au Quiz.
 
 Après une erreur, « 📖 Revoir la fiche » (touche H) ouvre le mode Apprendre à l'endroit qui donne la réponse ; « retour » revient au Quiz. La cible vient de `lessonOf(question)` (`content/apprendre/liens.js`) ; sans cible utile, le bouton n'est pas là.
+
+## Apprendre et Quiz : un seul plan
+
+Les deux modes ont les mêmes pages : accueil (7 matières), matière, thème. Un interrupteur « Apprendre / Quiz » passe de l'un à l'autre sans changer de page (choix de Nicolas).
+
+- `content/apprendre/plan.js` : les 7 matières et les 31 thèmes, avec les activités et les questions de chacun. `tests/plan.test.js` vérifie que chaque question a une place et une seule. Un thème sans activité ouvre directement une série.
+- `game/apprendre/menus.js` (pages communes, « Mes progrès ») et `series.js` (séries : le niveau de l'enfant d'abord, puis les niveaux voisins s'il manque des questions ; « Tout mélanger » commence par les questions des parents).
 
 ## Le mode Apprendre
 
@@ -267,7 +274,7 @@ Bouton « Apprendre » de l'accueil : frise du temps, cartes (monde, Europe, Fra
 - **Écrans** : `game/apprendre/apprendre.js` (la scène du jeu) charge `vue.js` seulement à l'ouverture. Les écrans sont en HTML dans un shadow DOM : leurs styles (`styles.js`) ne touchent pas le reste.
 - **Contenu** : `content/apprendre/` : `donnees.js` (frise, lieux, mots, fiches), `details.js` (fiches détaillées, pays d'Europe), `photos.js` (photos libres : légende, auteur, licence, page d'origine), `europe.js` et `departements.js` (contours), `scenes.js` (dessins).
 - **Jeux de langue** (dans « Mots et phrases ») : la machine à conjuguer (seize verbes, quatre temps), le train des phrases et la maison en anglais. Écrans : `game/apprendre/langues.js` et `langues-styles.js` ; contenu : `content/apprendre/langues.js` ; dessins : `dessins-langues.js`. Une nouvelle phrase du train s'ajoute à la fin de sa liste : les progrès la retrouvent par sa place.
-- **Navigation** : accueil, écran de choix (`CHOIX` dans `vue.js`), contenu. Une page s'écrit `cartes` (le choix) ou `cartes:europe` (la carte) ; « retour » remonte d'un écran. Une cible du Quiz ouvre le contenu directement, et « retour » revient au Quiz.
+- **Navigation** : accueil, matière, thème, puis l'activité (pages communes avec le Quiz). Une page s'écrit `cartes` (le choix) ou `cartes:europe` (la carte) ; « retour » remonte d'un écran. Une cible du Quiz ouvre le contenu directement, et « retour » revient au Quiz.
 - **Frise** : le tri se fait avant, sur l'écran de choix ; en haut, seulement les périodes. Pas de jeu sur cette page (demande de Nicolas).
 - **Départements** : 101, avec l'outre-mer dans des cadres et une loupe pour Paris et ses trois voisins ; trois vues (noms, chefs-lieux, numéros). Le jeu « Où est… ? » ne suit pas le niveau caché : il demande d'abord le palier 0 (les plus connus et l'ancienne Aquitaine), puis passe au suivant quand tout le palier est trouvé. Les départements trouvés sont gardés par vue (`d:`, `dc:`, `dn:` dans `vu`).
 - **Niveau caché** (`game/apprendre/progres.js`) : un par matière, de 0 (CP) à 4 (CM2), gardé dans `apprendre-<profil>`. Il part de l'âge ; trois bonnes réponses de suite le montent, trois mauvaises le baissent. Il ne choisit que ce que les jeux demandent. L'enfant ne le voit pas ; un parent peut le lire et le corriger : Espace parents, un enfant, « Niveaux du mode Apprendre ».

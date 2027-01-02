@@ -3,12 +3,18 @@ import { QUIZ, drawQuizBack } from '../quiz/look.js';
 import { SUBJECTS } from '../quiz/QuestionBank.js';
 import { describe } from '../quiz/QuizScene.js';
 import { drawFace } from './face.js';
-import { CLASSES, LOOK, SHORT } from './QuizModeScene.js';
 
-// PROGRÈS DU QUIZ d'un enfant. Il les ouvre depuis le Quiz (« Mes progrès ») : sa semaine, ses matières.
-// Les parents, depuis leur espace : en plus, l'évolution sur six semaines, les pourcentages et les erreurs à revoir.
-// Onglets en haut ; gauche et droite : changer d'onglet ; haut et bas : classe (matières) ou page (erreurs).
+// PROGRÈS DU QUIZ d'un enfant. Il ouvre sa semaine depuis « Mes progrès » (game/apprendre/menus.js) ; aucune classe n'y est écrite.
+// Les parents, depuis leur espace : en plus, ses matières, l'évolution sur six semaines, les pourcentages et les erreurs à revoir.
+// Onglets en haut (parents) ; gauche et droite : changer d'onglet ; haut et bas : classe (matières) ou page (erreurs).
 
+const CLASSES = { 6: 'CP', 7: 'CE1', 8: 'CE2', 9: 'CM1', 10: 'CM2' };
+const LOOK = {
+  maths: ['🧮', '#7c5ae0'], francais: ['📖', '#ef5f7f'], dictee: ['✏️', '#f0913a'], histoire: ['🏰', '#d99a2b'],
+  images: ['🗺️', '#3f9be0'], ecoute: ['🎧', '#2aa7a0'],
+  geographie: ['🌍', '#3f9be0'], sciences: ['🔬', '#36b35a'], anglais: ['💬', '#2aa7a0'], quotidien: ['🏠', '#e2725b'],
+};
+const SHORT = { maths: 'Maths', quotidien: 'Quotidien', ecoute: 'Écoute' }; // carte étroite (téléphone couché)
 const DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const pct = (x) => `${Math.round(x * 100)} %`;
 const many = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
@@ -18,10 +24,11 @@ export class QuizProgressScene extends Scene {
   constructor({ practice, profile, age = profile.age ?? 8, parent = false, now = Date.now() }) {
     super();
     this.closable = 'screen';
+    this.back = !parent; // l'enfant vient de « Mes progrès »
     this.margin = QUIZ.margin;
     Object.assign(this, { practice, profile, parent, now });
     this.age = Math.max(6, Math.min(10, age));
-    this.tabs = parent ? ['Semaine', 'Évolution', 'Matières', 'Erreurs'] : ['Ma semaine', 'Mes matières'];
+    this.tabs = parent ? ['Semaine', 'Évolution', 'Matières', 'Erreurs'] : ['Ma semaine'];
     this.tab = 0;
     this.page = 0;
     this.pages = 1;
@@ -40,7 +47,7 @@ export class QuizProgressScene extends Scene {
   }
 
   get kind() {
-    return this.parent ? ['week', 'weeks', 'subjects', 'missed'][this.tab] : ['week', 'subjects'][this.tab];
+    return this.parent ? ['week', 'weeks', 'subjects', 'missed'][this.tab] : 'week';
   }
 
   _go({ tab, age, page }) {
@@ -73,13 +80,14 @@ export class QuizProgressScene extends Scene {
     this.hits = [];
     drawQuizBack(r);
     const rad = tall ? 12 : 8;
-    drawFace(r, this.game.pictures, this.profile, 8 + rad, (tall ? 7 : 3) + rad, rad);
-    const title = this.parent ? `Quiz de ${this.profile.name}` : 'Mes progrès';
-    r.fitText(title, 14 + rad * 2, (tall ? 7 : 3) + rad + 0.5, W - 44 - rad * 2, { color: '#ffffff', size: tall ? 15 : 12, font: s.titleFont ?? s.font, bold: true, baseline: 'middle' });
+    const left = this.back ? 32 : 8;
+    drawFace(r, this.game.pictures, this.profile, left + rad, (tall ? 7 : 3) + rad, rad);
+    const title = this.parent ? `Quiz de ${this.profile.name}` : 'Ma semaine de quiz';
+    r.fitText(title, left + 6 + rad * 2, (tall ? 7 : 3) + rad + 0.5, W - left - 36 - rad * 2, { color: '#ffffff', size: tall ? 15 : 12, font: s.titleFont ?? s.font, bold: true, baseline: 'middle' });
     const y = tall ? 38 : 22;
     const h = tall ? 24 : 16;
-    this._buttons(r, this.tabs.map((label, tab) => ({ label, go: { tab }, on: tab === this.tab })), { x: 8, y, w: W - 16, h, size: tall ? 9 : 8 });
-    const p = { x: 6, y: y + h + (tall ? 7 : 4), w: W - 12 };
+    if (this.tabs.length > 1) this._buttons(r, this.tabs.map((label, tab) => ({ label, go: { tab }, on: tab === this.tab })), { x: 8, y, w: W - 16, h, size: tall ? 9 : 8 });
+    const p = { x: 6, y: this.tabs.length > 1 ? y + h + (tall ? 7 : 4) : y + 2, w: W - 12 };
     p.h = r.height - p.y - (tall ? 8 : 4);
     drawPanel(r, p.x, p.y, p.w, p.h, s);
     const box = { x: p.x + 8, y: p.y + (tall ? 10 : 6), w: p.w - 16 };
