@@ -9,7 +9,7 @@ export const QUIZ = {
   board: '#16305f', // cadre des images
   flag: '#9db8e2', // derrière un drapeau : plus clair, car beaucoup ont du bleu foncé
   good: '#2f66c2', // réponses justes, dans les graphiques
-  won: '#1d7f40', // « Bravo ! », comme dans le mode Apprendre (game/apprendre/bravo.js)
+  won: '#1d7f40', // « Bravo ! » et son contour, comme dans le mode Apprendre (game/apprendre/bravo.js)
   rest: '#bdd0ee', // les autres
 };
 

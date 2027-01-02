@@ -863,7 +863,7 @@ export class QuizScene extends Scene {
   }
 
   /**
-   * Bonne réponse : « Bravo ! » en grand sur un panneau vert, comme dans le mode Apprendre (game/apprendre/bravo.js).
+   * Bonne réponse : « Bravo ! » en grand et en vert, dans un contour vert, comme dans le mode Apprendre (game/apprendre/bravo.js).
    * L'image garde sa taille. Si la place manque, les autres réponses s'en vont, puis « Bravo ! » rapetisse, puis la réponse s'écrit à côté. Rend false si rien ne tient.
    */
   _drawWon(r, s, { x, y, w, h, ty }) {
@@ -894,11 +894,12 @@ export class QuizScene extends Scene {
     const by = ty + rows * row + 3;
     const bh = Math.min(free - rows * row - 3, band(big) + (tall ? 16 : 6));
     roundRect(r, x + 7, by, w - 14, bh, 7, QUIZ.won);
+    roundRect(r, x + 8.3, by + 1.3, w - 16.6, bh - 2.6, 5.8, '#fffdf6');
     let fy = by + (bh - band(big)) / 2 + 6;
-    r.fitText(rows ? this.praise : `${this.praise} ${q.answer}`, mid, fy, w - 30, { color: '#ffffff', size: big, font: s.titleFont ?? s.font, bold: true, align: 'center' });
+    r.fitText(rows ? this.praise : `${this.praise} ${q.answer}`, mid, fy, w - 30, { color: QUIZ.won, size: big, font: s.titleFont ?? s.font, bold: true, align: 'center' });
     fy += big + 3;
     for (const l of explain) {
-      r.fitText(l, mid, fy, w - 30, { color: '#ffffff', size: es, font: s.font, align: 'center' });
+      r.fitText(l, mid, fy, w - 30, { color: s.text, size: es, font: s.font, align: 'center' });
       fy += es + 3;
     }
     return true;
