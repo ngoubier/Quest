@@ -33,7 +33,7 @@ import { WorldMapScene } from './ui/WorldMapScene.js';
 import { fallenMonsters, reviveMonsters } from './respawn.js';
 import { meansOf, restartWorld, worldStarted } from './restart.js';
 import { RestartScene } from './ui/RestartScene.js';
-import { PlanScene } from './ui/PlanScene.js';
+import { PlanScene, planMarks } from './ui/PlanScene.js';
 import { LogicMenuScene } from './ui/LogicScene.js';
 import { createMinigame } from './minigames/index.js';
 import { StoryScene } from './ui/StoryScene.js';
@@ -809,7 +809,7 @@ export class AdventureScene extends Scene {
     } else lines.push({ title: 'Tu as réussi', text: 'Ton aventure a commencé !', icon: 'star' });
     // maintenant : la quête principale, sinon le prochain monde, sinon une petite quête
     const active = journal.filter((q) => q.status === 'active' && q.goal);
-    const main = active.find((q) => q.kind === 'main');
+    const main = active.find((q) => q.kind === 'main' && this.questHere(q.id)) ?? active.find((q) => q.kind === 'main');
     const next = main ? null : this.nextPlace;
     const quest = main ?? (next ? null : active[0]);
     const goal = quest ? `${this.format(quest.goal)}.` : next ? `Partir à l’aventure dans un nouveau monde${next.openText && next.kind === 'stone' ? ` : la ${next.openText.replace(/ à trouver$/, '')} t’attend !` : '.'}` : 'Parler aux habitants : ils ont peut-être une quête pour toi.';
@@ -1135,6 +1135,49 @@ export class AdventureScene extends Scene {
     return null;
   }
 
+  /** Cette quête se joue-t-elle dans le monde où est le héros ? (Un jeu sans mondes : toujours.) */
+  questHere(id) {
+    const region = this.quests.def(id).region;
+    return !region || !this.mapDef?.region || region === this.mapDef.region;
+  }
+
+  /** Nom court d'un monde, comme sur la carte du royaume. */
+  worldName(region) {
+    const other = this.worldMaps.find((m) => m.region === region);
+    if (other) return other.title;
+    const node = this.worldMaps[0]?.nodes.find((n) => n.id === region);
+    return node?.sign?.join(' ') ?? node?.name ?? null;
+  }
+
+  /** Quêtes en cours dans ce monde : la principale d'abord, puis celles du lieu précis où l'on est (Sylvelune). */
+  get questsHere() {
+    const list = this.quests.journal().filter((q) => q.status === 'active' && this.questHere(q.id));
+    const rank = (q) => (q.kind === 'main' ? 0 : 2) + (list.length > 1 && this.questPlace(q.id)?.here ? 0 : 1);
+    return list.map((q) => [rank(q), q]).sort((a, b) => a[0] - b[0]).map(([, q]) => q);
+  }
+
+  /** Aucune quête en cours dans ce monde : que faire ? Texte court, ou null. Recalculé deux fois par seconde au plus. */
+  get hereAdvice() {
+    const now = this.game.time ?? 0;
+    const c = this._advice;
+    if (c && c.map === this.mapId && now >= c.t && now - c.t < 0.5) return c.text;
+    this._advice = { map: this.mapId, t: now, text: this._findAdvice() };
+    return this._advice.text;
+  }
+
+  _findAdvice() {
+    const region = this.mapDef?.region;
+    const mine = this.quests.journal();
+    if (!region || ![...this.quests.defs.values()].some((d) => d.region === region)) return null;
+    const out = this.outsideMap;
+    if (out && planMarks(this.cfg.maps, out, this.state).some((m) => m.kind === '!')) return 'Une quête t’attend ici : cherche le « ! »';
+    const map = this.worldMap;
+    if (map?.region && this.hasWorldMap && Object.values(this.placeMarks(map)).some((m) => m.kind === '!')) return 'Regarde la carte : un nouveau lieu t’attend !';
+    if ([...this.quests.defs.values()].some((d) => d.region === region && this.quests.status(d.id) === 'none')) return 'Parle aux habitants !';
+    const away = this.hasWorldMap && (this.nextPlace || mine.some((q) => q.status === 'active'));
+    return away ? 'Plus de quête ici : pars vers un autre monde !' : null;
+  }
+
   /** Prochain monde à découvrir quand aucune quête principale n'est en cours, ou null. */
   get nextPlace() {
     if (!this.hasWorldMap || this.quests.journal().some((q) => q.status === 'active' && q.kind === 'main')) return null;
@@ -1237,7 +1280,8 @@ export class AdventureScene extends Scene {
   // ------------------------------------------------------------------ indices
   openHints() {
     const g = this.game;
-    const active = this.quests.journal().filter((q) => q.status === 'active');
+    const here = this.questsHere; // celles de ce monde d'abord
+    const active = [...here, ...this.quests.journal().filter((q) => q.status === 'active' && !this.questHere(q.id))];
     const st = this.state;
     if (!active.length) return this.say('Aucune quête en cours.');
     g.scenes.push(

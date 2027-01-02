@@ -105,6 +105,8 @@
   n'est en cours ; la carte du royaume porte des repères ; « Plan » (menu pause) montre le monde où l'on est, avec les quêtes,
   les questions, les magasins et les portes. Le labyrinthe reste caché sans le plan de Lulu, la tempête de sable jusqu'à la
   défaite du Ver.
+- **Quêtes du monde courant** : le parchemin du haut montre une quête du monde où l'on est (`questsHere`), ou dit quoi faire s'il n'y
+  en a pas (`hereAdvice`) ; la liste a deux onglets dès qu'une quête se joue ailleurs : ce monde, ou tous les mondes.
 - **Graphismes améliorés** : contour sombre autour des personnages et objets, 3 variantes de sol (herbe, plaques, trottoir) pour casser la répétition,
   ombre portée sous les murs, obstacles et buissons, écume au bord de l’eau, herbe, buissons et eau redessinés.
 - **Affichage plus grand sur mobile** :
