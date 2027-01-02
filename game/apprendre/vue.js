@@ -108,7 +108,7 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   let vueE = 'pays';
   const COUCHES = [['continents', '🌍 Continents'], ['animaux', '🦒 Animaux'], ['monuments', '🗽 Monuments'], ['capitales', '🏙️ Capitales'], ['europe', '🇪🇺 Europe'], ['visites', '🏰 France à visiter'], ['villes', '📍 Villes de France'], ['relief', '🏔️ Fleuves et montagnes']];
   const FR = ['visites', 'villes', 'relief'];
-  const AIDE = { continents: 'Touche un continent pour voir son nom.', animaux: 'Chaque animal est posé là où il vit. Touche-le !', monuments: 'Touche un monument pour le visiter.', europe: 'Touche un pays pour voir son drapeau et sa capitale.', capitales: 'Touche une ville : c’est la capitale de son pays.', visites: 'Touche un lieu de France pour le découvrir.', villes: 'Touche un point pour voir le nom de la ville.', relief: 'Touche un fleuve en bleu ou un triangle de montagne.' };
+  const AIDE = { continents: 'Touche un continent pour voir son nom.', animaux: 'Chaque rond cache un animal, là où il vit. Touche-le pour le découvrir !', monuments: 'Chaque rond cache un monument. Touche-le pour le découvrir !', europe: 'Touche un pays pour voir son drapeau et sa capitale.', capitales: 'Touche une ville : c’est la capitale de son pays.', visites: 'Chaque rond cache un lieu de France. Touche-le pour le découvrir !', villes: 'Touche un point pour voir le nom de la ville.', relief: 'Touche un fleuve en bleu ou un triangle de montagne.' };
   function cartes() {
     const france = FR.includes(carte);
     vue.innerHTML = `<div class="barre">${COUCHES.map(([k, n]) => `<button data-c="${k}" aria-pressed="${k === carte}">${n}</button>`).join('')}</div>
@@ -118,11 +118,12 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
     vue.querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => { vueE = b.dataset.e; if (defi) { defi = choisi = null; accueilCarte(); } vue.querySelectorAll('[data-e]').forEach((x) => x.setAttribute('aria-pressed', x === b)); trace(); }));
     vue.querySelectorAll('[data-z]').forEach((b) => (b.onclick = () => { zoom = Math.max(mini(), Math.min(carte === 'europe' ? 7 : 4, zoom * (b.dataset.z > 0 ? 1.5 : 1 / 1.5))); trace(); }));
     const d = $('.defil-carte');
-    d.onclick = (e) => { const c = e.target.closest('[data-id]'); if (c) touche(c.dataset.id); };
+    d.onclick = (e) => { let c = e.target.closest('[data-id]'); if (pastilles() && e.clientX) { const l = [...d.querySelectorAll('[data-id]')].map((g) => { const b = g.querySelector('.halo').getBoundingClientRect(); return [Math.hypot(b.x + b.width / 2 - e.clientX, b.y + b.height / 2 - e.clientY), g]; }).sort((a, b) => a[0] - b[0])[0]; c = l[0] < 26 ? l[1] : null; } if (c) touche(c.dataset.id); };
     trace(true); if (defi) pose($('.note'), question()); else accueilCarte();
   }
   const mini = () => { const d = $('.defil-carte'); return FR.includes(carte) || carte === 'europe' ? 1 : Math.min(1, d.clientWidth / (359.5 / 165 * d.clientHeight)); };
   const image = (im, a, b, t) => (im[0] === '<' ? im.replace('<svg', `<svg x="${a - t / 2}" y="${b - t / 2}"`).replace(/"1em"/g, `"${t}"`) : `<text class="e" x="${a}" y="${b + 1}" font-size="${t}">${im}</text>`);
+  const pastilles = () => ['animaux', 'monuments', 'visites'].includes(carte); // le dessin n'apparaît que sur la pastille touchée
   const jouable = () => carte !== 'relief';
   const accueilCarte = () => { pose($('.note'), note(carte === 'europe' ? '🇪🇺' : FR.includes(carte) ? '🇫🇷' : '🧭', carte === 'europe' ? 'L’Europe' : FR.includes(carte) ? 'La France' : 'Le monde', '', AIDE[carte], jouable() ? '<div class="rangee"><button class="or" id="defi">🎲 Où est… ?</button></div>' : '')); if (jouable()) $('#defi').onclick = nouveauDefi; };
   const drapeau = (c, t = 54) => `<img class="drapeau" src="${IMG}apprendre/drapeaux/${c}.webp" alt="" style="width:${t}px">`;
@@ -180,11 +181,15 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
       if (carte === 'continents' && !cache) for (const t of Object.values(TERRES)) { const [a, b] = at(...t[1]), m = t[2].replace('Amérique du', 'Amérique|du').split('|'); s += `<text font-size="15" pointer-events="none">${m.map((x, i) => `<tspan x="${a}" y="${b + (i - (m.length - 1) / 2) * 16}">${x}</tspan>`).join('')}</text>`; }
       for (const [n, x, y] of [['Atlantique', -38, 28], ['Pacifique', -140, -8], ['Indien', 78, -27]]) { const [a, b] = at(x, y); s += `<text class="n" font-size="13" style="fill:#16427c;font-style:italic"><tspan x="${a}" y="${b}">océan</tspan><tspan x="${a}" y="${b + 14}">${n}</tspan></text>`; }
     }
+    // pastilles : « ? », puis « ✓ » une fois découverte (jamais pendant le jeu) ; un rond doré aide après deux erreurs
+    const R = france ? 14 : Math.max(9, Math.min(14, 5.6 * k)), pastille = (m, a, b) => { const v = !cache && etat.vu['c:' + m.id], aide = cache && defi.rate > 1 && defi.c.id === m.id; return `<circle cx="${a}" cy="${b}" r="${R + 5}" fill="${aide ? '#ffc53d' : '#fff0'}"/><circle class="halo" cx="${a}" cy="${b}" r="${R}" fill="${v ? '#fff' : '#1b4a96'}" stroke="${v ? '#1b4a96' : '#fff'}" stroke-width="2"/><text x="${a}" y="${b + 1}" font-size="${R * 1.35}" style="stroke:none;fill:${v ? '#1b4a96' : '#fff'}" pointer-events="none">${v ? '✓' : '?'}</text>`; };
     if (carte !== 'continents' && carte !== 'relief') for (const m of lieux()) {
       const [a, b] = at(m.x, m.y), on = choisi === m.id, nom = cache ? 'un lieu de la carte' : m.nom;
       s += carte === 'villes' || carte === 'capitales' ? g(m.id, nom, `<circle cx="${a}" cy="${b}" r="20" fill="#fff0"/><circle class="halo" cx="${a}" cy="${b}" r="${on ? 9 : 6.5}" fill="${on ? '#ffc53d' : '#6d35e0'}" stroke="#fff" stroke-width="2"/>${cache ? '' : `<text x="${a}" y="${b + 17}" font-size="13.5">${m.nom}</text>`}`)
-        : g(m.id, nom, `<circle class="halo" cx="${a}" cy="${b}" r="${on ? 22 : 18}" fill="${on ? '#ffc53d' : '#fffd'}" stroke="#16305f" stroke-width="1.5"/>${image(m.im, a, b, on ? 27 : 22)}`);
+        : on ? '' : g(m.id, cache || !etat.vu['c:' + m.id] ? 'un lieu à découvrir' : m.nom, pastille(m, a, b));
     }
+    const pris = pastilles() && lieux().find((m) => m.id === choisi);
+    if (pris) { const [a, b] = at(pris.x, pris.y); s += g(pris.id, pris.nom, `<circle class="halo" cx="${a}" cy="${b}" r="22" fill="#ffc53d" stroke="#16305f" stroke-width="1.5"/>${image(pris.im, a, b, 27)}`); }
     centre(W, H, s, at(france ? 2.2 : 25, 0)[0]);
   }
   function touche(id) {
@@ -203,8 +208,8 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   function repond(id) {
     const m = lieux().find((x) => x.id === id);
     if (id === defi.c.id) { if (!defi.rate) juge('Géographie', true); defi.fini = true; choisi = id; vu('c:' + id); trace(); const cap = m.p && vueE === 'capitales'; pose($('.note'), note(m.p ? m.im : '✅', cap ? `Oui, c’est ${m.p[3]} !` : `Oui, c’est ${m.nom} !`.replace('c’est les', 'ce sont les'), '', m.txt, `<div class="rangee"><button class="or" id="defi">Encore un</button>${aFiche(m)}<button id="stop">Explorer</button></div>`, cap ? `Capitale de ${m.nom}`.replace('de le ', 'du ').replace('de les ', 'des ') : m.role)); $('#defi').onclick = nouveauDefi; $('#stop').onclick = () => { defi = choisi = null; trace(); accueilCarte(); }; return; }
-    if (!defi.rate++) juge('Géographie', false);
-    defi.msg = carte === 'europe' && vueE === 'capitales' ? `Ici, c’est ${m.p[3]}, en ${m.nom}.`.replace(/, en (le |les |la |l’|)/, ' (').replace(/\.$/, '). Cherche encore.') : `Ici, c’est ${m.nom}. ${carte === 'europe' && vueE === 'drapeaux' ? 'Cherche encore.' : `Cherche encore ${defi.c.nom}.`}`.replace('c’est les', 'ce sont les'); pose($('.note'), question());
+    if (!defi.rate++) juge('Géographie', false); if (pastilles()) { trace(); if (defi.rate > 1) { const d = $('.defil-carte'), a = d.getBoundingClientRect(), r = [...d.querySelectorAll('[data-id]')].find((g) => g.dataset.id === defi.c.id).getBoundingClientRect(); d.scrollLeft += r.x + r.width / 2 - a.x - a.width / 2; d.scrollTop += r.y + r.height / 2 - a.y - a.height / 2; } }
+    defi.msg = carte === 'europe' && vueE === 'capitales' ? `Ici, c’est ${m.p[3]}, en ${m.nom}.`.replace(/, en (le |les |la |l’|)/, ' (').replace(/\.$/, '). Cherche encore.') : `Ici, c’est ${m.nom}. ${carte === 'europe' && vueE === 'drapeaux' ? 'Cherche encore.' : pastilles() && defi.rate > 1 ? 'Essaie le rond entouré de jaune.' : `Cherche encore ${defi.c.nom}.`}`.replace('c’est les', 'ce sont les'); pose($('.note'), question());
   }
 
   // ---------------------------------------------------------------- fiche détaillée (monument, pays, élément de la frise)

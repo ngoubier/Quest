@@ -39,9 +39,19 @@ test('Apprendre : chaque photo existe, avec une licence libre, son auteur et sa 
   }
 });
 
-test('Apprendre : 47 pays d’Europe, avec leur forme, leur capitale et leur drapeau', () => {
-  assert.equal(Object.keys(PAYS).length, 47);
+test('Apprendre : 42 pays d’Europe, avec leur forme, leur capitale et leur drapeau', () => {
+  assert.equal(Object.keys(PAYS).length, 42);
   for (const [id, p] of Object.entries(PAYS)) assert.ok(EUROPE[id] && EUROPE_NOMS[id]?.length === 6 && p[3] && img(`drapeaux/${p[2]}`), id);
+});
+
+test('Apprendre : les animaux ont chacun leur nom, leur texte et une pastille à part sur la carte', () => {
+  const A = D.MONDE.animaux;
+  assert.ok(A.length >= 34);
+  assert.equal(new Set(A.map((a) => a[4])).size, A.length);
+  for (const [i, a] of A.entries()) {
+    assert.ok(a[3] && a[5].length <= 125, a[4]);
+    for (const b of A.slice(0, i)) assert.ok(Math.hypot(a[1] - b[1], a[2] - b[2]) >= 11, `${a[4]} et ${b[4]} se touchent`);
+  }
 });
 
 /** Une cible de « Revoir la fiche » existe-t-elle ? */
