@@ -37,18 +37,33 @@ export class World {
     entity.dead = true;
   }
 
-  /** Une zone est bloquée par la carte ou par une entité solide (autre que `self`). */
-  isBlocked(x, y, w, h, self = null) {
+  /** Une zone est bloquée par la carte ou par une entité solide (autre que `self` et que celles de `except`). */
+  isBlocked(x, y, w, h, self = null, except = null) {
     if (this.tilemap.rectHitsSolid(x, y, w, h) || this.tilemap.rectNeeds(x, y, w, h, self?.treads)) return true;
     const r = { x, y, w, h };
     for (const e of this.entities) {
-      if (e !== self && e.solid && !e.dead && rectsOverlap(r, e)) return true;
+      if (e !== self && e.solid && !e.dead && rectsOverlap(r, e) && !except?.includes(e)) return true;
     }
     return false;
   }
 
+  /** Solides apparus sur `entity` (coffre, tambour déterré...). Le héros n'en fait pas partie : lui s'écartera (`yields`). */
+  solidsOver(entity) {
+    return this.entities.filter((e) => e !== entity && e.solid && !e.yields && !e.dead && rectsOverlap(entity, e));
+  }
+
+  /** Un solide déjà posé sur l'entité ne la retient pas : elle peut toujours en sortir. */
   moveEntity(entity, dx, dy, opts) {
-    return moveAndSlide(entity, dx, dy, (x, y, w, h) => this.isBlocked(x, y, w, h, entity), opts);
+    const over = this.solidsOver(entity);
+    return moveAndSlide(entity, dx, dy, (x, y, w, h) => this.isBlocked(x, y, w, h, entity, over), opts);
+  }
+
+  /** La place libre la plus proche juste à côté de `solid`, pour `entity` : { x, y }, ou null s'il n'y en a pas. */
+  spotBeside(entity, solid) {
+    const { x, y, w, h } = entity;
+    const spots = [{ x, y: solid.y + solid.h }, { x, y: solid.y - h }, { x: solid.x - w, y }, { x: solid.x + solid.w, y }];
+    const far = (s) => Math.abs(s.x - x) + Math.abs(s.y - y);
+    return spots.filter((s) => !this.isBlocked(s.x, s.y, w, h, entity)).sort((a, b) => far(a) - far(b))[0] ?? null;
   }
 
   /** Entités qui chevauchent `rect`, filtrées optionnellement. */

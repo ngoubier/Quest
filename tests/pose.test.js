@@ -4,7 +4,7 @@ import { Hero } from '../gameplay/actors/Hero.js';
 import { BEHAVIORS } from '../gameplay/actors/Enemy.js';
 import { BRACE, Fallen, IceMark, REEL, SHOW, gliding, poseOf, raised, tickPose } from '../gameplay/actors/pose.js';
 
-const world = (fx = true) => ({ adv: { fx, mapDef: {}, power: () => false }, added: [], add(e) { this.added.push(e); e.world = this; }, query: () => [], tilemap: { tileSize: 16, propAt: () => undefined, rectHits: () => false }, game: { audio: { play() {} }, input: { axis: () => ({ x: 0, y: 0 }), pressed: () => false } } });
+const world = (fx = true) => ({ adv: { fx, mapDef: {}, power: () => false }, added: [], add(e) { this.added.push(e); e.world = this; }, query: () => [], solidsOver: () => [], tilemap: { tileSize: 16, propAt: () => undefined, rectHits: () => false }, game: { audio: { play() {} }, input: { axis: () => ({ x: 0, y: 0 }), pressed: () => false } } });
 const hero = (fx) => Object.assign(new Hero(100, 100, 'right'), { world: world(fx) });
 
 test('Gestes : aucune pose au repos, ni sans les effets', () => {

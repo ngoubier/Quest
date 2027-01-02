@@ -1,4 +1,5 @@
 import { WorldObject, Pickup } from './objects.js';
+import { rectsOverlap } from '../../engine/index.js';
 import { check } from '../script/conditions.js';
 import { Sparks } from './magic.js';
 
@@ -96,7 +97,7 @@ export class Boulder extends WorldObject {
     if (k >= 1) this.land();
   }
 
-  /** Posé. Si quelqu'un est passé dessous pendant le vol, on le pousse juste devant. */
+  /** Posé. Si quelqu'un est passé dessous pendant le vol, on le pousse juste à côté. */
   land() {
     const { world, adv, state, uid } = this;
     this.t = null;
@@ -105,7 +106,7 @@ export class Boulder extends WorldObject {
     this.solid = true;
     this.tags.add('heavy');
     const { hero } = adv;
-    if (hero && hero.x < this.x + this.w && hero.x + hero.w > this.x && hero.y < this.y + this.h && hero.y + hero.h > this.y) hero.y = this.y + this.h + 1;
+    if (hero && rectsOverlap(this, hero)) Object.assign(hero, world.spotBeside(hero, this));
     world.game.audio.play('push');
     world.camera?.shake(2, 0.2);
     if (!this.to) return void adv.toast('Il n’y a pas la place de le poser par là. Essaie d’un autre côté !');
