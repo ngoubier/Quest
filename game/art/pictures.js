@@ -32,6 +32,6 @@ export const CHARMS = ['ench_boots', 'ench_magnet', 'ench_lens', 'ench_purse', '
 export const MOMENTS = [...TREASURES, ...CHARMS, ...BEATEN.map((b) => `b_${b}`), 'f_win', 'f_ko', 'g_win', 'g_ko', 'alia'];
 
 /** Coffres à code en gros plan, de fermé (0) à ouvert (8). */
-export const CHESTS = ['fernand', 'bleu'].flatMap((c) => Array.from({ length: 9 }, (_, i) => i).map((i) => `${c}_${i}`));
+export const CHESTS = ['fernand', 'bleu'].flatMap((c) => Array.from({ length: 9 }, (_, i) => `${c}_${i}`));
 
 export const makePictures = (base = new URL('../img/', import.meta.url).href) => new Pictures(base, { icons: ICONS, portraits: PORTRAITS, heros: HEROES, accueil: POSTERS, moments: MOMENTS, coffre: CHESTS, decor: Object.keys(DECOR_KINDS) });
