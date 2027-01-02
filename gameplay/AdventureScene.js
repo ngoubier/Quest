@@ -31,6 +31,8 @@ import { placeHidden } from './objects/Hideout.js';
 import { Golden } from './actors/golden.js';
 import { WorldMapScene } from './ui/WorldMapScene.js';
 import { fallenMonsters, reviveMonsters } from './respawn.js';
+import { meansOf, restartWorld, worldStarted } from './restart.js';
+import { RestartScene } from './ui/RestartScene.js';
 import { PlanScene } from './ui/PlanScene.js';
 import { LogicMenuScene } from './ui/LogicScene.js';
 import { createMinigame } from './minigames/index.js';
@@ -439,12 +441,12 @@ export class AdventureScene extends Scene {
 
   /** Le héros peut-il se servir de cet objet ? Le mode « Tous les mondes » en prête (game/libre.js) : ils ne comptent pas pour les quêtes. */
   has(item) {
-    return this.state.count(item) > 0;
+    return meansOf(this.state).count(item) > 0;
   }
 
   /** Ce que le héros peut utiliser, vu comme un état : pour les pouvoirs et les passages qui demandent un objet. */
   get means() {
-    return this.state;
+    return meansOf(this.state);
   }
 
   /** Un pouvoir du héros est-il actif ? (cfg.powers[name] : condition) */
@@ -869,7 +871,8 @@ export class AdventureScene extends Scene {
 
   /** Outils et objets de quête : rangés à part, en nombre illimité. */
   questItems() {
-    return Object.entries(this.state.items).filter(([id, n]) => n > 0 && this._carried(id) && !this.inBag(id));
+    const kept = (this.state.kept?.items ?? []).filter((id) => !this.state.count(id)).map((id) => [id, 1]); // gardés d'un monde recommencé
+    return [...Object.entries(this.state.items), ...kept].filter(([id, n]) => n > 0 && this._carried(id) && !this.inBag(id));
   }
 
   /** Les outils du héros, dans l'ordre du jeu. */
@@ -905,7 +908,7 @@ export class AdventureScene extends Scene {
     const had = this.state.count(item) > 0;
     // Fin de niveau (la pierre) : histoire en images, qui annonce aussi le pouvoir. Avant de donner l'objet :
     // la quête qu'il termine sait ainsi que l'histoire la raconte déjà.
-    if (def.story && !had) this.pendingStory = typeof def.story === 'function' ? def.story(this.state) : def.story;
+    if (def.story && !had) this.pendingStory = typeof def.story === 'function' ? def.story(meansOf(this.state)) : def.story;
     if (def.instant) def.instant(this, n);
     else this.state.give(item, n, def.max ?? Infinity);
     // Nouvel objet à utiliser (bâton de feu, arc...) : il s'équipe tout seul.
@@ -988,7 +991,7 @@ export class AdventureScene extends Scene {
   /** La carte du monde est-elle disponible ? */
   get hasWorldMap() {
     const wm = this.cfg.worldMap;
-    return !!wm && (check(wm.when, this.state) || !!wm.unlocked?.(this)); // unlocked : raccourci d'essai fourni par le jeu
+    return !!wm && (check(wm.when, this.means) || !!wm.unlocked?.(this)); // unlocked : raccourci d'essai fourni par le jeu
   }
 
   /**
@@ -1015,6 +1018,7 @@ export class AdventureScene extends Scene {
       new WorldMapScene({
         ...wm,
         state: this.state,
+        means: () => this.means,
         current: wm.currentNode?.(this),
         marks: this.placeMarks(wm),
         link: other?.world && { ...other.world, mark: Object.values(this.placeMarks(other))[0]?.kind },
@@ -1031,6 +1035,8 @@ export class AdventureScene extends Scene {
         openTreasures: this.cfg.hidden ? (node) => this.openTreasures(map.region ?? node.id) : null,
         canRevive: (node) => this.canRevive(node),
         onRevive: (node) => this.reviveWorld(node, from),
+        canRestart: (node) => this.canRestart(node),
+        askRestart: (node, scene) => this.askRestart(node, scene, from),
         onTravel: (node) => {
           this.game.audio.play('door');
           // un niveau à part : le héros l'y attend, et le retrouve là où il était
@@ -1063,6 +1069,47 @@ export class AdventureScene extends Scene {
     return true;
   }
 
+  /** Ce monde peut-il repartir de zéro ? Oui dès qu'on y a fait quelque chose (cfg.restart : réglages, voir restart.js). */
+  canRestart(node) {
+    const { restart } = this.cfg;
+    return !!restart && !node.maps && !!node.mapId && worldStarted(this.cfg, this.state, this.cfg.maps[node.mapId].region, restart);
+  }
+
+  /** Montre ce qui revient et ce qu'on garde, puis demande. */
+  askRestart(node, map, from = null) {
+    const { text } = this.cfg.restart;
+    this.game.audio.play('menu_ok');
+    this.game.scenes.push(new RestartScene({
+      name: this.format(node.name),
+      ...text(node, this),
+      onAll: () => this.restartWorld(node, map),
+      onMonsters: this.canRevive(node) ? () => map.revive(node) : null,
+    }));
+  }
+
+  /** Remet un monde à neuf. Si le héros y est, il repart de l'entrée ; sinon la carte reste ouverte, et le monde l'attend. */
+  restartWorld(node, map) {
+    const { region } = this.cfg.maps[node.mapId];
+    const inside = this.mapDef.region === region;
+    restartWorld(this.cfg, this.state, region, this.cfg.restart);
+    this.game.audio.play('quest');
+    if (!inside) {
+      this.autosave();
+      map.refresh(this.placeMarks(map.cfg), node);
+      map.message = { text: 'Tout est comme neuf ! Ce monde t’attend.', t: 5 };
+      return;
+    }
+    map.close();
+    this.game.scenes.fade(() => {
+      this.level = null;
+      this.moments = [];
+      this.pendingStory = null;
+      const start = node.kind === 'start' ? null : { tx: node.at[0], ty: node.at[1], facing: node.facing ?? 'down' };
+      this.loadMap(node.mapId, ...(start ? [start] : []));
+      this.toast('Tout est comme neuf : à toi de jouer !');
+    });
+  }
+
   // ------------------------------------------------------------------ où aller
   /** Carte extérieure du monde où se trouve le héros (celle du plan), ou undefined. */
   get outsideMap() {
@@ -1092,7 +1139,7 @@ export class AdventureScene extends Scene {
   get nextPlace() {
     if (!this.hasWorldMap || this.quests.journal().some((q) => q.status === 'active' && q.kind === 'main')) return null;
     const [main, ...others] = this.worldMaps; // un autre pays compte comme un seul lieu
-    return [...main.nodes, ...others.map((m) => m.world)].find((n) => n.kind !== 'start' && check(n.open, this.state) && !check(n.done, this.state)) ?? null;
+    return [...main.nodes, ...others.map((m) => m.world)].find((n) => n.kind !== 'start' && check(n.open, this.means) && !check(n.done, this.state)) ?? null;
   }
 
   /** Repères d'une carte du monde : { [id du lieu]: { kind: '!' | '?', text } }. */
@@ -1101,7 +1148,7 @@ export class AdventureScene extends Scene {
     for (const n of map.nodes) {
       const k = this.quests.journal().filter((q) => q.status === 'active' && placeOf(n, q.id, this.quests.def(q.id).region)).length;
       if (k) marks[n.id] = { kind: '?', text: k > 1 ? `${k} quêtes en cours` : '1 quête en cours' };
-      else if (n.fresh && check(n.open, this.state) && check(n.fresh, this.state)) marks[n.id] = { kind: '!', text: 'Nouveau' };
+      else if (n.fresh && check(n.open, this.means) && check(n.fresh, this.state)) marks[n.id] = { kind: '!', text: 'Nouveau' };
     }
     const next = this.nextPlace;
     if (next && (map.nodes.includes(next) || map.world === next)) marks[next.id] ??= { kind: '!', text: 'Ta prochaine aventure' };

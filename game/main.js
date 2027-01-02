@@ -5,7 +5,7 @@ import { AdventureScene, Practice, QuizModeScene, ACTION_COLORS, ON_OFF, check, 
 import { THEME, ROLES } from './themes.js';
 import { MAPS, LEGEND, ITEMS, QUESTS } from './data/index.js';
 import { GOLDEN, HIDDEN } from './data/treasures.js';
-import { WORLD_MAP, STONES, worldOf, colorLoss } from './data/worldmap.js';
+import { RESTART, WORLD_MAP, STONES, worldOf, colorLoss } from './data/worldmap.js';
 import { ambienceFor, TILE_LIGHTS } from './ambience.js';
 import { END_STORY } from './data/story.js';
 import { frenchSchoolBank } from '../content/quiz/index.js';
@@ -254,6 +254,7 @@ const config = () => ({
   reportWhen: 'always', // bilan parents disponible à tout moment
   saveNamespace: 'quete-alia',
   worldMap: WORLD_MAP,
+  restart: RESTART, // recommencer un seul monde, depuis la carte du royaume
   // Option : le royaume perd ses couleurs tant qu'Alia est prisonnière. Désactivée par défaut.
   // Lumière et atmosphère de chaque lieu (game/ambience.js) ; ?fx=0 pour comparer sans.
   ambience: ambienceFor,

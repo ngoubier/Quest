@@ -20,6 +20,7 @@ import { check } from '../script/conditions.js';
 //     onTravel(node), onClose(),
 //     link: { name, color, open, openText, closedText, mark }, onLink(),   bouton en haut vers une autre carte (facultatif)
 //     treasures(node, state) => { found, of }, openTreasures(node),   trésors cachés du lieu ; les toucher en montre la liste (facultatif)
+//     canRestart(node), askRestart(node, carte),      bouton « Recommencer » à la place : tout le monde, ou ses monstres (facultatif)
 //     canRevive(node), onRevive(node),                bouton « Monstres » : les faire revenir (facultatif) ;
 //                                                     onRevive renvoie true si la carte doit se fermer
 //   })
@@ -82,11 +83,22 @@ export class WorldMapScene extends Scene {
   get reviveButton() {
     if (!this.canRevive) return null;
     const b = this.button;
-    return this.tall ? { ...b, y: this.panel.y + 5 } : { ...b, x: b.x - b.w - 4 };
+    return this.tall ? { ...b, y: this.panel.y + 5 } : { ...b, x: b.x - Math.max(b.w, 49) - 4, w: Math.max(b.w, 49) };
   }
 
   get canRevive() {
-    return !this.onLink && !!this.cfg.canRevive?.(this.node);
+    return !this.onLink && !!(this.cfg.canRestart?.(this.node) || this.cfg.canRevive?.(this.node));
+  }
+
+  /** Le bouton rouge propose-t-il de tout recommencer, ou seulement les monstres ? */
+  get canRestart() {
+    return !this.onLink && !!this.cfg.canRestart?.(this.node);
+  }
+
+  /** Un monde vient de changer : nouveaux repères, et il reste choisi. */
+  refresh(marks, node) {
+    this.cfg.marks = marks;
+    this.index = Math.max(0, this.nodes.findIndex((n) => n.id === node.id));
   }
 
   pos(n) {
@@ -94,8 +106,13 @@ export class WorldMapScene extends Scene {
     return this.cfg.place(n, b.w, b.h);
   }
 
+  /** L'état, avec ce que le joueur a gardé d'un monde recommencé (facultatif : `means()`). */
+  get means() {
+    return this.cfg.means?.() ?? this.cfg.state;
+  }
+
   isOpen(n) {
-    return check(n.open, this.cfg.state);
+    return check(n.open, this.means);
   }
 
   isDone(n) {
@@ -210,6 +227,7 @@ export class WorldMapScene extends Scene {
   /** On demande d'abord : les monstres peuvent faire mal. */
   askRevive() {
     const n = this.node;
+    if (this.canRestart) return this.cfg.askRestart(n, this);
     this.game.audio.play('menu_ok');
     this.game.scenes.push(
       new MenuScene({
@@ -234,7 +252,8 @@ export class WorldMapScene extends Scene {
 
   /** Phrase du panneau : état du lieu, puis où on est ou ce qui attend. */
   statusOf(n) {
-    const parts = [this.isDone(n) ? (n.doneText ?? 'Terminé ✓') : this.isOpen(n) ? (n.openText ?? n.doneText) : (n.closedText ?? 'Fermé')];
+    const again = n.done && !this.isDone(n) && check(n.done, this.means); // monde recommencé : sa pierre est gardée
+    const parts = [again ? (n.againText ?? n.doneText) : this.isDone(n) ? (n.doneText ?? 'Terminé ✓') : this.isOpen(n) ? (n.openText ?? n.doneText) : (n.closedText ?? 'Fermé')];
     if (n.id === this.cfg.current) parts.push('Tu es ici');
     parts.push(this.cfg.marks?.[n.id]?.text);
     return this.fmt(parts.filter(Boolean).join(' · '));
@@ -245,10 +264,10 @@ export class WorldMapScene extends Scene {
     r.clear('#2674ba');
     const n = this.node;
     const tall = this.tall;
-    this.hits = this.cfg.paint(r, this.box, { nodes: this.nodes, state: this.cfg.state, here: this.cfg.current, selected: n.id, marks: this.cfg.marks, hero: this.cfg.hero }) ?? [];
+    this.hits = this.cfg.paint(r, this.box, { nodes: this.nodes, state: this.means, here: this.cfg.current, selected: n.id, marks: this.cfg.marks, hero: this.cfg.hero }) ?? [];
     // titre et objets à réunir
     const title = this.cfg.title ?? 'Carte';
-    const tokens = this.cfg.tokens?.(this.cfg.state) ?? [];
+    const tokens = this.cfg.tokens?.(this.means) ?? [];
     if (tall) {
       r.rect(0, 0, r.width, HEAD, s.box);
       r.rect(0, HEAD - 1, r.width, 1, s.border);
@@ -279,9 +298,9 @@ export class WorldMapScene extends Scene {
     const button = (at, text, face, ink) => {
       r.rect(at.x, at.y, at.w, at.h, '#d8a840');
       r.rect(at.x + 1, at.y + 1, at.w - 2, at.h - 2, face);
-      r.fitText(text, at.x + at.w / 2, at.y + at.h / 2, at.w - 6, { color: ink, size: 9, font: s.font, bold: true, align: 'center', baseline: 'middle' });
+      r.fitText(text, at.x + at.w / 2, at.y + at.h / 2, at.w - 4, { color: ink, size: 9, font: s.font, bold: true, align: 'center', baseline: 'middle' });
     };
-    if (again) button(again, 'Monstres', '#b8402e', '#ffffff');
+    if (again) button(again, this.canRestart ? 'Recommencer' : 'Monstres', '#b8402e', '#ffffff');
     button(b, label, live ? '#3f9a45' : '#54443a', live ? '#ffffff' : '#e5d6bf');
   }
 

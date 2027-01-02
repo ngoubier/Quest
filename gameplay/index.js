@@ -53,6 +53,7 @@ export { Boss } from './actors/Boss.js';
 export { Companion } from './actors/Companion.js';
 export { openExport, openImport, encodeTransfer, decodeTransfer } from './ui/transfer.js';
 export { fallenMonsters, reviveMonsters } from './respawn.js';
+export { gainHeart, meansOf, restartWorld, worldParts, worldStarted } from './restart.js';
 export { WorldMapScene } from './ui/WorldMapScene.js';
 export { StoryScene } from './ui/StoryScene.js';
 export { MINIGAMES, createMinigame } from './minigames/index.js';

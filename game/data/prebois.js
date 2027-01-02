@@ -3,6 +3,7 @@
 // la carte du royaume ; la reprendre ouvre la carte du monde et la quête des 6 pierres.
 // Uniquement des DONNÉES : toute la logique vient de gameplay/ et engine/.
 
+import { gainHeart } from '../../gameplay/restart.js';
 import { ENCHANTED } from '../../gameplay/logic/rewards.js';
 
 export const LEGEND = {
@@ -33,7 +34,7 @@ export const ITEMS = {
   key: { icon: 'key', word: 'key', max: 9, bag: false },
   hint: { icon: 'hint', name: 'indice', plural: 'indices', max: 99, sound: 'secret', bag: false },
   heart: { icon: 'heart', instant: (adv) => adv.state.heal(2), sound: 'heal' },
-  heart_container: { icon: 'heart_container', name: 'cœur supplémentaire', description: 'Un cœur de vie en plus, pour toujours.', instant: (adv) => adv.state.setMaxHp(adv.state.maxHp + 2, true), sound: 'heal' },
+  heart_container: { icon: 'heart_container', name: 'cœur supplémentaire', description: 'Un cœur de vie en plus, pour toujours.', instant: (adv) => (adv.sameHeart = !gainHeart(adv.state)), sound: 'heal' },
   // Plus en vente : outils et objets de quête sont hors du sac, 10 places suffisent (gardé pour les anciennes parties).
   big_bag: { icon: 'big_bag', name: 'grand sac', description: 'Ton sac passe à 20 places !', instant: (adv) => (adv.state.bagSize = Math.max(adv.state.bagSize, 20)) },
   apple: { icon: 'apple', name: 'pomme', plural: 'pommes', description: 'Rend 1 cœur.', max: 9, use: healUse(2, 'Miam ! +1 cœur.') },
