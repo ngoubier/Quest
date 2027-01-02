@@ -117,9 +117,14 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}d
 /* un portrait se voit en entier, de la tête aux pieds */
 .photos img.haute{object-fit:contain;background:#0b1d3b}
 
-/* frise : une ligne, le tri dans un menu et les périodes */
-.tri{position:relative;display:flex;gap:8px;flex:none}.tri #choix{flex:none;align-self:flex-start}.tri .epoques{flex:1;display:flex}
-.menu{position:absolute;z-index:6;left:0;top:52px;display:flex;flex-direction:column;gap:8px;background:#16305f;border:2px solid #fff;border-radius:16px;padding:10px;width:210px}.menu[hidden]{display:none}.menu button{text-align:left;box-shadow:none}
+/* écrans de choix */
+.groupe{color:#fff;font-size:19px;margin:11px 2px 6px}.groupe:first-child{margin-top:0}.choisir{gap:12px}.choisir .tuile .art{height:112px;font-size:44px}.choisir .tuile b{font-size:19px;padding:8px 11px}.choisir .tuile small{padding:0 11px 9px;margin-top:-6px}
+.choisir.c-cartes{gap:10px}.c-cartes .tuile .art{height:60px;font-size:33px}.c-cartes .tuile b{font-size:18px;padding:6px 11px}.c-cartes .tuile small{font-size:13.5px;padding-bottom:7px}
+.choisir .drapeau{margin:0 3px}
+@media(max-height:640px){.choisir .tuile .art{height:76px;font-size:36px}.c-cartes .tuile .art{height:56px;font-size:31px}}
+@media(min-width:700px){.choisir{grid-template-columns:repeat(4,minmax(0,1fr))}.choisir .grande{grid-column:span 2}}
+@media(min-width:700px) and (min-height:641px){.c-cartes .tuile .art{height:112px;font-size:44px}}
+/* frise */
 .ere h3 small{display:none}
 @media(orientation:portrait) and (min-height:641px){.frise-note{height:262px}}
 /* départements */

@@ -48,7 +48,7 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   const pose = (el, html) => { el.innerHTML = html; el.scrollTop = 0; };
 
   // ---------------------------------------------------------------- accueil
-  const idsFrise = () => FRISE.map((x) => 'f:' + x.nom), idsCarte = () => [...Object.keys(TERRES), ...Object.values(MONDE).flat().map((x) => x[4]), ...VISITES.map((x) => x[4]), ...Object.keys(VILLES), ...Object.keys(PAYS)].map((n) => 'c:' + n);
+  const idsFrise = () => FRISE.map((x) => 'f:' + x.nom), idsCarte = () => [...Object.keys(TERRES), ...Object.values(MONDE).flat().map((x) => x[4]), ...VISITES.map((x) => x[4]), ...Object.keys(VILLES), ...Object.keys(PAYS), ...Object.keys(DEPTS)].map((n) => 'c:' + n);
   const idsMots = () => ['fr', 'en'].flatMap((l) => FAMILLES[l].map((x) => `m:${l}:${x.m}`)), idsFiche = () => FICHES.map((x) => 'fiche:' + x.id);
   const compte = (ids) => `<i>${nbVu(ids)} sur ${ids.length} découverts</i>`;
   function accueil() {
@@ -77,34 +77,27 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   };
   function frise() {
     const l = FRISE.filter((x) => !genre || x.g === genre), carteFrise = (x, c) => x ? `<button class="carte ${c} ${etat.vu['f:' + x.nom] ? 'vu' : ''}" data-f="${FRISE.indexOf(x)}"><span>${x.im}</span><b>${x.nom}</b><em>${an(x.an)}</em></button>` : '';
-    const GENRES = [['', 'Tout'], ['p', 'Personnages'], ['i', 'Inventions'], ['e', 'Événements']];
-    vue.innerHTML = `<div class="tri"><button id="choix" aria-expanded="false">${GENRES.find(([k]) => k === genre)[1]} ▾</button><div class="barre epoques">${PERIODES.map((p, i) => `<button style="--c:${p.c}" data-ere="${i}">${p.nom}</button>`).join('')}</div><div class="menu" hidden>${GENRES.map(([k, n]) => `<button data-genre="${k}" aria-pressed="${genre === k}">${n}</button>`).join('')}</div></div>
+    vue.innerHTML = `<div class="barre epoques">${PERIODES.map((p, i) => `<button style="--c:${p.c}" data-ere="${i}">${p.nom}</button>`).join('')}</div>
 <div class="duo"><div class="scene"><div class="frise" tabindex="0" aria-label="Frise du temps, à faire glisser">${PERIODES.map((p, i) => { const m = l.filter((x) => x.per === i); return `<section class="ere" style="--c:${p.c};--n:${Math.max(1, Math.ceil(m.length / 2))}"><h3>${p.nom}<small>${p.de}</small></h3>${barre(m, i, Math.max(1, Math.ceil(m.length / 2)))}<div class="cols">${[...Array(Math.max(1, Math.ceil(m.length / 2)))].map((_, k) => `<div class="col">${carteFrise(m[2 * k], 'h')}${carteFrise(m[2 * k + 1], 'b')}</div>`).join('')}</div></section>`; }).join('')}</div></div>
   <div class="note frise-note" aria-live="polite">${note('👆', 'Fais glisser la frise', '', 'À gauche, le plus ancien. À droite, aujourd’hui. Touche une carte pour savoir qui c’est, ou à quoi ça sert.')}</div></div>`;
     const f = $('.frise'), eres = [...f.children], bt = [...vue.querySelectorAll('[data-ere]')];
-    const suit = () => { const x = f.scrollLeft + f.clientWidth / 2; let n = 0; eres.forEach((e, i) => { if (e.offsetLeft <= x) n = i; }); if (suit.n !== n) { suit.n = n; bt.forEach((b, i) => b.setAttribute('aria-current', i === n)); const q = bt[n].parentNode; q.scrollTo({ left: bt[n].offsetLeft - (q.clientWidth - bt[n].offsetWidth) / 2, behavior: 'smooth' }); } };
+    const suit = () => { const x = f.scrollLeft + f.clientWidth * .45; let n = 0; eres.forEach((e, i) => { if (e.offsetLeft <= x) n = i; }); if (suit.n !== n) { suit.n = n; bt.forEach((b, i) => b.setAttribute('aria-current', i === n)); const q = bt[n].parentNode; q.scrollTo({ left: bt[n].offsetLeft - (q.clientWidth - bt[n].offsetWidth) / 2, behavior: 'smooth' }); } };
     f.onscroll = suit; suit();
     bt.forEach((b, i) => (b.onclick = () => f.scrollTo({ left: eres[i].offsetLeft, behavior: 'smooth' })));
     f.onwheel = (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); if (!f.pas) { f.pas = 1; setTimeout(() => (f.pas = 0), 180); f.scrollBy({ left: Math.sign(e.deltaY) * $('.col').offsetWidth, behavior: 'smooth' }); } } };
-    vue.querySelectorAll('[data-genre]').forEach((b) => (b.onclick = () => { genre = b.dataset.genre; frise(); }));
-    const menu = $('.menu'), deplie = (o) => { menu.hidden = !o; $('#choix').setAttribute('aria-expanded', o); };
-    vue.onclick = (e) => { if (e.target.closest('#choix')) deplie(menu.hidden); else if (!menu.hidden && !e.target.closest('.menu')) deplie(false); };
+    if (genre) f.scrollLeft = eres[PERIODES.findIndex((_, i) => l.some((x) => x.per === i))].offsetLeft; // une période vide ne s'ouvre pas en premier
     f.onclick = (e) => { const b = e.target.closest('.carte'); if (!b) return; const x = FRISE[b.dataset.f]; vu('f:' + x.nom); b.classList.add('vu'); f.querySelectorAll('.carte').forEach((c) => c.setAttribute('aria-pressed', c === b)); pose($('.note'), noteFrise(x)); };
   }
 
   // ---------------------------------------------------------------- cartes
   let carte = 'continents', zoom = 1, choisi = null, defi = null;
   let vueE = 'pays', vueD = 'noms';
-  const COUCHES = [['continents', '🌍 Continents'], ['animaux', '🦒 Animaux'], ['monuments', '🗽 Monuments'], ['capitales', '🏙️ Capitales'], ['europe', '🇪🇺 Europe'], ['visites', '🏰 France à visiter'], ['villes', '📍 Villes de France'], ['departements', '🔢 Départements'], ['relief', '🏔️ Fleuves et montagnes']];
   const FR = ['visites', 'villes', 'relief'];
   const AIDE = { continents: 'Touche un continent pour voir son nom.', animaux: 'Chaque rond cache un animal, là où il vit. Touche-le pour le découvrir !', monuments: 'Chaque rond cache un monument. Touche-le pour le découvrir !', europe: 'Touche un pays pour voir son drapeau et sa capitale.', capitales: 'Touche une ville : c’est la capitale de son pays.', visites: 'Chaque rond cache un lieu de France. Touche-le pour le découvrir !', villes: 'Touche un point pour voir le nom de la ville.', departements: 'Touche un département pour voir son nom, son numéro et son chef-lieu : la ville de la préfecture. Le + agrandit la carte.', relief: 'Touche un fleuve en bleu ou un triangle de montagne.' };
   const VUES = { europe: [['pays', 'Pays'], ['capitales', 'Capitales'], ['drapeaux', 'Drapeaux']], departements: [['noms', 'Noms'], ['chefs', 'Chefs-lieux'], ['numeros', 'Numéros']] };
   function cartes() {
     const france = FR.includes(carte);
-    vue.innerHTML = `<div class="barre">${COUCHES.map(([k, n]) => `<button data-c="${k}" aria-pressed="${k === carte}">${n}</button>`).join('')}</div>
-  <div class="duo"><div class="scene ${carte}"><div class="defil-carte"></div>${VUES[carte] ? `<div class="vues">${VUES[carte].map(([k, n]) => `<button data-e="${k}" aria-pressed="${k === (carte === 'europe' ? vueE : vueD)}">${n}</button>`).join('')}</div>` : ''}<div class="zoom"><button data-z="-1" aria-label="Réduire la carte">−</button><button data-z="1" aria-label="Agrandir la carte">+</button></div></div><div class="note" aria-live="polite"></div></div>`;
-    $('[data-c][aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest' });
-    vue.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => { carte = b.dataset.c; zoom = 1; choisi = defi = null; cartes(); }));
+    vue.innerHTML = `<div class="duo"><div class="scene ${carte}"><div class="defil-carte"></div>${VUES[carte] ? `<div class="vues">${VUES[carte].map(([k, n]) => `<button data-e="${k}" aria-pressed="${k === (carte === 'europe' ? vueE : vueD)}">${n}</button>`).join('')}</div>` : ''}<div class="zoom"><button data-z="-1" aria-label="Réduire la carte">−</button><button data-z="1" aria-label="Agrandir la carte">+</button></div></div><div class="note" aria-live="polite"></div></div>`;
     vue.querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => { if (carte === 'europe') vueE = b.dataset.e; else vueD = b.dataset.e; if (defi) { defi = choisi = null; accueilCarte(); } vue.querySelectorAll('[data-e]').forEach((x) => x.setAttribute('aria-pressed', x === b)); trace(); }));
     vue.querySelectorAll('[data-z]').forEach((b) => (b.onclick = () => { zoom = Math.max(mini(), Math.min(VUES[carte] ? 7 : 4, zoom * (b.dataset.z > 0 ? 1.5 : 1 / 1.5))); trace(); }));
     const d = $('.defil-carte');
@@ -266,16 +259,14 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
     const mat = langue === 'en' ? 'Anglais' : 'Français', n0 = niveau(mat), rg = (x) => (x.cl <= n0 ? n0 - x.cl : 10 + x.cl); if (!rang || !mots.l) mots.l = [...FAMILLES[langue]].sort((a, b) => rg(a) - rg(b));
     if (voulu) mots.l.sort((a, b) => (b.m === voulu) - (a.m === voulu));
     const L = mots.l, en = langue === 'en';
-    const barre = `<div class="barre"><button data-j="familles" aria-pressed="${jeuMots === 'familles'}">🌳 Familles</button><button data-j="contraires" aria-pressed="${jeuMots === 'contraires'}">🧲 Contraires</button><button data-l="fr" aria-pressed="${!en}" aria-label="En français">🇫🇷</button><button data-l="en" aria-pressed="${en}" aria-label="En anglais">🇬🇧</button></div>`;
-    const lie = () => { vue.querySelectorAll('[data-j]').forEach((b) => (b.onclick = () => { jeuMots = b.dataset.j; rang = 0; mots(); })); vue.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => { langue = b.dataset.l; rang = 0; mots(); })); };
-    if (jeuMots === 'contraires') return contraires(barre, lie);
+    if (jeuMots === 'contraires') return contraires();
     voulu = null;
     const F = L[rang % L.length], n = F.mots.length, pos = [[22, 40], [78, 40], [25, 66], [75, 66], [50, 53]].slice(0, n); let fait = 0, faux = 0;
-    vue.innerHTML = `${barre}<div class="jeu"><div class="rangee"><p class="message"><b>${F.t ? `Le thème : ${F.m}, ${F.f}.` : en ? `La famille de « ${F.m} », ${F.f}.` : `La famille de « ${F.m} ».`}</b> Touche les mots qui vont dans l’arbre. Attention, il y a un intrus.</p>${ecoute(F.m, langue)}</div>
+    vue.innerHTML = `<div class="jeu"><div class="rangee"><p class="message"><b>${F.t ? `Le thème : ${F.m}, ${F.f}.` : en ? `La famille de « ${F.m} », ${F.f}.` : `La famille de « ${F.m} ».`}</b> Touche les mots qui vont dans l’arbre. Attention, il y a un intrus.</p>${ecoute(F.m, langue)}</div>
   <div class="cote" style="flex:1;display:${matchMedia('(orientation:landscape) and (min-width:600px)').matches ? 'grid' : 'flex'};flex-direction:column;gap:12px"><div class="arbre"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 90q50-10 100 0v10H0z" fill="#9ccf7e"/><path d="M44 96q4-20 3-50h6q-1 30 3 50z" fill="#8a5c33"/><path d="M49 64Q40 54 24 42M51 64Q60 54 76 42M49 80Q40 74 26 67M51 80Q60 74 74 67" stroke="#8a5c33" stroke-width="2.2" fill="none"/><ellipse cx="50" cy="40" rx="47" ry="36" fill="#6cb562" opacity=".45"/></svg><span class="feuille" style="left:50%;top:18%;border:0;background:none;font-size:46px">${F.im}</span>${pos.map(([x, y]) => `<span class="feuille vide" style="left:${x}%;top:${y}%">?</span>`).join('')}<span class="feuille tronc" style="left:50%;top:88%">${F.m}</span></div>
   <div class="choix">${melange([...F.mots.map((m) => [...m, 1]), [...F.non, 0]]).map(([m, s, b]) => `<button class="mot" data-m="${esc(m)}" data-s="${esc(s)}" data-b="${b}">${m}</button>`).join('')}</div></div>
   <div class="rangee"><button id="suite" class="or">Autre famille</button></div></div>`;
-    lie(); const msg = $('.message');
+    const msg = $('.message');
     vue.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => {
       const { m, s } = b.dataset; dire(m, langue);
       if (b.dataset.b === '0') { if (!faux++) juge(mat, false); b.classList.add('non'); msg.innerHTML = `<b>C’est l’intrus !</b> ${s}`; return; }
@@ -289,11 +280,11 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   }
   const choisis = (l) => { const x = voulu && CONTRAIRES[langue].find((c) => c[2] === voulu || c[4] === voulu || sansArticle(c[2]) === voulu || sansArticle(c[4]) === voulu); voulu = null; return [...(x ? [x] : []), ...melange(l.filter((c) => c !== x))].slice(0, 4); };
   const sansArticle = (m) => m.replace(/^(la |le |les |l’)/, '');
-  function contraires(barre, lie) {
+  function contraires() {
     const en = langue === 'en', mat = en ? 'Anglais' : 'Français', l = pourJeu(CONTRAIRES[langue], mat), recents = l.slice(-8), p = choisis(recents.length >= 4 ? recents : l); let main = null, fait = 0, faux = 0;
     const cartes = melange(p.flatMap((x, i) => [[i, x[1], x[2]], [i, x[3], x[4]]]));
-    vue.innerHTML = `${barre}<div class="jeu"><div class="rangee"><p class="message"><b>Chaque mot a son contraire.</b> Touche un mot, puis son contraire${en ? '. Chaque mot se prononce' : ''}.</p></div><div class="choix large">${cartes.map(([i, im, m]) => `<button class="mot" data-p="${i}" data-m="${esc(m)}"><span style="font-size:34px">${im}</span><br>${m}</button>`).join('')}</div><div class="rangee"><button id="suite" class="or">D’autres mots</button></div></div>`;
-    lie(); const msg = $('.message');
+    vue.innerHTML = `<div class="jeu"><div class="rangee"><p class="message"><b>Chaque mot a son contraire.</b> Touche un mot, puis son contraire${en ? '. Chaque mot se prononce' : ''}.</p></div><div class="choix large">${cartes.map(([i, im, m]) => `<button class="mot" data-p="${i}" data-m="${esc(m)}"><span style="font-size:34px">${im}</span><br>${m}</button>`).join('')}</div><div class="rangee"><button id="suite" class="or">D’autres mots</button></div></div>`;
+    const msg = $('.message');
     vue.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => {
       dire(b.dataset.m, langue); if (b.classList.contains('bon')) return;
       if (!main || main === b) { b.classList.toggle('pris'); main = main ? null : b; return; }
@@ -307,11 +298,9 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   // ---------------------------------------------------------------- tables
   let op = null, chasse = null;
   function tables() {
-    op ??= niveau('Calcul') ? '×' : '+'; const f = (a, b) => (op === '×' ? a * b : a + b);
-    vue.innerHTML = `<div class="barre"><button data-op="+" aria-pressed="${op === '+'}">+ Addition</button><button data-op="×" aria-pressed="${op === '×'}">× Multiplication</button><button class="or" id="chasse">${chasse ? 'Explorer' : '🎲 La chasse'}</button></div><div class="duo"><div class="scene plein"><div class="grille"><button class="tete" disabled>${op}</button>${[...Array(10)].map((_, i) => `<button class="tete" data-t="${i + 1}" aria-label="table de ${i + 1}">${i + 1}</button>`).join('')}${[...Array(10)].map((_, a) => `<button class="tete" data-t="${a + 1}" aria-label="table de ${a + 1}">${a + 1}</button>` + [...Array(10)].map((_, b) => `<button data-a="${a + 1}" data-b="${b + 1}" aria-label="${a + 1} ${op} ${b + 1}">${f(a + 1, b + 1)}</button>`).join('')).join('')}</div></div><div class="note" aria-live="polite"></div></div>`;
+    const f = (a, b) => (op === '×' ? a * b : a + b);
+    vue.innerHTML = `<div class="duo"><div class="scene plein"><div class="grille"><button class="tete" disabled>${op}</button>${[...Array(10)].map((_, i) => `<button class="tete" data-t="${i + 1}" aria-label="table de ${i + 1}">${i + 1}</button>`).join('')}${[...Array(10)].map((_, a) => `<button class="tete" data-t="${a + 1}" aria-label="table de ${a + 1}">${a + 1}</button>` + [...Array(10)].map((_, b) => `<button data-a="${a + 1}" data-b="${b + 1}" aria-label="${a + 1} ${op} ${b + 1}">${f(a + 1, b + 1)}</button>`).join('')).join('')}</div></div><div class="note" aria-live="polite"></div></div>`;
     const cases = [...vue.querySelectorAll('[data-a]')], N = $('.note');
-    vue.querySelectorAll('[data-op]').forEach((b) => (b.onclick = () => { op = b.dataset.op; if (chasse) chasse = cible(); tables(); }));
-    $('#chasse').onclick = () => { chasse = chasse ? null : cible(); tables(); };
     montre = (a, b) => {
       cases.forEach((c) => { const x = +c.dataset.a, y = +c.dataset.b; c.classList.toggle('voie', (x === a && y <= b) || (y === b && x <= a)); c.classList.toggle('ici', x === a && y === b); });
       const r = f(a, b); let d = '';
@@ -357,13 +346,62 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
     vue.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { const m = b.dataset.m, y = $('.defile').scrollTop; etat.niv[m] = Math.max(0, Math.min(4, etat.niv[m] + +b.dataset.n)); etat.serie[m] = 0; garde(); parents(); $('.defile').scrollTop = y; }));
   }
 
+  // ---------------------------------------------------------------- écrans de choix : on choisit ici, puis le contenu s'ouvre sans autre bouton de tri
+  const SEA = 'style="background:#7ec4ec"', dessin = (v, h, mode = 'meet') => [`<svg viewBox="${v}" preserveAspectRatio="xMidYMid ${mode}">${h}</svg>`, SEA], emo = (c, ...l) => [l.map((e) => `<span>${e}</span>`).join(''), `style="background:${c}"`];
+  // une petite carte colorée : les points sont arrondis, les voisins restent collés
+  const petite = (formes, ids, pas, teinte) => ids.map((id) => `<path d="${formes[id].flatMap((q) => q.split('|').slice(0, 1)).map((q) => { const l = []; for (const p of q.split(' ')) { const [x, y] = p.split(','), m = `${Math.round(x / pas) * pas} ${-Math.round(y / pas) * pas}`; if (m !== l.at(-1)) l.push(m); } return l.length > 3 ? `M${l.join('L')}z` : ''; }).join('')}" fill="${teinte(id)}" stroke="#6a5a3a" stroke-width="${pas / 3}"/>`).join('');
+  const terreFr = (plus) => { const P = (p) => `${(p[0] * 69).toFixed(0)} ${(-p[1] * 100).toFixed(0)}`; return dessin('-360 -5120 1030 860', `${FRANCE.map((l) => `<path d="M${l.split(' ').map((p) => P(p.split(',').map(Number))).join('L')}z" fill="#fbf0c8" stroke="#6a5a3a" stroke-width="8"/>`).join('')}${plus(P)}`); };
+  const monde = () => dessin('40 0 250 120', Object.entries(CONTINENTS).map(([id, l]) => l.map((q) => `<path d="M${q.split(' ').map((p) => { const [x, y] = p.split(','); return `${(+x + 169.5).toFixed(1)} ${(84 - y).toFixed(1)}`; }).join('L')}z" fill="${TERRES[id][0]}"/>`).join('')).join(''), 'slice');
+  const C_ = (l) => l.map((n) => 'c:' + n), noms4 = (k) => C_(MONDE[k].map((m) => m[4])), friseDe = (g) => FRISE.filter((x) => !g || x.g === g).map((x) => 'f:' + x.nom), famDe = (l) => FAMILLES[l].map((x) => `m:${l}:${x.m}`);
+  // clé : [titre de la page, nom sur la tuile, dessin, ce qui se découvre]
+  const CHOIX = {
+    frise: [['', [
+      ['tout', 'La frise du temps', 'Toute la frise', () => [`<svg viewBox="0 0 360 118" preserveAspectRatio="xMidYMid slice"><path d="M0 0h360v118H0z" fill="#fff4d8"/>${PERIODES.map((p, i) => `<path d="M${i * 72} 78h72v16h-72z" fill="${p.c}"/><text class="e" x="${i * 72 + 36}" y="44" font-size="38">${['🦣', '🏛️', '🏰', '⛵', '🚀'][i]}</text><path d="M${i * 72 + 36} 64v20" stroke="${p.c}" stroke-width="4"/>`).join('')}</svg>`, ''], () => friseDe('')],
+      ['p', 'Personnages', 'Personnages', () => emo('#f3dfb4', '🤴', '👸', '👩‍🔬'), () => friseDe('p')],
+      ['i', 'Inventions', 'Inventions', () => emo('#cfe3f7', '🔥', '💡', '🚂'), () => friseDe('i')],
+      ['e', 'Événements', 'Événements', () => emo('#e3dcf7', '📜', '🗳️', '🌕'), () => friseDe('e')]]]],
+    cartes: [['🌍 Le monde', [
+      ['continents', 'Continents', 'Continents', monde, () => C_(Object.keys(TERRES))],
+      ['animaux', 'Animaux', 'Animaux', () => emo('#dff0d4', '🦒', '🐧', '🐼'), () => noms4('animaux')],
+      ['monuments', 'Monuments', 'Monuments', () => emo('#f3dfb4', '🗽', '🗿', '🕌'), () => noms4('monuments')],
+      ['capitales', 'Capitales', 'Capitales', () => emo('#cfe3f7', '🏙️', '📍'), () => noms4('capitales')]]],
+    ['🇪🇺 L’Europe', [['europe', 'Pays d’Europe', 'Pays, capitales et drapeaux', () => emo('#cfe3f7', ...['fr', 'it', 'es', 'de', 'gr'].map((c) => drapeau(c, 50))), () => C_(Object.keys(PAYS))]]],
+    ['🇫🇷 La France', [
+      ['departements', 'Départements', 'Départements', () => dessin('-360 -5120 1030 860', petite(DEPTS_FORMES, Object.keys(DEPTS).filter((i) => i.length < 3), 10, (id) => TEINTES[DEPTS[id][5]])), () => C_(Object.keys(DEPTS))],
+      ['villes', 'Villes de France', 'Villes', () => terreFr((P) => Object.values(VILLES).map((v) => { const [x, y] = P([v[1], v[2]]).split(' '); return `<circle cx="${x}" cy="${y}" r="26" fill="#6d35e0" stroke="#fff" stroke-width="8"/>`; }).join('')), () => C_(Object.keys(VILLES))],
+      ['visites', 'France à visiter', 'Lieux à visiter', () => emo('#f2c3da', '🏰', '🌋', '🏖️'), () => C_(VISITES.map((m) => m[4]))],
+      ['relief', 'Fleuves et monts', 'Fleuves et monts', () => terreFr((P) => Object.values(FLEUVES).map((l) => `<path d="M${l[1].map(P).join('L')}" fill="none" stroke="#2f7fc4" stroke-width="20" stroke-linejoin="round"/>`).join('') + Object.values(MONTS).map((m) => m[1].map((p) => { const [x, y] = P(p).split(' ').map(Number); return `<path d="M${x - 42} ${y + 30}L${x} ${y - 42}L${x + 42} ${y + 30}z" fill="#a9825a" stroke="#fff" stroke-width="6"/>`; }).join('')).join('')), () => C_([...Object.keys(FLEUVES), ...Object.keys(MONTS)])]]]],
+    mots: [['🇫🇷 En français', [
+      ['fr-familles', 'Familles de mots', 'Familles', () => emo('#dff0d4', '🌳'), () => famDe('fr')],
+      ['fr-contraires', 'Contraires', 'Contraires', () => emo('#ffe0c2', '☀️', '🌙')]]],
+    ['🇬🇧 En anglais', [
+      ['en-familles', 'Mots anglais', 'Familles', () => emo('#dff0d4', '🌳'), () => famDe('en')],
+      ['en-contraires', 'Contraires anglais', 'Contraires', () => emo('#ffe0c2', '☀️', '🌙')]]]],
+    tables: [['👀 Explorer la table', [
+      ['add', 'Addition', 'Addition', () => emo('#ffe0c2', '➕')],
+      ['mul', 'Multiplication', 'Multiplication', () => emo('#cfe3f7', '✖️')]]],
+    ['🎲 La chasse aux nombres', [
+      ['chasse-add', 'La chasse', 'Addition', () => emo('#ffe0c2', '🔎', '➕')],
+      ['chasse-mul', 'La chasse', 'Multiplication', () => emo('#cfe3f7', '🔎', '✖️')]]]],
+  };
+  const menu = (page) => () => { vue.innerHTML = `<div class="defile">${CHOIX[page].map(([titre, l]) => `${titre ? `<h2 class="groupe">${titre}</h2>` : ''}<div class="tuiles choisir c-${page}">${l.map(([k, , nom, art, ids]) => { const [a, st] = art(); return `<button class="tuile${l.length % 2 ? ' grande' : ''}" data-va="${page}:${k}"><span class="art" ${st}>${a}</span><b>${nom}</b>${ids ? `<small>${compte(ids())}</small>` : ''}</button>`; }).join('')}</div>`).join('')}</div>`; };
+  const PREPARE = {
+    frise: (k) => { genre = k === 'tout' ? '' : k; frise(); },
+    cartes: (k) => { carte = k; zoom = 1; choisi = defi = null; cartes(); },
+    mots: (k) => { [langue, jeuMots] = k.split('-'); rang = 0; mots(); },
+    tables: (k) => { op = k.endsWith('mul') ? '×' : '+'; chasse = k.startsWith('chasse') ? cible() : null; tables(); },
+  };
+  /** Une page : « cartes » est l'écran de choix, « cartes:europe » la carte. Renvoie [titre, dessiner]. */
+  const ecran = (h) => { const F = FICHES.find((f) => 'fiche-' + f.id === h); if (F) return [F.nom, () => fiche(F)]; const [p, k] = h.split(':'); return k ? [CHOIX[p].flatMap((g) => g[1]).find((x) => x[0] === k)[1], () => PREPARE[p](k)] : PAGES[p]; };
+
   // ---------------------------------------------------------------- navigation
-  const PAGES = { accueil: ['Apprendre', accueil], frise: ['La frise du temps', frise], cartes: ['Les cartes', cartes], mots: ['Les mots', mots], tables: ['Les tables', tables], fiches: ['Les fiches', fiches], parents: [`Niveaux : ${nom}`, parents] };
+  const PAGES = { accueil: ['Apprendre', accueil], frise: ['La frise du temps', menu('frise')], cartes: ['Les cartes', menu('cartes')], mots: ['Les mots', menu('mots')], tables: ['Les tables', menu('tables')], fiches: ['Les fiches', fiches], parents: [`Niveaux : ${nom}`, parents] };
+  const hauts = {}; let avant = null; // où chaque liste était descendue
   const pile = []; // pages ouvertes : « retour » revient à la précédente
   function affiche() {
-    const h = pile.at(-1), F = FICHES.find((f) => 'fiche-' + f.id === h);
-    Speech.stop(); $('#titre').textContent = F ? F.nom : PAGES[h][0];
-    F ? fiche(F) : PAGES[h][1]();
+    const h = pile.at(-1), [titre, dessine] = ecran(h);
+    Speech.stop(); hauts[avant] = $('.defile')?.scrollTop; $('#titre').textContent = titre; dessine();
+    if ($('.defile')) $('.defile').scrollTop = hauts[h] ?? 0; avant = h;
   }
   const va = (h) => { const i = pile.indexOf(h); if (i >= 0) pile.length = i; pile.push(h); affiche(); };
   function retour() {
@@ -373,18 +411,16 @@ export function openView(racine, { nom, etat, garde, hibou, start = null, onPlay
   /** Ouvre ce que montre une cible de content/apprendre/liens.js. */
   function ouvre(c) {
     if (c.page === 'fiche') return va('fiche-' + c.id);
-    if (c.page === 'cartes') { carte = c.couche; zoom = 1; choisi = defi = null; vueE = c.vue ?? 'pays'; }
-    if (c.page === 'mots') { langue = c.langue; jeuMots = c.jeu; rang = 0; mots.l = null; voulu = c.mot; }
-    if (c.page === 'tables') { op = c.op; chasse = null; }
-    if (c.page === 'frise') genre = '';
-    va(c.page);
+    if (c.page === 'cartes') vueE = c.vue ?? 'pays';
+    if (c.page === 'mots') voulu = c.mot;
+    va(c.page + { cartes: ':' + c.couche, mots: `:${c.langue}-${c.jeu}`, tables: c.op === '×' ? ':mul' : ':add', frise: ':tout', parents: '' }[c.page]);
     if (c.page === 'cartes' && c.id) touche(c.id);
     if (c.page === 'tables') montre(c.a, c.b);
     if (c.page === 'frise') { const f = $('.frise'), el = c.nom ? f.querySelector(`[data-f="${FRISE.findIndex((x) => x.nom === c.nom)}"]`) : null; f.scrollLeft = el ? el.parentNode.offsetLeft + el.closest('.ere').offsetLeft - (f.clientWidth - el.parentNode.offsetWidth) / 2 : f.children[c.ere].offsetLeft; el?.click(); }
   }
   fond.addEventListener('click', (e) => { const b = e.target.closest('[data-va]'); if (b) va(b.dataset.va); });
   $('#retour').onclick = retour; if (onPlayer) $('#joueur').onclick = onPlayer;
-  let large = innerWidth; const ro = new ResizeObserver(() => { if (pile.at(-1) === 'cartes' && fond.clientWidth && innerWidth !== large) { trace(true); large = innerWidth; } }); ro.observe(fond);
+  let large = innerWidth; const ro = new ResizeObserver(() => { if (pile.at(-1).startsWith('cartes:') && fond.clientWidth && innerWidth !== large) { trace(true); large = innerWidth; } }); ro.observe(fond);
   start ? ouvre(start) : va('accueil');
   return { retour, juge, ferme: () => { ro.disconnect(); Speech.stop(); } };
 }
