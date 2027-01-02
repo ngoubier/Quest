@@ -569,7 +569,7 @@ export const AURORE_MAPS = {
       '#______________#',
       '#######D########',
     ],
-    { W: FERNAND, C: { type: 'chest', tile: 'house_floor', item: 'boomerang', code: '42', codeTitle: 'Le coffre de Fernand' } },
+    { W: FERNAND, C: { type: 'chest', tile: 'house_floor', item: 'boomerang', code: '42', codeTitle: 'Le coffre de Fernand', codeHint: 'Fernand l’a noté dans un livre.' } },
     [26, 4],
   ),
 
@@ -588,7 +588,7 @@ export const AURORE_MAPS = {
       '#______________#',
       '#######D########',
     ],
-    { C: { type: 'chest', tile: 'house_floor', item: 'heart_container', code: '63', codeTitle: 'Le coffre bleu' }, q: letterPot },
+    { C: { type: 'chest', tile: 'house_floor', item: 'heart_container', code: '63', codeTitle: 'Le coffre bleu', codeLook: 'bleu' }, q: letterPot },
     [33, 4],
   ),
 
