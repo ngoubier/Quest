@@ -130,7 +130,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}d
 /* départements */
 .plaque{display:inline-block;font:800 24px/1 'Iris Nunito';background:#1b4a96;color:#fff;border-radius:8px;padding:8px 9px;min-width:46px;text-align:center}
 @media(max-height:640px) and (orientation:portrait){.departements .zoom{right:auto;left:8px;gap:6px}.departements .vues{top:60px}}
-@media(orientation:portrait) and (min-height:641px){.departements+.note{height:232px}}
+@media(orientation:portrait) and (min-height:641px){.departements+.note{height:222px}}
 /* frise : la note est plus courte, et les cartes basses mettent le dessin à côté du nom */
 .frise{container-type:size}
 @media(orientation:portrait) and (min-height:641px){.frise-note{height:246px}}
@@ -175,4 +175,9 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}d
 @media(max-height:620px) and (orientation:portrait){.mj{padding:9px 10px;gap:7px}.mj .b{gap:8px}.mj .fin{min-height:82px}.mj .fin p{font-size:15px;line-height:1.22}.mj .choix button{min-height:46px}.mj .q{font-size:19px}.mj .etal>span{font-size:34px}.mj .prix{font-size:19px;padding:6px 10px}.mj .fichep{min-height:150px;font-size:16px}.mj .grande{min-height:84px}.mj .grande .fr{font-size:34px}.mj .ciel{flex-basis:25%;min-height:80px}.mj .d{min-height:130px}}
 @media(orientation:landscape) and (min-width:600px){.mj{grid-template:"d q" auto "d b" minmax(0,1fr)/minmax(0,1.1fr) minmax(0,1fr);gap:10px 16px}.mj .b{justify-content:center}.mj.jour{grid-template:"d q" auto "d c" minmax(0,1fr) "d b" auto/minmax(0,1.1fr) minmax(0,1fr)}.mj.jour .d{display:contents}.mj.jour .ciel{grid-area:c;min-height:0;max-height:300px;align-self:center;height:100%}.mj.jour .d>svg{grid-area:d}}
 @media(max-height:480px){.mj{padding:9px 12px}.mj .d{min-height:0}.mj .b{gap:8px}.mj .fin{min-height:62px}.mj .fin p{font-size:15px;line-height:1.22}.mj .choix button{min-height:44px}.mj .choix{gap:9px}.mj .grande{min-height:84px}.mj .fichep{min-height:0;font-size:16px}.mj .etal>span{font-size:32px}.mj .tiroir{padding:6px;gap:4px 7px}.mj .q{font-size:19px}}
+/* cartes à plusieurs vues : les boutons sont au-dessus de la carte, ils ne cachent plus rien */
+@media(orientation:portrait){.scene.europe,.scene.departements{background:none}.europe .defil-carte,.departements .defil-carte{top:50px;background:#7ec4ec;border-radius:18px}.scene .vues{top:0;bottom:auto;left:0;right:98px;flex-direction:row;gap:4px}.vues button{flex:1 1 auto;min-height:42px;font-size:13.5px;padding:2px 4px}.europe .zoom,.departements .zoom{left:auto!important;right:0;top:0;gap:6px}.europe .zoom button,.departements .zoom button{width:44px;min-height:42px}}
+/* tuiles à trois dessins : aucun n'est coupé */
+@media(max-width:480px){.tuile .art:has(>span:nth-child(3)){font-size:37px;gap:5px}.choisir.c-cartes .tuile .art:has(>span:nth-child(3)){font-size:31px}}
+.mot span svg{width:1.3em;height:1.3em;vertical-align:middle}
 `;

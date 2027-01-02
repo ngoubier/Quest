@@ -73,7 +73,7 @@ export function decouvrir({ racine, vue, etat, vu, juge, gagne, perdu, encore })
       if (n === but[1]) { fini = true; juge('Sciences', rates === 0); m.choisit(n, '#55c46a'); vu('corps:' + but[0] + n); gagne(N, { sous: maj(but[2][0]), texte: but[2][2], boutons: bouton('suite', 'Un autre') }); $('#suite').onclick = question; }
       else { rates++; m.choisit(n, '#e0584c'); if (rates >= 2) setTimeout(() => !fini && m.aide(but[1]), 700); perdu(N, { sous: `Où ${acc(but[2][0])} ?`, texte: `Ici, c’est ${fiche(but[0], n)[0]}. ${rates >= 2 ? 'Regarde la partie en jaune.' : 'Cherche encore.'}`.replace('c’est les', 'ce sont les') }); }
     }, sansImage);
-    const acc = (s) => (/^(les|la|le|l’)/.test(s) && /^les|^la main$/.test(s) && s.startsWith('les') ? 'sont ' : 'est ') + s;
+    const acc = (s) => (/^les | et /.test(s) ? 'sont ' : 'est ') + s;
     function question() {
       const l = tout.filter((q) => q[2][3] <= Math.max(0, etat.niv.Sciences) && q[1] !== avant), h = l.filter((q) => q[2][3] >= etat.niv.Sciences - 1); but = melange(Math.random() < .7 && h.length > 2 ? h : l)[0]; avant = but[1]; rates = 0; fini = false;
       m.place(but[0]); if (DOS[but[0]]?.includes(but[1])) m.tourne(); $('#dos').style.visibility = but[0] === 'org' ? 'hidden' : '';
@@ -108,7 +108,7 @@ export function decouvrir({ racine, vue, etat, vu, juge, gagne, perdu, encore })
 
   // ---------------------------------------------------------------- l'espace
   const ciel = (() => { let u; return () => u ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 420; const x = c.getContext('2d'); let g = 7; const h = () => (g = (g * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 130; i++) { x.fillStyle = ['#fff', '#cfe0ff', '#ffe9c4'][i % 3]; x.globalAlpha = .3 + h() * .7; x.beginPath(); x.arc(h() * 420, h() * 420, .4 + h() * h() * 1.500, 0, 7); x.fill(); } return `url(${c.toDataURL()})`; })(); })();
-  const ageLa = (a) => Math.floor(etat.age * 365.256 / a.an), ageTxt = (a) => { const n = ageLa(a); return a.id === 'terre' ? `Tu as <b>${etat.age} ans</b>.` : n < 1 ? `Là-bas, tu n’aurais <b>pas encore 1 an</b> !` : `Là-bas, tu aurais <b>${n} an${n > 1 ? 's' : ''}</b> !`; };
+  const ageLa = (a) => Math.floor(etat.age * 365.256 / a.an), ageTxt = (a) => { const n = ageLa(a); return a.id === 'terre' ? `Tu as <b>${etat.age} ans</b>.` : n < 1 ? `Là-bas, tu n’aurais <b>pas encore 1 an</b> !` : `Là-bas, tu aurais <b>${n} an${n > 1 ? 's' : ''}</b> !`; };
   let astre = 3;
   function voyage() {
     vue.innerHTML = `<div class="duo"><div class="scene nuit espace"><div class="etoiles" style="background-image:${ciel()}"></div><img class="fixe" alt=""><canvas></canvas><div class="fusee"><span>🚀</span></div><button class="fleche g" aria-label="Vers le Soleil">‹</button><button class="fleche d" aria-label="S’éloigner du Soleil">›</button><div class="route">${ASTRES.map((a, i) => `<button data-i="${i}" aria-label="${maj(a.nom)}">${im(`espace/s_${a.id}.webp`)}</button>`).join('')}</div></div><div class="note espace-note" aria-live="polite"></div></div>`;
@@ -116,7 +116,7 @@ export function decouvrir({ racine, vue, etat, vu, juge, gagne, perdu, encore })
     const calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
     const dim = () => { const r = S.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = r.width * d; cv.height = Math.max(1, r.height - 50) * d; cv.style.height = r.height - 50 + 'px'; sale = true; }; const ro = new ResizeObserver(dim); ro.observe(S);
     if (!P) S.classList.add('sans'); ASTRES.forEach((a) => P?.tex(`${IMG}espace/${a.im}.webp`));
-    const boucle = (t) => { if (mort || !cv.isConnected) return; const a = ASTRES[astre], dt = Math.min(60, t - t0); t0 = t; if (!calme) ang += dt * .00016 * (a.sens ?? 1); if (!calme || sale) sale = !P.dessine({ carte: `${IMG}espace/${a.im}.webp`, angle: ang, pente: a.sens ? 0 : -a.pente * Math.PI / 180, vue: a.anneau ? .35 : 0, soleil: a.soleil, anneau: a.anneau, air: a.air, r: a.r }); requestAnimationFrame(boucle); }; if (P) requestAnimationFrame(boucle);
+    const boucle = (t) => { if (mort || !cv.isConnected) return; const a = ASTRES[astre], dt = Math.min(60, t - t0); t0 = t; if (!calme) ang -= dt * .00016 * (a.sens ?? 1); if (!calme || sale) sale = !P.dessine({ carte: `${IMG}espace/${a.im}.webp`, angle: ang, pente: a.sens ? 0 : -a.pente * Math.PI / 180, vue: a.anneau ? .35 : 0, soleil: a.soleil, anneau: a.anneau, air: a.air, r: a.r }); requestAnimationFrame(boucle); }; if (P) requestAnimationFrame(boucle);
     const montre = () => { const a = ASTRES[astre]; $('.fixe').src = `${IMG}espace/s_${a.id}.webp`; vu('espace:' + a.id); $('.etoiles').style.backgroundPosition = `${-astre * 90}px 0`; $$('.route button').forEach((b, i) => b.setAttribute('aria-current', i === astre)); $('.fleche.g').disabled = !astre; $('.fleche.d').disabled = astre === ASTRES.length - 1;
       pose($('.note'), `${note(a.nom, a.role, a.t)}<dl>${a.f.map(([q, r]) => `<div><dt>${q}</dt><dd>${r}</dd></div>`).join('')}</dl>${a.an ? `<p class="age">🎂 ${ageTxt(a)}</p>` : ''}`); };
     const aller = (i) => { if (enCours || i === astre || i < 0 || i >= ASTRES.length) return; enCours = true; const s = i > astre ? 'g' : 'd'; S.classList.add('part-' + s); F.className = 'fusee'; void F.offsetWidth; F.classList.add(s === 'g' ? 'va' : 'vient');
@@ -139,7 +139,8 @@ export function decouvrir({ racine, vue, etat, vu, juge, gagne, perdu, encore })
   }
 
   // ---------------------------------------------------------------- les animaux
-  const A = Object.fromEntries(ANIMAUX.map((a) => [a.id, a])), du = (g) => ANIMAUX.filter((a) => a.g === g), ph = (id, cl = '', t = '') => `<img src="${IMG}animaux/${id}.webp" alt="${t}" class="${cl}">`;
+  const CADRE = { manchot: '50% 0', autruche: '50% 6%', crocodile: '8% 90%', pipistrelle: '60% 50%', flamant: '66% 50%', requin: '82% 50%', salamandre: '92% 50%', saumon: '6% 50%', triton: '35% 50%', fourmi: '58% 50%', hippocampe: '88% 50%', mesange: '80% 50%', dauphin: '72% 50%', tortue: '62% 50%', clown: '60% 15%' }; // la tête reste visible dans une petite image
+  const A = Object.fromEntries(ANIMAUX.map((a) => [a.id, a])), du = (g) => ANIMAUX.filter((a) => a.g === g), ph = (id, cl = '', t = '') => `<img src="${IMG}animaux/${id}.webp" alt="${t}" class="${cl}" style="object-position:${CADRE[id] ?? '50% 50%'}">`;
   const credit = (id) => { const p = PHOTOS_ANIMAUX[id]; return `<p class="credit">Photo : <a href="${p[2]}" target="_blank" rel="noopener">${esc(p[0])}</a>, ${p[3] ? `<a href="${p[3]}" target="_blank" rel="noopener">${p[1]}</a>` : p[1]}</p>`; };
   function arbre() {
     const f = (k) => `<button data-va="animaux:${k}">${ph(du(k)[0].id)}<span><b>${maj(GROUPES[k].q)}</b>${GROUPES[k].nom}</span></button>`, L = Object.keys(GROUPES);
@@ -188,7 +189,7 @@ export function decouvrir({ racine, vue, etat, vu, juge, gagne, perdu, encore })
   }
   let dernIntrus = '';
   function intrus() {
-    const cas = []; for (const [k, [nom, des, places]] of Object.entries(RUE.I)) for (let e = 0; e < 5; e++) if (e < des && k !== dernIntrus && !(e === 3 && k === 'avion')) for (const p of places) cas.push([k, nom, e, p]);
+    const cas = []; for (const [k, [nom, des, places, , parEpoque]] of Object.entries(RUE.I)) for (let e = 0; e < 5; e++) if (e < des && k !== dernIntrus && !(e === 3 && k === 'avion')) for (const p of parEpoque?.[e] ?? places) cas.push([k, nom, e, p]);
     const n = etat.niv.Histoire, [k, nom, e, p] = melange(cas.filter((c) => n > 1 || ['avion', 'velo', 'portable', 'telephone', 'scooter'].includes(c[0])))[0]; dernIntrus = k; let rates = 0, fini = false;
     vue.innerHTML = `<svg width="0" height="0" style="position:absolute">${RUE.defs}</svg><div class="duo"><div class="scene rue"><div class="vue-rue">${RUE.dessine(e, `<g class="chose" data-k="intrus" tabindex="0" role="button" aria-label="Un objet"><g transform="translate(${p[0]} ${p[1]})"><circle r="20" fill="transparent"/>${RUE.I[k][3]}</g></g>`)}</div><div class="titre-epoque"><b>${EPOQUES[e][1]}</b><span>${EPOQUES[e][2]}</span></div></div><div class="note" aria-live="polite"><p class="consigne">Un objet s’est trompé d’époque.</p><p>Il n’existait pas encore ! Trouve-le et touche-le.</p></div></div>`;
     const N = $('.note');

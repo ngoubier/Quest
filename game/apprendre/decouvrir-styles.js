@@ -97,12 +97,12 @@ export const STYLES_DECOUVRIR = `.dec .fixe{display:none;position:absolute;left:
 .dec .choix.un button{min-height:48px}
 .dec .ranger-note{height:auto!important;flex:0 0 auto;min-height:min(280px,45vh)}
 .dec .trombi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none}
-.dec .trombi button{padding:0;overflow:hidden;position:relative;aspect-ratio:1/1.02;min-height:0;transition:opacity .3s,filter .3s,transform .3s}
-.dec .trombi img{width:100%;height:100%;object-fit:cover;display:block}
-.dec .trombi span{position:absolute;left:0;right:0;bottom:0;background:#0b1d3bd0;color:#fff;font-size:12.500px;line-height:1.1;padding:3px 2px}
+.dec .trombi button{padding:0;overflow:hidden;position:relative;display:flex;flex-direction:column;aspect-ratio:1/1.16;min-height:0;transition:opacity .3s,filter .3s,transform .3s}
+.dec .trombi img{width:100%;flex:1;min-height:0;object-fit:cover;display:block}
+.dec .trombi span{flex:none;height:29px;display:grid;place-items:center;font-size:12.500px;line-height:1.05;padding:0 2px}
 .dec .trombi .sorti{opacity:.28;filter:grayscale(1);transform:scale(.9);pointer-events:none}
 .dec .questions{display:flex;flex-wrap:wrap;gap:9px 8px}
-.dec .questions button{background:#e9f0fc;box-shadow:0 4px 0 #b9c9e6;font-size:15px;padding:6px 11px}
+.dec .questions button{background:#e9f0fc;box-shadow:0 4px 0 #b9c9e6;font-size:15px;padding:4px 10px;min-height:40px}
 .dec .questions button:disabled{opacity:.45}
 @media(orientation:landscape) and (min-width:600px){
 .dec .cote2{display:grid;grid-template-columns:1.1fr 1fr;gap:12px;align-items:start}
@@ -175,7 +175,7 @@ export const STYLES_DECOUVRIR = `.dec .fixe{display:none;position:absolute;left:
 .dec .tuiles.choisir .tuile:not(.grande) .art{height:106px}
 }
 @media(max-height:640px) and (orientation:portrait){
-.dec .trombi button{aspect-ratio:1/.86}
+.dec .trombi button{aspect-ratio:1/1.02}
 }
 .dec .trombi+div{padding-top:2px}
 .dec .espace-note dt{font-size:13px;white-space:nowrap}

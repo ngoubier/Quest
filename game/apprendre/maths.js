@@ -62,6 +62,7 @@ export function maths({ vue, juge: note, niveau, dire, vu, gagne, perdu, encore 
 
   // ------------------------------------------------------------------ fractions
   const NOMS = { 2: 'demi', 3: 'tiers', 4: 'quart', 5: 'cinquième', 6: 'sixième', 8: 'huitième', 10: 'dixième', 12: 'douzième' }, NB = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize'];
+  const elide = (s) => (/^un/.test(s) ? '’' : 'e ') + s; // « que » devant « un demi » : qu’un demi
   const lue = (n, d) => `${NB[n]} ${NOMS[d]}${n > 1 && d !== 3 ? 's' : ''}`;
   const fr = (n, d) => `<span class="fr" role="img" aria-label="${lue(n, d)}"><i>${n}</i><i>${d}</i></span>`;
   const simple = (n, d) => { const g = pgcd(n, d); return [n / g, d / g]; };
@@ -72,7 +73,7 @@ export function maths({ vue, juge: note, niveau, dire, vu, gagne, perdu, encore 
     $('.fin').remove();
     const voir = (foyer) => {
       $('.d').innerHTML = pizza(n, pris, { jouer: true }); const k = pris.length, [a, b] = simple(k, n); if (k && foyer != null) vu(`fraction:${k}/${n}`);
-      $('.grande').innerHTML = !k ? '<p>Rien n’est servi. Touche une part de la pizza.</p>' : `${fr(k, n)}<p><b>${k === n ? 'Toute la pizza' : lue(k, n)}</b>${k === n ? `${lue(k, n)}, c’est 1 pizza entière.` : b !== n ? `C’est pareil que ${lue(a, b)}.` : `${k} part${k > 1 ? 's' : ''} sur ${n} parts égales.`}</p>`;
+      $('.grande').innerHTML = !k ? '<p>Rien n’est servi. Touche une part de la pizza.</p>' : `${fr(k, n)}<p><b>${k === n ? 'Toute la pizza' : lue(k, n)}</b>${k === n ? `${lue(k, n)}, c’est 1 pizza entière.` : b !== n ? `C’est pareil qu${elide(lue(a, b))}.` : `${k} part${k > 1 ? 's' : ''} sur ${n} parts égales.`}</p>`;
       $$('.coupes button').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.n === n)); if (foyer != null) $(`[data-i="${foyer}"]`)?.focus({ preventScroll: true });
     };
     $('.d').onclick = (e) => { const g = e.target.closest('.part'); if (!g) return; const i = +g.dataset.i; pris = pris.includes(i) ? pris.filter((x) => x !== i) : [...pris, i]; voir(i); };
@@ -88,7 +89,7 @@ export function maths({ vue, juge: note, niveau, dire, vu, gagne, perdu, encore 
     const clos = construit('fractions', {
       juste: () => pris.length === bon,
       aide: () => c === d ? `En bas, ${d} : la pizza a ${d} parts égales. En haut, ${n} : le nombre de parts à servir. Essaie encore.` : `Partage d’abord les ${c} parts en ${d} groupes égaux, puis sers ${n} groupe${n > 1 ? 's' : ''}. Essaie encore.`,
-      texte: () => c === d ? `${maj(lue(n, d))} : ${n} part${n > 1 ? 's' : ''} sur ${d}.` : `${maj(lue(n, d))}, c’est pareil que ${lue(bon, c)}.`,
+      texte: () => c === d ? `${maj(lue(n, d))} : ${n} part${n > 1 ? 's' : ''} sur ${d}.` : `${maj(lue(n, d))}, c’est pareil qu${elide(lue(bon, c))}.`,
       montre: (ok) => { if (!ok) pris = [...Array(bon).keys()]; $('.d').innerHTML = pizza(c, pris); }, suite: servir,
     });
     $('.d').onclick = (e) => { const g = e.target.closest('.part'); if (!g || clos()) return; const i = +g.dataset.i; pris = pris.includes(i) ? pris.filter((x) => x !== i) : [...pris, i]; voir(i); }; voir();
@@ -105,7 +106,7 @@ export function maths({ vue, juge: note, niveau, dire, vu, gagne, perdu, encore 
       const ok = +x.dataset.r === r; juge(SAIT.fractions, ok); $$('.tab').forEach((y, i) => ($('svg', y).outerHTML = tablette(...[a, b][i], false)));
       $$('[data-r]').forEach((y) => { y.disabled = true; if (+y.dataset.r === r) y.classList.add('bon'); }); if (!ok) x.classList.add('non');
       const [g, p] = r === 1 ? [b, a] : [a, b];
-      termine(ok, r === 2 ? `${maj(lue(...a))} et ${lue(...b)}, c’est la même quantité.` : g[1] === p[1] ? `Les parts sont égales : ${g[0]}, c’est plus que ${p[0]}.` : g[0] === p[0] ? `En ${g[1]}, les parts sont plus grandes qu’en ${p[1]}.` : `${maj(lue(...g))}, c’est plus que ${lue(...p)}.`, comparer);
+      termine(ok, r === 2 ? `${maj(lue(...a))} et ${lue(...b)}, c’est la même quantité.` : g[1] === p[1] ? `Les parts sont égales : ${g[0]}, c’est plus que ${p[0]}.` : g[0] === p[0] ? `En ${g[1]}, les parts sont plus grandes qu’en ${p[1]}.` : `${maj(lue(...g))}, c’est plus qu${elide(lue(...p))}.`, comparer);
     }));
   }
 
