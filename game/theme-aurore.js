@@ -2,6 +2,7 @@
 // habitants et boss du niveau 4. Dessins 16 x 16 (mobile) ; les tuiles de la ville et les
 // habitants humains ont aussi une version haute définition (PC, 32 x 32).
 import { P, speckle, humanoid } from '../demos/01-moteur/themes.js';
+import { paintBoomerang } from './art/boomerang.js';
 import { P as H, R, disc, ellipse, tint } from '../demos/02-gameplay/hd.js';
 import { characterHD } from '../demos/02-gameplay/hd-people.js';
 
@@ -385,10 +386,7 @@ export function paintAuroreObject(c, name) {
   const step = f === '1' ? 1 : 0;
   switch (kind) {
     case 'boomerang':
-      if (step) (P(c, 7, 2, 3, 9, '#c88a2a'), P(c, 7, 9, 7, 3, '#c88a2a'), P(c, 8, 3, 1, 7, '#f4c060'), P(c, 8, 10, 5, 1, '#f4c060'));
-      else (P(c, 2, 5, 9, 3, '#c88a2a'), P(c, 8, 5, 3, 8, '#c88a2a'), P(c, 3, 6, 7, 1, '#f4c060'), P(c, 9, 6, 1, 6, '#f4c060'));
-      P(c, step ? 8 : 9, step ? 10 : 6, 2, 2, '#e83a3a');
-      return;
+      return void paintBoomerang(c, name);
     case 'key_red':
       return bigKey(c, '#e83a3a', '#a82020');
     case 'key_blue':

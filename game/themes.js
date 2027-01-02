@@ -15,6 +15,7 @@ import { HIDDEN_FRAMES, paintHidden } from './art/tresors.js';
 import { paintBossHD } from './art/bosses.js';
 import { paintHeroine, paintHeroineHD } from './art/heroine.js';
 import { tallTree, villageTree, forestTree, snowPine, palmTree, deadTree } from './art/trees.js';
+import { paintBoomerang } from './art/boomerang.js';
 import { paintMonsterHD } from './art/monsters.js';
 import { paintFolkHD } from './art/folk.js';
 import { AURORE_TILES, AURORE_OBJECT_FRAMES, paintAuroreObject, AURORE_CHARS, paintAurorePerson, paintAurorePersonHD, paintMasque } from './theme-aurore.js';
@@ -168,7 +169,7 @@ export const THEME = {
       paint: (c, name, i) => (GAME_FRAMES.has(name) ? paintNew(c, name) : objectLevel.has(name) ? objectLevel.get(name).paintObject(c, name) : objects.paint(c, name, i)),
       // PC : dessins haute définition du thème de base, et monstres des niveaux en dessins lisses (game/art/monsters.js) ;
       // les autres nouvelles images sont agrandies automatiquement.
-      paintHD: (c, name, i, k) => (GAME_FRAMES.has(name) ? false : objectLevel.has(name) ? k === 2 && paintMonsterHD(c, name) : objects.paintHD && fullHD() ? objects.paintHD(c, name, i, k) : false),
+      paintHD: (c, name, i, k) => (GAME_FRAMES.has(name) ? false : objectLevel.has(name) ? (paintBoomerang(c, name, k) || (k === 2 && paintMonsterHD(c, name))) : objects.paintHD && fullHD() ? objects.paintHD(c, name, i, k) : false),
     },
     chars: {
       ...chars,
