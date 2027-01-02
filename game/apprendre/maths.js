@@ -1,6 +1,7 @@
 // LES MATHS DU MODE APPRENDRE : fractions, heure et marché (les tables sont dans vue.js). Chaque thème a une activité à
 // explorer et trois jeux. Dessins : maths-dessins.js. Niveaux : une matière chacun dans progres.js (Fractions, Heure, Monnaie).
 import { BILLETS, PIECES, argent, billet, ciel, droite, horloge, largeur, piece, pizza, tablette } from './maths-dessins.js';
+import { marques } from './bravo.js';
 
 const SAIT = { fractions: 'Fractions', heure: 'Heure', marche: 'Monnaie' };
 
@@ -19,7 +20,7 @@ export const lire12 = (t) => mots(t % 720 < 60 ? (t % 720) + 720 : t % 720);
  * @param {{ vue: HTMLElement, juge: (matiere: string, bon: boolean) => void, niveau: (matiere: string) => number, dire: (texte: string) => void, vu: (id: string) => void, gagne: (zone: HTMLElement, o: object) => void }} o
  *   vu : ce qui est découvert ou réussi, « fraction:3/4 », « heure:7h30 », « marche:200 » (une pièce, en centimes) ou « marche:payer »
  */
-export function maths({ vue, juge: note, niveau, dire, vu, gagne }) {
+export function maths({ vue, juge: note, niveau, dire, vu, gagne, perdu, encore }) {
   let sujet = ''; // ce que la question en cours fait découvrir
   const juge = (m, ok) => { note(m, ok); if (ok) vu(sujet); }, sur = (id) => { sujet = id; };
   const cleH = (t) => `heure:${Math.floor(t / 60) % 12 || 12}h${String(t % 60).padStart(2, '0')}`;
@@ -36,23 +37,23 @@ export function maths({ vue, juge: note, niveau, dire, vu, gagne }) {
     vue.innerHTML = `<div class="mj ${cls}"><h2 class="q">${typo(q)}</h2><div class="d">${d}</div><div class="b">${typo(b)}<div class="fin" aria-live="polite"><p></p></div></div></div>`;
   }
   const msg = (t) => { $('.fin').innerHTML = `<p>${typo(t)}</p>`; };
-  function termine(bon, texte, suite) {
+  function termine(bon, texte, suite, reponses = '') {
     const bouton = '<button class="or" id="suite">Suivant</button>';
-    if (bon) gagne($('.b'), { texte: typo(texte), boutons: bouton }); else $('.fin').innerHTML = `<p><b class="rate">Regarde la réponse\u00a0!</b> ${typo(texte)}</p>${bouton}`;
+    if (bon) gagne($('.b'), { texte: typo(texte), boutons: bouton }); else perdu($('.b'), { titre: 'Regarde !', marques: reponses, texte: typo(texte), boutons: bouton });
     $('#suite').onclick = suite;
   }
   const valider = (nom) => `<div class="rang"><button class="or" id="ok">${nom}</button></div>`;
   /** Une question à choix : [texte, bon]. */
   const choix = (l) => `<div class="choix">${l.map(([t, b], i) => `<button data-c="${i}" data-b="${b ? 1 : 0}">${t}</button>`).join('')}</div>`;
   function ecouteChoix(m, texte, suite, apres) {
-    $$('.choix button').forEach((b) => (b.onclick = () => { const ok = b.dataset.b === '1'; juge(SAIT[m], ok); $$('.choix button').forEach((x) => { x.disabled = true; if (x.dataset.b === '1') x.classList.add('bon'); }); if (!ok) b.classList.add('non'); apres?.(ok); termine(ok, texte, suite); }));
+    $$('.choix button').forEach((b) => (b.onclick = () => { const ok = b.dataset.b === '1'; juge(SAIT[m], ok); $$('.choix button').forEach((x) => { x.disabled = true; if (x.dataset.b === '1') x.classList.add('bon'); }); if (!ok) b.classList.add('non'); apres?.(ok); termine(ok, texte, suite, ok ? '' : marques(b.innerHTML, $$('.choix button').find((x) => x.dataset.b === '1').innerHTML)); }));
   }
   /** Une construction à valider : au premier oubli on aide, au second on montre. */
   function construit(m, { juste, aide, texte, montre, suite }) {
     let essai = 0, clos = false;
     $('#ok').onclick = () => {
       if (clos) return; const ok = juste(); if (!essai) juge(SAIT[m], ok); essai++;
-      if (!ok && essai < 2) return msg(aide());
+      if (!ok && essai < 2) return encore($('.fin'), typo(aide().replace(/ Essaie encore\.$/, '')));
       clos = true; $('#ok').disabled = true; $('#ok').style.visibility = 'hidden'; montre(ok); termine(ok, texte(), suite);
     };
     return () => clos;

@@ -268,7 +268,7 @@ Les deux modes ont les mêmes pages : accueil (7 matières), matière, thème. U
 - `game/apprendre/menus.js` (pages communes, « Mes progrès ») et `series.js` (séries : le niveau de l'enfant d'abord, puis les niveaux voisins s'il manque des questions ; « Tout mélanger » commence par les questions des parents).
 
 - `game/apprendre/remise.js` : Espace parents, un enfant, « Effacer les réponses au Quiz » (demande de Nicolas) : toutes les matières ou une seule, niveau caché gardé sauf si le parent coche le contraire, confirmation, puis « Tout remettre » tant que la page est ouverte.
-- `game/apprendre/bravo.js` : la victoire, la même dans tous les jeux (demande de Nicolas). Un nouveau jeu appelle `gagne(zone, { sous, texte, boutons })` : la zone devient un panneau clair, « Bravo ! » en grand et en vert. Le vert reste en touches (le mot, la coche, le contour) et le dessin ne change pas de taille. Au Quiz, la même chose est dessinée par `_drawWon` (`gameplay/quiz/QuizScene.js`).
+- `game/apprendre/bravo.js` : la victoire, la même dans tous les jeux (demande de Nicolas). Un nouveau jeu appelle `gagne(zone, { sous, texte, boutons })` : la zone devient un panneau clair, « Bravo ! » en grand et en vert. Le vert reste en touches (le mot, la coche, le contour) et le dessin ne change pas de taille. Une réponse fausse a le même panneau en orange, avec une croix et sans confettis : `perdu(zone, …)` en grand, ou `encore(zone, texte)` en petit quand l'enfant peut réessayer. Au Quiz, les deux sont dessinés par `_drawVerdict` (`gameplay/quiz/QuizScene.js`).
 
 ## Le mode Apprendre
 

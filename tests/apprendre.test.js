@@ -246,6 +246,7 @@ test('Apprendre : tous les jeux fêtent une victoire de la même façon (bravo.j
   const lis = (f) => readFileSync(new URL(`../game/apprendre/${f}.js`, import.meta.url), 'utf8');
   for (const f of ['vue', 'maths', 'langues', 'decouvrir']) {
     assert.match(lis(f), /\bgagne\(/, f);
+    assert.match(lis(f), /\b(perdu|encore)\(/, `${f} : une réponse fausse a le même panneau, en orange`);
     assert.doesNotMatch(lis(f), /Bravo/, `${f} : « Bravo ! » s'écrit dans bravo.js`);
   }
 });

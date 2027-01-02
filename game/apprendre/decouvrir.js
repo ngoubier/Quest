@@ -12,7 +12,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const melange = (l) => l.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 
 /** @param {{ racine: ShadowRoot, vue: HTMLElement, etat: object, vu: (id: string) => void, juge: (matiere: string, bon: boolean) => void, gagne: (zone: HTMLElement, o: object) => void }} o */
-export function decouvrir({ racine, vue, etat, vu, juge, gagne }) {
+export function decouvrir({ racine, vue, etat, vu, juge, gagne, perdu, encore }) {
   const $ = (s, d = racine) => d.querySelector(s), $$ = (s, d = racine) => [...d.querySelectorAll(s)];
   const pose = (el, h) => { finFete(el); el.innerHTML = h.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0'); el.scrollTop = 0; };
   const note = (nom, role, txt, plus = '') => `<div class="haut"><div><h2>${maj(nom)}</h2>${role ? `<span class="role">${role}</span>` : ''}</div></div><p>${txt}</p>${plus}`;
@@ -71,7 +71,7 @@ export function decouvrir({ racine, vue, etat, vu, juge, gagne }) {
     const m = mannequin($('.scene'), (n) => {
       if (fini || !n) return;
       if (n === but[1]) { fini = true; juge('Sciences', rates === 0); m.choisit(n, '#55c46a'); vu('corps:' + but[0] + n); gagne(N, { sous: maj(but[2][0]), texte: but[2][2], boutons: bouton('suite', 'Un autre') }); $('#suite').onclick = question; }
-      else { rates++; m.choisit(n, '#e0584c'); if (rates >= 2) setTimeout(() => !fini && m.aide(but[1]), 700); pose(N, `<p class="consigne">Où ${acc(but[2][0])} ?</p><p>Ici, c’est ${fiche(but[0], n)[0]}. ${rates >= 2 ? 'Regarde la partie en jaune.' : 'Cherche encore.'}</p>`); }
+      else { rates++; m.choisit(n, '#e0584c'); if (rates >= 2) setTimeout(() => !fini && m.aide(but[1]), 700); perdu(N, { sous: `Où ${acc(but[2][0])} ?`, texte: `Ici, c’est ${fiche(but[0], n)[0]}. ${rates >= 2 ? 'Regarde la partie en jaune.' : 'Cherche encore.'}`.replace('c’est les', 'ce sont les') }); }
     }, sansImage);
     const acc = (s) => (/^(les|la|le|l’)/.test(s) && /^les|^la main$/.test(s) && s.startsWith('les') ? 'sont ' : 'est ') + s;
     function question() {
@@ -135,7 +135,7 @@ export function decouvrir({ racine, vue, etat, vu, juge, gagne }) {
     $('.lot').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const a = PLANETES[n], M = $('.message'); $$('.lot .non').forEach((q) => q.classList.remove('non'));
       if (b.dataset.id === a.id) { b.disabled = true; const c = $$('.piste div:not(.sol)')[n]; c.className = 'plein'; c.innerHTML = im(`espace/s_${a.id}.webp`); vu('espace:' + a.id); n++; rates = 0; M.textContent = n < 8 ? `Oui ! ${maj(a.nom)} est la ${n === 1 ? '1re' : n + 'e'}. Et après ?` : '';
         if (n === 8) { $('.lot').remove(); gagne($('#bas'), { sous: 'Tout le Système solaire est en place.', texte: `<p class="sais"><b>Pour s’en souvenir :</b> « <b>M</b>on <b>V</b>ieux, <b>T</b>u <b>M</b>’as <b>J</b>eté <b>S</b>ur <b>U</b>ne <b>N</b>avette ! » La première lettre de chaque mot est celle d’une planète.</p>`, boutons: bouton('encore', 'Recommencer') }); M.remove(); $('#encore').onclick = ordre; } }
-      else { b.classList.add('non'); rates++; M.textContent = rates > 1 ? `Cherche ${a.nom}.` : 'Pas encore celle-là. Essaie une autre planète.'; } };
+      else { b.classList.add('non'); rates++; encore(M, rates > 1 ? `Cherche ${a.nom}.` : 'Essaie une autre planète.'); } };
   }
 
   // ---------------------------------------------------------------- les animaux
@@ -155,10 +155,10 @@ export function decouvrir({ racine, vue, etat, vu, juge, gagne }) {
   function ranger() {
     const n = etat.niv.Sciences, l = ANIMAUX.filter((a) => a.n <= n && a.id !== dernier), h = l.filter((a) => a.n >= n - 1), a = melange(Math.random() < .6 && h.length > 3 ? h : l)[0], G = GROUPES[a.g]; dernier = a.id; let rates = 0;
     vue.innerHTML = `<div class="duo"><div class="scene">${ph(a.id, 'fondu')}${ph(a.id, 'photo entier', a.nom)}${credit(a.id)}</div><div class="note ranger-note" aria-live="polite"></div></div>`; const N = $('.note');
-    const poser = (q, ch, bon, apres, non) => { pose(N, `<p class="consigne">${q}</p><div class="choix ${ch.length > 2 ? '' : 'un'}">${ch.map(([k, t]) => `<button data-k="${k}">${t}</button>`).join('')}</div><p class="message" hidden></p>`); $('.choix').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.k === bon) { b.classList.add('bon'); $$('.choix button').forEach((x) => (x.disabled = true)); setTimeout(apres, 650); } else { rates++; b.classList.add('non'); b.disabled = true; const M = $('.message'); M.hidden = false; M.textContent = non(b.dataset.k); } }; };
-    const P2 = () => { const m = Object.keys(GROUPES).filter((k) => GROUPES[k].s === G.s); let ch = melange(m.filter((k) => k !== a.g)).slice(0, n < 1 ? 1 : 3); ch = melange([...ch, a.g]); poser(`Et qu’a ${a.nom} ?`, ch.map((k) => [k, maj(GROUPES[k].q)]), a.g, bravo, (k) => `Non, ça c’est pour ${GROUPES[k].nom.toLowerCase()}. Regarde bien la photo.`); };
+    const poser = (q, ch, bon, apres, non) => { pose(N, `<p class="consigne">${q}</p><div class="choix ${ch.length > 2 ? '' : 'un'}">${ch.map(([k, t]) => `<button data-k="${k}">${t}</button>`).join('')}</div><p class="message" hidden></p>`); $('.choix').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.k === bon) { b.classList.add('bon'); $$('.choix button').forEach((x) => (x.disabled = true)); setTimeout(apres, 650); } else { rates++; b.classList.add('non'); b.disabled = true; const M = $('.message'); M.hidden = false; encore(M, non(b.dataset.k)); } }; };
+    const P2 = () => { const m = Object.keys(GROUPES).filter((k) => GROUPES[k].s === G.s); let ch = melange(m.filter((k) => k !== a.g)).slice(0, n < 1 ? 1 : 3); ch = melange([...ch, a.g]); poser(`Et qu’a ${a.nom} ?`, ch.map((k) => [k, maj(GROUPES[k].q)]), a.g, bravo, (k) => `Ça, c’est pour ${GROUPES[k].nom.toLowerCase()}. Regarde bien la photo.`); };
     const bravo = () => { juge('Sciences', !rates); vu('animaux:' + a.id); gagne(N, { sous: `C’est chez ${G.nom.toLowerCase()}.`, texte: `<b>${maj(a.nom)}.</b> ${a.t}`, boutons: bouton('suite', 'Un autre animal') }); $('#suite').onclick = ranger; };
-    if (n < 1) P2(); else poser(`${maj(a.nom)} : y a-t-il un squelette dans son corps ?`, [['1', 'Oui'], ['0', 'Non']], String(G.s), P2, () => G.s ? 'Si, il y en a un. On ne le voit pas, car il est sous la peau.' : 'Non : pas de squelette dans son corps.');
+    if (n < 1) P2(); else poser(`${maj(a.nom)} : y a-t-il un squelette dans son corps ?`, [['1', 'Oui'], ['0', 'Non']], String(G.s), P2, () => G.s ? 'Il y en a un. On ne le voit pas, car il est sous la peau.' : 'Il n’y a pas de squelette dans son corps.');
   }
   function qui() {
     const pris = melange(ANIMAUX.filter((a) => a.id !== 'dauphin' && a.n <= Math.max(2, etat.niv.Sciences))), l = []; for (const a of pris) if (l.length < 12 && l.filter((b) => b.g === a.g).length < 3) l.push(a); const X = melange(l)[0]; let reste = [...l], q = 0, fini = false; 
@@ -166,7 +166,7 @@ export function decouvrir({ racine, vue, etat, vu, juge, gagne }) {
     const M = $('.message'), utile = () => $$('[data-q]').forEach((b) => { const o = reste.filter((a) => a.c.includes(b.dataset.q)).length; if (!o || o === reste.length) b.disabled = true; }); utile();
     const trouve = (sous) => { fini = true; vu('animaux:' + X.id); M.hidden = true; gagne($('.questions'), { sous, texte: X.t, boutons: bouton('encore', 'Rejouer') }); $('#encore').onclick = qui; };
     $('.questions').onclick = (e) => { const b = e.target.closest('[data-q]'); if (!b || b.disabled) return; q++; const k = b.dataset.q, oui = X.c.includes(k); reste = reste.filter((a) => a.c.includes(k) === oui); $$('.trombi button').forEach((t) => t.classList.toggle('sorti', !reste.some((a) => a.id === t.dataset.a))); M.textContent = `${b.textContent} ${oui ? 'Oui !' : 'Non.'} ${reste.length === 1 ? 'Il n’en reste qu’un : touche-le !' : `Il reste ${reste.length} animaux.`}`; utile(); if (reste.length > 1 && $$('[data-q]').every((x) => x.disabled)) M.textContent += ' Plus de questions : devine !'; };
-    $('.trombi').onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b || fini || b.classList.contains('sorti')) return; if (b.dataset.a === X.id) { b.classList.add('bon'); b.style.outline = '5px solid #55a863'; $$('.trombi button').forEach((t) => t.classList.toggle('sorti', t !== b)); trouve(`C’était ${X.nom}${q ? `, trouvé en ${q} question${q > 1 ? 's' : ''}` : ''}.`); } else { reste = reste.filter((a) => a.id !== b.dataset.a); b.classList.add('sorti'); M.textContent = `Non, ce n’est pas ${A[b.dataset.a].nom}.`; utile(); } };
+    $('.trombi').onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b || fini || b.classList.contains('sorti')) return; if (b.dataset.a === X.id) { b.classList.add('bon'); b.style.outline = '5px solid #55a863'; $$('.trombi button').forEach((t) => t.classList.toggle('sorti', t !== b)); trouve(`C’était ${X.nom}${q ? `, trouvé en ${q} question${q > 1 ? 's' : ''}` : ''}.`); } else { reste = reste.filter((a) => a.id !== b.dataset.a); b.classList.add('sorti'); encore(M, `Ce n’est pas ${A[b.dataset.a].nom}.`); utile(); } };
   }
 
   // ---------------------------------------------------------------- la rue
@@ -194,7 +194,7 @@ export function decouvrir({ racine, vue, etat, vu, juge, gagne }) {
     const N = $('.note');
     $('.scene').onclick = (ev) => { const g = ev.target.closest('.chose'); if (!g || fini) return; $$('.ici').forEach((q) => q.classList.remove('ici'));
       if (g.dataset.k === 'intrus') { fini = true; g.classList.add('ici'); juge('Histoire', !rates); vu('rue:i' + k); gagne(N, { sous: maj(nom), texte: INTRUS[k], boutons: bouton('suite', 'Une autre rue') }); $('#suite').onclick = intrus; }
-      else { rates++; g.classList.add('ici'); pose(N, `<p class="consigne">${CHOSES[g.dataset.k][e][0]} : à sa place !</p><p>${rates > 2 ? `Un indice : cherche ${nom}.` : 'Cet objet existait déjà à cette époque. Cherche encore.'}</p>`); } };
+      else { rates++; g.classList.add('ici'); perdu(N, { sous: `${CHOSES[g.dataset.k][e][0]} : à sa place !`, texte: rates > 2 ? `Un indice : cherche ${nom}.` : 'Cet objet existait déjà à cette époque. Cherche encore.' }); } };
   }
 
   // ---------------------------------------------------------------- pages : [titre, dessiner]
